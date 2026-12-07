@@ -202,6 +202,7 @@ final class AuthBench
      * @throws \UnexpectedValueException
      * @psalm-assert AuthServices $this->services
      * @psalm-assert Account $this->account
+     * @throws \Throwable
      */
     public function setUpAuth(): void
     {
@@ -236,6 +237,7 @@ final class AuthBench
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     public function setUpAuthenticatedRequest(): void
     {

@@ -261,6 +261,7 @@ final readonly class OAuthHttpHandler
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function issuer(): string
     {
@@ -281,6 +282,7 @@ final readonly class OAuthHttpHandler
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function openIdUserInfoUri(): string
     {

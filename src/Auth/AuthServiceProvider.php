@@ -61,6 +61,7 @@ final class AuthServiceProvider extends ServiceProvider
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void

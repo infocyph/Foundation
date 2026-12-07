@@ -46,6 +46,7 @@ final readonly class FoundationReleaseCompiler
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function buildAndActivate(
         array $config,

@@ -271,6 +271,7 @@ final class Bootstrapper
     /**
      * @return list<ServiceProviderInterface>
      * @throws \Infocyph\Foundation\Exception\BootstrapException
+     * @throws \RuntimeException
      */
     private function providerFileProviders(FoundationBuildContext $context): array
     {

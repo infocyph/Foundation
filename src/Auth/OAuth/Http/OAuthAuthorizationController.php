@@ -32,6 +32,7 @@ final readonly class OAuthAuthorizationController
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function authorization(Request $request): Response
     {

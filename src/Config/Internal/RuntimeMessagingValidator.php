@@ -11,7 +11,11 @@ final readonly class RuntimeMessagingValidator
 {
     public function __construct(private ConfigRepository $config) {}
 
-    /** @return list<ConfigIssue> */
+    /**
+     * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     public function validate(): array
     {
         return [
