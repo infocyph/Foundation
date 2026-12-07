@@ -20,7 +20,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification')
     runs-on: ubuntu-latest
     outputs:
-      playground_sha: ${{ steps.matrix.outputs.playground_sha }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
@@ -37,7 +36,6 @@ jobs:
           import json
           import os
           import re
-          import subprocess
           from collections import Counter
           from pathlib import Path
 
@@ -70,7 +68,6 @@ jobs:
           if {row["matcher"] for row in rows} != {"fused", "sharded"}:
               raise SystemExit("Frozen matcher inventory changed.")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              print("playground_sha=" + subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(), file=output)
               print("matrix=" + json.dumps({"include": rows}, separators=(",", ":")), file=output)
           PY
 
@@ -132,12 +129,12 @@ jobs:
       PHP_SERIES: '8.5'
       SOAK: ${{ matrix.scenario == 'http' && matrix.host == 'native' && matrix.backend == 'pgsql' && '1' || '0' }}
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      PLAYGROUND_SHA: ${{ needs.plan.outputs.playground_sha }}
+      PLAYGROUND_SHA: 782ff6d367b64abd19936bdd51c0ea0db39318d8
     steps:
       - uses: actions/checkout@v7
         with:
           repository: infocyph/infbyte-app-experiment
-          ref: ${{ needs.plan.outputs.playground_sha }}
+          ref: 782ff6d367b64abd19936bdd51c0ea0db39318d8
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
