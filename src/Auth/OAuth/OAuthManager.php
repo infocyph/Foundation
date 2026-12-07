@@ -312,6 +312,9 @@ final readonly class OAuthManager
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      * @throws \LogicException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function userInfo(
         #[\SensitiveParameter]

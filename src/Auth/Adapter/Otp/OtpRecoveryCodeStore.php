@@ -29,6 +29,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     /**
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public function consume(string $binding, string $hashedCode, DateTimeImmutable $usedAt): array
@@ -96,6 +97,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     /**
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public function replace(string $binding, array $hashedCodes, DateTimeImmutable $issuedAt): array

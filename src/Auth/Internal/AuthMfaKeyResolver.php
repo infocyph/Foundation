@@ -50,6 +50,7 @@ final readonly class AuthMfaKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function mfaSecretKeyRing(): KeyRing
     {
@@ -178,6 +179,7 @@ final readonly class AuthMfaKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function mfaKeyEntry(mixed $definition): KeyRingEntry
     {

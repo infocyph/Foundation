@@ -17,6 +17,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findById(string $id): ?AccountInterface
@@ -34,6 +35,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findByIdentifier(string $identifier): ?AccountInterface

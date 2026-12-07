@@ -11,6 +11,7 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     protected function consumeRequest(string $table, string $requestId): void
     {
@@ -40,6 +41,7 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     protected function requestWasConsumed(string $table, string $requestId): bool
     {

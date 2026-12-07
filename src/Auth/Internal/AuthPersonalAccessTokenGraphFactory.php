@@ -14,6 +14,8 @@ final class AuthPersonalAccessTokenGraphFactory
 {
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function keys(
         EpicryptAsymmetricSigningKeyResolver $resolver,
@@ -26,6 +28,9 @@ final class AuthPersonalAccessTokenGraphFactory
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public static function policy(
         string $audience,
         int $defaultLifetime,

@@ -61,6 +61,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function permissionsForAccount(string $accountId): array
@@ -77,6 +78,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function permissionsForRoles(array $roleIds): array

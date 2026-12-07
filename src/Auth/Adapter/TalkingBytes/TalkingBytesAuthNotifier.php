@@ -33,6 +33,9 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
 
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\InvalidHeaderValueException
      */
     #[\Override]
     public function send(AuthNotification $notification): void

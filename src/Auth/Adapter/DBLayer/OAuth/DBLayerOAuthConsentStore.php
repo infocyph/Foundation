@@ -49,6 +49,7 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $accountId, string $clientId, int $revokedAt): int
@@ -68,6 +69,7 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(OAuthConsent $consent): void
