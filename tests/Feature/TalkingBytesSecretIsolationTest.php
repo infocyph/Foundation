@@ -2,12 +2,18 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use FilesystemIterator;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Cache\FoundationCacheKey;
 use Infocyph\Foundation\Config\ConfigurationRedactor;
 use Infocyph\Foundation\Logging\JsonLogger;
 use Infocyph\Foundation\Runtime\GeneratedRuntimeCompiler;
 use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
 
 it('keeps communication secrets out of runtime identity metadata logs and cache keys', function (): void {
     $root = sys_get_temp_dir() . '/foundation-talkingbytes-21-secrets-' . bin2hex(random_bytes(6));

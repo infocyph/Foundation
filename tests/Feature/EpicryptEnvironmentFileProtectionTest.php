@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use FilesystemIterator;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Security\EnvironmentFileProtector;
 use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
 
 it('round trips protected environment files and preserves an existing target on failure', function (): void {
     $root = sys_get_temp_dir() . '/foundation-env-protection-' . bin2hex(random_bytes(6));

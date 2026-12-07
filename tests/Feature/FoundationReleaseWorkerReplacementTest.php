@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use Closure;
+use FilesystemIterator;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Application\ServiceProvider;
@@ -18,6 +22,10 @@ use Infocyph\Foundation\Worker\WorkerProvider;
 use Infocyph\Foundation\Worker\WorkerRuntime;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionMethod;
+use RuntimeException;
 
 final class FoundationReleaseReplacementWorker implements WorkerProvider
 {
@@ -371,11 +379,11 @@ function foundationReleaseReplacementProject(): string
 
     file_put_contents(
         $project . '/bootstrap/providers.php',
-        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['common' => [FoundationReleaseReplacementProvider::class]];\n",
+        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['common' => [\\Infocyph\\FoundationReleaseReplacementProvider::class]];\n",
     );
     file_put_contents(
         $project . '/routes/workers.php',
-        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['generation-aware' => FoundationReleaseReplacementWorker::class];\n",
+        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['generation-aware' => \\Infocyph\\FoundationReleaseReplacementWorker::class];\n",
     );
     file_put_contents($project . '/routes/web.php', "<?php\n\ndeclare(strict_types=1);\n");
 
