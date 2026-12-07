@@ -44,6 +44,11 @@ final readonly class AuthAuthorizationRegistrar extends AbstractAuthRegistrar
         return new Gate($policy, $fallback);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function register(): void
     {
         $this->recipe(RoleManager::class, RoleManager::class, [
