@@ -46,13 +46,15 @@ final class FilesystemServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
         if (!class_exists(StorageContext::class)) {
             throw new \LogicException(
-                'Foundation filesystem services require infocyph/pathwise ^4.2; run "php infbyte module:install data.filesystem".',
+                'Foundation filesystem services require infocyph/pathwise ^4.3; run "php infbyte module:install data.filesystem".',
             );
         }
 

@@ -29,6 +29,9 @@ final class CommunicationServiceProvider extends ServiceProvider
 {
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -84,6 +87,11 @@ final class CommunicationServiceProvider extends ServiceProvider
         $builder->alias('foundation.communication', CommunicationProfiles::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     private function registerGrpcDispatcher(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
         $communication = $context->config['communication'] ?? null;
@@ -112,6 +120,8 @@ final class CommunicationServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function registerWebhookReceiver(ContainerBuilder $builder, FoundationBuildContext $context): void
     {

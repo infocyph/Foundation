@@ -172,6 +172,10 @@ Preserve cache and session lifetime, security and store selection. Based on PHP 
 
 Preserve database session semantics, input validation and native ReqShield failure behavior. Based on PHP 8.5 analysis job 146477080248. All reported diagnostics in these files are targeted, including newly documented local call propagation. No executable changes or suppressions. Exact-head hosted verification pending.
 
+### B17m — communication, filesystem and graph registration contracts (68 baseline findings)
+
+Target all reported MissingThrowsDocblock diagnostics in CommunicationServiceProvider (22), FilesystemServiceProvider (22) and FoundationGraph (24), from job 146477080248; propagate actual local registration failures through graph entry points. Correct stale filesystem install diagnostic from Pathwise ^4.2 to ^4.3 to match Composer. Preserve scoped communications, transient storage transfer factories, replay policy and native borrowed execution inputs. Exact-head hosted retest pending; no analyzer suppression.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
