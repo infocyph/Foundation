@@ -136,6 +136,10 @@ Address remaining four reported PHPStan findings in production files from 146457
 
 Address 56 reported missing-throws findings in AuthOAuthRevisionSchema and 20 in AuthOAuthEpicryptRevisionSchema from analysis job 146457175990. Preserve migration identifiers, schema behavior and rollback semantics. Document propagated native exceptions at private and public call boundaries, including the migration entry point. No suppression or failure swallowing. Recheck exact-head analysis.
 
+### B17e — OAuth protocol schema failure contracts (92 baseline findings)
+
+Document reported native schema/transaction/cache/checkpoint exception propagation throughout AuthOAuthEpicryptProtocolSchema using diagnostics from job 146457175990. Retain all protocol tables, migration IDs, data and failure behavior. No suppression. Exact-head analysis must verify any newly propagated call-site diagnostics.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

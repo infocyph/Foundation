@@ -18,6 +18,16 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
 {
     public function __construct(private AuthTables $tables) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -42,6 +52,16 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
         return '20260921000000_foundation_auth_oauth_epicrypt_protocol';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -51,6 +71,15 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
         $context->checkpoint();
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     */
     private function createAccessStatus(SchemaManager $schema): void
     {
         $table = $this->tables->oauthAccessStatuses();
@@ -70,6 +99,15 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     */
     private function createReplayState(SchemaManager $schema): void
     {
         $table = $this->tables->oauthReplayStates();
@@ -85,6 +123,14 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function dropRefreshColumns(
         SchemaManager $schema,
         string $refresh,
@@ -101,6 +147,14 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function dropRefreshIndexes(
         SchemaManager $schema,
         string $refresh,
@@ -117,6 +171,15 @@ final readonly class AuthOAuthEpicryptProtocolSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     */
     private function extendRefreshState(SchemaManager $schema): void
     {
         $table = $this->tables->oauthRefreshTokens();
