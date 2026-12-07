@@ -51,11 +51,14 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         );
     }
 
-    /** @param array<string,mixed> $config */
+    /**
+     * @param array<string,mixed> $config
+     * @throws \InvalidArgumentException
+     */
     public static function resolveReleaseRoot(array $config = []): string
     {
         $basePath = self::basePath($config);
-        $releaseRoot = self::environment(self::RELEASE_ROOT_ENV)
+        $releaseRoot = self::deploymentRoot()
             ?? $basePath . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases';
         if (!self::absolute($releaseRoot)) {
             $releaseRoot = $basePath . DIRECTORY_SEPARATOR . trim($releaseRoot, DIRECTORY_SEPARATOR);
@@ -126,6 +129,35 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         }
 
         return rtrim($basePath, DIRECTORY_SEPARATOR);
+    }
+
+    /**
+     * Only the process-local deployment operator chooses this filesystem authority.
+     * Relative paths and absolute local paths are allowed; URI schemes, network
+     * shares and control characters are not. This does not authorize PHP includes
+     * or shell execution, and does not validate independently supplied config.
+     *
+     * @psalm-taint-escape file
+     * @psalm-taint-escape ssrf
+     * @throws \InvalidArgumentException
+     */
+    private static function deploymentRoot(): ?string
+    {
+        $root = self::environment(self::RELEASE_ROOT_ENV);
+        if ($root === null) {
+            return null;
+        }
+
+        $normalized = str_replace('\\', '/', $root);
+        if (preg_match('/[\x00-\x1f\x7f]/', $root) === 1
+            || str_starts_with($normalized, '//')
+            || (preg_match('/^[a-z][a-z0-9+.-]*:/i', $normalized) === 1
+                && preg_match('/^[a-z]:\//i', $normalized) !== 1)
+        ) {
+            throw new \InvalidArgumentException('Foundation release root must be a local filesystem path.');
+        }
+
+        return $root;
     }
 
     private static function environment(string $name): ?string

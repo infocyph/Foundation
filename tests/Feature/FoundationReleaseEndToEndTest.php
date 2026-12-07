@@ -1076,6 +1076,16 @@ it('uses only process environment to select a trusted release generation', funct
         }
         expect($bootstrap->releaseRoot)->toBe($trustedRoot)
             ->and($bootstrap->trustedFoundationManifestSha256)->toBe($trustedDigest);
+
+        putenv($rootName . '=release builds/current');
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current');
+
+        foreach (['php://filter', 'https://example.test/releases', '//server/share', '\\\\server\\share', "release\nroot"] as $invalidRoot) {
+            putenv($rootName . '=' . $invalidRoot);
+            expect(fn() => FoundationReleaseBootstrap::resolveReleaseRoot())
+                ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
+        }
     } finally {
         foreach ($previous as $name => $state) {
             putenv($state['process'] === false ? $name : $name . '=' . $state['process']);
