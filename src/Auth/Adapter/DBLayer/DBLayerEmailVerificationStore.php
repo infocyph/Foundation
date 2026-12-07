@@ -30,6 +30,9 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
      * @throws EmailDestinationChanged
      * @throws TransactionException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function consumeAndApply(string $requestId, callable $apply): bool

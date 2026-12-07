@@ -20,6 +20,8 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(AccessTokenClaims $claims): string
@@ -43,6 +45,7 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult

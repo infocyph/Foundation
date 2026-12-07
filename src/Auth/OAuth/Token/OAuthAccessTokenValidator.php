@@ -33,6 +33,10 @@ final readonly class OAuthAccessTokenValidator
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthTokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function verifyResource(
         #[\SensitiveParameter]

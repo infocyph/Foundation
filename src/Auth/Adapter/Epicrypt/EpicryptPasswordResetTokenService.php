@@ -13,6 +13,9 @@ final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptT
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(string $accountId, array $context = []): string
@@ -27,6 +30,8 @@ final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptT
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult

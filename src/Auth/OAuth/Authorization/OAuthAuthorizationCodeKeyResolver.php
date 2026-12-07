@@ -43,6 +43,7 @@ final readonly class OAuthAuthorizationCodeKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function resolve(): KeyRing
     {
@@ -92,6 +93,9 @@ final readonly class OAuthAuthorizationCodeKeyResolver
         return $ring;
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertWritable(KeyRing $ring, string $issuer): void
     {
         $ring->activeForWrite(
@@ -128,6 +132,7 @@ final readonly class OAuthAuthorizationCodeKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function entry(mixed $definition, string $issuer): KeyRingEntry
     {

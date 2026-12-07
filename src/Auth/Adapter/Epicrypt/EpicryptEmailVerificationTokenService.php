@@ -13,6 +13,9 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(string $accountId, string $email, array $context = []): string
@@ -28,6 +31,8 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult

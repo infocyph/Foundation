@@ -21,6 +21,8 @@ final readonly class EpicryptRefreshTokenService implements RefreshTokenServiceI
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(RefreshTokenClaims $claims): IssuedRefreshToken
@@ -54,6 +56,7 @@ final readonly class EpicryptRefreshTokenService implements RefreshTokenServiceI
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult

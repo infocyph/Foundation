@@ -23,6 +23,9 @@ final readonly class SimpleAccessTokenService implements AccessTokenServiceInter
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(AccessTokenClaims $claims): string
@@ -44,6 +47,7 @@ final readonly class SimpleAccessTokenService implements AccessTokenServiceInter
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult

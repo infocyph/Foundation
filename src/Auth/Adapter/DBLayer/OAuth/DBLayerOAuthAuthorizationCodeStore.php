@@ -24,6 +24,7 @@ final readonly class DBLayerOAuthAuthorizationCodeStore extends DBLayerStore imp
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function consume(
@@ -98,6 +99,8 @@ final readonly class DBLayerOAuthAuthorizationCodeStore extends DBLayerStore imp
 
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function find(Connection $connection, string $codeHash): ?OAuthAuthorizationCode
     {
