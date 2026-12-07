@@ -26,6 +26,9 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
 {
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {
@@ -44,6 +47,11 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
         $this->recipe(RecoveryCodeServiceInterface::class, InMemoryRecoveryCodeService::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function registerOtpSupport(): void
     {
         $this->recipe(OtpProvisioningService::class, OtpProvisioningService::class, [
@@ -102,6 +110,10 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
         ]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function registerOtpDriver(): void
     {
         $this->alias(MfaVerifierInterface::class, OtpMfaVerifier::class);
