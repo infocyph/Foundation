@@ -25,6 +25,7 @@ final readonly class ConfigValidator
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function validate(): ConfigValidationResult
     {
@@ -35,6 +36,7 @@ final readonly class ConfigValidator
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function validateForProduction(): ConfigValidationResult
     {
@@ -100,6 +102,7 @@ final readonly class ConfigValidator
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     private function runChecks(bool $assumeProduction): ConfigValidationResult
     {

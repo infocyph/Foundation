@@ -141,20 +141,30 @@ final readonly class ExecutionScope
                     throw new \LogicException('Borrowed Foundation execution scope has no valid execution ID.');
                 }
 
-                $native = $runtime->has(RunwireExecutionContext::class)
-                    ? $runtime->get(RunwireExecutionContext::class)
-                    : null;
-                if ($native !== null && !$native instanceof RunwireExecutionContext) {
-                    throw new \LogicException('Borrowed Foundation execution has invalid native Runwire context.');
-                }
-
-                if ($native === null && CacheRunwireIntegration::current() !== null) {
-                    throw new \LogicException('Borrowed synchronous execution cannot inherit an unrelated Runwire context.');
-                }
-
-                return $this->withinRunwireContext($native, static fn(): mixed => $callback($id));
+                return $this->withinRunwireContext(
+                    self::borrowedRunwireContext($runtime),
+                    static fn(): mixed => $callback($id),
+                );
             },
         );
+    }
+
+    /**
+     * @throws \LogicException
+     */
+    private static function borrowedRunwireContext(RuntimeContainerInterface $runtime): ?RunwireExecutionContext
+    {
+        $native = $runtime->has(RunwireExecutionContext::class)
+            ? $runtime->get(RunwireExecutionContext::class)
+            : null;
+        if ($native !== null && !$native instanceof RunwireExecutionContext) {
+            throw new \LogicException('Borrowed Foundation execution has invalid native Runwire context.');
+        }
+        if ($native === null && CacheRunwireIntegration::current() !== null) {
+            throw new \LogicException('Borrowed synchronous execution cannot inherit an unrelated Runwire context.');
+        }
+
+        return $native;
     }
 
     /**
