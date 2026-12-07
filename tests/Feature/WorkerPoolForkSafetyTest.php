@@ -7,7 +7,6 @@ use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Worker\WorkerManager;
-use Infocyph\Omnibus\Consumer\Worker;
 use Infocyph\Omnibus\Consumer\WorkerPool;
 use Infocyph\TalkingBytes\Http\HttpClient;
 
@@ -125,7 +124,7 @@ it('forks initializes terminates and reaps an Omnibus worker child without skipp
 
     try {
         $pool = new WorkerPool(
-            workerFactory: static function (int $slot) use ($parentPid, $marker, $terminate): Worker {
+            workerFactory: static function (int $slot) use ($parentPid, $marker, $terminate): never {
                 $childPid = getmypid();
                 if (!is_int($childPid)) {
                     throw new RuntimeException('Unable to resolve child PID.');

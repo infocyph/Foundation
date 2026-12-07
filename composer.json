@@ -6,6 +6,7 @@
     "require": {
         "php": "^8.4",
         "composer-runtime-api": "^2.0",
+        "ext-filter": "*",
         "infocyph/arraykit": "^5.4.0",
         "infocyph/cachelayer": "^4.2",
         "infocyph/intermix": "^11.3",
@@ -48,8 +49,15 @@
         "web-auth/webauthn-lib": "<5.3.18"
     },
     "suggest": {
+        "ext-curl": "Required for native HTTP integration qualification and the cURL communication transport.",
+        "ext-memcached": "Required when using the native Memcached cache backend.",
+        "ext-openssl": "Required for OpenSSL-backed cryptography and passkey qualification.",
+        "ext-pcntl": "Required for fork-based worker pools and POSIX signal handling.",
         "ext-pdo": "Required for PDO-backed database, cache and session configurations.",
+        "ext-posix": "Required for POSIX process-group management and fork-based worker qualification.",
+        "ext-redis": "Required for the native Redis cache backend and Redis Cluster qualification.",
         "ext-sodium": "Required when OTP AOTP/Ed25519 factors are enabled.",
+        "ext-tokenizer": "Required for the native PHP symbol inventory architecture test.",
         "infocyph/dblayer": "Adds database services, persistence, migrations, query caching, replicas, and MySQL/MariaDB/PostgreSQL/SQLite/SQL Server support.",
         "infocyph/epicrypt": "Adds cryptography, secrets, password, JOSE, OAuth 2.1/OIDC/PAT protocol services, and key security services.",
         "infocyph/omnibus": "Adds events, messages, durable queues, handler middleware, workers, optional process pools, retries, workflows, and scheduled-message dispatch.",
