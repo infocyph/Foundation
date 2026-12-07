@@ -84,9 +84,10 @@ deployment contract:
 Supply the resolved release-root path and the **independently
 trusted** manifest digest through the real PHP process environment:
 the FPM pool, systemd, container runtime or comparable supervisor.
-The bootstrap reads these via ``getenv()``; populating
-``$_ENV`` or ``$_SERVER`` from an incoming request cannot
-select another trusted generation.
+The bootstrap reads these via ``getenv($name, true)`` (process-local
+only). Configure these as actual process environment variables, not
+per-request FastCGI parameters. Populating ``$_ENV`` or ``$_SERVER``
+from an incoming request cannot select another trusted generation.
 
 Do not paste the digest into a public route, log it with secrets,
 or fetch it from the untrusted generated directory at runtime.

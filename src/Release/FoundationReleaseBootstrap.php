@@ -131,8 +131,9 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
     private static function environment(string $name): ?string
     {
         // Release identity is a deployment process setting, never a request-populated
-        // PHP superglobal. Do not let application/request overlays select artifacts.
-        $value = getenv($name);
+        // PHP superglobal or SAPI-provided request environment. Read only the
+        // process-local deployment setting, even under FastCGI.
+        $value = getenv($name, true);
 
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
