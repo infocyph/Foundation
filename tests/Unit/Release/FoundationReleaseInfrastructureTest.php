@@ -292,7 +292,7 @@ it('refuses to clear a release root while any generation has a runtime lease', f
 
             $other = ReleaseGenerationLease::tryExclusive($root, 'active');
             expect($other)->toBeInstanceOf(ReleaseGenerationLease::class);
-            $other?->release();
+            $other->release();
         } finally {
             $lease->release();
         }

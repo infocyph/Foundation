@@ -328,6 +328,7 @@ final class ApplicationSystemCommand extends SystemCommand
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     private function ready(): int
     {

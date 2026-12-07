@@ -553,7 +553,7 @@ it('defers nested after-commit dispatch until the outer transaction and drops ro
                 });
                 expect($transport->size('work'))->toBe(0);
 
-                expect(fn() => $connection->transaction(function () use ($dispatcher): void {
+                expect(fn(): mixed => $connection->transaction(function () use ($dispatcher): void {
                     $dispatcher->dispatch(new FoundationOmnibusDurableMessage('nested-rollback'));
 
                     throw new RuntimeException('nested rollback');
