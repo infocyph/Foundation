@@ -39,6 +39,9 @@ final class BrowserSessionResolutionProbe extends ServiceProvider
 {
     private bool $resolved = false;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -815,6 +818,11 @@ function browserSessionStack(): array
     return [$run, $manager, $store, $config, $container];
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \InvalidArgumentException
+ * @throws \ReflectionException
+ */
 function browserSessionContainer(): Container
 {
     $builder = ContainerBuilder::create('foundation-browser-session-test');
@@ -827,6 +835,9 @@ function browserSessionContainer(): Container
     return $builder->build();
 }
 
+/**
+ * @throws \Throwable
+ */
 function browserSessionWithinScope(Container $container, callable $callback): mixed
 {
     return $container->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static fn(): mixed => $callback());

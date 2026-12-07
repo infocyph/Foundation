@@ -81,6 +81,10 @@ it('uses an application supplied PSR logger at the HTTP reporting boundary', fun
     $provider = new class($logger) extends ServiceProvider {
         public function __construct(private readonly LoggerInterface $logger) {}
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {

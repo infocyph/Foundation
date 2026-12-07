@@ -137,6 +137,10 @@ it('projects Epicrypt authorizations through the authoritative Foundation author
  * @throws \LogicException
  * @throws \Psr\Container\ContainerExceptionInterface
  * @throws \Psr\Container\NotFoundExceptionInterface
+ * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+ * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+ * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+ * @throws \Throwable
  */
 function oauth21EpicryptStateMigrations(DBLayerFactory $factory, AuthTables $tables): void
 {

@@ -87,6 +87,11 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
  * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
  * @throws \InvalidArgumentException
  * @throws \LogicException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Throwable
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
  */
 function oauth21SeparatedOAuthToken(OAuth21FlowFixture $fixture, string $audience): string
 {

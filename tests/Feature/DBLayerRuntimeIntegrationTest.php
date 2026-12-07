@@ -23,6 +23,10 @@ use Infocyph\Foundation\Runtime\RuntimeExecutionState;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
+/**
+ * @throws \InvalidArgumentException
+ * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+ */
 function foundationDbLayerRuntimeConfig(string $database = ':memory:'): ConnectionConfig
 {
     return ConnectionConfig::fromArray([

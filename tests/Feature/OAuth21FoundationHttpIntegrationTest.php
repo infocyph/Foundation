@@ -47,6 +47,9 @@ it('keeps the Foundation-owned OAuth HTTP surface absent while disabled', functi
     $observer = new class extends ServiceProvider {
         public bool $resolved = false;
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -204,7 +207,10 @@ function foundationOAuthHttpRoutes(Registrar $registrar): array
     return $routes;
 }
 
-/** @return array{0:string,1:string,2:string} */
+/**
+ * @return array{0:string,1:string,2:string}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function foundationOAuthHttpKeyProject(): array
 {
     $root = foundationOAuthHttpProject();

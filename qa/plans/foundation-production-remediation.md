@@ -324,6 +324,10 @@ Use the established Infocyph namespace convention already used by ProbeInputTest
 
 Continue the disjoint auth call sites from hosted 146559407548: OTP checkpoint ownership, native email header validation, MFA and OAuth key policy, token/protocol errors, account and permission reads, consent persistence and OTP registration. 33 baseline call-site diagnostics in 13 files. No authentication, cryptography, authorization or runtime behavior changes; no suppressed errors. FLOW-02/TYPE/SEC: hosted verification pending.
 
+### B17ax — integration fixture native failure contracts (50 baseline findings)
+
+Complete observed InterMix registration/factory, DBLayer migration, Epicrypt key/token and execution-scope exception contracts in 13 integration fixture files from hosted 146559407548. 50 reported call-site diagnostics targeted; test bodies, native service setup and all positive/negative assertions unchanged. FLOW-02/TYPE/COMPAT: hosted verification pending, no detector scope changes or test suppressions.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
