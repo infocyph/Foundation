@@ -34,6 +34,15 @@ use RuntimeException;
 
 final class FoundationExampleMigration implements Migration
 {
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -47,6 +56,15 @@ final class FoundationExampleMigration implements Migration
         return '20260730000000_create_foundation_examples';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -60,6 +78,11 @@ final class FoundationExampleMigration implements Migration
 
 final class FoundationExampleSeeder implements Seeder
 {
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function run(Connection $connection, SeedContext $context): void
     {
