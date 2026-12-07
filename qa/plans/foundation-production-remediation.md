@@ -456,6 +456,10 @@ Add a native regression using ConfigLoader and actual ArrayKit 5.4 layered confi
 
 Exact-head [47818162125 / PHP 8.6 analysis](https://github.com/infocyph/Foundation/actions/runs/47818162125/job/146625862812) at 5b87d42: PHPStan PASS, Psalm 60 (one missing-throws, 46 TaintedFile, 13 TaintedSSRF). Complete the public readiness report exception contract. The remaining deployment traces are unchanged; hosted verification pending. TYPE/FLOW-02.
 
+### B17bz — protect active and draining generations during explicit clear
+
+Source review: prune acquires an exclusive generation lease, but clear previously removed the entire generation tree without checking active or draining worker ownership. Acquire every published generation lease under the build lock before clearing the pointer or deleting artifacts; fail without mutation if any is unavailable and release all acquired leases on every exit. Retain staging cleanup and existing clear return contract. Add a live shared-lease regression, verify retained pointer and directories on failure, released exclusive leases and successful retry after drain. Document this operational safety change. OPS/RESOURCE/SEC: hosted verification pending; no taint bypass.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

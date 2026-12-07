@@ -273,6 +273,38 @@ it('preserves draining generations until their runtime lease is released', funct
     }
 });
 
+it('refuses to clear a release root while any generation has a runtime lease', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $compiler = new FoundationReleaseCompiler();
+    $active = new ActiveGeneration();
+
+    try {
+        foundationReleaseInfrastructureGeneration($root, 'draining');
+        foundationReleaseInfrastructureGeneration($root, 'active');
+        $active->activate($root, 'active');
+        $lease = ReleaseGenerationLease::acquireShared($root, 'draining');
+
+        try {
+            expect(fn() => $compiler->clear($root))->toThrow(RuntimeException::class, 'is in use')
+                ->and($active->current($root)['generation'])->toBe('active')
+                ->and(is_dir($root . '/generations/draining'))->toBeTrue()
+                ->and(is_dir($root . '/generations/active'))->toBeTrue();
+
+            $other = ReleaseGenerationLease::tryExclusive($root, 'active');
+            expect($other)->toBeInstanceOf(ReleaseGenerationLease::class);
+            $other?->release();
+        } finally {
+            $lease->release();
+        }
+
+        expect($compiler->clear($root))->toBeTrue()
+            ->and($active->exists($root))->toBeFalse()
+            ->and(is_dir($root . '/generations'))->toBeFalse();
+    } finally {
+        foundationReleaseInfrastructureRemove($root);
+    }
+});
+
 it('reports and clears active release generations through build-plane APIs', function (): void {
     $root = foundationReleaseInfrastructureRoot();
     $compiler = new FoundationReleaseCompiler();

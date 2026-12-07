@@ -100,8 +100,13 @@ final readonly class FoundationReleaseCompiler
         $releaseRoot = ReleasePath::root($releaseRoot);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
+        $leases = [];
         try {
             $generations = ReleasePath::generationsDirectory($releaseRoot);
+            if (is_dir($generations)) {
+                $this->acquireClearLeases($releaseRoot, $generations, $leases);
+            }
+
             $removed = $this->active->clear($releaseRoot);
             if (is_dir($generations)) {
                 $this->removeDirectory($generations);
@@ -110,7 +115,27 @@ final readonly class FoundationReleaseCompiler
 
             return $removed;
         } finally {
+            foreach ($leases as $lease) {
+                $lease->release();
+            }
             $lock->release();
+        }
+    }
+
+    /**
+     * @param list<ReleaseGenerationLease> $leases
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
+    private function acquireClearLeases(string $releaseRoot, string $generations, array &$leases): void
+    {
+        foreach (array_keys($this->generationTimes($generations)) as $generation) {
+            $lease = ReleaseGenerationLease::tryExclusive($releaseRoot, $generation);
+            if ($lease === null) {
+                throw new \RuntimeException(sprintf('Cannot clear while Foundation generation "%s" is in use.', $generation));
+            }
+
+            $leases[] = $lease;
         }
     }
 
