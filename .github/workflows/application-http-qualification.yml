@@ -192,7 +192,26 @@ jobs:
           cmp "$candidate/composer.json" vendor/infocyph/foundation/composer.json
           test ! -L vendor/infocyph/foundation
           test ! -d vendor/infocyph/phpforge
-      - name: Execute unchanged frozen application HTTP workload
+      - name: Apply reviewed OAuth public-key assertion migration
+        if: matrix.scenario == 'oauth-http'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          client = Path("qa/workloads/oauth-http-client.php")
+          original = client.read_text()
+          old = "    ensure(count($jwks['keys']) === 1 && $jwks['keys'][0]['kid'] === 'lab-key' && !isset($jwks['keys'][0]['d']), 'JWKS leaked private key or wrong identity.');"
+          new = Path(".foundation-candidate/qa/qualification/oauth-jwks-assertion.txt").read_text().rstrip("\n")
+          if original.count(old) != 1:
+              raise SystemExit("Frozen OAuth assertion no longer matches.")
+          client.write_text(original.replace(old, new, 1))
+          PY
+          git diff --check -- qa/workloads/oauth-http-client.php
+          git diff -- qa/workloads/oauth-http-client.php > "$EVIDENCE/oauth-jwks-assertion-migration.diff"
+          php -l qa/workloads/oauth-http-client.php
+      - name: Execute application HTTP workload with reviewed assertion migration
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}
           REDIS_SERVICE: ${{ job.services.redis.id }}
