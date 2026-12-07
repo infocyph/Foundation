@@ -137,8 +137,6 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
      * shares and control characters are not. This does not authorize PHP includes
      * or shell execution, and does not validate independently supplied config.
      *
-     * @psalm-taint-escape file
-     * @psalm-taint-escape ssrf
      * @throws \InvalidArgumentException
      */
     private static function deploymentRoot(): ?string
@@ -151,6 +149,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         $normalized = str_replace('\\', '/', $root);
         if (preg_match('/[\x00-\x1f\x7f]/', $root) === 1
             || str_starts_with($normalized, '//')
+            || str_contains($normalized, '://')
             || (preg_match('/^[a-z][a-z0-9+.-]*:/i', $normalized) === 1
                 && preg_match('/^[a-z]:\//i', $normalized) !== 1)
         ) {
