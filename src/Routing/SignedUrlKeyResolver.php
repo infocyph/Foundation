@@ -133,6 +133,7 @@ final readonly class SignedUrlKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function entry(mixed $definition, string $algorithm): KeyRingEntry
     {

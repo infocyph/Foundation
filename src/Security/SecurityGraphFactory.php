@@ -17,6 +17,7 @@ final class SecurityGraphFactory
     /**
      * @param array<string, mixed> $config
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
      */
     public static function passwordOptions(array $config): PasswordHashOptions
     {

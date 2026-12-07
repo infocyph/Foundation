@@ -55,6 +55,9 @@ final readonly class EpicryptOAuthAuthorizationClientStore implements EpicryptOA
         }
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function assertionKeys(OAuthClient $client): ?OAuthClientKeySet
     {
         if ($client->authenticationMethod->value !== EpicryptOAuthClientAuthenticationMethod::PRIVATE_KEY_JWT->value) {

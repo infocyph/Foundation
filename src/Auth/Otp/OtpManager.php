@@ -351,6 +351,7 @@ final readonly class OtpManager
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function verifyFactor(MfaFactor $factor, string $code): MfaVerificationResult
     {

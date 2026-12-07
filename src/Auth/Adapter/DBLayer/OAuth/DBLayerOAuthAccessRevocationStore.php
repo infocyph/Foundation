@@ -35,6 +35,7 @@ final readonly class DBLayerOAuthAccessRevocationStore extends DBLayerStore impl
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(OAuthAccessTokenRevocation $revocation): void

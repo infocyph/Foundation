@@ -14,6 +14,9 @@ final readonly class EpicryptPasswordVerifier implements PasswordVerifierInterfa
         private PasswordHasher $hasher,
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     #[\Override]
     public function verify(string $plainPassword, string $storedHash): PasswordVerificationResult
     {

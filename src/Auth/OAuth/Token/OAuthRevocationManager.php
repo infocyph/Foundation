@@ -30,6 +30,7 @@ final readonly class OAuthRevocationManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function revoke(
         #[\SensitiveParameter]

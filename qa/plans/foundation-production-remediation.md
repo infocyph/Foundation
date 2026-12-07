@@ -332,6 +332,10 @@ Complete observed InterMix registration/factory, DBLayer migration, Epicrypt key
 
 Complete observed native Epicrypt key configuration, OAuth registration/introspection/metadata and DBLayer audit, account/device/role and OAuth persistence failures in 13 files from 146559407548. 18 baseline call-site diagnostics; no executable changes or security policy relaxation. FLOW-02/TYPE/SEC/DATA: pending hosted verification. Smaller batch keeps the remaining low-density auth findings within connector read limits.
 
+### B17az — remaining authentication and cryptographic boundaries (13 baseline findings)
+
+Finish the remaining observed auth exception call sites from 146559407548 and adjacent environment encryption/password/signed-URL boundaries. 13 diagnostics across 12 files; native exceptions documented without altering password hashing, verification, encryption or persistence behavior. FLOW-02/TYPE/SEC: pending hosted verification; transitive callers may remain.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

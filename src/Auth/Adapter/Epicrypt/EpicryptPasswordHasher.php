@@ -13,6 +13,9 @@ final readonly class EpicryptPasswordHasher implements PasswordHasherInterface
         private PasswordHasher $hasher,
     ) {}
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
     #[\Override]
     public function hash(string $plainPassword, array $context = []): string
     {

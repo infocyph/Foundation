@@ -149,6 +149,7 @@ final readonly class EnvironmentFileProtector
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function transform(
         bool $protect,

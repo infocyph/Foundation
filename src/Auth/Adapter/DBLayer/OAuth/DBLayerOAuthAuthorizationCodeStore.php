@@ -75,6 +75,7 @@ final readonly class DBLayerOAuthAuthorizationCodeStore extends DBLayerStore imp
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(OAuthAuthorizationCode $code): void
