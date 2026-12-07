@@ -6,7 +6,7 @@ Credential-stuffing risk admission
 Foundation 4's opt-in risk admission is an application-owned protection for
 selected login routes, not a replacement for authentication, authorization,
 CSRF, account lockout, MFA or an edge rate limit. It depends on the released
-Webrick 6.1, Runwire 3.1 and CacheLayer 4.0.3 compatibility floors. It is under
+Webrick 6.2, Runwire 4.0.1 and CacheLayer 4.2 compatibility floors. It is under
 qualification on the development branch; do not treat this guide as release
 certification.
 

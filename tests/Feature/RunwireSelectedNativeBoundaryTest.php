@@ -18,6 +18,8 @@ use Infocyph\OTP\Support\RunwireState as OtpRunwireState;
 use Infocyph\Pathwise\Integration\Runwire\RunwireExecutionContext as PathwiseRunwireContext;
 use Infocyph\ReqShield\Support\RunwireExecution as ReqShieldRunwire;
 use Infocyph\ReqShield\Validator;
+use Infocyph\Runwire\Http\Enum\ProtocolVersion;
+use Infocyph\Runwire\Runtime\Host\HostProtocolVersion;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -406,4 +408,12 @@ it('pins the published Runwire 3 host methods and named request/runtime contract
         $request->complete();
     }
     expect($request->completed())->toBeTrue();
+});
+
+it('retains only supported Runwire 4 protocols and runtime drivers', function (): void {
+    expect(ProtocolVersion::cases())->toBe([ProtocolVersion::HTTP_1_1, ProtocolVersion::HTTP_2])
+        ->and(HostProtocolVersion::from('HTTP/1.1'))->toBe(ProtocolVersion::HTTP_1_1)
+        ->and(HostProtocolVersion::from('HTTP/2'))->toBe(ProtocolVersion::HTTP_2)
+        ->and(fn() => HostProtocolVersion::from('HTTP/3'))->toThrow(\InvalidArgumentException::class)
+        ->and(RuntimeDriver::tryFrom('workerman'))->toBeNull();
 });

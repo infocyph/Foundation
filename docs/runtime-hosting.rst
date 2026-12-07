@@ -116,9 +116,8 @@ Runwire without an additional Foundation factory type:
 
 An already selected Runwire host-owned driver uses
 ``Runtime::create($nativeOptions)->serveApplication($bootstrap)`` instead of
-registering a native listener. Configure advanced HTTP/1, HTTP/2, HTTP/3,
-independent HTTP/3 inbound/outbound policies, TLS and admission directly on
-Runwire's ``Server``/``RuntimeOptions`` objects. Foundation does not mirror that
+registering a native listener. Configure HTTP/1.1, HTTP/2, TLS and admission
+directly on Runwire's ``Server``/``RuntimeOptions`` objects. Foundation does not mirror that
 schema or adaptive scheduling. CLI ``--protocol-policy`` changes the native
 HTTP/1 and HTTP/2 mode only, retaining their separate tuning and FIXED defaults.
 
@@ -235,14 +234,13 @@ Core dependency and separate worker support
 -------------------------------------------
 
 
-Foundation requires ``infocyph/runwire:^3.1``, including ordinary PHP/FPM
+Foundation requires ``infocyph/runwire:^4.0.1``, including ordinary PHP/FPM
 installations. Runwire supports FPM, FrankenPHP, RoadRunner, explicit
 Swoole/OpenSwoole hosting and portable native CLI without PCNTL/POSIX.
 The package's presence does not start listeners, workers or an event loop.
 Omnibus's optional Runwire process-pool backend
 is a separate selection from HTTP hosting; see :doc:`messaging </services/queues-workers>`.
 
-HTTP/2, HTTP/3/QUIC and native transport supervision remain Runwire concerns.
-Advertise them for a Foundation deployment only after testing its selected
-runtime, extensions and configuration. Do not infer a Runwire Workerman driver
-from Webrick's independent Workerman adapter.
+Foundation supports HTTP/1.1 and HTTP/2 through the selected Runwire host.
+HTTP/3/QUIC and Workerman are not supported. Use the retained Runwire runtime
+drivers and qualify the selected protocol, extensions and configuration.

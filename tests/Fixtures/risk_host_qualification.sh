@@ -232,7 +232,7 @@ cat > "$root/Caddyfile" <<CONF
     admin off
     auto_https disable_redirects
     servers {
-        protocols h1 h2 h3
+        protocols h1 h2
     }
 }
 https://localhost:19104 {
@@ -253,7 +253,7 @@ for ((i = 0; i < 100; ++i)); do
 done
 python3 -m venv "$root/edge-venv"
 "$root/edge-venv/bin/python" -m pip install --disable-pip-version-check \
-    'httpx[http2]>=0.28,<1' 'aioquic>=1.2,<2'
+    'httpx[http2]>=0.28,<1'
 "$root/edge-venv/bin/python" tests/Fixtures/risk_host_protocols.py "$root/edge-ca.pem" "$evidence/protocols.json"
 cp "$root/Caddyfile" "$evidence/Caddyfile"
 cp "$root/fpm.conf" "$evidence/fpm.conf"
