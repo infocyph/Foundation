@@ -388,6 +388,10 @@ Intermediate hosted [47809701477 / PHP 8.5 analysis](https://github.com/infocyph
 
 Exact-head [47810628825](https://github.com/infocyph/Foundation/actions/runs/47810628825) at eea7c11: 35 passed, three failed, four skipped; [PHP 8.5 analysis](https://github.com/infocyph/Foundation/actions/runs/47810628825/job/146599962771) Psalm 93 (34 missing-throws and 59 deployment filesystem/SSRF), PHPStan one redundant Workerman rejection assertion. PAT fixture annotation regression cleared. Complete the reviewed native exception propagation in 11 source/benchmark files. No executable changes or suppressions. FLOW-02/TYPE/SEC: cumulative hosted verification pending.
 
+### B17bl — application entry points and release compiler contracts (20 baseline findings)
+
+Complete the remaining reviewed missing-throws declarations at application entry points, release compilers, runtime configuration, routing and messaging boundaries from 146599962771. Preserve actual exception propagation; no executable changes or suppressions. FLOW-02/TYPE/SEC: cumulative hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

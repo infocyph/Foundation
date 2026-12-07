@@ -383,7 +383,11 @@ final readonly class RuntimeMessagingValidator
         };
     }
 
-    /** @return list<ConfigIssue> */
+    /**
+     * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     private function workers(): array
     {
         $workers = $this->config->get('messaging.workers', []);

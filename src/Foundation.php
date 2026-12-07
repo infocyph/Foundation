@@ -20,6 +20,7 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function cli(array $config = []): Application
     {
@@ -33,6 +34,7 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function preset(RuntimeMode $runtime, FoundationPreset $preset, array $config = []): Application
     {
@@ -46,6 +48,7 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function scheduler(array $config = []): Application
     {
@@ -57,6 +60,7 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function web(array $config = []): Application
     {
@@ -68,6 +72,7 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function worker(array $config = []): Application
     {

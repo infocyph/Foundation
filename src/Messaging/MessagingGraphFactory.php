@@ -40,6 +40,7 @@ final class MessagingGraphFactory
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function afterCommit(
         OmnibusDurableFactory $factory,

@@ -120,6 +120,7 @@ final class CommunicationGraphFactory
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public static function webhookSender(CommunicationProfiles $profiles): WebhookSender
     {

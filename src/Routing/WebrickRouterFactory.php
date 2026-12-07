@@ -264,6 +264,7 @@ final class WebrickRouterFactory
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function signedUrlConfig(): ?SignedUrlConfig
     {

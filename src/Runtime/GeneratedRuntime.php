@@ -38,6 +38,7 @@ final readonly class GeneratedRuntime
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     public static function load(
         array $config,
@@ -58,6 +59,7 @@ final readonly class GeneratedRuntime
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     public static function loadCompiled(
         ConfigRepository $config,

@@ -232,6 +232,7 @@ final readonly class FoundationReleaseCompiler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function compileGeneration(
         array $config,
@@ -308,6 +309,7 @@ final readonly class FoundationReleaseCompiler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function compileNonWebSection(
         array $config,

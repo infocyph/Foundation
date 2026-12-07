@@ -18,6 +18,7 @@ final class WorkerTopology
      * @param array<string,mixed> $config
      * @return array{path:string,sha256:string,providers:int}
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function compile(
         array $config,
