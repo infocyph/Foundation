@@ -133,6 +133,7 @@ it('keeps old access tokens verifiable through fallback keys and rejects unknown
 
 /**
  * @param list<array{0:string,1:string,2:KeyStatus}> $publicKeys
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  */
 function oauth21SigningKeySet(string $issuer, string $activeId, string $privateKey, array $publicKeys): OAuthSigningKeySet
 {

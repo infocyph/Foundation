@@ -20,6 +20,9 @@ final class FoundationExecutionScopeProbe {}
 
 final class FoundationExecutionScopeProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -35,6 +38,9 @@ final class FoundationExecutionScopeProvider extends ServiceProvider
 
 final class FoundationFailingScopeLeaveProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {

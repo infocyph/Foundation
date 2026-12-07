@@ -118,6 +118,7 @@ it('resolves account and service OAuth bearer tokens into the existing principal
  * @throws \JsonException
  * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
  * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Throwable
  */
 function oauth21AccountBearerToken(OAuth21FlowFixture $fixture, string $audience): string
 {

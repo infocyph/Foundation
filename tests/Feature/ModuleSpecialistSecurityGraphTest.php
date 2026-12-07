@@ -27,6 +27,8 @@ use Infocyph\Foundation\Validation\ValidationServiceProvider;
  * @throws \Infocyph\Foundation\Exception\BootstrapException
  * @throws \LogicException
  * @throws \UnexpectedValueException
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
  */
 function moduleB5SecurityGraph(array $features, array $auth = []): array
 {

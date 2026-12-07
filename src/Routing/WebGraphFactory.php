@@ -26,6 +26,7 @@ final class WebGraphFactory
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function compose(array|ConfigRepository $config, ?array $capabilities = null, ?WebProductionGraph $production = null): WebGraphComposition
     {

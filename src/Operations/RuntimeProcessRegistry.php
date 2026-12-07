@@ -71,6 +71,7 @@ final readonly class RuntimeProcessRegistry
      * @return array{id:string,kind:string,name:string,pid:int,started_at:string,heartbeat_at:string,host:string,running:true}
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     public function register(string $kind, string $name): array
     {

@@ -296,6 +296,9 @@ $directPatStore = new class implements PersonalAccessTokenStoreInterface {
         )), 0, $limit);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[\Override]
     public function revoke(string $tokenId, string $subject, int $revokedAt): ?PersonalAccessTokenRecord
     {
@@ -315,6 +318,9 @@ $directPatStore = new class implements PersonalAccessTokenStoreInterface {
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[\Override]
     public function revokeAll(string $subject, int $revokedAt): int
     {

@@ -155,6 +155,7 @@ final readonly class WebrickMiddlewareFactory
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private function cookieEncryption(array $definition): ?CookieEncryptionMiddleware
     {
