@@ -29,10 +29,10 @@ stateless links have no redemption marker and must be reissued. See the
 behavior. Low-level token adapters still verify cryptography; they do not grant
 login redemption independently of the manager.
 
-Published DBLayer 6.1.4 and Omnibus 3.0.3 provide the native deferred cache,
+Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these
-patches when the corresponding optional feature is selected.
+versions when the corresponding optional feature is selected.
 
 Runtime selection also limits integration registration. Webrick routing, HTTP
 counter adapters, browser-session/CSRF middleware, filesystem HTTP handlers and
@@ -76,8 +76,8 @@ Version and package requirements
 
 
 Foundation 4 requires 64-bit PHP 8.4+ and Composer 2. The candidate's direct production
-dependencies are ArrayKit ``^5.3.2``, CacheLayer ``^4.0.3``, InterMix ``^11.2.1``,
-Runwire ``^3.1``, UID ``^6.0.1``, Webrick ``^6.1``, and PSR Log ``^3.0.2``.
+dependencies are ArrayKit ``^5.4.0``, CacheLayer ``^4.2``, InterMix ``^11.3``,
+Runwire ``^4.0.1``, UID ``^6.0.2``, Webrick ``^6.2``, and PSR Log ``^3.0.2``.
 
 Select only the optional **feature IDs** needed by this application, grouped into the three public modules ``data``, ``security``, and ``execution``. The following packages are installed only for selected features:
 
@@ -87,31 +87,35 @@ Select only the optional **feature IDs** needed by this application, grouped int
    * - Public feature
      - Composer package constraint
    * - ``data.database``
-     - ``infocyph/dblayer:^6.1.4``
+     - ``infocyph/dblayer:^6.2``
    * - ``data.filesystem``
-     - ``infocyph/pathwise:^4.2.1``
+     - ``infocyph/pathwise:^4.3``
    * - ``security.crypto``
-     - ``infocyph/epicrypt:^3.3``
+     - ``infocyph/epicrypt:^3.4``
    * - ``security.validation``
-     - ``infocyph/reqshield:^3.3.1``
+     - ``infocyph/reqshield:^3.4``
    * - ``security.mfa``
-     - ``infocyph/otp:^7.0.1``; OTP-driver MFA also requires explicitly selected ``security.crypto``
+     - ``infocyph/otp:^7.1``; OTP-driver MFA also requires explicitly selected ``security.crypto``
    * - ``security.passkey``
-     - ``infocyph/otp:^7.0.1`` and ``web-auth/webauthn-lib:^5.3.12``; selecting passkeys does not activate MFA
+     - ``infocyph/otp:^7.1`` and ``web-auth/webauthn-lib:^5.3.18``; selecting passkeys does not activate MFA
    * - ``execution.messaging``
-     - ``infocyph/omnibus:^3.0.3``; durable transport requires ``data.database``
+     - ``infocyph/omnibus:^4.0``; durable transport requires ``data.database``
    * - ``execution.communication``
-     - ``infocyph/talkingbytes:^2.3.1``
+     - ``infocyph/talkingbytes:^2.4``
 
 
 The :doc:`module catalog </modules>` owns optional feature and extension requirements.
 Do not blindly install all optional modules. CacheLayer remains a Foundation
-production dependency, not a separately installable module. Runwire 3.0 is also Core: its host/context integration is always available,
-with native capability checks and normal synchronous execution when no active context is passed.
+production dependency, not a separately installable module. Runwire 4 is also Core:
+its host/context integration is always available, with native capability checks
+and normal synchronous execution when no active context is passed.
+HTTP/3, QUIC and Workerman hosting are excluded. Use HTTP/1.1 or HTTP/2 and a
+supported Runwire host; remove retired protocol options and driver selection.
 
 **Before installing Foundation 4**, confirm all required
 published versions are resolvable by Composer/Packagist. In particular,
-Webrick 6.0.4 requires InterMix 11.2.1 and its compiled ABI 3; generate a fresh trusted InterMix/Webrick release from the current 4.0 source. Do not work
+generate a fresh trusted InterMix/Webrick release with the selected current
+package versions rather than reusing previous compiled artifacts. Do not work
 around missing package-index versions with transient dev aliases for release QA.
 
 Use :doc:`the module catalog </modules>` and the application Composer lock for selected package and platform requirements. The :doc:`current public API reference </reference/application-api>` describes Foundation's supported entrypoints; the contracts below and owning library manuals explain required migrations from retired majors.
@@ -243,7 +247,7 @@ Production may not fall back to project provider, route, config or source
 discovery when an artifact is missing or invalid. Reject corrupt, tampered,
 stale or mismatched manifests; never silently accept an unsupported Webrick release manifest.
 
-InterMix 11.2.1 provides native source-free compiled scoped inputs (ABI 3).
+InterMix 11.3 retains native source-free compiled scoped inputs.
 Foundation's generated web, CLI, worker and scheduler release identity, scoped
 seed isolation and prevalidated loaders must still pass exact-release QA
 before production deployment is certified.
@@ -412,8 +416,8 @@ Retained application and data contracts
      - Yes
      - Intentional Foundation 4 application configuration; explicit feature flags constrain, never grant, capabilities
    * - Webrick direct host adapters distinct from Runwire
-     - Yes
-     - Actual selected host ownership must remain explicit; neither is a fallback for an excluded major
+     - Yes, for supported hosts only
+     - Actual selected host ownership must remain explicit; no Workerman or retired protocol fallback
    * - Ordinary PHP/CLI/FPM without live Runwire context
      - Yes
      - Required synchronous operation of the current Core runtime, not a compatibility path
