@@ -25,6 +25,10 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueAotp(MfaFactor $factor, string $context, int $ttlSeconds = 120): AotpChallenge
     {
@@ -44,6 +48,9 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueGrid(MfaFactor $factor): GridChallenge
     {
@@ -57,6 +64,10 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyAotp(MfaFactor $factor, MfaChallenge $challenge, string $responseJson): MfaVerificationResult
     {
@@ -81,6 +92,10 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyAotpResponse(
         MfaFactor $factor,
@@ -104,6 +119,9 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyGrid(MfaFactor $factor, MfaChallenge $challenge, string $response): MfaVerificationResult
     {
@@ -117,6 +135,9 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyGridResponse(
         MfaFactor $factor,
@@ -131,6 +152,9 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyLegacyMobile(MfaFactor $factor, string $code): MfaVerificationResult
     {

@@ -40,6 +40,8 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
     /**
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Psr\SimpleCache\InvalidArgumentException
      */
     #[\Override]
     public function finishAuthentication(PasskeyAuthenticationResult $result): PasskeyVerificationResult
@@ -86,6 +88,8 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
     /**
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function finishRegistration(PasskeyRegistrationResult $result): PasskeyCredential
@@ -124,6 +128,11 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
 
     /**
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function startAuthentication(?string $accountId = null): PasskeyChallenge
@@ -150,6 +159,11 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
 
     /**
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function startRegistration(string $accountId): PasskeyChallenge

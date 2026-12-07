@@ -18,6 +18,12 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
         private int $codeLength = 12,
     ) {}
 
+    /**
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     */
     #[\Override]
     public function generate(string $accountId, int $count = 0): array
     {
@@ -32,6 +38,12 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
         return $result->plainCodes;
     }
 
+    /**
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     */
     #[\Override]
     public function verify(string $accountId, string $code): RecoveryCodeVerificationResult
     {

@@ -41,6 +41,9 @@ final readonly class OtpProvisioningService
      * Default Foundation OTP enrollment is TOTP.
      *
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provision(string $accountId, ?string $label = null, bool $withQrSvg = false): array
     {
@@ -49,6 +52,9 @@ final readonly class OtpProvisioningService
 
     /**
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provisionHotp(
         string $accountId,
@@ -90,6 +96,9 @@ final readonly class OtpProvisioningService
      * raw binary key material.
      *
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provisionOcra(
         string $accountId,
@@ -124,6 +133,9 @@ final readonly class OtpProvisioningService
 
     /**
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provisionTotp(string $accountId, ?string $label = null, bool $withQrSvg = false): array
     {
