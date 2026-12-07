@@ -311,6 +311,7 @@ PHP);
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function setUpAuthorization(): void
     {
@@ -392,6 +393,7 @@ PHP);
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     public function setUpToken(): void
     {

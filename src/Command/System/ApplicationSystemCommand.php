@@ -245,6 +245,7 @@ final class ApplicationSystemCommand extends SystemCommand
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function optimize(): int
     {

@@ -184,6 +184,7 @@ final class RuntimeSystemCommand extends SystemCommand
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function routeList(): int
     {

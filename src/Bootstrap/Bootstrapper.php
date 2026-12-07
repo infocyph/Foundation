@@ -93,6 +93,7 @@ final class Bootstrapper
     /**
      * @throws \Infocyph\Foundation\Exception\BootstrapException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function compose(
         ContainerBuilder $builder,
