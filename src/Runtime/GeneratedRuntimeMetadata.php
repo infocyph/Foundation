@@ -156,6 +156,7 @@ final class GeneratedRuntimeMetadata
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @psalm-taint-specialize
      */
     public static function resolvePath(Application $application, string $path): string
     {

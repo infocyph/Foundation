@@ -45,7 +45,6 @@ final class ConfigLoader
             ? null
             : $this->loadCacheManifest($cacheDirectory);
         if ($cacheDirectory !== null && $cached !== null && $cached['type'] === self::TYPE_SINGLE) {
-            /** @psalm-var array{type:'single',file:string} $cached */
             $single = $this->loadSingleCache(
                 $cacheDirectory . DIRECTORY_SEPARATOR . $cached['file'],
                 $overrides,

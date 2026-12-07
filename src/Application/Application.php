@@ -103,6 +103,7 @@ final class Application
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @psalm-taint-specialize
      */
     public function basePath(string $path = ''): string
     {

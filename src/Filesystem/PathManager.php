@@ -42,6 +42,7 @@ final readonly class PathManager
         return $this->path('app', $path);
     }
 
+    /** @psalm-taint-specialize */
     public function base(string $path = ''): string
     {
         return $this->join($this->basePath, $path);
@@ -142,6 +143,7 @@ final readonly class PathManager
         return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
+    /** @psalm-taint-specialize */
     private function join(string $base, string $path = ''): string
     {
         $base = rtrim($base, DIRECTORY_SEPARATOR);
