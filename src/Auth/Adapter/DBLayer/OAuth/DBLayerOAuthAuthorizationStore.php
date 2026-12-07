@@ -33,6 +33,7 @@ final readonly class DBLayerOAuthAuthorizationStore extends DBLayerStore impleme
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function recent(int $limit = 100, ?string $clientId = null): array
@@ -56,6 +57,7 @@ final readonly class DBLayerOAuthAuthorizationStore extends DBLayerStore impleme
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $authorizationId, int $revokedAt): bool
@@ -75,6 +77,7 @@ final readonly class DBLayerOAuthAuthorizationStore extends DBLayerStore impleme
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(OAuthAuthorization $authorization): void

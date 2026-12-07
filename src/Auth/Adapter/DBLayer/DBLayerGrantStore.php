@@ -14,6 +14,7 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function grantsForPrincipal(string $principalId): array
@@ -30,6 +31,7 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $grantId): void
@@ -43,6 +45,7 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(AccessGrant $grant): void

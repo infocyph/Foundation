@@ -11,6 +11,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     protected function markTokenRotated(string $table, string $recordId): void
     {
@@ -22,6 +23,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     protected function revokeTokenFamily(string $table, string $familyId): void
     {
@@ -77,6 +79,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     protected function tokenFamilyWasRevoked(string $table, string $familyId): bool
     {

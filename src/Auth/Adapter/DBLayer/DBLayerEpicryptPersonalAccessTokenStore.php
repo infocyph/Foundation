@@ -58,6 +58,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $tokenId): ?PersonalAccessTokenRecord
@@ -70,6 +71,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function lastUsedAt(string $tokenId, string $subject): ?int
@@ -91,6 +93,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function listForSubject(string $subject, int $limit = 100): array

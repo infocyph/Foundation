@@ -69,6 +69,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findForAccount(string $accountId): array
@@ -85,6 +86,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $credentialId): void
@@ -103,6 +105,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(PasskeyCredential $credential): void

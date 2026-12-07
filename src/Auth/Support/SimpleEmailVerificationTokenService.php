@@ -14,6 +14,9 @@ final readonly class SimpleEmailVerificationTokenService extends AbstractSimpleT
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(string $accountId, string $email, array $context = []): string
@@ -31,6 +34,7 @@ final readonly class SimpleEmailVerificationTokenService extends AbstractSimpleT
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult

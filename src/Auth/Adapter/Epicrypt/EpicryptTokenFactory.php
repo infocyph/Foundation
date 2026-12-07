@@ -40,6 +40,7 @@ final readonly class EpicryptTokenFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function jwtIssuer(string $type): SymmetricJwt
     {
@@ -53,6 +54,7 @@ final readonly class EpicryptTokenFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function jwtVerifier(string $type): SymmetricJwt
     {

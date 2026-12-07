@@ -14,6 +14,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function isLocked(string $accountId): bool
@@ -43,6 +44,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function lock(string $accountId, LockoutReason $reason, ?int $until = null): void
@@ -59,6 +61,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function unlock(string $accountId): void
