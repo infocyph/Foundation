@@ -43,6 +43,7 @@ use LogicException;
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationAuthApplication(): Application
 {

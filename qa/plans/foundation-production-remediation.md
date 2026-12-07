@@ -408,6 +408,10 @@ The residual deployment-root taint source is the intentionally operator-selected
 
 Intermediate hosted PHP 8.5 [analysis 146605620876](https://github.com/infocyph/Foundation/actions/runs/47812277666/job/146605620876) for 13dd155 confirms PHPStan PASS and Psalm 86 (27 missing-throws, 59 filesystem/SSRF). The rest of that run was superseded; do not infer full green. Complete 14 reviewed provider, release and benchmark call sites. No executable change or detector exemptions. FLOW-02/TYPE: pending cumulative verification.
 
+### B17bp — propagated consumer fixture failure contracts (10 baseline findings)
+
+Complete reviewed application factory and module graph contracts from hosted analysis 146605620876, including the outer messaging fixture function rather than its nested anonymous provider. No executable changes, assertions removed or analyzer exemptions. FLOW-02/TYPE: cumulative hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

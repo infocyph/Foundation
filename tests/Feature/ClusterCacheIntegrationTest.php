@@ -169,6 +169,7 @@ it('adapts CacheLayer atomic counters to auth lockout counters', function (): vo
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationClusterCacheApplication(): \Infocyph\Foundation\Application\Application
 {

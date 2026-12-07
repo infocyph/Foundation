@@ -605,6 +605,7 @@ it('keeps the DBLayer durable graph cold when durable messaging is disabled', fu
  * @param array<string,mixed>|null $workers
  * @param array<string,mixed>|null $databaseConfig
  * @param array<string,string>|null $durableTables
+ * @throws \Throwable
  */
 function foundationOmnibusDurableApp(
     ?array $selectedFeatures = null,

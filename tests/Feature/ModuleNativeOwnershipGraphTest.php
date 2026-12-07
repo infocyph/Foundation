@@ -22,6 +22,7 @@ use Infocyph\Foundation\Routing\RoutingServiceProvider;
  * @throws \UnexpectedValueException
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function foundationB4SelectedProviders(RuntimeMode $mode, array $features): array
 {

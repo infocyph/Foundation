@@ -148,6 +148,7 @@ final class FoundationScheduledMessageFactory
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationMessagingApplication(array $messaging = []): Application
 {

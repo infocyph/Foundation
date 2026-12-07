@@ -15,6 +15,7 @@ use Infocyph\Webrick\Request\Request;
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationFilesystemOffloadApp(array $offload = []): array
 {
