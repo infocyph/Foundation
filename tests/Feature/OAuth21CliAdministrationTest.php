@@ -27,7 +27,7 @@ final class OAuth21CliTestIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
         throw new LogicException('Choice input is not expected.');
@@ -80,7 +80,7 @@ final class OAuth21CliTestIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
         throw new LogicException('Password input is not expected.');

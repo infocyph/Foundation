@@ -460,6 +460,9 @@ it('reports file session persistence failures without leaking PHP warnings', fun
 });
 
 it('reports cache session persistence failures', function (): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new LogicException('The PHPUnit stub requires PHP CLI.');
+    }
     $payload = new \Infocyph\Foundation\Session\SessionPayload(['account' => 7], [], time() + 60);
     $cache = $this->createStub(CacheInterface::class);
     $cache->method('set')->willReturn(false);

@@ -311,9 +311,13 @@ PHP);
     public function setUpAuthorization(): void
     {
         $this->setUpAuth();
+        if ($this->services === null || $this->account === null) {
+            throw new \LogicException('Authorization benchmark setup is incomplete.');
+        }
 
-        $permission = $this->services->permissions()->create('benchmark.read');
-        $this->services->permissions()->assignToAccount($this->account->id(), $permission->id);
+        $permissions = $this->services->permissions();
+        $permission = $permissions->create('benchmark.read');
+        $permissions->assignToAccount($this->account->id(), $permission->id);
     }
 
     /**

@@ -5,6 +5,10 @@ declare(strict_types=1);
 // From checkout after Composer installation:
 // php docs/examples/foundation-4-runwire-worker.php
 // Demonstrates host input identity, NOT a host listener or HTTP response emitter.
+if (PHP_SAPI !== 'cli') {
+    throw new LogicException('This example requires PHP CLI.');
+}
+
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Infocyph\Foundation\Foundation;
@@ -32,7 +36,7 @@ try {
                 throw new LogicException('Host-owned Runwire context was not forwarded.');
             }
 
-            printf("Foundation 4 Runwire worker execution: %s\n", (string) $id);
+            fwrite(STDOUT, sprintf("Foundation 4 Runwire worker execution: %s\n", (string) $id));
         },
         [RuntimeContext::class => $runtime, RequestContext::class => $request],
     );

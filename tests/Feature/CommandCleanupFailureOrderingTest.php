@@ -112,7 +112,7 @@ it('preserves the original inline command failure when secondary history persist
         expect(fn() => $coordinator->run(
             $descriptor,
             ['infbyte'],
-            static function () use ($path): int {
+            static function () use ($path): never {
                 // Pending and Running history entries were written successfully.
                 // Make only the failure-recording destination invalid.
                 if (!unlink($path) || !mkdir($path, 0700)) {
