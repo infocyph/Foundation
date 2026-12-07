@@ -11,11 +11,16 @@ use Infocyph\Foundation\Auth\Account\Account;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
+use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
+use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
+use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
@@ -556,6 +561,67 @@ it('backfills actual legacy passkey identities before Foundation 4 hash lookups 
             if (!$file instanceof \SplFileInfo) {
                 throw new \UnexpectedValueException('Unexpected authentication contention fixture entry.');
             }
+            unlink($file->getPathname());
+        }
+        rmdir($directory);
+    }
+})->with(['sqlite', 'mysql', 'pgsql']);
+
+
+it('resolves native JSON permissions once across overlapping roles and honors revocation', function (string $driver): void {
+    $directory = sys_get_temp_dir() . '/foundation-role-permissions-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0700)) {
+        throw new RuntimeException('Unable to allocate the role-permission fixture.');
+    }
+
+    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $database = $fixture->factory->connection();
+    $schema = new SchemaManager($database);
+    $tables = $fixture->tables;
+    $created = false;
+
+    try {
+        expect($schema->hasTable($tables->accounts()))->toBeFalse();
+        $created = true;
+        new MigrationRunner($database, [new AuthSchema($tables)], table: 'foundation_role_permission_migrations')->run();
+
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
+        $clock = new SystemClock();
+        $roles = new DBLayerRoleStore($services, $tables, $clock);
+        $permissions = new DBLayerPermissionStore($services, $tables, $clock);
+        foreach (['reader', 'editor', 'unrelated'] as $role) {
+            $roles->save(new Role($role, $role));
+        }
+
+        $metadata = ['policy' => ['region' => 'local', 'enabled' => true]];
+        $permissions->save(new Permission('read', 'reports:read', $metadata));
+        $permissions->save(new Permission('admin', 'reports:admin'));
+        $permissions->assignPermissionToRole('reader', 'read');
+        $permissions->assignPermissionToRole('editor', 'read');
+        $permissions->assignPermissionToRole('unrelated', 'admin');
+
+        expect($permissions->permissionsForRoles([]))->toBe([]);
+        $resolved = $permissions->permissionsForRoles(['reader', 'editor', 'reader']);
+        expect($resolved)->toHaveCount(1)
+            ->and($resolved[0]->id)->toBe('read')
+            ->and($resolved[0]->name)->toBe('reports:read')
+            ->and($resolved[0]->metadata)->toEqual($metadata);
+
+        $permissions->revokePermissionFromRole('reader', 'read');
+        expect($permissions->permissionsForRoles(['reader']))->toBe([])
+            ->and($permissions->permissionsForRoles(['reader', 'editor']))->toHaveCount(1);
+        $permissions->revokePermissionFromRole('editor', 'read');
+        expect($permissions->permissionsForRoles(['reader', 'editor']))->toBe([])
+            ->and($permissions->permissionsForRoles(['unrelated']))->toHaveCount(1);
+    } finally {
+        if ($created) {
+            foreach (array_reverse($tables->all()) as $table) {
+                $schema->dropIfExists($table);
+            }
+            $schema->dropIfExists('foundation_role_permission_migrations');
+        }
+        $database->disconnect();
+        foreach (new FilesystemIterator($directory) as $file) {
             unlink($file->getPathname());
         }
         rmdir($directory);

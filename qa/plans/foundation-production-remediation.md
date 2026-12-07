@@ -67,7 +67,7 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | B04 | Open | DBLayer 6.2/CacheLayer 4.2: pool-manager leases, uncertain COMMIT reconciliation, callback signatures, structured SQL, atomic-provider capability, authoritative tiered/node semantics, PDO InnoDB and network CAS vs SQLite locking; do not replay ambiguous effects. |
 | B05 | Open | FND-003 readiness scope ownership; negative missing schema, no auth-policy bypass, all host/CLI/JSON/cleanup controls. |
 | B06 | Open | FND-001 and OTP 7.1: new/existing schema, migration and references, 77-byte identity preservation, four independent consumers exactly one success, rotation/exhaustion/passkeys and replay; qualify SQLite, MySQL/MariaDB, PostgreSQL and other claimed auth drivers. |
-| B07 | Open | FND-002 and FND-006 permissions/consent PostgreSQL JSON regression, multi-role deduplication and scope authorization. |
+| B07 | Implemented; hosted retest pending | FND-002 and FND-006 permissions/consent PostgreSQL JSON regression, multi-role deduplication and scope authorization. |
 | B08 | Open | Epicrypt 3.4 and FND-004: approved-peer JOSE adapter instead of generic PSR-18, PKI/MAC and bcrypt input rejection, token persistence compatibility, PAT conflict recovery and concurrent revocation; no weakened auth/crypto. |
 | B09 | Open | Omnibus 4.0 and FND-005: stable broker IDs, bounded serialization, uncertain dispatch/recovery, explicit transaction ownership and after-commit tests; fixture handoff retest. |
 | B10 | Open | Pathwise 4.3/FND-009: host-key-pinned native SFTP/phpseclib 4, legacy aliases rejected, hard-link upload support, uncertain publication, link/stream ownership and cleanup. |
@@ -81,6 +81,10 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | B18 | Open | Representative A/A then A/B FPM and Runwire, successful RPM, p95/p99, memory, errors, startup, worker soak and concurrency. Use hosted variance controls, compare exact revisions/configuration; no feature removals or speculative abstractions for speed. |
 | B19 | Open | Docs/README/config/upgrade guide for actual public features and BC breaks, data migration/rollback rehearsal; verify public contracts, docs build and distribution exclusions. |
 | B20 | Open | Final release candidate exact-head green, native providers and 158 HTTP cases; published Infbyte create-project core/all modules, then frozen playground 2,177 routine + two native gRPC scenarios against published graph, with ownership classification. Published-only gate remains pending until publication is explicitly authorized. |
+
+### B07a — PostgreSQL JSON permission regression
+
+Independent confirmed defect addressed ahead of the remaining runtime integrations to unblock OAuth consent. DBLayerPermissionStore now selects permission rows through a correlated EXISTS on the role assignment table, preserving bound role IDs and primary-key identity without requiring JSON equality. Added native SQLite/MySQL/PostgreSQL regression using existing persisted auth fixture: nested JSON metadata, overlapping/duplicate role inputs, empty role list, unrelated role exclusion and revocation. No schema or public API change. FND-002 remains open until exact-head hosted results; FND-006 consent and published consumer retest remain open. B01–B06 remain scheduled, not skipped.
 
 ## Qualification transfer
 
