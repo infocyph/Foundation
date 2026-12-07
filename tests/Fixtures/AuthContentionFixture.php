@@ -36,6 +36,7 @@ final readonly class AuthContentionFixture
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function __construct(array $connection)
     {

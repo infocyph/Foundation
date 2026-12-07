@@ -55,6 +55,7 @@ final readonly class DatabaseTestManager
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function rollback(?string $connection = null): void
     {

@@ -364,6 +364,10 @@ Continue disjoint call sites from hosted 146570409168: module configuration, pro
 
 Complete observed propagated authorization, MFA, communication, database and application factory exception declarations in 13 source files from hosted analysis 146570409168. No executable changes or suppressions. FLOW-02/TYPE/DATA/SEC: pending cumulative hosted verification.
 
+### B17bh — remaining session, runtime and notification failure contracts (11 baseline findings)
+
+Complete remaining observed propagated exception declarations across 11 files from hosted analysis 146570409168. B17be–B17bh target all 75 baseline MissingThrowsDocblock findings without changing executable behavior, test assertions or analyzer policy. FLOW-02/TYPE/DATA/SEC: pending cumulative hosted verification.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

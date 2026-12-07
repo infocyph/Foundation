@@ -38,6 +38,7 @@ final class WebProductionGraph
     /**
      * @param array<string, bool> $capabilities
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function prepare(ContainerBuilder $builder, array $capabilities = []): void
     {

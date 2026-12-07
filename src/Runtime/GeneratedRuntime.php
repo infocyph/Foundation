@@ -205,6 +205,7 @@ final readonly class GeneratedRuntime
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     private static function bootValidated(
         array|ConfigRepository $config,

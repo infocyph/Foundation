@@ -43,6 +43,9 @@ final class PatConcurrentWorker
                 throw new \LogicException(sprintf('PAT worker container has no service "%s".', $id));
             }
 
+            /**
+             * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+             */
             #[\Override]
             public function has(string $id): bool
             {

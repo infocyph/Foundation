@@ -25,6 +25,7 @@ final readonly class Mailer
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function send(MailMessage $message): CommunicationResult
     {
