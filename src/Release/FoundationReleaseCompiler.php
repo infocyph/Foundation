@@ -101,8 +101,8 @@ final readonly class FoundationReleaseCompiler
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
+            $generations = $this->generationsDirectory($releaseRoot);
             $removed = $this->active->clear($releaseRoot);
-            $generations = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
             if (is_dir($generations)) {
                 $this->removeDirectory($generations);
                 $removed = true;
@@ -130,7 +130,7 @@ final readonly class FoundationReleaseCompiler
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
-            $generations = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
+            $generations = $this->generationsDirectory($releaseRoot);
             if (!is_dir($generations)) {
                 return [];
             }
@@ -364,11 +364,11 @@ final readonly class FoundationReleaseCompiler
      */
     private function generationPaths(string $releaseRoot, string $generation): array
     {
-        $generations = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
+        $generations = $this->generationsDirectory($releaseRoot);
         $this->mkdir($generations);
         $stage = $generations . DIRECTORY_SEPARATOR . '.staging-' . $generation . '-' . bin2hex(random_bytes(4));
         $final = $generations . DIRECTORY_SEPARATOR . $generation;
-        if (file_exists($final)) {
+        if (is_link($final) || file_exists($final)) {
             throw new \RuntimeException(sprintf('Foundation release generation "%s" already exists.', $generation));
         }
         $this->mkdir($stage, 0700);
@@ -376,12 +376,25 @@ final readonly class FoundationReleaseCompiler
         return [$stage, $final];
     }
 
+    /**
+     * @throws \RuntimeException
+     */
+    private function generationsDirectory(string $releaseRoot): string
+    {
+        $directory = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
+        if (is_link($directory)) {
+            throw new \RuntimeException('Foundation generations directory must not be a symbolic link.');
+        }
+
+        return $directory;
+    }
+
     /** @return array<string,int> */
     private function generationTimes(string $generations): array
     {
         $entries = [];
         foreach (new \DirectoryIterator($generations) as $entry) {
-            if (!$entry->isDir() || $entry->isDot() || str_starts_with($entry->getFilename(), '.staging-')) {
+            if ($entry->isLink() || !$entry->isDir() || $entry->isDot() || str_starts_with($entry->getFilename(), '.staging-')) {
                 continue;
             }
             $entries[$entry->getFilename()] = $entry->getMTime();
@@ -542,8 +555,14 @@ final readonly class FoundationReleaseCompiler
         ];
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private function removeDirectory(string $directory): void
     {
+        if (is_link($directory)) {
+            throw new \RuntimeException('Refusing to recursively remove a linked Foundation generation directory.');
+        }
         if (!is_dir($directory)) {
             return;
         }

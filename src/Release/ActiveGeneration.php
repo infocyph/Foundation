@@ -162,5 +162,4 @@ final class ActiveGeneration
 
         return ['generation' => $generation, 'manifest' => $manifest];
     }
-
 }

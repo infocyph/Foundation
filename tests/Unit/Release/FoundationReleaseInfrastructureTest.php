@@ -144,6 +144,57 @@ it('rejects traversal paths in the Foundation generation manifest', function ():
         ->toThrow(UnexpectedValueException::class, 'generation-relative');
 });
 
+it('rejects a linked generations directory before clearing or pruning external data', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $external = foundationReleaseInfrastructureRoot();
+    $generations = $root . '/generations';
+    $sentinel = $external . '/generations/retained.txt';
+    $pointer = $root . '/active.json';
+
+    try {
+        file_put_contents($sentinel, 'retain');
+        file_put_contents($pointer, 'unchanged');
+        expect(rmdir($generations))->toBeTrue()
+            ->and(symlink($external . '/generations', $generations))->toBeTrue();
+
+        $compiler = new FoundationReleaseCompiler();
+        expect(fn() => $compiler->clear($root))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(fn() => $compiler->prune($root))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(fn() => $compiler->buildAndActivate([], $root))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(file_get_contents($pointer))->toBe('unchanged')
+            ->and(file_get_contents($sentinel))->toBe('retain');
+    } finally {
+        if (is_link($generations)) {
+            unlink($generations);
+        }
+        foundationReleaseInfrastructureRemove($root);
+        foundationReleaseInfrastructureRemove($external);
+    }
+});
+
+it('does not treat linked generation directories as prune candidates', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $external = foundationReleaseInfrastructureRoot();
+    $link = $root . '/generations/linked';
+
+    try {
+        foundationReleaseInfrastructureGeneration($external, 'outside');
+        foundationReleaseInfrastructureGeneration($root, 'active');
+        new ActiveGeneration()->activate($root, 'active');
+        expect(symlink($external . '/generations/outside', $link))->toBeTrue();
+
+        expect(new FoundationReleaseCompiler()->prune($root, keep: 1))->toBe([])
+            ->and(is_link($link))->toBeTrue()
+            ->and(is_file($external . '/generations/outside/foundation.php'))->toBeTrue();
+    } finally {
+        if (is_link($link)) {
+            unlink($link);
+        }
+        foundationReleaseInfrastructureRemove($root);
+        foundationReleaseInfrastructureRemove($external);
+    }
+});
+
 it('prunes old generations explicitly while preserving active and newest releases', function (): void {
     $root = foundationReleaseInfrastructureRoot();
 
