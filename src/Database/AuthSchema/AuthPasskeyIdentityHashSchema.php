@@ -22,6 +22,9 @@ final readonly class AuthPasskeyIdentityHashSchema implements Migration
 {
     public function __construct(private AuthTables $tables) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -37,6 +40,17 @@ final readonly class AuthPasskeyIdentityHashSchema implements Migration
         return '20261107000000_foundation_auth_passkey_identity_hash';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -70,6 +84,8 @@ final readonly class AuthPasskeyIdentityHashSchema implements Migration
     /**
      * @param array<string, mixed> $row
      * @throws RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private static function backfillRow(
         SchemaManager $schema,

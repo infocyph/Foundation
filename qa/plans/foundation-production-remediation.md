@@ -140,6 +140,10 @@ Address 56 reported missing-throws findings in AuthOAuthRevisionSchema and 20 in
 
 Document reported native schema/transaction/cache/checkpoint exception propagation throughout AuthOAuthEpicryptProtocolSchema using diagnostics from job 146457175990. Retain all protocol tables, migration IDs, data and failure behavior. No suppression. Exact-head analysis must verify any newly propagated call-site diagnostics.
 
+### B17f — remaining PAT and passkey identity schema contracts (68 baseline findings)
+
+[Exact-head PHP 8.5 analysis 146463503451](https://github.com/infocyph/Foundation/actions/runs/47769769739/job/146463503451) at ef4b047: PHPStan status 0; Psalm 1867 findings, including 1499 MissingThrowsDocblock, 149 TaintedFile and 45 TaintedSSRF. All six ordinary QA jobs passed; three analysis jobs failed. Address 38 PAT schema and 30 passkey identity migration exception diagnostics using the actual reported native exception contracts. Preserve migration identities, persisted SHA3-256 digests, checkpoints and rollback semantics. No suppressions or changes to executable code. Exact-head hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
