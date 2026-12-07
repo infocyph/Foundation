@@ -344,6 +344,10 @@ Address disjoint native InterMix graph, application boot, worker and messaging, 
 
 Document the remaining observed runtime UID, compiled graph and Webrick middleware failure contracts, plus their disjoint integration test and Epicrypt benchmark fixture diagnostics from 146559407548. 18 baseline findings across 13 files. No executable behavior changes, no weakened assertions, no detector changes. FLOW-02/TYPE/COMPAT/OPS: hosted verification pending.
 
+### B17bc — close the remaining observed fixture exception contracts (3 baseline findings)
+
+Complete the three final MissingThrowsDocblock call sites from 146559407548 in the Omnibus cold-resolution observer, persistent runtime soak provider and native gRPC fixture stub. Together B17as–B17bc target all 258 reported MissingThrowsDocblock diagnostics in that baseline; they are not verified closed, since transitive caller diagnostics may appear. No fixture body or assertion changes. FLOW-02/TYPE: pending cumulative hosted verification.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

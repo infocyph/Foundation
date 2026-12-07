@@ -12,6 +12,7 @@ final class FoundationPersistentRuntimeSoakProbe {}
 
 final class FoundationPersistentRuntimeSoakProvider extends ServiceProvider
 {
+    /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {

@@ -67,6 +67,7 @@ it('keeps Omnibus worker configuration reads cold until a worker is constructed'
     $observer = new class extends ServiceProvider {
         public bool $resolved = false;
 
+        /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
