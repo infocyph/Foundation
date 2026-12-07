@@ -315,7 +315,9 @@ it('uses an in-memory counter for process-local CacheLayer auth state', function
 });
 
 /**
- * @return array<string, mixed>
+ * @return array<int|string, mixed>
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
  * @throws \Infocyph\Foundation\Exception\BootstrapException
  * @throws \LogicException
  * @throws \UnexpectedValueException

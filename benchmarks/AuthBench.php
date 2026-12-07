@@ -311,9 +311,6 @@ PHP);
     public function setUpAuthorization(): void
     {
         $this->setUpAuth();
-        if ($this->services === null || $this->account === null) {
-            throw new \LogicException('Native PHPBench setup must initialize the scenario before measurement.');
-        }
 
         $permission = $this->services->permissions()->create('benchmark.read');
         $this->services->permissions()->assignToAccount($this->account->id(), $permission->id);
@@ -409,6 +406,9 @@ PHP);
         if ($this->app === null) {
             throw new \LogicException('Auth benchmark application must be initialized before opening a scope.');
         }
-        $this->app->container()->withinScope('webrick.request', $operation);
+        $this->app->container()->withinScope('webrick.request', static function (\Infocyph\InterMix\DI\Container $container) use ($operation): void {
+            unset($container);
+            $operation();
+        });
     }
 }

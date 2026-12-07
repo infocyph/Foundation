@@ -48,6 +48,7 @@ final class FoundationResolutionProbe extends ServiceProvider
     /** @var array<string, true> */
     private array $resolved = [];
 
+    /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -124,6 +125,7 @@ final class FoundationScopedProbe
 
 it('applies InterMix environment bindings from the application environment', function (): void {
     $provider = new class extends ServiceProvider {
+        /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -140,12 +142,12 @@ it('applies InterMix environment bindings from the application environment', fun
     ]);
 
     $consumer = $app->container()->make(FoundationGatewayConsumer::class);
-    \PHPUnit\Framework\Assert::assertInstanceOf(FoundationGatewayConsumer::class, $consumer);
     \PHPUnit\Framework\Assert::assertInstanceOf(LocalFoundationGateway::class, $consumer->gateway);
 });
 
 it('scopes request-lifetime services through the HTTP kernel', function (): void {
     $provider = new class extends ServiceProvider {
+        /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -347,11 +349,12 @@ it('resolves auth actions and selected auth capabilities through DI only', funct
         ->and($probe->saw(MfaManager::class))->toBeFalse()
         ->and($app->make(AuthActions::class))->toBe($app->make(AuthActions::class))
         ->and($probe->saw(Authenticator::class))->toBeFalse()
-        ->and($app->container()->withinScope(
-            'webrick.request',
-            static fn(): MfaManager => $app->make(AuthServices::class)->mfa(),
-        ))->toBeInstanceOf(MfaManager::class)
-        ->and($probe->saw(MfaManager::class))->toBeTrue();
+        ->and($probe->saw(MfaManager::class))->toBeFalse();
+    $app->container()->withinScope(
+        'webrick.request',
+        static fn(): MfaManager => $app->make(AuthServices::class)->mfa(),
+    );
+    expect($probe->saw(MfaManager::class))->toBeTrue();
 });
 
 it('isolates current principals between concurrent fibers and restores failed request context', function (): void {
@@ -364,8 +367,6 @@ it('isolates current principals between concurrent fibers and restores failed re
 
             return $context->require()->id();
         });
-        \PHPUnit\Framework\Assert::assertIsString($nativeResult);
-
         return $nativeResult;
     });
     $second = new Fiber(static function () use ($app): ?string {
@@ -377,10 +378,6 @@ it('isolates current principals between concurrent fibers and restores failed re
 
             return $context->get()?->id();
         });
-        if ($nativeResult !== null) {
-            \PHPUnit\Framework\Assert::assertIsString($nativeResult);
-        }
-
         return $nativeResult;
     });
     expect($first->start())->toBe('first')->and($second->start())->toBe('second');
@@ -416,7 +413,7 @@ it('isolates current principals between concurrent fibers and restores failed re
         $middleware = new ResolvePrincipalMiddleware($context, $resolver);
         expect(fn() => $middleware(
             foundationRequest('/auth-failure'),
-            static function (Request $request) use ($context): Response {
+            static function (Request $request) use ($context): never {
                 unset($request);
                 expect($context->require()->id())->toBe('request');
 

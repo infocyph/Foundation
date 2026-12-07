@@ -44,9 +44,6 @@ it('keeps mutable TalkingBytes clients isolated across sequential Foundation exe
         return [$http, $emailer];
     });
 
-    if (!is_array($first) || !is_array($second)) {
-        throw new \UnexpectedValueException('Scoped TalkingBytes integrations must return instance pairs.');
-    }
     expect($first[0])->not->toBe($second[0])
         ->and($first[1])->not->toBe($second[1]);
 });
@@ -69,9 +66,6 @@ it('keeps scoped TalkingBytes client graphs Fiber-local under interleaving', fun
                     spl_object_id($app->make(Emailer::class)),
                 ];
             });
-            if (!is_array($scoped)) {
-                throw new \UnexpectedValueException('Fiber-local TalkingBytes scope must preserve its identity pair.');
-            }
 
             return $scoped;
         });
