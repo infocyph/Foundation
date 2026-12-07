@@ -56,6 +56,11 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function register(AuthDriverResolver $drivers): void
     {
         $tokenServicesAvailable = $drivers->tokens() === AuthTokenDriver::SECURITY
