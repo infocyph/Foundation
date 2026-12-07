@@ -16,6 +16,15 @@ final class MessagingSystemCommand extends SystemCommand
 {
     public function __construct(private readonly Application $application) {}
 
+    /**
+     * @throws \Throwable
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Omnibus\Failure\FailureNotFound
+     * @throws \Infocyph\Omnibus\Failure\FailureRetryClaimUnavailable
+     * @throws \Infocyph\Omnibus\Failure\UndecodableFailure
+     * @throws \Infocyph\Omnibus\Failure\WorkflowFailureRequiresRecovery
+     * @throws \Infocyph\Omnibus\Failure\FailureRemovalAfterRetryFailed
+     */
     #[\Override]
     protected function handle(): int
     {
@@ -132,6 +141,7 @@ final class MessagingSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Throwable
      */
     private function flush(): int
     {
@@ -146,6 +156,7 @@ final class MessagingSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Throwable
      */
     private function forget(): int
     {
@@ -260,6 +271,7 @@ final class MessagingSystemCommand extends SystemCommand
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Throwable
      */
     private function pruneFailed(): int
     {
@@ -275,6 +287,13 @@ final class MessagingSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Omnibus\Failure\FailureNotFound
+     * @throws \Infocyph\Omnibus\Failure\FailureRetryClaimUnavailable
+     * @throws \Infocyph\Omnibus\Failure\UndecodableFailure
+     * @throws \Infocyph\Omnibus\Failure\WorkflowFailureRequiresRecovery
+     * @throws \Infocyph\Omnibus\Failure\FailureRemovalAfterRetryFailed
+     * @throws \Throwable
      */
     private function retry(): int
     {

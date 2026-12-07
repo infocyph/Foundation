@@ -17,6 +17,9 @@ use Psr\Container\ContainerInterface;
  */
 final class ValidationGraphFactory
 {
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function databaseProvider(
         ContainerInterface $container,
         ?string $connection,
@@ -33,6 +36,10 @@ final class ValidationGraphFactory
         );
     }
 
+    /**
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException
+     */
     public static function schemaRegistry(ConfigRepository $config): SchemaRegistry
     {
         $registry = new SchemaRegistry(AuthRequestSchemas::all());
@@ -43,6 +50,10 @@ final class ValidationGraphFactory
         return $registry->freeze();
     }
 
+    /**
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     */
     private static function applyExtensions(SchemaRegistry $registry, mixed $schemas): void
     {
         foreach (self::schemaMap($schemas) as $name => $schema) {
@@ -50,6 +61,10 @@ final class ValidationGraphFactory
         }
     }
 
+    /**
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException
+     */
     private static function applySchemas(SchemaRegistry $registry, mixed $schemas): void
     {
         foreach (self::schemaMap($schemas) as $name => $schema) {
