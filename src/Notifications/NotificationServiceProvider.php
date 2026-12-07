@@ -44,6 +44,9 @@ final class NotificationServiceProvider extends ServiceProvider
         return $profiles->sender();
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function emailLimits(ConfigRepository $config): EmailLimits
     {
         $limits = ValueNormalizer::associativeArray(
@@ -53,6 +56,10 @@ final class NotificationServiceProvider extends ServiceProvider
         return EmailLimits::fromArray($limits);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
+     */
     public static function rawEmailParser(EmailLimits $limits): RawEmailParser
     {
         return new RawEmailParser(limits: $limits);
@@ -68,6 +75,11 @@ final class NotificationServiceProvider extends ServiceProvider
         return $profiles->spoolReceiver();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -97,6 +109,11 @@ final class NotificationServiceProvider extends ServiceProvider
         $builder->alias('foundation.notifications', NotificationDispatcher::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerMail(ContainerBuilder $builder): void
     {
         $builder->factory(EmailSenderFactory::class, FactoryDefinition::construct(EmailSenderFactory::class));
