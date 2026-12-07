@@ -19,6 +19,8 @@ final readonly class MfaSecretProtector
     /** @var list<string> */
     private const array SECRET_FIELDS = ['secret', 'pin'];
 
+    private StringProtector $protector;
+
     /**
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
@@ -26,8 +28,10 @@ final readonly class MfaSecretProtector
         #[\SensitiveParameter]
         private KeyRing $keys,
         private bool $allowLegacyPlaintext = false,
-        private StringProtector $protector = new StringProtector(),
-    ) {}
+        ?StringProtector $protector = null,
+    ) {
+        $this->protector = $protector ?? new StringProtector();
+    }
 
     /**
      * @throws \InvalidArgumentException
