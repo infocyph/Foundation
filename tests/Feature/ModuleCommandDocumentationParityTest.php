@@ -106,12 +106,12 @@ it('keeps Composer publication metadata and optional package roles consistent wi
     $core = [
         'php' => '^8.4',
         'composer-runtime-api' => '^2.0',
-        'infocyph/arraykit' => '^5.3.2',
-        'infocyph/cachelayer' => '^4.0.3',
-        'infocyph/intermix' => '^11.2.1',
-        'infocyph/runwire' => '^3.1',
-        'infocyph/uid' => '^6.0.1',
-        'infocyph/webrick' => '^6.1',
+        'infocyph/arraykit' => '^5.4.0',
+        'infocyph/cachelayer' => '^4.2',
+        'infocyph/intermix' => '^11.3',
+        'infocyph/runwire' => '^4.0.1',
+        'infocyph/uid' => '^6.0.2',
+        'infocyph/webrick' => '^6.2',
         'psr/log' => '^3.0.2',
     ];
 

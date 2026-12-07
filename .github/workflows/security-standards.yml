@@ -78,11 +78,11 @@ jobs:
           features=(data.database data.filesystem security.crypto security.validation security.mfa security.passkey execution.messaging execution.communication)
           # Repair a not-yet-installed feature through the real Composer path.
           php infbyte module:repair data.database --json=1 > "$RUNNER_TEMP/repair.json"
-          php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/repair.json"
+          php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/repair.json" || { cat "$RUNNER_TEMP/repair.json" >&2; exit 1; }
           check_mode
           for feature in "${features[@]}"; do
             php infbyte module:install "$feature" --json=1 > "$RUNNER_TEMP/install-$feature.json"
-            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/install-$feature.json"
+            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/install-$feature.json" || { cat "$RUNNER_TEMP/install-$feature.json" >&2; exit 1; }
             check_mode
             php infbyte module:enable "$feature" --json=1
           done
@@ -96,7 +96,7 @@ jobs:
             feature="${features[i]}"
             php infbyte module:disable "$feature" --json=1
             php infbyte module:remove "$feature" --json=1 > "$RUNNER_TEMP/remove-$feature.json"
-            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/remove-$feature.json"
+            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/remove-$feature.json" || { cat "$RUNNER_TEMP/remove-$feature.json" >&2; exit 1; }
             check_mode
           done
           php -r '$f=array_filter((require "config/modules.php")["features"],static fn($v)=>$v===true); if ($f!==[]) exit(1);'
@@ -655,7 +655,7 @@ jobs:
             ],
             "require": {
               "infocyph/foundation": "*",
-              "infocyph/dblayer": "^6.1.4"
+              "infocyph/dblayer": "^6.2"
             }
           }
           JSON
@@ -696,14 +696,14 @@ jobs:
             ],
             "require": {
               "infocyph/foundation": "*",
-              "infocyph/dblayer": "^6.1.4",
-              "infocyph/epicrypt": "^3.3",
-              "infocyph/omnibus": "^3.0.3",
-              "infocyph/otp": "^7.0.1",
-              "infocyph/pathwise": "^4.2.1",
-              "infocyph/reqshield": "^3.3.1",
-              "infocyph/talkingbytes": "^2.3.1",
-              "web-auth/webauthn-lib": "^5.3.12"
+              "infocyph/dblayer": "^6.2",
+              "infocyph/epicrypt": "^3.4",
+              "infocyph/omnibus": "^4.0",
+              "infocyph/otp": "^7.1",
+              "infocyph/pathwise": "^4.3",
+              "infocyph/reqshield": "^3.4",
+              "infocyph/talkingbytes": "^2.4",
+              "web-auth/webauthn-lib": "^5.3.18"
             }
           }
           JSON

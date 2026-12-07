@@ -33,6 +33,12 @@ GitHub latest stable tags verified 2026-12-07; Webrick 6.2 published today. Use 
 
 Resolve stable and prefer-lowest for PHP 8.4–8.6, core no-dev and all features; verify Composer audit, platform requirements, transitive Flysystem/PKI/Symfony/PSR floors and exact installed inventory. No security-blocking overrides. Check source, resources, generated contracts, tests, benchmarks, workflows and docs for stale versions; preserve historical release notes as historical. Downstream Infbyte skeleton/playground published-package upgrades after Foundation publication, not by silently modifying their main branches now.
 
+### B00a — synchronize active package contracts (implementation, hosted retest pending)
+
+[First candidate run 47762044471](https://github.com/infocyph/Foundation/actions/runs/47762044471): all five native Runwire host lanes, three gRPC lanes, SMTP, Redis Cluster and three risk-provider lanes passed; run was still active when inspected. Production-consumer failure [146438533174](https://github.com/infocyph/Foundation/actions/runs/47762044471/job/146438533174) is an obsolete fixture constraint Omnibus ^3.0.3 conflicting with candidate ^4.0. Module lifecycle [146438533046](https://github.com/infocyph/Foundation/actions/runs/47762044471/job/146438533046) still used old ModuleArchitectureCatalog package floors. Synchronize both catalogs, fixture manifests and exact assertions (retain negative cases). Add failure JSON diagnostics for lifecycle steps. Relocate this engineering tracker into qa/plans, outside the Sphinx manual, whose check intentionally rejects Markdown pages; exclude QA from distribution, without weakening the documentation gate.
+
+[PHP 8.5 QA](https://github.com/infocyph/Foundation/actions/runs/47762044471/job/146439248593): 1017 passed / 19 failed, plus Rector. Most failures were stale contract assertions, two Epicrypt remote JOSE policy failures remain B08. [Analysis](https://github.com/infocyph/Foundation/actions/runs/47762044471/job/146439248681): 16 PHPStan errors, 2291 Psalm errors (1884 MissingThrowsDocblock, 83 MissingExtensionRequirement, 149 TaintedFile, 45 TaintedSSRF among others). Counts are per observed PHP 8.5 lane, not summed; address in focused batches without blanket suppression, preserve existing sanitizer controls. B00 remains in progress until new exact-head evidence; no green claim.
+
 ## Ownership register
 
 | ID | Priority | Required result |

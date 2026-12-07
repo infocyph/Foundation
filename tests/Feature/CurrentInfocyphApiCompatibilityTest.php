@@ -101,7 +101,7 @@ it('targets the Omnibus 3 pool backend and lifecycle surface', function (): void
         ->and($parameters)->toContain('lifecycleIntervalSeconds');
 });
 
-it('requires released Webrick 6.1 and Runwire 3.1 from the installed Composer graph', function (): void {
+it('requires released Webrick 6.2 and Runwire 4.0.1 from the installed Composer graph', function (): void {
     $webrick = InstalledVersions::getVersion('infocyph/webrick');
     $runwire = InstalledVersions::getVersion('infocyph/runwire');
 
@@ -112,10 +112,10 @@ it('requires released Webrick 6.1 and Runwire 3.1 from the installed Composer gr
         throw new RuntimeException('Released runtime dependencies were not installed.');
     }
 
-    expect(version_compare($webrick, '6.1', '>='))->toBeTrue()
+    expect(version_compare($webrick, '6.2', '>='))->toBeTrue()
         ->and(version_compare($webrick, '7.0', '<'))->toBeTrue()
-        ->and(version_compare($runwire, '3.1', '>='))->toBeTrue()
-        ->and(version_compare($runwire, '4.0', '<'))->toBeTrue();
+        ->and(version_compare($runwire, '4.0.1', '>='))->toBeTrue()
+        ->and(version_compare($runwire, '5.0', '<'))->toBeTrue();
 });
 
 it('keeps published risk admission opt-in and outbound challenge destinations exact', function (): void {
