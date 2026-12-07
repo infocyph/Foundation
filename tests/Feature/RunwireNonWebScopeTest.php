@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Runtime\ExecutionId;
 use Infocyph\InterMix\DI\Container;
@@ -217,5 +218,43 @@ it('keeps exact host Runwire identities in source-free compiled worker CLI and s
             $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($project);
+    }
+});
+
+it('does not attach an ambient Runwire request to a borrowed synchronous execution', function (): void {
+    $app = Foundation::worker([
+        'app' => ['env' => 'testing', 'capabilities' => ['runwire' => true]],
+    ])->boot();
+    $execution = $app->execution();
+    $runtime = RuntimeContext::standalone();
+    $request = RequestContext::create($runtime);
+
+    try {
+        $execution->run(static function () use ($app, $execution, $runtime, $request): void {
+            $container = $app->runtime();
+            if (!$container instanceof Container) {
+                throw new LogicException('Expected an InterMix runtime scope container.');
+            }
+            $captured = $container->captureScopeContext();
+            $child = new Fiber(static function () use ($execution, $captured, $runtime, $request): void {
+                CacheRunwire::share($request, null, static function () use ($execution, $captured, $request): void {
+                    expect(fn() => $execution->withinBorrowedScope(
+                        $captured,
+                        static fn(): never => throw new RuntimeException('Borrowed callback must not execute.'),
+                    ))->toThrow(LogicException::class, 'cannot inherit an unrelated Runwire context')
+                        ->and(CacheRunwire::current()?->request)->toBe($request);
+                }, $runtime);
+                expect(CacheRunwire::current())->toBeNull();
+            });
+            $child->start();
+
+            expect($child->isTerminated())->toBeTrue()
+                ->and(CacheRunwire::current())->toBeNull();
+            $execution->withinBorrowedScope($captured, static function (): void {
+                expect(CacheRunwire::current())->toBeNull();
+            });
+        });
+    } finally {
+        $request->complete();
     }
 });

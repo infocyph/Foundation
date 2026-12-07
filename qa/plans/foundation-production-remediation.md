@@ -396,6 +396,10 @@ Complete the remaining reviewed missing-throws declarations at application entry
 
 PHPStan at eea7c11 already proves the literal RuntimeDriver::tryFrom('workerman') return is null. Assert the installed enum inventory excludes the retired driver instead, preserving executable regression detection without a redundant Pest expectation. HTTP/3 metadata rejection and retained protocol assertions are unchanged. TYPE/COMPAT: hosted verification pending.
 
+### B01c — reject ambient request contamination of borrowed synchronous scopes
+
+Review Runwire 4.0.1 and CacheLayer 4.2 native share/current semantics. A synchronous InterMix scope has no Runwire binding; attaching it under an unrelated ambient request previously executed its callback with that unrelated binding. Reject this cross-carrier ownership mismatch before callback execution, preserving both the owner scope and the caller's ambient context. The host-backed borrowing and ordinary synchronous paths remain unchanged. Add a real Fiber regression with a negative callback, ambient restoration and positive synchronous borrowing control. REQUEST/SEC/FLOW-02: hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

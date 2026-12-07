@@ -148,6 +148,10 @@ final readonly class ExecutionScope
                     throw new \LogicException('Borrowed Foundation execution has invalid native Runwire context.');
                 }
 
+                if ($native === null && CacheRunwireIntegration::current() !== null) {
+                    throw new \LogicException('Borrowed synchronous execution cannot inherit an unrelated Runwire context.');
+                }
+
                 return $this->withinRunwireContext($native, static fn(): mixed => $callback($id));
             },
         );
