@@ -26,9 +26,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         public string $releaseRoot,
         public string $trustedFoundationManifestSha256,
     ) {
-        if ($releaseRoot === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
+        self::assertLocalPath($releaseRoot);
         if (preg_match('/^[a-f0-9]{64}$/D', strtolower(trim($trustedFoundationManifestSha256))) !== 1) {
             throw new \InvalidArgumentException('Trusted Foundation generation manifest SHA-256 is invalid.');
         }
@@ -57,14 +55,15 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
      */
     public static function resolveReleaseRoot(array $config = []): string
     {
-        $basePath = self::basePath($config);
-        $releaseRoot = self::deploymentRoot()
-            ?? $basePath . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases';
+        $releaseRoot = self::deploymentRoot() ?? 'storage' . DIRECTORY_SEPARATOR . 'releases';
         if (!self::absolute($releaseRoot)) {
-            $releaseRoot = $basePath . DIRECTORY_SEPARATOR . trim($releaseRoot, DIRECTORY_SEPARATOR);
+            $releaseRoot = self::basePath($config) . DIRECTORY_SEPARATOR . trim($releaseRoot, DIRECTORY_SEPARATOR);
         }
 
-        return rtrim($releaseRoot, DIRECTORY_SEPARATOR);
+        $releaseRoot = rtrim($releaseRoot, DIRECTORY_SEPARATOR);
+        self::assertLocalPath($releaseRoot);
+
+        return $releaseRoot;
     }
 
     /**
@@ -132,18 +131,32 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
     }
 
     /**
-     * Only the process-local deployment operator chooses this filesystem authority.
-     * Relative paths and absolute local paths are allowed; URI schemes, network
-     * shares and control characters are not. This does not authorize PHP includes
-     * or shell execution, and does not validate independently supplied config.
+     * Read only the operator's process-local setting and validate before trimming.
      *
      * @throws \InvalidArgumentException
      */
     private static function deploymentRoot(): ?string
     {
-        $root = self::environment(self::RELEASE_ROOT_ENV);
-        if ($root === null) {
+        $root = getenv(self::RELEASE_ROOT_ENV, true);
+        if (!is_string($root) || $root === '') {
             return null;
+        }
+
+        self::assertLocalPath($root);
+        $root = trim($root);
+
+        return $root === '' ? null : $root;
+    }
+
+    /**
+     * Reject non-local path syntax without granting include or shell authority.
+     *
+     * @throws \InvalidArgumentException
+     */
+    private static function assertLocalPath(string $root): void
+    {
+        if ($root === '') {
+            throw new \InvalidArgumentException('Foundation release root must not be empty.');
         }
 
         $normalized = str_replace('\\', '/', $root);
@@ -155,8 +168,6 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         ) {
             throw new \InvalidArgumentException('Foundation release root must be a local filesystem path.');
         }
-
-        return $root;
     }
 
     private static function environment(string $name): ?string

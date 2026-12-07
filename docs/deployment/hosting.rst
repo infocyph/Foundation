@@ -88,10 +88,11 @@ The bootstrap reads these via ``getenv($name, true)`` (process-local
 only). Configure these as actual process environment variables, not
 per-request FastCGI parameters. Populating ``$_ENV`` or ``$_SERVER``
 from an incoming request cannot select another trusted generation.
-The environment-selected release root must be a local filesystem path
-(absolute or relative to the application base); stream wrappers, UNC/network
-share paths and embedded control characters are rejected. Use a locally
-mounted filesystem when the deployment storage is remote.
+The release root must be a local filesystem path (absolute or relative to
+the application base for environment selection). Both explicit bootstrap
+roots and resolved configuration roots reject stream wrappers, UNC/network
+share paths and control characters, including controls before trimming.
+Use a locally mounted filesystem when the deployment storage is remote.
 
 Do not paste the digest into a public route, log it with secrets,
 or fetch it from the untrusted generated directory at runtime.

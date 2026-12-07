@@ -1081,11 +1081,19 @@ it('uses only process environment to select a trusted release generation', funct
         expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
             ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current');
 
-        foreach (['php://filter', 'https://example.test/releases', '//server/share', '\\\\server\\share', "release\nroot"] as $invalidRoot) {
+        foreach (['php://filter', 'https://example.test/releases', '//server/share', '\\\\server\\share', "release\nroot", "release\n", "\trelease"] as $invalidRoot) {
             putenv($rootName . '=' . $invalidRoot);
             expect(fn() => FoundationReleaseBootstrap::resolveReleaseRoot())
+                ->toThrow(\InvalidArgumentException::class, 'local filesystem path')
+                ->and(fn() => new FoundationReleaseBootstrap($invalidRoot, $trustedDigest))
                 ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
         }
+
+        putenv($rootName);
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => 'relative-app']))
+            ->toBe('relative-app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases')
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => 'php://filter']))
+            ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
     } finally {
         foreach ($previous as $name => $state) {
             putenv($state['process'] === false ? $name : $name . '=' . $state['process']);
