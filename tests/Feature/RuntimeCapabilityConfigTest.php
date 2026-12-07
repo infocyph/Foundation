@@ -321,6 +321,7 @@ it('uses an in-memory counter for process-local CacheLayer auth state', function
  * @throws \Infocyph\Foundation\Exception\BootstrapException
  * @throws \LogicException
  * @throws \UnexpectedValueException
+ * @throws \RuntimeException
  */
 function foundationRuntimeCapabilityDefinitions(ConfigRepository $config, RuntimeMode $mode = RuntimeMode::Cli): array
 {

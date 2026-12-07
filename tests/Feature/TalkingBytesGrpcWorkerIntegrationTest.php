@@ -174,6 +174,7 @@ it('forwards Foundation stop policy through TalkingBytes inbound cancellation', 
  * @throws \InvalidArgumentException
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationTalkingBytesGrpcApplication(
     FoundationTalkingBytesGrpcSource $source,

@@ -152,6 +152,7 @@ it('uses TalkingBytes v2 bound webhook signatures with Foundation atomic replay 
  * @throws \InvalidArgumentException
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationTalkingBytesStatefulApplication(): \Infocyph\Foundation\Application\Application
 {
