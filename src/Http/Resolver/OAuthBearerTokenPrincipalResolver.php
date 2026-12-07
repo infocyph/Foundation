@@ -105,6 +105,10 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function verifyForAnyAudience(#[\SensitiveParameter] string $token): ?OAuthVerifiedAccessToken
     {

@@ -21,6 +21,7 @@ final class ConfigLoader
     /**
      * @param array<string, mixed> $inline
      * @throws \UnexpectedValueException
+     * @throws \InvalidArgumentException
      */
     public function load(array $inline = []): ConfigRepository
     {
@@ -339,6 +340,7 @@ final class ConfigLoader
     /**
      * @return array{_format:int,_schema:string,_source:string,_type:string,_namespaces:list<string>,_complete:bool}
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function shardedCachePayload(
         ConfigRepository $config,
@@ -360,6 +362,7 @@ final class ConfigLoader
     /**
      * @return array{_format:int,_schema:string,_source:string,_type:string,_file:string}
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function singleCachePayload(
         ConfigRepository $config,

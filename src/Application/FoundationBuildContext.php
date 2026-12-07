@@ -181,6 +181,8 @@ final readonly class FoundationBuildContext
      * @param array<string,bool>|null $features
      * @return array<string,mixed>
      * @throws \UnexpectedValueException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private static function normalizedSourceConfig(ConfigRepository $config, ?array $features): array
     {

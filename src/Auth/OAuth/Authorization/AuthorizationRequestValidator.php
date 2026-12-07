@@ -31,6 +31,7 @@ final readonly class AuthorizationRequestValidator
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function evaluate(array $parameters): AuthorizationProtocolResult
     {
@@ -40,6 +41,7 @@ final readonly class AuthorizationRequestValidator
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function redirectContext(array $parameters): AuthorizationRedirectContext
     {
@@ -79,6 +81,7 @@ final readonly class AuthorizationRequestValidator
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function validate(array $parameters): AuthorizationRequest
     {

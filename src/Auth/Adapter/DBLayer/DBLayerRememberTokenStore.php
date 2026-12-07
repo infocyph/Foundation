@@ -19,6 +19,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $recordId): ?RememberTokenRecord
@@ -35,6 +36,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function findBySelector(string $selector): ?RememberTokenRecord
@@ -64,6 +66,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeFamily(string $familyId): void
@@ -136,6 +139,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function wasFamilyRevoked(string $familyId): bool

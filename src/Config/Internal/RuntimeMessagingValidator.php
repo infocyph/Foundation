@@ -339,6 +339,8 @@ final readonly class RuntimeMessagingValidator
     /**
      * @param list<string> $pooled
      * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function workerForkSafety(array $pooled): array
     {

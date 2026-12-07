@@ -166,6 +166,7 @@ final class ConfigRepository extends Config
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     #[\Override]
     protected function assertWritable(): void

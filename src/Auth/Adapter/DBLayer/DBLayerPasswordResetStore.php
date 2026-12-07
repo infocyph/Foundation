@@ -14,6 +14,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function consume(string $requestId): void
@@ -87,6 +88,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function wasConsumed(string $requestId): bool

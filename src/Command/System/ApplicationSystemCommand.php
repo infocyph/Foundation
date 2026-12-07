@@ -380,6 +380,8 @@ final class ApplicationSystemCommand extends SystemCommand
     /**
      * @return array<string, mixed>
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function releaseConfig(): array
     {

@@ -203,6 +203,7 @@ final readonly class OAuthManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function introspect(
         #[\SensitiveParameter]
@@ -269,6 +270,7 @@ final readonly class OAuthManager
      * @return array<string, mixed>
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function openIdMetadata(): array
     {
@@ -281,6 +283,7 @@ final readonly class OAuthManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function revoke(
         #[\SensitiveParameter]

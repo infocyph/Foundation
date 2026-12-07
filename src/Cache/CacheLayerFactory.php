@@ -563,6 +563,8 @@ final readonly class CacheLayerFactory
     /**
      * @param array<string,mixed> $store
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     private function pdoClient(array $store, CacheDriver $driver): \PDO
     {
