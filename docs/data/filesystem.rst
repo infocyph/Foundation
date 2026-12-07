@@ -195,6 +195,18 @@ containment policy before creating a symlink.
 The Pathwise manager owns safe link validation,
 not a blind application shell command.
 
+The default ``filesystem.links`` mapping is
+``public/storage`` to ``storage/app/public``.
+Configuration maps are recursively overlaid;
+adding another mapping does not remove the default.
+When customizing both roots, ensure every inherited
+mapping stays within those roots. To replace the
+map using a later configuration layer, set
+``'links' => []`` in the preceding filesystem
+configuration layer, then supply the replacement
+map in the later layer. Do not bypass Pathwise
+containment to make an incompatible mapping work.
+
 Downloads can choose a configured disk,
 permitted roots, blocked extensions and
 bounded streaming/range policies. Do not

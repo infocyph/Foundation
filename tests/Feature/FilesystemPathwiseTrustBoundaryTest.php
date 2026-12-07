@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Infocyph\Foundation\Config\ConfigLoader;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Filesystem\FilesystemResponseFactory;
 use Infocyph\Foundation\Filesystem\FilesystemTransferFactory;
@@ -147,6 +148,42 @@ it('preserves Pathwise traversal rejection before resolving configured absolute 
         );
         expect($manager->create()[0]['created'])->toBeTrue()
             ->and($manager->create()[0]['created'])->toBeFalse()
+            ->and($manager->status()[0]['matches'])->toBeTrue()
+            ->and($manager->remove()[0]['removed'])->toBeTrue()
+            ->and(is_dir($target))->toBeTrue();
+    } finally {
+        foundationPathwiseRemove($basePath);
+    }
+});
+
+it('reproduces inherited storage-link mappings and permits explicit replacement through configuration layers', function (): void {
+    $basePath = foundationPathwiseBase('link-layers');
+    mkdir($basePath . '/config', 0775);
+    mkdir($basePath . '/custom-public', 0775);
+    mkdir($basePath . '/custom-storage', 0775);
+
+    try {
+        $link = $basePath . '/custom-public/shared';
+        $target = $basePath . '/custom-storage/shared';
+        $paths = new PathManager($basePath, ['public' => 'custom-public', 'storage' => 'custom-storage']);
+        $inline = [
+            'base_path' => $basePath,
+            '_config_cache' => false,
+            'filesystem' => ['links' => [$link => $target]],
+        ];
+        $loader = new ConfigLoader();
+        $merged = $loader->load($inline);
+        expect($merged->get('filesystem.links'))->toBe([
+            'public/storage' => 'storage/app/public',
+            $link => $target,
+        ])->and(fn() => new StorageLinkManager($merged, $paths)->create())
+            ->toThrow(PolicyViolationException::class);
+
+        file_put_contents($basePath . '/config/filesystem.php', "<?php\nreturn ['links' => []];\n");
+        $replaced = $loader->load($inline);
+        expect($replaced->get('filesystem.links'))->toBe([$link => $target]);
+        $manager = new StorageLinkManager($replaced, $paths);
+        expect($manager->create()[0]['created'])->toBeTrue()
             ->and($manager->status()[0]['matches'])->toBeTrue()
             ->and($manager->remove()[0]['removed'])->toBeTrue()
             ->and(is_dir($target))->toBeTrue();
