@@ -416,6 +416,10 @@ Complete reviewed application factory and module graph contracts from hosted ana
 
 Complete runtime capability graph and TalkingBytes gRPC/stateful fixture exception propagation from 146605620876. B17bo–B17bq target all 27 reported missing-throws call sites in that analysis; no executable behavior or detector changes. FLOW-02/TYPE: cumulative hosted verification pending.
 
+### B17br — reject padded non-local release-root syntax
+
+Validate path syntax against space-trimmed input while retaining the original raw control-character check. This prevents environment trimming from exposing a scheme or UNC prefix after validation; retain ordinary local paths with spaces. Extend the bootstrap regression with padded schemes/network roots. No sanitizer annotation, input-source substitution or scanner changes. SEC/CONFIG: hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

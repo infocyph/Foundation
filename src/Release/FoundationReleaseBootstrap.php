@@ -159,7 +159,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
             throw new \InvalidArgumentException('Foundation release root must not be empty.');
         }
 
-        $normalized = str_replace('\\', '/', $root);
+        $normalized = str_replace('\\', '/', trim($root, ' '));
         if (preg_match('/[\x00-\x1f\x7f]/', $root) === 1
             || str_starts_with($normalized, '//')
             || str_contains($normalized, '://')
