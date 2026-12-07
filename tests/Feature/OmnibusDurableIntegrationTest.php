@@ -560,6 +560,9 @@ it('keeps the DBLayer durable graph cold when durable messaging is disabled', fu
         /** @var array<string, bool> */
         public array $resolved = [];
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -795,7 +798,15 @@ it('rejects durable selected messaging without DB ownership before opening stora
     }
 });
 
-/** @throws \UnexpectedValueException */
+/**
+ * @throws \UnexpectedValueException
+ * @throws \Infocyph\DBLayer\Exceptions\QueryException
+ * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+ * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+ * @throws \Infocyph\Runwire\Exception\CancelledException
+ * @throws \LogicException
+ * @throws \Throwable
+ */
 function foundationOmnibusDurableScalarInt(\Infocyph\DBLayer\Connection\Connection $connection, string $query): int
 {
     $value = $connection->scalar($query);

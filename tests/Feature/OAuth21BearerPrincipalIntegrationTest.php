@@ -114,6 +114,10 @@ it('resolves account and service OAuth bearer tokens into the existing principal
  * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
  * @throws \InvalidArgumentException
  * @throws \LogicException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
  */
 function oauth21AccountBearerToken(OAuth21FlowFixture $fixture, string $audience): string
 {
@@ -153,6 +157,10 @@ function oauth21AccountBearerToken(OAuth21FlowFixture $fixture, string $audience
 /**
  * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
  * @throws \InvalidArgumentException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
  */
 function oauth21ServiceBearerToken(OAuth21FlowFixture $fixture, string $audience): string
 {

@@ -35,6 +35,9 @@ final readonly class DatabaseMigrationManager
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
      */
     public function runner(?string $connection = null): MigrationRunner
     {
@@ -57,6 +60,10 @@ final readonly class DatabaseMigrationManager
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     public function seed(?string $connection = null, bool $transactional = true): int
     {

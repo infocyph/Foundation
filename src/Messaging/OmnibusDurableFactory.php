@@ -55,6 +55,8 @@ final readonly class OmnibusDurableFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public function failureStore(EnvelopeSerializer $serializer): DBLayerFailureStore
     {
@@ -90,6 +92,8 @@ final readonly class OmnibusDurableFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public function transport(EnvelopeSerializer $serializer): DBLayerTransport
     {
@@ -105,6 +109,8 @@ final readonly class OmnibusDurableFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public function workflowStore(EnvelopeSerializer $serializer): DBLayerWorkflowStore
     {
