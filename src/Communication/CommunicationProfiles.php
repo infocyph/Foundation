@@ -52,6 +52,7 @@ final readonly class CommunicationProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \ReflectionException
      */
     public function grpcGeneratedStub(
         object $stubClient,
@@ -65,7 +66,10 @@ final readonly class CommunicationProfiles
         );
     }
 
-    /** @param array<string, callable(GrpcInboundRequest):GrpcInboundResponse> $handlers */
+    /**
+     * @param array<string, callable(GrpcInboundRequest):GrpcInboundResponse> $handlers
+     * @throws \InvalidArgumentException
+     */
     public function grpcInbound(array $handlers = []): GrpcInboundDispatcher
     {
         return new GrpcInboundDispatcher($handlers);
@@ -91,6 +95,7 @@ final readonly class CommunicationProfiles
     /**
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function http(?string $profile = null): HttpClient
     {

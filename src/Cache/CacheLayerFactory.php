@@ -589,6 +589,8 @@ final readonly class CacheLayerFactory
     /**
      * @param array<string,mixed> $store
      * @return array{dsn:?string,username:?string,password:?string,client:?\PDO}
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     private function pdoRuntime(array $store): array
     {

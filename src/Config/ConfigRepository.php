@@ -55,7 +55,11 @@ final class ConfigRepository extends Config
         return $repository;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function all(): array
     {
@@ -76,6 +80,10 @@ final class ConfigRepository extends Config
         return $this->lazyConfig?->namespaceCacheDirectory();
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function changed(string $snapshot = 'default'): bool
     {
@@ -98,6 +106,10 @@ final class ConfigRepository extends Config
             : $default;
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function exportCache(string $path): bool
     {
@@ -135,6 +147,10 @@ final class ConfigRepository extends Config
         return array_map(static fn(int|string $namespace): string => (string) $namespace, array_keys($this->lazyNamespaces));
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function snapshot(string $name = 'default'): bool
     {
@@ -148,6 +164,9 @@ final class ConfigRepository extends Config
         $this->lazyConfig?->warmNamespaceCache(array_keys($this->lazyNamespaces));
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     protected function assertWritable(): void
     {

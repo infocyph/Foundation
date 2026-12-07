@@ -61,6 +61,8 @@ final readonly class CacheTierDescriptorResolver
     /**
      * @param array<string,mixed> $descriptor
      * @return array<string,mixed>
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     private function pdoDescriptor(array $descriptor): array
     {

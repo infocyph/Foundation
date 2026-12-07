@@ -450,7 +450,11 @@ final readonly class FilesystemResponseFactory
         return [$processor, $resolvedPath, $manifest, $this->shortCircuitResponse($request, $manifest, $headers)];
     }
 
-    /** @return array{0:DownloadProcessor,1:string} */
+    /**
+     * @return array{0:DownloadProcessor,1:string}
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Pathwise\Exceptions\DownloadException
+     */
     private function prepareProcessor(
         string $path,
         ?string $directory,
@@ -463,6 +467,9 @@ final readonly class FilesystemResponseFactory
         return [$processor, $this->resolvedDownloadPath($path, $disk)];
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private function resolvedDownloadPath(string $path, ?string $disk): string
     {
         if ($path !== '' && PathHelper::isAbsolute($path)) {

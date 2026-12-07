@@ -24,6 +24,11 @@ final readonly class FilesystemUploadRequestHandler
     /**
      * @throws \Infocyph\Pathwise\Exceptions\UploadException
      * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \League\Flysystem\UnableToCreateDirectory
+     * @throws \RuntimeException
      */
     public function finalizeChunkUpload(string $uploadId, ?string $directory = null, ?string $disk = null): string
     {
@@ -37,6 +42,11 @@ final readonly class FilesystemUploadRequestHandler
      * @throws \Infocyph\Pathwise\Exceptions\UploadException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \League\Flysystem\UnableToCreateDirectory
+     * @throws \RuntimeException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     public function processChunkUploadRequest(
         Request $request,
@@ -85,6 +95,11 @@ final readonly class FilesystemUploadRequestHandler
      * @throws \Infocyph\Pathwise\Exceptions\UploadException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \League\Flysystem\UnableToCreateDirectory
+     * @throws \RuntimeException
      */
     public function processUploadRequest(
         Request $request,

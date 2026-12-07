@@ -35,12 +35,17 @@ final readonly class Mailer
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function sendEmail(EmailMessage $message, ?string $profile = null): CommunicationResult
     {
         return $this->profiles->sender($profile)->send($this->applyDefaultFrom($message));
     }
 
+    /**
+     * @throws \Infocyph\TalkingBytes\Email\Exception\InvalidHeaderValueException
+     * @throws \InvalidArgumentException
+     */
     private function applyDefaultFrom(EmailMessage $message): EmailMessage
     {
         if ($message->envelope()->from !== null) {

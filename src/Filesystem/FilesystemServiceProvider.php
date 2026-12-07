@@ -25,11 +25,18 @@ use Psr\Container\ContainerInterface;
  */
 final class FilesystemServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Pathwise\Exceptions\DownloadException
+     */
     public static function download(FilesystemTransferFactory $transfers): DownloadProcessor
     {
         return $transfers->download();
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function operator(StorageRegistry $storage): FilesystemOperator
     {
         return $storage->disk();
@@ -38,6 +45,9 @@ final class FilesystemServiceProvider extends ServiceProvider
     /**
      * @throws \Infocyph\Pathwise\Exceptions\UploadException
      * @throws \LogicException
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \League\Flysystem\UnableToCreateDirectory
+     * @throws \RuntimeException
      */
     public static function upload(FilesystemTransferFactory $transfers): UploadProcessor
     {

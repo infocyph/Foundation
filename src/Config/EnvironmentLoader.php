@@ -17,6 +17,8 @@ final class EnvironmentLoader
 
     /**
      * @param array<string, mixed> $inline
+     * @throws \InvalidArgumentException
+     * @throws \UnexpectedValueException
      */
     public function load(string $basePath, array $inline = []): void
     {

@@ -161,6 +161,9 @@ final readonly class FilesystemTransferFactory
         return is_string($value) ? $value : $default;
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private function targetDisk(?string $disk, string $configured): string
     {
         if (is_string($disk) && trim($disk) !== '') {
