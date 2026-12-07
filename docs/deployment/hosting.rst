@@ -57,6 +57,10 @@ worker/application lifetimes. Runwire's AUTO selector recognizes
 certain already-active hosts. Swoole-family selection requires an
 explicit driver even if its extension is installed.
 
+For Runwire-owned multipart parsing on RoadRunner and FrankenPHP, configure raw
+body delivery as described in :doc:`/runtime-hosting`. Do not allow the host and
+Webrick to both consume the request body.
+
 Native CI covers both Swoole-family extensions on PHP 8.4 and 8.5.
 On PHP 8.6, use the OpenSwoole lane for qualified native serving:
 Swoole 6.2.6 fails to compile against PHP 8.6 and is not qualified.

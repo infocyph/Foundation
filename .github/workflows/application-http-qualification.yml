@@ -250,6 +250,26 @@ jobs:
           git diff --check -- qa/workloads/oauth-http-client.php
           git diff -- qa/workloads/oauth-http-client.php > "$EVIDENCE/oauth-jwks-assertion-migration.diff"
           php -l qa/workloads/oauth-http-client.php
+      - name: Preserve raw request bodies for Runwire-owned multipart parsing
+        if: matrix.host == 'roadrunner' || matrix.host == 'frankenphp'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("qa/workloads/host-config.sh")
+          original = path.read_text()
+          replacements = [["http:\n  address: 127.0.0.1:18781\n  pool:","http:\n  address: 127.0.0.1:18781\n  raw_body: true\n  pool:"],["    frankenphp {\n        worker $PROJECT/public/index.php 4","    frankenphp {\n        php_ini enable_post_data_reading 0\n        worker $PROJECT/public/index.php 4"]]
+          for old, new in replacements:
+              if original.count(old) != 1:
+                  raise SystemExit("Frozen host configuration no longer matches.")
+              original = original.replace(old, new, 1)
+          path.write_text(original)
+          PY
+          bash -n qa/workloads/host-config.sh
+          git diff --check -- qa/workloads/host-config.sh
+          git diff -- qa/workloads/host-config.sh > "$EVIDENCE/raw-body-host-configuration.diff"
       - name: Execute application HTTP workload with reviewed assertion migration
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}

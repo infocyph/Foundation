@@ -160,6 +160,14 @@ lane when a compatible upstream release is available. PHP 8.6 application,
 analysis and consumer checks remain required. Rehearse the actual chosen
 FPM/RoadRunner/Swoole host and transport before deployment.
 
+Runwire-managed RoadRunner and FrankenPHP workers must receive the original request
+body rather than a host-decoded multipart representation. Set ``http.raw_body: true``
+in the RoadRunner HTTP configuration and set ``php_ini enable_post_data_reading 0``
+inside the FrankenPHP Caddyfile ``frankenphp`` block. Webrick then owns the bounded
+form and multipart decoder, including file ownership and cleanup. These settings
+are for the Runwire-managed worker paths; do not apply them indiscriminately to a
+classic PHP/FPM application using PHP's native uploaded-file handling.
+
 Compiled web loading
 --------------------
 
