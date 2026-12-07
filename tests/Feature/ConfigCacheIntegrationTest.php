@@ -397,6 +397,7 @@ it('keeps production requirements limited to the Foundation runtime core', funct
 
     expect($composer['require'])->toBe([
         'php' => '^8.4',
+        'ext-filter' => '*',
         'composer-runtime-api' => '^2.0',
         'infocyph/arraykit' => '^5.4.0',
         'infocyph/cachelayer' => '^4.2',
@@ -419,7 +420,15 @@ it('keeps production requirements limited to the Foundation runtime core', funct
         ->and($composer['require-dev']['infocyph/reqshield'] ?? null)->toBe('^3.4')
         ->and($composer['require-dev']['infocyph/talkingbytes'] ?? null)->toBe('^2.4')
         ->and(array_keys($composer['suggest']))->toContain(
+            'ext-curl',
+            'ext-memcached',
+            'ext-openssl',
+            'ext-pcntl',
+            'ext-pdo',
+            'ext-posix',
+            'ext-redis',
             'ext-sodium',
+            'ext-tokenizer',
             'infocyph/dblayer',
             'infocyph/epicrypt',
             'infocyph/omnibus',

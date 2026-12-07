@@ -200,6 +200,8 @@ final class AuthBench
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @psalm-assert AuthServices $this->services
+     * @psalm-assert Account $this->account
      */
     public function setUpAuth(): void
     {
@@ -311,9 +313,6 @@ PHP);
     public function setUpAuthorization(): void
     {
         $this->setUpAuth();
-        if ($this->services === null || $this->account === null) {
-            throw new \LogicException('Authorization benchmark setup is incomplete.');
-        }
 
         $permissions = $this->services->permissions();
         $permission = $permissions->create('benchmark.read');

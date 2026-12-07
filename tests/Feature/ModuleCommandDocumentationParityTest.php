@@ -105,6 +105,7 @@ it('keeps Composer publication metadata and optional package roles consistent wi
     }
     $core = [
         'php' => '^8.4',
+        'ext-filter' => '*',
         'composer-runtime-api' => '^2.0',
         'infocyph/arraykit' => '^5.4.0',
         'infocyph/cachelayer' => '^4.2',
