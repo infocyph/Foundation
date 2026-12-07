@@ -148,6 +148,10 @@ Document reported native schema/transaction/cache/checkpoint exception propagati
 
 Address all 78 reported missing-throws diagnostics in NotificationServiceProvider from job 146463503451. Document native InterMix registration and TalkingBytes email parsing failures at their actual boundaries. Retain optional-package checks, factory descriptors, scoped email services and existing runtime behavior. Exact-head hosted retest pending; no analyzer suppression.
 
+### B17h — authentication and routing registration contracts (104 baseline findings)
+
+Document reported native registration exceptions in AuthServiceProvider and RoutingServiceProvider, including propagation from contributeHttp to contribute. Based on PHP 8.5 job 146463503451. Preserve existing feature guards, route configuration validation and compiled factory graph. No executable changes or suppressions; hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

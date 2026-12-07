@@ -58,6 +58,9 @@ final class AuthServiceProvider extends ServiceProvider
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -98,6 +101,11 @@ final class AuthServiceProvider extends ServiceProvider
         $builder->alias('foundation.auth', AuthDriverResolver::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function contributeHttp(
         ContainerBuilder $builder,
         FoundationBuildContext $context,
