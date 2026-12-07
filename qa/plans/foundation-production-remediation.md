@@ -19,7 +19,7 @@ GitHub latest stable tags verified 2026-12-07; Webrick 6.2 published today. Use 
 | infocyph/arraykit | ^5.3.2 | ^5.4.0 | Core |
 | infocyph/cachelayer | ^4.0.3 | ^4.2 | Core |
 | infocyph/intermix | ^11.2.1 | ^11.3 | Core |
-| infocyph/runwire | ^3.1 | ^4.0.1 | Core |
+| infocyph/runwire | ^3.1 | ^4.0.2 | Core |
 | infocyph/uid | ^6.0.1 | ^6.0.2 | Core |
 | infocyph/webrick | ^6.1 | ^6.2 | Core |
 | infocyph/dblayer | ^6.1.4 | ^6.2 | Optional module |
@@ -61,7 +61,7 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | Batch | Status | Work and exit evidence |
 | --- | --- | --- |
 | B00 | In progress | Dependency floor update, migration contract inventory, full source-by-domain audit and Composer/architecture/CI baseline. |
-| B01 | Open | Runwire 4.0.1 host and operation ownership: release bootstrap, native operation, cancellation, borrowed contexts, worker lifecycle, HTTP/1.1 and 2. Remove stale HTTP/3 and Workerman paths if present; do not remove supported host capabilities. |
+| B01 | Open | Runwire 4.0.2 host and operation ownership: release bootstrap, native operation, cancellation, borrowed contexts, worker lifecycle, HTTP/1.1 and 2. Remove stale HTTP/3 and Workerman paths if present; do not remove supported host capabilities. |
 | B02 | Open | Webrick 6.2: Generated/Fused/Sharded matcher parity, cache generations/recompile, bounded multipart, original body and upload ownership, request framing, authority, risk and throttle/cache identity changes, old masked-CSRF proof rejection. Do not break Foundation-owned CSRF or persisted identifiers. |
 | B03 | Open | InterMix 11.3 and ArrayKit 5.4.0/UID 6.0.2: dynamic/compiled scope parity, factory/preload and fence contracts, config merge/identity, bounded deadlines and cancellation; prove no worker or tenant leakage. |
 | B04 | Open | DBLayer 6.2/CacheLayer 4.2: pool-manager leases, uncertain COMMIT reconciliation, callback signatures, structured SQL, atomic-provider capability, authoritative tiered/node semantics, PDO InnoDB and network CAS vs SQLite locking; do not replay ambiguous effects. |
@@ -523,6 +523,10 @@ Exact-head [HTTP qualification 47829728890](https://github.com/infocyph/Foundati
 ### B15f — preserve multipart raw-body ownership on worker hosts
 
 Representative RoadRunner failure [146665588267](https://github.com/infocyph/Foundation/actions/runs/47829728890/job/146665588267) reports HTTP 400 in Webrick before the fixture's expected missing-attachment 422. FrankenPHP has the same workload failure. Published Runwire RoadRunnerSession consumes the worker's body string; HostRequestFactory consumes php://input, while Webrick owns its bounded multipart decoder. Configure RoadRunner http.raw_body=true and FrankenPHP php_ini enable_post_data_reading=0 in the disposable host configuration (not FPM), preserving every original validation and reconciliation assertion. Sources: https://pkg.go.dev/github.com/roadrunner-server/http/v3/config and https://www.php.net/manual/en/ini.core.php and https://frankenphp.dev/docs/config/. Record the exact configuration delta and document the worker deployment requirement. No vendor changes, body limit removal or upload assertion relaxation. Four multipart cases remain pending hosted confirmation; producer cancellation is independent. SEC/COMPAT/OPS/EXEC.
+
+### B15g — consume published Runwire 4.0.2 host-fidelity and cancellation fixes
+
+Exact-head 02f538e [regular CI](https://github.com/infocyph/Foundation/actions/runs/47836676095): 42 passed, three skipped, zero failures. [HTTP qualification](https://github.com/infocyph/Foundation/actions/runs/47836675766): 128/158 application workloads passed; 30 application failures (20 browser/session, four OAuth exclusively on Swoole-family hosts, six producer cleanup); both standalone Runwire 4.0.1 controls failed, while the plan passed. All multipart cases now pass and eight OAuth cases pass. Upstream ownership confirmed by standalone cookie/status controls and addressed by merged [Runwire PR #20](https://github.com/infocyph/Runwire/pull/20) and subsequent hosted cancellation work in published [4.0.2](https://github.com/infocyph/Runwire/releases/tag/4.0.2), published 2026-12-07T18:25:38Z. Raise the production and standalone control floor to ^4.0.2; candidate consumer migration automatically inherits the updated floor. Update migration/hosting docs with upstream cooperative cancellation and HTTP/2 limitations. Preserve all 158 cases, existing controls, no-dev install, assertions and regular QA. No vendor patches or dev-branch aliases for Runwire. Exact-head verification pending, including whether Webrick 6.2 honors the newly observable CLOSED result and cancellation checkpoints. B14/B15 remain open. COMPAT/SEC/RESOURCE/EXEC/FLOW-02.
 
 ## Qualification transfer
 

@@ -247,7 +247,14 @@ Core dependency and separate worker support
 -------------------------------------------
 
 
-Foundation requires ``infocyph/runwire:^4.0.1``, including ordinary PHP/FPM
+Runwire 4.0.2 preserves raw HTTP/1.1 Cookie fields on supported Swoole-family
+hosts and application-defined response status codes. Hosted transport cancellation
+is cooperative: producers stop when a transport operation observes closure;
+there is no guarantee of asynchronous disconnect detection during unrelated work.
+RoadRunner cancellation depends on a compatible streaming worker. Cookie fidelity
+on HTTP/2 depends on the native extension's exposure of the original fields.
+
+Foundation requires ``infocyph/runwire:^4.0.2``, including ordinary PHP/FPM
 installations. Runwire supports FPM, FrankenPHP, RoadRunner, explicit
 Swoole/OpenSwoole hosting and portable native CLI without PCNTL/POSIX.
 The package's presence does not start listeners, workers or an event loop.

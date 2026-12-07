@@ -77,7 +77,7 @@ Version and package requirements
 
 Foundation 4 requires 64-bit PHP 8.4+ and Composer 2. The candidate's direct production
 dependencies are ArrayKit ``^5.4.0``, CacheLayer ``^4.2``, InterMix ``^11.3``,
-Runwire ``^4.0.1``, UID ``^6.0.2``, Webrick ``^6.2``, and PSR Log ``^3.0.2``.
+Runwire ``^4.0.2``, UID ``^6.0.2``, Webrick ``^6.2``, and PSR Log ``^3.0.2``.
 
 Select only the optional **feature IDs** needed by this application, grouped into the three public modules ``data``, ``security``, and ``execution``. The following packages are installed only for selected features:
 

@@ -97,7 +97,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/runwire-control"
           cd "$RUNNER_TEMP/runwire-control"
-          composer require --no-interaction --no-progress --prefer-dist --prefer-stable 'infocyph/runwire:^4.0.1'
+          composer require --no-interaction --no-progress --prefer-dist --prefer-stable 'infocyph/runwire:^4.0.2'
           composer show --format=json > packages.json
       - name: Compare wire status and normalized request metadata without Foundation or Webrick
         shell: bash
