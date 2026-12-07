@@ -533,6 +533,52 @@ it('binds Omnibus after-commit dispatch to the current Foundation execution conn
     }
 });
 
+it('defers nested after-commit dispatch until the outer transaction and drops rolled-back callbacks', function (): void {
+    [$app, $database] = foundationOmnibusDurableApp();
+
+    try {
+        $app->make(MessagingDatabaseSchema::class)->install();
+        $transport = $app->make(DBLayerTransport::class);
+
+        $app->execution()->run(function () use ($app, $transport): void {
+            $factory = $app->make(DBLayerFactory::class);
+            $connection = $factory->connection('main');
+            $dispatcher = $app->make(AfterCommitDispatcher::class);
+
+            expect($connection)->not->toBe($factory->infrastructureConnection('main'));
+            $connection->transaction(function () use ($connection, $dispatcher, $transport): void {
+                $dispatcher->dispatch(new FoundationOmnibusDurableMessage('outer'));
+                $connection->transaction(function () use ($dispatcher): void {
+                    $dispatcher->dispatch(new FoundationOmnibusDurableMessage('nested'));
+                });
+                expect($transport->size('work'))->toBe(0);
+
+                expect(fn() => $connection->transaction(function () use ($dispatcher): void {
+                    $dispatcher->dispatch(new FoundationOmnibusDurableMessage('nested-rollback'));
+
+                    throw new RuntimeException('nested rollback');
+                }))->toThrow(RuntimeException::class, 'nested rollback');
+
+                expect($transport->size('work'))->toBe(0)
+                    ->and($connection->transactionLevel())->toBe(1);
+            });
+
+            expect($connection->transactionLevel())->toBe(0);
+        });
+
+        expect($transport->size('work'))->toBe(2);
+        $app->make(ConsumerFactory::class)->make('database')->run('work');
+
+        expect(FoundationOmnibusDurableHandler::$handled)->toHaveCount(2)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toContain('outer', 'nested')
+            ->and(FoundationOmnibusDurableHandler::$handled)->not->toContain('nested-rollback')
+            ->and($transport->size('work'))->toBe(0);
+    } finally {
+        unset($app);
+        foundationOmnibusRemoveDatabase($database);
+    }
+});
+
 it('requires an explicit failure-store policy for durable consumers', function (): void {
     $database = foundationOmnibusDatabasePath();
 
