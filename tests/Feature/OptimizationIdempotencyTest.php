@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Infocyph\Foundation\Command\CommandDispatcher;
 use Infocyph\Foundation\Command\CommandIO;
 use Infocyph\Foundation\Command\ExitCode;
+use Infocyph\Foundation\Release\FoundationReleaseBootstrap;
 
 final class FoundationOptimizationCommandIO implements CommandIO
 {
@@ -146,6 +147,70 @@ PHP);
     }
 });
 
+it('authorizes custom optimize roots independently of the process environment', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-optimize-authority-' . bin2hex(random_bytes(6));
+    $authorized = $basePath . '/deployment/releases';
+    $unrelated = $basePath . '/unrelated';
+    mkdir($basePath . '/routes', 0775, true);
+    mkdir($unrelated . '/generations', 0700, true);
+    file_put_contents($unrelated . '/generations/sentinel', 'retain');
+    file_put_contents($basePath . '/routes/web.php', <<<'PHP'
+<?php
+use Infocyph\Webrick\Router\Facade\Router;
+Router::get('/health', static fn(): array => ['ok' => true], ['name' => 'health']);
+PHP);
+
+    $rootName = FoundationReleaseBootstrap::RELEASE_ROOT_ENV;
+    $digestName = FoundationReleaseBootstrap::MANIFEST_SHA256_ENV;
+    $previousRoot = getenv($rootName, true);
+    $previousDigest = getenv($digestName, true);
+
+    try {
+        putenv($digestName);
+        putenv($rootName . '=' . $unrelated);
+        $dispatcher = foundationOptimizationDispatcher($basePath, [], 'deployment/releases');
+
+        foreach (['optimize', 'optimize:report', 'optimize:clear'] as $command) {
+            $io = new FoundationOptimizationCommandIO();
+            expect($dispatcher->run(['infbyte', $command], $io))->toBe(ExitCode::FAILURE)
+                ->and(implode('; ', $io->errors))->toContain('does not match the authorized app.release_root');
+        }
+        expect(file_get_contents($unrelated . '/generations/sentinel'))->toBe('retain')
+            ->and(is_file($unrelated . '/.foundation-build.lock'))->toBeFalse()
+            ->and(is_dir($authorized))->toBeFalse();
+
+        putenv($rootName . '=' . $authorized);
+        $built = foundationOptimizationPayload(foundationOptimizationRun($dispatcher, 'optimize'));
+        expect($built['release_root'] ?? null)->toBe($authorized)
+            ->and($built['manifest_sha256'] ?? null)->toBeString()->toHaveLength(64);
+
+        $report = foundationOptimizationPayload(foundationOptimizationRun($dispatcher, 'optimize:report'));
+        expect($report['ready'] ?? null)->toBeTrue()
+            ->and($report['generation'] ?? null)->toBe($built['generation'] ?? null);
+
+        $digest = foundationFixtureString($built['manifest_sha256'] ?? null);
+        putenv($digestName . '=' . $digest);
+        expect(fn() => CommandDispatcher::project(['base_path' => $basePath]))
+            ->toThrow(InvalidArgumentException::class, 'does not match the authorized app.release_root');
+
+        $bootstrap = FoundationReleaseBootstrap::fromEnvironment([
+            'app' => ['base_path' => $basePath, 'release_root' => 'deployment/releases'],
+        ]);
+        \PHPUnit\Framework\Assert::assertInstanceOf(FoundationReleaseBootstrap::class, $bootstrap);
+        expect($bootstrap->releaseRoot)->toBe($authorized)
+            ->and($bootstrap->trustedFoundationManifestSha256)->toBe($digest);
+
+        putenv($digestName);
+        $cleared = foundationOptimizationPayload(foundationOptimizationRun($dispatcher, 'optimize:clear'));
+        expect($cleared['removed'] ?? null)->toBeTrue()
+            ->and(file_get_contents($unrelated . '/generations/sentinel'))->toBe('retain');
+    } finally {
+        putenv($previousRoot === false ? $rootName : $rootName . '=' . $previousRoot);
+        putenv($previousDigest === false ? $digestName : $digestName . '=' . $previousDigest);
+        foundationOptimizationRemove($basePath);
+    }
+});
+
 it('keeps disabled optional capabilities cold across diagnostics readiness and production compilation', function (): void {
     $basePath = sys_get_temp_dir() . '/foundation-readiness-agreement-' . bin2hex(random_bytes(6));
     mkdir($basePath . '/routes', 0775, true);
@@ -259,7 +324,7 @@ it('requires explicit production capability topology for optimize', function ():
  * @throws \LogicException
  * @throws \UnexpectedValueException
  */
-function foundationOptimizationDispatcher(string $basePath, ?array $capabilities): CommandDispatcher
+function foundationOptimizationDispatcher(string $basePath, ?array $capabilities, ?string $releaseRoot = null): CommandDispatcher
 {
     $app = [
         'base_path' => $basePath,
@@ -270,6 +335,9 @@ function foundationOptimizationDispatcher(string $basePath, ?array $capabilities
     ];
     if ($capabilities !== null) {
         $app['capabilities'] = $capabilities;
+    }
+    if ($releaseRoot !== null) {
+        $app['release_root'] = $releaseRoot;
     }
 
     return CommandDispatcher::project(
