@@ -415,5 +415,5 @@ it('retains only supported Runwire 4 protocols and runtime drivers', function ()
         ->and(HostProtocolVersion::from('HTTP/1.1'))->toBe(ProtocolVersion::HTTP_1_1)
         ->and(HostProtocolVersion::from('HTTP/2'))->toBe(ProtocolVersion::HTTP_2)
         ->and(fn() => HostProtocolVersion::from('HTTP/3'))->toThrow(\InvalidArgumentException::class)
-        ->and(RuntimeDriver::tryFrom('workerman'))->toBeNull();
+        ->and(array_column(RuntimeDriver::cases(), 'value'))->not->toContain('workerman');
 });
