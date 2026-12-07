@@ -26,6 +26,7 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     protected function findRequest(string $table, callable $mapper, string $requestId): mixed
     {

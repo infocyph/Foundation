@@ -22,6 +22,7 @@ final readonly class EnvironmentFileProtector
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function decrypt(
         ?string $input = null,
@@ -44,6 +45,7 @@ final readonly class EnvironmentFileProtector
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function encrypt(
         ?string $input = null,

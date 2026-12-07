@@ -788,6 +788,8 @@ it('isolates active sessions between concurrent fibers', function (): void {
 /**
  * @return array{Closure(Request, callable(Request):Response):Response,SessionManager,ArraySessionStore,SessionConfig,Container}
  * @throws \InvalidArgumentException
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
  */
 function browserSessionStack(): array
 {

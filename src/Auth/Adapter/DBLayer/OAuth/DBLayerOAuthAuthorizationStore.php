@@ -16,6 +16,7 @@ final readonly class DBLayerOAuthAuthorizationStore extends DBLayerStore impleme
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $authorizationId): ?OAuthAuthorization

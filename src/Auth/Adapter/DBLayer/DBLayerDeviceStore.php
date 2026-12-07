@@ -14,6 +14,7 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $deviceId): ?DeviceRecord

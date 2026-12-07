@@ -51,6 +51,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function findByCredentialId(string $credentialId): ?PasskeyCredential

@@ -20,6 +20,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $clientId): ?OAuthClient

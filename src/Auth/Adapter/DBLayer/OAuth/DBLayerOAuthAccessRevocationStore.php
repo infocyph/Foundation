@@ -16,6 +16,7 @@ final readonly class DBLayerOAuthAccessRevocationStore extends DBLayerStore impl
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function isRevoked(string $tokenId, int $now): bool

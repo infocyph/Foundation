@@ -356,6 +356,10 @@ The remaining fixture TaintedShell diagnostic at CacheLayerAtomicIntegrationTest
 
 Exact-head [47802009961](https://github.com/infocyph/Foundation/actions/runs/47802009961) at 9b27358: 35 passed, three failed, four skipped; [PHP 8.5 analysis](https://github.com/infocyph/Foundation/actions/runs/47802009961/job/146570409168) PHPStan PASS, Psalm 136 errors (75 MissingThrowsDocblock, 47 TaintedFile, 14 TaintedSSRF). All previous internal-access and subprocess shell findings cleared. Propagate the next wave of observed exception contracts across 13 source files, preserving behavior. 35 reported diagnostics targeted, not verified closed. FLOW-02/TYPE/DATA/SEC: hosted verification pending.
 
+### B17bf — module, persistence and encryption failure boundaries (16 baseline findings)
+
+Continue disjoint call sites from hosted 146570409168: module configuration, provider loading, native DBLayer connection and persistence reads, environment encryption and browser-session fixture. 16 reported diagnostics across 13 files; no executable changes or suppression. FLOW-02/TYPE/SEC/DATA: pending cumulative hosted verification.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
