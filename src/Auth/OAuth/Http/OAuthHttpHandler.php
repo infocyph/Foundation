@@ -217,6 +217,7 @@ final readonly class OAuthHttpHandler
     /**
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \JsonException
      */
     public function userInfo(Request $request): Response
     {

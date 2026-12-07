@@ -55,6 +55,7 @@ final class CommunicationGraphFactory
     /**
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public static function http(CommunicationProfiles $profiles): HttpClient
     {

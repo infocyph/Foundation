@@ -79,6 +79,7 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private static function createFor(RuntimeMode $runtime, array $config): Application
     {

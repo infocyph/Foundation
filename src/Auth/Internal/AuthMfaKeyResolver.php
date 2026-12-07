@@ -37,6 +37,7 @@ final readonly class AuthMfaKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function assertProductionReady(): void
     {

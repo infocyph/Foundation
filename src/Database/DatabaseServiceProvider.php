@@ -36,6 +36,7 @@ final class DatabaseServiceProvider extends ServiceProvider
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function scopedConnection(DBLayerFactory $factory): Connection
     {

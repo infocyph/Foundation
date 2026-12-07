@@ -19,6 +19,7 @@ abstract class DatabaseRepository extends ConnectionRepository
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function __construct(DBLayerFactory $database)
     {

@@ -58,6 +58,7 @@ final readonly class OAuthAuthorizationController
     /**
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function approveWithProtocolError(
         AuthorizationRequest $request,

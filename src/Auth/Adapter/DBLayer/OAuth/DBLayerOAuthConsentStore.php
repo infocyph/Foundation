@@ -16,6 +16,7 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $accountId, string $clientId, string $scopeFingerprint): ?OAuthConsent

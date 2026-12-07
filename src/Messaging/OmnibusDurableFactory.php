@@ -42,6 +42,7 @@ final readonly class OmnibusDurableFactory
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function afterCommit(MessageBus $bus): AfterCommitDispatcher
     {

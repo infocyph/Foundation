@@ -105,6 +105,7 @@ final readonly class OtpManager
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \LogicException
      */
     public function completeEnrollment(
         string $accountId,

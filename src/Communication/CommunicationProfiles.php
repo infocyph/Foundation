@@ -152,6 +152,7 @@ final readonly class CommunicationProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function webhookSender(?string $profile = null): WebhookSender
     {

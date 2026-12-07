@@ -23,6 +23,7 @@ final readonly class AuthNotificationRegistrar extends AbstractAuthRegistrar
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public static function talkingBytes(
         EmailProfiles $profiles,
