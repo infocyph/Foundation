@@ -46,6 +46,7 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function find(string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
@@ -63,6 +64,10 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $issuer, string $tokenId, int $revokedAt): ?OAuthAccessTokenStatusRecord
@@ -92,7 +97,10 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
         return hash('sha256', "foundation.oauth.access-status\0" . $issuer . "\0" . $tokenId);
     }
 
-    /** @param array<string,mixed> $row */
+    /**
+     * @param array<string,mixed> $row
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function map(array $row, string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
     {
         if (!hash_equals($issuer, $this->string($row['issuer'] ?? ''))

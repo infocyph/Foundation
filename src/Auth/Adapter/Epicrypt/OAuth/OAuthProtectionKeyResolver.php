@@ -34,6 +34,7 @@ final readonly class OAuthProtectionKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function authorizationCodeKeys(): KeyRing
     {
@@ -46,6 +47,7 @@ final readonly class OAuthProtectionKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function refreshTokenKeys(): KeyRing
     {
@@ -56,6 +58,9 @@ final readonly class OAuthProtectionKeyResolver
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function developmentKeyRing(KeyPurpose $purpose, string $label, string $issuer): KeyRing
     {
         $root = hash(
@@ -92,6 +97,7 @@ final readonly class OAuthProtectionKeyResolver
     /**
      * @param array<array-key,mixed> $item
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function keyRingEntry(
         array $item,
@@ -144,6 +150,7 @@ final readonly class OAuthProtectionKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function resolve(string $configKey, KeyPurpose $purpose, string $label): KeyRing
     {

@@ -50,6 +50,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $authorizationId): ?OAuthAuthorizationRecord
@@ -62,6 +63,10 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
@@ -83,6 +88,8 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
 
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function findUsing(Connection $connection, string $authorizationId): ?OAuthAuthorizationRecord
     {

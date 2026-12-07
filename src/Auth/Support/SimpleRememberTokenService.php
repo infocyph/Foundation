@@ -37,6 +37,11 @@ final readonly class SimpleRememberTokenService implements RememberTokenServiceI
         $this->native = new EpicryptRememberToken($secrets->tokenSecret(32), $this->ttlSeconds, new RememberTokenPsrClock($clock));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     #[\Override]
     public function issue(string $accountId, string $deviceId): RememberToken
     {
@@ -53,6 +58,10 @@ final readonly class SimpleRememberTokenService implements RememberTokenServiceI
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[\Override]
     public function verify(string $token): RememberTokenVerificationResult
     {

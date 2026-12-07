@@ -44,6 +44,8 @@ final readonly class AuthorizationCodeManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     public function consume(
         #[\SensitiveParameter]
@@ -80,6 +82,8 @@ final readonly class AuthorizationCodeManager
     /**
      * @throws \LogicException
      * @throws OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Throwable
      */
     public function issue(AuthorizationRequest $request, PrincipalInterface $principal): OAuthAuthorizationCodeIssue
     {

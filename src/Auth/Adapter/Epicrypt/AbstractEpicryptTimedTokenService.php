@@ -19,6 +19,9 @@ abstract readonly class AbstractEpicryptTimedTokenService
     /**
      * @param array<string, mixed> $claims
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     protected function issueTimedToken(string $context, array $claims): string
     {
@@ -47,6 +50,8 @@ abstract readonly class AbstractEpicryptTimedTokenService
     /**
      * @return array<string, mixed>|TokenVerificationResult
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     protected function verifyTimedToken(string $token, string $context, string $purpose): array|TokenVerificationResult
     {
