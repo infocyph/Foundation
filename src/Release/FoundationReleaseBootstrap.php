@@ -50,17 +50,27 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
     }
 
     /**
+     * Authorize the release root from trusted bootstrap configuration.
+     * The process environment may assert this choice but cannot redirect it.
+     *
      * @param array<string,mixed> $config
      * @throws \InvalidArgumentException
      */
     public static function resolveReleaseRoot(array $config = []): string
     {
-        $releaseRoot = self::deploymentRoot() ?? 'storage' . DIRECTORY_SEPARATOR . 'releases';
-        if (!self::absolute($releaseRoot)) {
-            $releaseRoot = self::basePath($config) . DIRECTORY_SEPARATOR . trim($releaseRoot, DIRECTORY_SEPARATOR);
+        $app = is_array($config['app'] ?? null) ? $config['app'] : [];
+        $configured = $app['release_root'] ?? 'storage' . DIRECTORY_SEPARATOR . 'releases';
+        if (!is_string($configured) || trim($configured) === '') {
+            throw new \InvalidArgumentException('Foundation app.release_root must be a non-empty local filesystem path.');
+        }
+        $basePath = self::basePath($config);
+        $authorized = self::resolvePath($configured, $basePath);
+        $environment = self::deploymentRoot();
+        if ($environment !== null && self::resolvePath($environment, $basePath) !== $authorized) {
+            throw new \InvalidArgumentException('Foundation process release root does not match the authorized app.release_root.');
         }
 
-        return ReleasePath::root($releaseRoot);
+        return $authorized;
     }
 
     /**
@@ -153,5 +163,18 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         $value = getenv($name, true);
 
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private static function resolvePath(string $path, string $basePath): string
+    {
+        ReleasePath::assertLocal($path);
+        if (!self::absolute($path)) {
+            $path = $basePath . DIRECTORY_SEPARATOR . trim($path, DIRECTORY_SEPARATOR);
+        }
+
+        return ReleasePath::root($path);
     }
 }

@@ -69,10 +69,15 @@ Trusted bootstrap for both paths
 --------------------------------
 
 
-Release selection is deployment-owned. Set ``INFOCYPH_FOUNDATION_RELEASE_ROOT`` and
+Release selection is deployment-owned. Set
 ``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` in the **actual process environment**
 (e.g. supervisor, systemd, container or FPM pool), not only PHP ``$_ENV`` or
-``$_SERVER``. The bootstrap reads these values through ``getenv()``; request-time
+``$_SERVER``. The default authorized release root is ``storage/releases`` under
+the application base. A custom root must be explicitly supplied in trusted
+bootstrap ``app.release_root`` configuration for every entrypoint, including
+``CommandDispatcher::project()``. The optional process environment variable
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` must match the authorized root.
+Never populate the trusted bootstrap value from that variable. Request-time
 superglobal overlays cannot choose a different generation. The manifest digest
 must match the compiled Foundation generation before it is accepted.
 

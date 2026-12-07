@@ -81,9 +81,15 @@ deployment contract:
    INFOCYPH_FOUNDATION_RELEASE_ROOT
    INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256
 
-Supply the resolved release-root path and the **independently
-trusted** manifest digest through the real PHP process environment:
-the FPM pool, systemd, container runtime or comparable supervisor.
+Authorize the release root in trusted bootstrap configuration, using
+``app.release_root`` (default: ``storage/releases`` relative to the application
+base). Provide the same trusted bootstrap value to CLI, web, worker and
+scheduler entrypoints before release loading. The process-local
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` is optional and must resolve to that
+authorized path if present; it cannot redirect filesystem operations.
+Supply the **independently trusted** manifest digest through the real PHP
+process environment: the FPM pool, systemd, container runtime or comparable
+supervisor. Do not derive the authorized root from that environment variable.
 The bootstrap reads these via ``getenv($name, true)`` (process-local
 only). Configure these as actual process environment variables, not
 per-request FastCGI parameters. Populating ``$_ENV`` or ``$_SERVER``

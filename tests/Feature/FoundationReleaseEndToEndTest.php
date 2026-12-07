@@ -1070,7 +1070,10 @@ it('uses only process environment to select a trusted release generation', funct
         putenv($rootName . '=' . $trustedRoot);
         putenv($digestName . '=' . $trustedDigest);
 
-        $bootstrap = FoundationReleaseBootstrap::fromEnvironment();
+        $config = ['app' => ['release_root' => $trustedRoot]];
+        expect(fn() => FoundationReleaseBootstrap::fromEnvironment())
+            ->toThrow(\InvalidArgumentException::class, 'does not match the authorized app.release_root');
+        $bootstrap = FoundationReleaseBootstrap::fromEnvironment($config);
         if (!$bootstrap instanceof FoundationReleaseBootstrap) {
             throw new \RuntimeException('Expected trusted release bootstrap from process environment.');
         }
@@ -1078,8 +1081,19 @@ it('uses only process environment to select a trusted release generation', funct
             ->and($bootstrap->trustedFoundationManifestSha256)->toBe($trustedDigest);
 
         putenv($rootName . '=release builds/current');
+        $relativeConfig = ['app' => ['base_path' => $trustedRoot, 'release_root' => 'release builds/current']];
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot($relativeConfig))
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current')
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
+            ->toThrow(\InvalidArgumentException::class, 'does not match the authorized app.release_root');
+
+        putenv($rootName . '=' . $trustedRoot . '/storage/releases');
         expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
-            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current');
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases');
+
+        putenv($rootName . '=' . $trustedRoot . '/storage/../outside');
+        expect(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
+            ->toThrow(\InvalidArgumentException::class, 'does not match the authorized app.release_root');
 
         foreach (['php://filter', 'https://example.test/releases', '  php:filter', '  //server/share', '//server/share', '\\\\server\\share', "release\nroot", "release\n", "\trelease"] as $invalidRoot) {
             putenv($rootName . '=' . $invalidRoot);
@@ -1090,6 +1104,12 @@ it('uses only process environment to select a trusted release generation', funct
         }
 
         putenv($rootName);
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot($relativeConfig))
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current')
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['app' => ['release_root' => 123]]))
+            ->toThrow(\InvalidArgumentException::class)
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['app' => ['release_root' => 'php://memory']]))
+            ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
         expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => 'relative-app']))
             ->toBe('relative-app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases')
             ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => 'php://filter']))

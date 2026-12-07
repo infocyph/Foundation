@@ -231,12 +231,27 @@ Rebuild trusted release artifacts
 
 
 When booting a compiled generation, supply
-``INFOCYPH_FOUNDATION_RELEASE_ROOT`` and
-``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` as process environment values.
-``FoundationReleaseBootstrap::fromEnvironment()`` reads only ``getenv()``:
-assignments to ``$_ENV`` or ``$_SERVER`` are not deployment configuration and
-cannot override the release identity. Configure them at the service/process
-manager boundary before PHP begins handling requests.
+``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` as a process environment value.
+The release root is authorized by trusted bootstrap configuration, not by the
+environment alone. Existing deployments using a custom
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` must also supply the same local path as
+``app.release_root`` in trusted bootstrap configuration for build and all
+runtime entrypoints. For example:
+
+.. code-block:: php
+
+   $config = [
+       'base_path' => $basePath,
+       'app' => ['release_root' => '/srv/application/releases'],
+   ];
+
+   $release = FoundationReleaseBootstrap::fromEnvironment($config);
+
+Default-root deployments need no change. A mismatched process root now fails
+closed; direct explicit bootstrap constructors continue to accept trusted
+local paths. Assignments to ``$_ENV`` or ``$_SERVER`` cannot override release
+identity. Configure the digest at the service/process manager boundary before
+PHP begins handling requests.
 
 Build a single immutable Foundation 4 generation from normalized configuration and
 the declared capability topology. The release must contain a matching
