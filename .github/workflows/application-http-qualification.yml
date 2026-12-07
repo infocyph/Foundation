@@ -175,7 +175,18 @@ jobs:
           printf 'solver_alias=%s (candidate only, not a published release)\n' "$alias" >> "$EVIDENCE/candidate-revision.txt"
           repository="$(jq -cn --arg path "$package" '{type:"path",url:$path,options:{symlink:false,versions:{"infocyph/foundation":"dev-candidate"}}}')"
           composer config --json repositories.foundation-candidate "$repository"
-          composer require --no-update --no-interaction "infocyph/foundation:dev-candidate as $alias"
+          cp composer.json "$EVIDENCE/published-application-composer.json"
+          # The published module installer wrote its older optional-library constraints.
+          # Migrate the disposable consumer manifest to the candidate's actual contracts.
+          mapfile -t requirements < <(jq -er '
+            (.require | with_entries(select(.key | startswith("infocyph/"))))
+            + (.["require-dev"] | with_entries(select(.key as $name |
+                ["infocyph/dblayer","infocyph/epicrypt","infocyph/omnibus","infocyph/otp","infocyph/pathwise","infocyph/reqshield","infocyph/talkingbytes","web-auth/webauthn-lib"] | index($name))))
+            | to_entries[] | "\(.key):\(.value)"
+          ' "$package/composer.json")
+          test "${#requirements[@]}" -eq 14
+          composer require --no-update --no-interaction "infocyph/foundation:dev-candidate as $alias" "${requirements[@]}"
+          cp composer.json "$EVIDENCE/candidate-application-composer.json"
           composer update --no-dev --no-interaction --prefer-dist --prefer-stable --no-progress
           composer check-platform-reqs --no-dev
           composer show --format=json > "$EVIDENCE/packages.json"
