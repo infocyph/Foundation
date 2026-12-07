@@ -40,6 +40,9 @@ final class FoundationReleaseCompositionCounter extends ServiceProvider
 
 final class FoundationReleaseSourceHookProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -62,7 +65,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function cache(): \Infocyph\Foundation\Cache\CacheLayerFactory
+    public static function cache(): never
     {
         self::$unusedActivations[] = 'cache';
 
@@ -72,7 +75,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function database(): \Infocyph\Foundation\Database\DBLayerFactory
+    public static function database(): never
     {
         ++self::$activations;
 
@@ -82,7 +85,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function filesystem(): \Infocyph\Foundation\Filesystem\StorageRegistry
+    public static function filesystem(): never
     {
         ++self::$filesystemActivations;
 
@@ -92,7 +95,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function http(): \Infocyph\TalkingBytes\Http\HttpClient
+    public static function http(): never
     {
         self::$unusedActivations[] = 'http';
 
@@ -102,7 +105,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function mail(): \Infocyph\Foundation\Notifications\MailNotificationChannel
+    public static function mail(): never
     {
         ++self::$mailActivations;
 
@@ -112,7 +115,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function messaging(): \Infocyph\Omnibus\MessageBus
+    public static function messaging(): never
     {
         self::$unusedActivations[] = 'messaging';
 
@@ -121,6 +124,9 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
 
     /**
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -171,6 +177,9 @@ final class FoundationColdMessageHandler
 
 final class FoundationColdGrpcHandler implements \Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundHandlerInterface
 {
+    /**
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function handle(\Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest $request): \Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundResponse
     {
@@ -855,6 +864,8 @@ final class FoundationRunwireReleaseContextHandler
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Exception
      */
     public static function show(
         \Infocyph\Runwire\RuntimeContext $runtime,
@@ -1005,6 +1016,8 @@ final class FoundationRunwireInterleavedHandler
     /**
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     public static function identity(
         \Infocyph\Runwire\RuntimeContext $runtime,
@@ -1027,6 +1040,8 @@ final class FoundationRunwireInterleavedHandler
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Exception
      */
     public static function show(
         \Infocyph\Runwire\RuntimeContext $runtime,

@@ -228,6 +228,10 @@ Complete remaining PAT, cache, passkey, password and notification registrar diag
 
 Resolve 29 InternalClass and 29 InternalProperty findings in EnvironmentSecretStageSafetyTest from job 146487047918 by using the same Infocyph Foundation test namespace as the fixture's owner. Import RuntimeException explicitly to preserve assertion identity. Preserve all hooks, failure injection, cleanup and plaintext-permission assertions; no changes to production visibility or analyzer suppression. Hosted verification pending.
 
+### B17z — compiled web runtime fixture contracts (64 baseline findings)
+
+Address 58 missing-throws and six InvalidReturnType findings from job 146487047918 in WebReleaseRuntimeTest. Document actual provider registration, gRPC response and Runwire fixture failures. Six deliberately throwing unused-backend factories now accurately declare never; InterMix FactoryDefinition validates public static method existence, not a fabricated returned object. Retain all activation counters and exceptions, compiled graph and cancellation assertions. Hosted QA must verify factory compilation remains compatible; no suppression or assertion weakening.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
