@@ -50,6 +50,9 @@ final class FoundationGeneratedRuntimeScopedProbe
 
 final class FoundationGeneratedRuntimeDynamicProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -60,6 +63,11 @@ final class FoundationGeneratedRuntimeDynamicProvider extends ServiceProvider
 
 final class FoundationGeneratedRuntimeProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {

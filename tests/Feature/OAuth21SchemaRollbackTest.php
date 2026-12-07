@@ -77,6 +77,9 @@ it('rolls back transactional DDL when a migration fails before it is recorded', 
         public function id(): string { return '20260827000000_oauth_partial_failure_probe'; }
         /**
          * @throws \RuntimeException
+         * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+         * @throws \LogicException
+         * @throws \Throwable
          */
         #[\Override]
         public function up(SchemaManager $schema, MigrationContext $context): void {
@@ -86,6 +89,15 @@ it('rolls back transactional DDL when a migration fails before it is recorded', 
             $context->checkpoint();
             throw new RuntimeException('synthetic OAuth migration failure');
         }
+        /**
+         * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+         * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+         * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+         * @throws \LogicException
+         * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+         * @throws \Throwable
+         * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+         */
         #[\Override]
         public function down(SchemaManager $schema, MigrationContext $context): void {
             $schema->dropIfExists('oauth_partial_failure_probe');

@@ -98,6 +98,12 @@ final class OAuth21FlowFixture
     public readonly AuthTables $tables;
     public readonly OAuthTokenManager $tokens;
     /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Throwable
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -411,6 +417,9 @@ final class OAuth21FlowFixture
         };
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private static function protectionKeys(KeyPurpose $purpose, string $issuer, string $id): KeyRing
     {
         return new KeyRing([
