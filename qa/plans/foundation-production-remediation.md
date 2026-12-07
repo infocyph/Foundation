@@ -66,7 +66,7 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | B03 | Open | InterMix 11.3 and ArrayKit 5.4.0/UID 6.0.2: dynamic/compiled scope parity, factory/preload and fence contracts, config merge/identity, bounded deadlines and cancellation; prove no worker or tenant leakage. |
 | B04 | Open | DBLayer 6.2/CacheLayer 4.2: pool-manager leases, uncertain COMMIT reconciliation, callback signatures, structured SQL, atomic-provider capability, authoritative tiered/node semantics, PDO InnoDB and network CAS vs SQLite locking; do not replay ambiguous effects. |
 | B05 | Initial correction implemented; hosted retest pending | FND-003 readiness scope ownership; negative missing schema, no auth-policy bypass, all host/CLI/JSON/cleanup controls. |
-| B06 | Open | FND-001 and OTP 7.1: new/existing schema, migration and references, 77-byte identity preservation, four independent consumers exactly one success, rotation/exhaustion/passkeys and replay; qualify SQLite, MySQL/MariaDB, PostgreSQL and other claimed auth drivers. |
+| B06 | Width migration implemented; hosted verification pending | FND-001 and OTP 7.1: new/existing schema, migration and references, 77-byte identity preservation, four independent consumers exactly one success, rotation/exhaustion/passkeys and replay; qualify SQLite, MySQL/MariaDB, PostgreSQL and other claimed auth drivers. |
 | B07 | Implemented; hosted retest pending | FND-002 and FND-006 permissions/consent PostgreSQL JSON regression, multi-role deduplication and scope authorization. |
 | B08 | PAT and JOSE test integration implemented; qualification open | Epicrypt 3.4 and FND-004: approved-peer JOSE adapter instead of generic PSR-18, PKI/MAC and bcrypt input rejection, token persistence compatibility, PAT conflict recovery and concurrent revocation; no weakened auth/crypto. |
 | B09 | Open | Omnibus 4.0 and FND-005: stable broker IDs, bounded serialization, uncertain dispatch/recovery, explicit transaction ownership and after-commit tests; fixture handoff retest. |
@@ -103,6 +103,10 @@ Foundation's existing remote JOSE cancellation fixture used the obsolete generic
 ### B00b — remaining active module fixture and documentation alignment
 
 All six production-consumer jobs and all six published Infbyte module lifecycle lanes on PHP 8.4/8.5/8.6 passed at cc2b22b ([run 47763475634](https://github.com/infocyph/Foundation/actions/runs/47763475634)); documentation also passed. PHP 8.5 QA [146443517733](https://github.com/infocyph/Foundation/actions/runs/47763475634/job/146443517733) recorded 1013 passed and 27 failed: two JOSE cases addressed B08b, remaining failures were old supported-version fixture inputs/expectations and module reference documentation. Align exact fixtures (retain incompatible 5.x and downgrade tests; snapshot mutation uses 6.2.1.0 rather than replacing a version with itself). Narrow test-only unconditionally throwing IO methods to never (three prior Psalm InvalidReturnType findings); optional PDO already declared B08a. Latest pre-fix PHP 8.5 analysis [146443517562](https://github.com/infocyph/Foundation/actions/runs/47763475634/job/146443517562) reported 17 PHPStan and 2292 Psalm findings. No global analysis suppression. Full exact-head QA and Rector pending.
+
+### B06a — preserve persisted MFA identifiers
+
+Widen fresh MFA primary keys to 128 and register a forward migration using DBLayer native column change; SQLite already accepts longer values and needs no rebuild. Down intentionally preserves width to avoid truncating existing identifiers. Existing SHA-256 identities unchanged. Native legacy-width regression, recovery enrollment, schema readiness width detection, SQL Server indexed-column compatibility and concurrent consumption remain to qualify. Addressed observed file-local MissingThrowsDocblock findings in schema and installer using actual propagated exceptions. No verified analyzer count reduction yet.
 
 ## Qualification transfer
 

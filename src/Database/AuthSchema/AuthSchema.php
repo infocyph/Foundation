@@ -15,6 +15,15 @@ final readonly class AuthSchema implements Migration
         private AuthTables $tables,
     ) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -30,6 +39,9 @@ final readonly class AuthSchema implements Migration
         return '20260730000000_foundation_auth_schema';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -43,6 +55,14 @@ final readonly class AuthSchema implements Migration
         $context->checkpoint();
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAccounts(SchemaManager $schema): void
     {
         $schema->create($this->tables->accounts(), static function (Blueprint $table): void {
@@ -54,6 +74,14 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAssignment(
         SchemaManager $schema,
         string $name,
@@ -68,6 +96,14 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAuthorization(SchemaManager $schema): void
     {
         $schema->create($this->tables->roles(), static function (Blueprint $table): void {
@@ -96,6 +132,14 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createConsumableRequests(SchemaManager $schema): void
     {
         $schema->create($this->tables->passwordResets(), static function (Blueprint $table): void {
@@ -117,6 +161,14 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createDevicesAuditAndLockouts(SchemaManager $schema): void
     {
         $schema->create($this->tables->devices(), static function (Blueprint $table): void {
@@ -149,10 +201,18 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createFactorsAndPasskeys(SchemaManager $schema): void
     {
         $schema->create($this->tables->mfaFactors(), static function (Blueprint $table): void {
-            $table->string('id', 64)->primary();
+            $table->string('id', 128)->primary();
             $table->string('account_id', 64)->index();
             $table->string('type', 64)->index();
             $table->string('label', 255)->nullable();
@@ -178,6 +238,14 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createSessions(SchemaManager $schema): void
     {
         $schema->create($this->tables->sessions(), static function (Blueprint $table): void {
@@ -192,6 +260,14 @@ final readonly class AuthSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createTokens(SchemaManager $schema): void
     {
         $schema->create($this->tables->rememberTokens(), static function (Blueprint $table): void {

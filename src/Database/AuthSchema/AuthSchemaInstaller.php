@@ -29,6 +29,8 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Throwable
      */
     public function install(?string $connection = null): void
     {
@@ -57,6 +59,11 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     public function readiness(?string $connection = null): array
     {
@@ -106,6 +113,9 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
      */
     public function runner(?string $connection = null): MigrationRunner
     {
@@ -115,6 +125,7 @@ final readonly class AuthSchemaInstaller
             $this->passkeyRevisionSchema,
             $this->passkeyRecordSchema,
             new AuthPasskeyIdentityHashSchema($this->tables),
+            new AuthMfaIdentityWidthSchema($this->tables),
             ...($this->oauthEnabled ? [
                 $this->oauthSchema(),
                 new AuthOAuthEpicryptRevisionSchema($this->tables),
@@ -134,6 +145,8 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Throwable
      */
     public function uninstall(?string $connection = null): void
     {
