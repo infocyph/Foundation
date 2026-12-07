@@ -199,10 +199,7 @@ it('keeps capacity closed when a real isolated owner process is killed', functio
 
     try {
         expect($bulkhead->provisionDrainedPool())->toBeTrue();
-        $worker = foundationCacheLayerStartWorker([
-            PHP_BINARY, dirname(__DIR__) . '/Fixtures/cachelayer_atomic_worker.php',
-            'risk-hash-hold', $namespace, $dsn, 'abort-pool',
-        ]);
+        $worker = foundationCacheLayerStartWorker('risk-hash-hold', $namespace, $dsn, 'abort-pool');
         try {
             foundationCacheLayerReleaseWorkers([$worker]);
             $read = [$worker[2]];
@@ -261,12 +258,11 @@ function foundationCacheLayerAtomicWorkers(
         throw new InvalidArgumentException('Invalid concurrency worker count.');
     }
     $processes = [];
-    $command = [PHP_BINARY, dirname(__DIR__) . '/Fixtures/cachelayer_atomic_worker.php', $mode, $namespace, $dsn, $argument];
     $results = [];
 
     try {
         for ($i = 0; $i < $count; ++$i) {
-            $processes[] = foundationCacheLayerStartWorker($command);
+            $processes[] = foundationCacheLayerStartWorker($mode, $namespace, $dsn, $argument);
         }
         foundationCacheLayerReleaseWorkers($processes);
 
@@ -295,18 +291,21 @@ function foundationCacheLayerAtomicWorkers(
 }
 
 /**
- * @param list<string> $command
  * @return array{resource,resource,resource,resource}
  * @throws \RuntimeException
  */
-function foundationCacheLayerStartWorker(array $command): array
+function foundationCacheLayerStartWorker(string $mode, string $namespace, string $dsn, string $argument): array
 {
     $pipes = [];
-    $process = proc_open($command, [
+    $environment = array_replace(getenv(), ['FOUNDATION_TEST_ATOMIC_WORKER_DSN' => $dsn]);
+    $process = proc_open([
+        PHP_BINARY, dirname(__DIR__) . '/Fixtures/cachelayer_atomic_worker.php',
+        $mode, $namespace, $argument,
+    ], [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
         2 => ['pipe', 'w'],
-    ], $pipes);
+    ], $pipes, null, $environment);
     if (!is_resource($process)) {
         throw new RuntimeException('Unable to start CacheLayer concurrency worker.');
     }
