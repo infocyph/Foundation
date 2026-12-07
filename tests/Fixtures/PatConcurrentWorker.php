@@ -23,6 +23,7 @@ final class PatConcurrentWorker
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function factory(string $database): DBLayerFactory
     {
@@ -43,9 +44,6 @@ final class PatConcurrentWorker
                 throw new \LogicException(sprintf('PAT worker container has no service "%s".', $id));
             }
 
-            /**
-             * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-             */
             #[\Override]
             public function has(string $id): bool
             {
@@ -113,6 +111,7 @@ final class PatConcurrentWorker
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function store(string $database): DBLayerEpicryptPersonalAccessTokenStore
     {

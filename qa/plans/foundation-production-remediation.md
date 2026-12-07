@@ -380,6 +380,10 @@ Maintainer explicitly excludes HTTP/3, QUIC and Workerman. Runwire 4.0.1 exposes
 
 Align the existing Foundation 4 migration guide with candidate Composer core and optional-package constraints; explicitly document the Runwire 4 HTTP/1.1 and HTTP/2 hosting boundary and excluded HTTP/3, QUIC and Workerman. Preserve supported direct Webrick hosts and native synchronous operation. Require regeneration of compiled artifacts rather than reuse of prior versions. B19 documentation work remains open; hosted documentation build pending.
 
+### B17bj — repair PAT fixture exception ownership
+
+Intermediate hosted [47809701477 / PHP 8.5 analysis](https://github.com/infocyph/Foundation/actions/runs/47809701477/job/146597127248) reports Psalm 94 errors (35 missing-throws and 59 production filesystem/SSRF traces), PHPStan one unused throws annotation. The earlier line-to-method mapping incorrectly attached ConnectionException to the anonymous container's has() method. Remove that annotation and document the actual factory() and its store() caller. No executable changes, detector exclusions or suppressions; exact-head verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
