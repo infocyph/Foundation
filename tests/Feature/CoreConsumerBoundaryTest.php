@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Command\CommandCatalog;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 
 it('keeps core application installation independent of optional Epicrypt', function (): void {
     expect(class_exists(Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator::class))->toBeTrue();
@@ -28,7 +29,7 @@ it('keeps core application installation independent of optional Epicrypt', funct
             new Infocyph\Foundation\Config\ConfigCacheManager($app),
         );
         $path = $manager->install();
-        $contents = (string) file_get_contents($path);
+        $contents = (string) file_get_contents(ProbeInput::path($path));
 
         $permissions = fileperms($path);
         if ($permissions === false) {

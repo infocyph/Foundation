@@ -7,6 +7,7 @@ use Infocyph\Foundation\Cache\FoundationCacheKey;
 use Infocyph\Foundation\Config\ConfigurationRedactor;
 use Infocyph\Foundation\Logging\JsonLogger;
 use Infocyph\Foundation\Runtime\GeneratedRuntimeCompiler;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 
 it('keeps communication secrets out of runtime identity metadata logs and cache keys', function (): void {
     $root = sys_get_temp_dir() . '/foundation-talkingbytes-21-secrets-' . bin2hex(random_bytes(6));
@@ -95,7 +96,7 @@ it('keeps communication secrets out of runtime identity metadata logs and cache 
             if (!is_file($metadataPath)) {
                 throw new RuntimeException('The published runtime metadata is missing: ' . $metadataPath);
             }
-            $metadata = file_get_contents($metadataPath);
+            $metadata = file_get_contents(ProbeInput::path($metadataPath));
             if (!is_string($metadata)) {
                 throw new RuntimeException('Unable to inspect runtime metadata: ' . $metadataPath);
             }

@@ -15,6 +15,7 @@ use Infocyph\Foundation\Command\CommandIO;
 use Infocyph\Foundation\Command\CommandRegistry;
 use Infocyph\Foundation\Command\ExitCode;
 use Infocyph\Foundation\Command\OverlapMode;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\Runwire\Exception\RuntimeUnavailableException;
 use Infocyph\Runwire\Http\Enum\AdaptivePolicyMode;
@@ -43,7 +44,7 @@ final class FoundationCliRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -98,7 +99,7 @@ final class FoundationCliRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -115,7 +116,7 @@ final class FoundationCliRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -241,7 +242,7 @@ final class FoundationCliThrowCommand implements CommandHandlerInterface
      * @throws \RuntimeException
      */
     #[\Override]
-    public function run(CommandContext $context): int
+    public function run(CommandContext $context): never
     {
         unset($context);
 
@@ -272,12 +273,13 @@ final readonly class FoundationCliOverlapCommand implements CommandHandlerInterf
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function run(CommandContext $context): int
     {
         unset($context);
-        file_put_contents($this->application->basePath('storage/cli-overlap-ran'), 'ran');
+        file_put_contents(ProbeInput::path($this->application->basePath('storage/cli-overlap-ran')), 'ran');
 
         return ExitCode::SUCCESS;
     }

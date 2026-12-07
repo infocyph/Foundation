@@ -8,6 +8,7 @@ use Infocyph\Foundation\Release\FoundationReleaseCompiler;
 use Infocyph\Foundation\Release\FoundationReleaseManifest;
 use Infocyph\Foundation\Release\FoundationReleaseRuntime;
 use Infocyph\Foundation\Runtime\ReleaseGenerationLease;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 
 it('publishes and switches only complete immutable Foundation generations', function (): void {
     $root = foundationReleaseInfrastructureRoot();
@@ -71,7 +72,7 @@ it('requires external trust for prevalidated Foundation generation loading', fun
     try {
         $manifestPath = foundationReleaseInfrastructureGeneration($root, 'trusted');
         new ActiveGeneration()->activate($root, 'trusted');
-        $sha = hash_file('sha256', $manifestPath);
+        $sha = hash_file('sha256', ProbeInput::path($manifestPath));
         if (!is_string($sha)) {
             throw new RuntimeException('Unable to hash release fixture.');
         }
@@ -97,7 +98,7 @@ it('rejects a trusted release when its dependency identity no longer matches', f
         $manifest['dependency_fingerprint'] = str_repeat('0', 32);
         FoundationReleaseManifest::write($manifestPath, $manifest);
         new ActiveGeneration()->activate($root, 'dependency-mismatch');
-        $sha = hash_file('sha256', $manifestPath);
+        $sha = hash_file('sha256', ProbeInput::path($manifestPath));
         \PHPUnit\Framework\Assert::assertIsString($sha);
 
         expect(fn() => new FoundationReleaseRuntime()->trustedActiveManifest($root, $sha))
@@ -171,7 +172,7 @@ it('reports and clears active release generations through build-plane APIs', fun
     try {
         $manifestPath = foundationReleaseInfrastructureGeneration($root, 'reportable');
         $active->activate($root, 'reportable');
-        $expectedSha256 = hash_file('sha256', $manifestPath);
+        $expectedSha256 = hash_file('sha256', ProbeInput::path($manifestPath));
         if (!is_string($expectedSha256)) {
             throw new RuntimeException('Unable to hash release fixture.');
         }

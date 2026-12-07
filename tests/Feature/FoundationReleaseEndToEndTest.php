@@ -23,6 +23,7 @@ use Infocyph\Foundation\Release\FoundationReleaseRuntime;
 use Infocyph\Foundation\Runtime\ExecutionId;
 use Infocyph\Foundation\Scheduling\SchedulerRuntime;
 use Infocyph\Foundation\Tests\Fixtures\EnvironmentSecretStageObserver;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\Foundation\Worker\WorkerManager;
 use Infocyph\Foundation\Worker\WorkerProvider;
 use Infocyph\Foundation\Worker\WorkerRuntime;
@@ -141,7 +142,7 @@ final class FoundationPhase8ReleaseIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -196,7 +197,7 @@ final class FoundationPhase8ReleaseIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -213,7 +214,7 @@ final class FoundationPhase8ReleaseIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -258,6 +259,11 @@ final class FoundationPhase8ReleaseIO implements CommandIO
  */
 final class FoundationPhase8ReleaseProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -390,7 +396,7 @@ it('builds activates and boots all four runtimes from one immutable Foundation g
             }
         }
 
-        $trustedFoundationSha256 = hash_file('sha256', $release['manifest']);
+        $trustedFoundationSha256 = hash_file('sha256', ProbeInput::path($release['manifest']));
         \PHPUnit\Framework\Assert::assertIsString($trustedFoundationSha256);
         expect($trustedFoundationSha256)->toMatch('/^[a-f0-9]{64}$/D');
 
@@ -725,7 +731,7 @@ it('publishes and boots every production matcher from its native Webrick cache',
                 expect(is_file($absoluteCachePath))->toBeTrue();
             }
 
-            $trustedSha256 = hash_file('sha256', $release['manifest']);
+            $trustedSha256 = hash_file('sha256', ProbeInput::path($release['manifest']));
             if (!is_string($trustedSha256)) {
                 throw new RuntimeException('Unable to hash Foundation matcher manifest.');
             }
@@ -810,7 +816,7 @@ it('lets Webrick validate route shards lazily on native access', function (): vo
         }
         expect($tampered)->toBeGreaterThan(0);
 
-        $trustedSha256 = hash_file('sha256', $release['manifest']);
+        $trustedSha256 = hash_file('sha256', ProbeInput::path($release['manifest']));
         if (!is_string($trustedSha256)) {
             throw new RuntimeException('Unable to hash sharded Foundation manifest.');
         }
