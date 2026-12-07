@@ -291,7 +291,7 @@ it('refuses to clear a release root while any generation has a runtime lease', f
                 ->and(is_dir($root . '/generations/active'))->toBeTrue();
 
             $other = ReleaseGenerationLease::tryExclusive($root, 'active');
-            expect($other)->toBeInstanceOf(ReleaseGenerationLease::class);
+            \PHPUnit\Framework\Assert::assertInstanceOf(ReleaseGenerationLease::class, $other);
             $other->release();
         } finally {
             $lease->release();

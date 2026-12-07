@@ -150,6 +150,17 @@ final readonly class ExecutionScope
     }
 
     /**
+     * @param array<string, mixed> $seeds
+     * @throws \InvalidArgumentException
+     */
+    private static function assertRuntimeModeSeed(array $seeds): void
+    {
+        if (array_key_exists(RuntimeMode::class, $seeds)) {
+            throw new \InvalidArgumentException('Execution scope cannot override its runtime mode.');
+        }
+    }
+
+    /**
      * @throws \LogicException
      */
     private static function borrowedRunwireContext(RuntimeContainerInterface $runtime): ?RunwireExecutionContext
@@ -165,17 +176,6 @@ final readonly class ExecutionScope
         }
 
         return $native;
-    }
-
-    /**
-     * @param array<string, mixed> $seeds
-     * @throws \InvalidArgumentException
-     */
-    private static function assertRuntimeModeSeed(array $seeds): void
-    {
-        if (array_key_exists(RuntimeMode::class, $seeds)) {
-            throw new \InvalidArgumentException('Execution scope cannot override its runtime mode.');
-        }
     }
 
     /**

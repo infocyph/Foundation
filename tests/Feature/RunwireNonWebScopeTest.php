@@ -245,14 +245,14 @@ it('does not attach an ambient Runwire request to a borrowed synchronous executi
                         ->and(CacheRunwire::current()?->request)->toBe($request);
                 }, $runtime);
                 expect(CacheRunwire::current())->toBeNull();
+                $execution->withinBorrowedScope($captured, static function (): void {
+                    expect(CacheRunwire::current())->toBeNull();
+                });
             });
             $child->start();
 
             expect($child->isTerminated())->toBeTrue()
                 ->and(CacheRunwire::current())->toBeNull();
-            $execution->withinBorrowedScope($captured, static function (): void {
-                expect(CacheRunwire::current())->toBeNull();
-            });
         });
     } finally {
         $request->complete();

@@ -30,20 +30,6 @@ final class ReleasePath
     }
 
     /**
-     * @throws \InvalidArgumentException
-     */
-    public static function root(string $path): string
-    {
-        self::assertLocal($path);
-        $path = rtrim($path, DIRECTORY_SEPARATOR);
-        if ($path === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
-
-        return $path;
-    }
-
-    /**
      * @throws \RuntimeException
      */
     public static function generationsDirectory(string $releaseRoot): string
@@ -67,4 +53,19 @@ final class ReleasePath
 
         return $path;
     }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    public static function root(string $path): string
+    {
+        self::assertLocal($path);
+        $path = rtrim($path, DIRECTORY_SEPARATOR);
+        if ($path === '') {
+            throw new \InvalidArgumentException('Foundation release root must not be empty.');
+        }
+
+        return $path;
+    }
+
 }

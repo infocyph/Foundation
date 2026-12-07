@@ -101,6 +101,7 @@ final readonly class FoundationReleaseCompiler
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         $leases = [];
+
         try {
             $generations = ReleasePath::generationsDirectory($releaseRoot);
             if (is_dir($generations)) {
@@ -119,23 +120,6 @@ final readonly class FoundationReleaseCompiler
                 $lease->release();
             }
             $lock->release();
-        }
-    }
-
-    /**
-     * @param list<ReleaseGenerationLease> $leases
-     * @throws \RuntimeException
-     * @throws \InvalidArgumentException
-     */
-    private function acquireClearLeases(string $releaseRoot, string $generations, array &$leases): void
-    {
-        foreach (array_keys($this->generationTimes($generations)) as $generation) {
-            $lease = ReleaseGenerationLease::tryExclusive($releaseRoot, $generation);
-            if ($lease === null) {
-                throw new \RuntimeException(sprintf('Cannot clear while Foundation generation "%s" is in use.', $generation));
-            }
-
-            $leases[] = $lease;
         }
     }
 
@@ -227,6 +211,23 @@ final readonly class FoundationReleaseCompiler
             'manifest' => $active['manifest'],
             'manifest_sha256' => $this->sha256($active['manifest'], 'Foundation active release manifest'),
         ];
+    }
+
+    /**
+     * @param list<ReleaseGenerationLease> $leases
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
+    private function acquireClearLeases(string $releaseRoot, string $generations, array &$leases): void
+    {
+        foreach (array_keys($this->generationTimes($generations)) as $generation) {
+            $lease = ReleaseGenerationLease::tryExclusive($releaseRoot, $generation);
+            if ($lease === null) {
+                throw new \RuntimeException(sprintf('Cannot clear while Foundation generation "%s" is in use.', $generation));
+            }
+
+            $leases[] = $lease;
+        }
     }
 
     private function activeGenerationOrNull(string $releaseRoot): ?string
@@ -590,7 +591,6 @@ final readonly class FoundationReleaseCompiler
         }
         rmdir($directory);
     }
-
 
     /**
      * @throws \RuntimeException
