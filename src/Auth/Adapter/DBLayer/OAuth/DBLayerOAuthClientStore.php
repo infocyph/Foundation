@@ -37,6 +37,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function list(int $limit = 100): array
@@ -59,6 +60,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function redirectUris(string $clientId): array
@@ -140,6 +142,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(OAuthClient $client): void
@@ -152,6 +155,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function scopes(string $clientId): array

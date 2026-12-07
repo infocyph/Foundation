@@ -51,6 +51,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function markVerified(string $accountId, int $verifiedAt): void
@@ -81,6 +82,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function markVerifiedForEmail(string $accountId, string $email, int $verifiedAt): bool
@@ -139,6 +141,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(AccountInterface $account): void
@@ -175,6 +178,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function updateMetadata(string $accountId, array $metadata): void
@@ -190,6 +194,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function updatePasswordHash(string $accountId, string $passwordHash): void
@@ -205,6 +210,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function updateStatus(string $accountId, AccountStatus $status): void

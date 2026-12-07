@@ -63,6 +63,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findForAccount(string $accountId): array
@@ -81,6 +82,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function remove(string $factorId): void
@@ -94,6 +96,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(MfaFactor $factor): void

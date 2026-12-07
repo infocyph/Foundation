@@ -51,6 +51,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function markUsed(string $recordId, int $usedAt): void
@@ -90,6 +91,10 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement): bool
@@ -118,6 +123,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(RememberTokenRecord $record): void

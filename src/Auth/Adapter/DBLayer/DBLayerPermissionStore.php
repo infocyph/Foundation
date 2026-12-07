@@ -15,6 +15,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function assignPermissionToAccount(string $accountId, string $permissionId): void
@@ -37,6 +38,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function assignPermissionToRole(string $roleId, string $permissionId): void
@@ -97,6 +99,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function revokePermissionFromAccount(string $accountId, string $permissionId): void
@@ -112,6 +115,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function revokePermissionFromRole(string $roleId, string $permissionId): void
@@ -128,6 +132,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(Permission $permission): void

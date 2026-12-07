@@ -62,6 +62,10 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement): bool
@@ -90,6 +94,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(RefreshTokenRecord $record): void

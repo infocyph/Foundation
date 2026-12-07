@@ -15,6 +15,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function assignRole(string $accountId, string $roleId): void
@@ -37,6 +38,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeRole(string $accountId, string $roleId): void
@@ -69,6 +71,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(Role $role): void

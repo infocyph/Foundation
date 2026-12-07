@@ -14,6 +14,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function create(AuthSession $session): void
@@ -51,6 +52,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $sessionId): void
@@ -63,6 +65,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeAllForAccount(string $accountId, ?string $exceptSessionId = null): void
@@ -120,6 +123,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function touch(string $sessionId, int $lastSeenAt): void
