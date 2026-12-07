@@ -45,6 +45,7 @@ final readonly class ProviderFileLoader
     /**
      * @return list<class-string<ServiceProviderInterface>>
      * @throws BootstrapException
+     * @throws \RuntimeException
      */
     public function providers(RuntimeMode $runtimeMode): array
     {

@@ -77,6 +77,7 @@ final readonly class OAuthManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function authorizationProtocolResult(array $parameters): AuthorizationProtocolResult
     {
@@ -229,6 +230,7 @@ final readonly class OAuthManager
     /**
      * @return array<string, mixed>
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function metadata(): array
     {
@@ -368,6 +370,7 @@ final readonly class OAuthManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function validateAuthorizationRequest(array $parameters): AuthorizationRequest
     {

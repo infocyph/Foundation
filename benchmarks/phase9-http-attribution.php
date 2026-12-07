@@ -72,6 +72,7 @@ function phase9HttpScalarTax(int $foundation, int $direct): array
  * @throws \InvalidArgumentException
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function phase9HttpChild(string $variant): array
 {

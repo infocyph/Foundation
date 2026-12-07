@@ -79,6 +79,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function rotate(string $recordId, RememberTokenRecord $replacement): void

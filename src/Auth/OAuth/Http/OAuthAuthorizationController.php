@@ -77,6 +77,7 @@ final readonly class OAuthAuthorizationController
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function authorizationApprove(AuthorizationRequest $request): Response
     {
@@ -111,6 +112,7 @@ final readonly class OAuthAuthorizationController
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function authorizationGet(Request $request, AuthorizationRequest $authorization): Response
     {

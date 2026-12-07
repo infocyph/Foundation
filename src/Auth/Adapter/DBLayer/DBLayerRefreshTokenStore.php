@@ -49,6 +49,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function rotate(string $tokenId, RefreshTokenRecord $replacement): void

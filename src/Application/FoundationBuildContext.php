@@ -45,6 +45,7 @@ final readonly class FoundationBuildContext
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public static function fromConfig(
         ConfigRepository $config,
