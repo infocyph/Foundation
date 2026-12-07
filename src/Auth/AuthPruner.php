@@ -24,6 +24,7 @@ final readonly class AuthPruner
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function prune(?string $connection = null, int $retentionHours = 24): array
     {

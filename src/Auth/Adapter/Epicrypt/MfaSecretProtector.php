@@ -19,6 +19,9 @@ final readonly class MfaSecretProtector
     /** @var list<string> */
     private const array SECRET_FIELDS = ['secret', 'pin'];
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     public function __construct(
         #[\SensitiveParameter]
         private KeyRing $keys,
@@ -29,6 +32,10 @@ final readonly class MfaSecretProtector
     /**
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\EncryptionException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
      */
     public function protect(MfaFactor $factor): MfaFactor
     {
@@ -72,6 +79,9 @@ final readonly class MfaSecretProtector
     /**
      * @throws \Infocyph\Epicrypt\Exception\Crypto\DecryptionException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
      */
     public function unprotect(MfaFactor $factor): MfaFactor
     {
@@ -81,6 +91,9 @@ final readonly class MfaSecretProtector
     /**
      * @throws \Infocyph\Epicrypt\Exception\Crypto\DecryptionException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
      */
     public function unprotectResult(MfaFactor $factor): MfaSecretProtectionResult
     {
@@ -139,6 +152,9 @@ final readonly class MfaSecretProtector
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function options(MfaFactor $factor, string $field): ProtectionOptions
     {
         return new ProtectionOptions(
@@ -177,6 +193,9 @@ final readonly class MfaSecretProtector
     /**
      * @param array<string,mixed> $otp
      * @throws \Infocyph\Epicrypt\Exception\Crypto\DecryptionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Crypto\InvalidKeyException
+     * @throws \JsonException
      */
     private function unprotectOtpField(
         MfaFactor $factor,

@@ -20,6 +20,11 @@ final readonly class AuthCoreRegistrar
 {
     public function __construct(private ContainerBuilder $builder, private ConfigRepository $config) {}
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function register(AuthDriverResolver $drivers): void
     {
         $this->builder->factory(

@@ -192,6 +192,10 @@ Retain transaction failure semantics, token revocation/rotation and lazy respons
 
 Target all observed missing-throws diagnostics in four OTP integration services from PHP 8.5 analysis 146481617823, including AOTP/grid delegation and default TOTP provisioning. Retain cryptographic algorithms, replay, recovery identifiers, and failure propagation. No executable changes or suppressions. Exact-head hosted verification pending.
 
+### B17q — auth pruning, token issuance, MFA protection and core registration (56 baseline findings)
+
+Document native DBLayer, Epicrypt and InterMix failures in AuthPruner, OAuthTokenManager, EpicryptOAuthAccessTokenService, MfaSecretProtector and AuthCoreRegistrar from analysis 146481617823. Include locally propagated token exchange and key protection failures. Preserve crypto algorithms, token contracts and secret-handling behavior. No executable changes or suppressions. Exact-head hosted verification pending.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
