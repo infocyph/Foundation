@@ -26,7 +26,7 @@ final class FoundationReleaseBuildLock
             throw new \RuntimeException(sprintf('Unable to create Foundation release root "%s".', $releaseRoot));
         }
 
-        $path = $releaseRoot . DIRECTORY_SEPARATOR . '.foundation-build.lock';
+        $path = ReleasePath::rejectLink($releaseRoot . DIRECTORY_SEPARATOR . '.foundation-build.lock');
         $handle = fopen($path, 'c+');
         if (!is_resource($handle)) {
             throw new \RuntimeException('Unable to open the Foundation release build lock.');

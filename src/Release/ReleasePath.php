@@ -42,4 +42,29 @@ final class ReleasePath
 
         return $path;
     }
+
+    /**
+     * @throws \RuntimeException
+     */
+    public static function generationsDirectory(string $releaseRoot): string
+    {
+        $directory = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
+        if (is_link($directory)) {
+            throw new \RuntimeException('Foundation generations directory must not be a symbolic link.');
+        }
+
+        return $directory;
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    public static function rejectLink(string $path): string
+    {
+        if (is_link($path)) {
+            throw new \RuntimeException('Foundation release-owned path must not be a symbolic link.');
+        }
+
+        return $path;
+    }
 }

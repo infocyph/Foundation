@@ -54,7 +54,7 @@ final class ReleaseGenerationLease
      */
     public static function initialize(string $generationDirectory): void
     {
-        $generationDirectory = ReleasePath::root($generationDirectory);
+        $generationDirectory = ReleasePath::rejectLink(ReleasePath::root($generationDirectory));
         if (!is_dir($generationDirectory)) {
             throw new \RuntimeException(sprintf(
                 'Foundation release generation directory "%s" does not exist.',
@@ -62,7 +62,7 @@ final class ReleaseGenerationLease
             ));
         }
 
-        $path = $generationDirectory . DIRECTORY_SEPARATOR . self::MARKER;
+        $path = ReleasePath::rejectLink($generationDirectory . DIRECTORY_SEPARATOR . self::MARKER);
         if (file_put_contents($path, '', LOCK_EX) === false) {
             throw new \RuntimeException('Unable to create the Foundation runtime generation lease marker.');
         }
@@ -122,18 +122,17 @@ final class ReleaseGenerationLease
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private static function path(string $releaseRoot, string $generation): string
     {
         self::validateGeneration($generation);
 
-        return ReleasePath::root($releaseRoot)
-            . DIRECTORY_SEPARATOR
-            . 'generations'
-            . DIRECTORY_SEPARATOR
-            . $generation
-            . DIRECTORY_SEPARATOR
-            . self::MARKER;
+        $directory = ReleasePath::rejectLink(
+            ReleasePath::generationsDirectory(ReleasePath::root($releaseRoot)) . DIRECTORY_SEPARATOR . $generation,
+        );
+
+        return ReleasePath::rejectLink($directory . DIRECTORY_SEPARATOR . self::MARKER);
     }
 
     /**

@@ -22,7 +22,7 @@ final class ActiveGeneration
 
         $releaseRoot = ReleasePath::root($releaseRoot);
         $relativeManifest = 'generations/' . $generation . '/foundation.php';
-        $manifestPath = $releaseRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeManifest);
+        $manifestPath = $this->manifestPath($releaseRoot, $generation);
         $manifest = FoundationReleaseManifest::load($manifestPath);
         if (($manifest['generation'] ?? null) !== $generation) {
             throw new \RuntimeException('Foundation generation manifest identity does not match activation target.');
@@ -31,7 +31,7 @@ final class ActiveGeneration
         if (!is_dir($releaseRoot) && !mkdir($releaseRoot, 0775, true) && !is_dir($releaseRoot)) {
             throw new \RuntimeException(sprintf('Unable to create Foundation release root "%s".', $releaseRoot));
         }
-        $pointerPath = $releaseRoot . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::rejectLink($releaseRoot . DIRECTORY_SEPARATOR . self::POINTER);
         $contents = json_encode([
             'format' => self::FORMAT,
             'generation' => $generation,
@@ -64,7 +64,7 @@ final class ActiveGeneration
      */
     public function clear(string $releaseRoot): bool
     {
-        $pointerPath = ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
         if (!is_file($pointerPath)) {
             return false;
         }
@@ -106,16 +106,17 @@ final class ActiveGeneration
 
         return [
             'generation' => $pointer['generation'],
-            'manifest' => $releaseRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $pointer['manifest']),
+            'manifest' => $this->manifestPath($releaseRoot, $pointer['generation']),
         ];
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public function exists(string $releaseRoot): bool
     {
-        return is_file(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
+        return is_file(ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER));
     }
 
     /**
@@ -131,13 +132,23 @@ final class ActiveGeneration
     }
 
     /**
+     * @throws \RuntimeException
+     */
+    private function manifestPath(string $releaseRoot, string $generation): string
+    {
+        $directory = ReleasePath::rejectLink(ReleasePath::generationsDirectory($releaseRoot) . DIRECTORY_SEPARATOR . $generation);
+
+        return ReleasePath::rejectLink($directory . DIRECTORY_SEPARATOR . 'foundation.php');
+    }
+
+    /**
      * @return array{generation:string,manifest:string}
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
      */
     private function pointer(string $releaseRoot): array
     {
-        $pointerPath = $releaseRoot . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::rejectLink($releaseRoot . DIRECTORY_SEPARATOR . self::POINTER);
         if (!is_file($pointerPath) || !is_readable($pointerPath)) {
             throw new \RuntimeException('Foundation active-generation pointer is unavailable.');
         }

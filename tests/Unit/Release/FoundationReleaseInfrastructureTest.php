@@ -195,6 +195,37 @@ it('does not treat linked generation directories as prune candidates', function 
     }
 });
 
+it('rejects linked release metadata and lock paths without touching their targets', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $generation = 'owned';
+    $directory = $root . '/generations/' . $generation;
+    $external = $root . '/sentinel';
+    $marker = $directory . '/' . ReleaseGenerationLease::MARKER;
+    $build = $root . '/.foundation-build.lock';
+    $pointer = $root . '/active.json';
+    $active = new ActiveGeneration();
+
+    try {
+        foundationReleaseInfrastructureGeneration($root, $generation);
+        $active->activate($root, $generation);
+        file_put_contents($external, 'unchanged');
+        expect(unlink($marker))->toBeTrue()
+            ->and(symlink($external, $marker))->toBeTrue()
+            ->and(symlink($external, $build))->toBeTrue()
+            ->and(unlink($pointer))->toBeTrue()
+            ->and(symlink($external, $pointer))->toBeTrue();
+
+        expect(fn() => ReleaseGenerationLease::initialize($directory))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => ReleaseGenerationLease::acquireShared($root, $generation))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => FoundationReleaseBuildLock::acquire($root))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => $active->currentPointer($root))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => $active->clear($root))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(file_get_contents($external))->toBe('unchanged');
+    } finally {
+        foundationReleaseInfrastructureRemove($root);
+    }
+});
+
 it('prunes old generations explicitly while preserving active and newest releases', function (): void {
     $root = foundationReleaseInfrastructureRoot();
 

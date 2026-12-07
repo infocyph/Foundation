@@ -101,7 +101,7 @@ final readonly class FoundationReleaseCompiler
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
-            $generations = $this->generationsDirectory($releaseRoot);
+            $generations = ReleasePath::generationsDirectory($releaseRoot);
             $removed = $this->active->clear($releaseRoot);
             if (is_dir($generations)) {
                 $this->removeDirectory($generations);
@@ -130,7 +130,7 @@ final readonly class FoundationReleaseCompiler
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
-            $generations = $this->generationsDirectory($releaseRoot);
+            $generations = ReleasePath::generationsDirectory($releaseRoot);
             if (!is_dir($generations)) {
                 return [];
             }
@@ -364,7 +364,7 @@ final readonly class FoundationReleaseCompiler
      */
     private function generationPaths(string $releaseRoot, string $generation): array
     {
-        $generations = $this->generationsDirectory($releaseRoot);
+        $generations = ReleasePath::generationsDirectory($releaseRoot);
         $this->mkdir($generations);
         $stage = $generations . DIRECTORY_SEPARATOR . '.staging-' . $generation . '-' . bin2hex(random_bytes(4));
         $final = $generations . DIRECTORY_SEPARATOR . $generation;
@@ -374,19 +374,6 @@ final readonly class FoundationReleaseCompiler
         $this->mkdir($stage, 0700);
 
         return [$stage, $final];
-    }
-
-    /**
-     * @throws \RuntimeException
-     */
-    private function generationsDirectory(string $releaseRoot): string
-    {
-        $directory = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
-        if (is_link($directory)) {
-            throw new \RuntimeException('Foundation generations directory must not be a symbolic link.');
-        }
-
-        return $directory;
     }
 
     /** @return array<string,int> */
