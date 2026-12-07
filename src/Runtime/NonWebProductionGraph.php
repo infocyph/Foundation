@@ -16,6 +16,10 @@ final class NonWebProductionGraph
         Container::class,
     ];
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     public function prepare(ContainerBuilder $builder): void
     {
         foreach (self::DEVELOPMENT_ONLY as $id) {

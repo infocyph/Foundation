@@ -46,6 +46,7 @@ final class Application
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function create(array $config, RuntimeMode $runtimeMode): self
     {

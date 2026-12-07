@@ -79,6 +79,7 @@ final readonly class ProviderFileLoader
     /**
      * @return array<array-key, mixed>
      * @throws \Infocyph\Foundation\Exception\BootstrapException
+     * @throws \RuntimeException
      */
     private function providerConfig(string $file): array
     {

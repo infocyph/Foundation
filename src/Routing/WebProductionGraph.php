@@ -35,13 +35,20 @@ final class WebProductionGraph
         'foundation.http',
     ];
 
-    /** @param array<string, bool> $capabilities */
+    /**
+     * @param array<string, bool> $capabilities
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     public function prepare(ContainerBuilder $builder, array $capabilities = []): void
     {
         $this->removeDevelopmentDefinitions($builder);
         $builder->value('foundation.web.capabilities', $capabilities);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function removeDevelopmentDefinitions(ContainerBuilder $builder): void
     {
         foreach (self::DEVELOPMENT_ONLY as $id) {

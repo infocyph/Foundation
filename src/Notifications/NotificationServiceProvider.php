@@ -38,6 +38,7 @@ final class NotificationServiceProvider extends ServiceProvider
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public static function emailer(EmailProfiles $profiles): Emailer
     {
@@ -69,6 +70,7 @@ final class NotificationServiceProvider extends ServiceProvider
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public static function spoolReceiver(EmailProfiles $profiles): SpoolEmailReceiver
     {

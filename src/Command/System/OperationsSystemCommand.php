@@ -92,6 +92,7 @@ final class OperationsSystemCommand extends SystemCommand
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     private function authPrune(): int
     {

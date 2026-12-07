@@ -42,6 +42,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function authEmailer(): Emailer
     {

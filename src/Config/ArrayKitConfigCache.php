@@ -38,6 +38,7 @@ final class ArrayKitConfigCache
      * @param array<string,mixed> $config
      * @return list<string>
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function writeSharded(array $config, string $directory): array
     {

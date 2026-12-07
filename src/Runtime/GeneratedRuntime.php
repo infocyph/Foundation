@@ -83,6 +83,8 @@ final readonly class GeneratedRuntime
      * @throws \LogicException
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function loadPrevalidated(
         array $config,

@@ -13,6 +13,9 @@ final readonly class StorageLinkManager
 {
     private SafeSymlinkManager $links;
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function __construct(
         private ConfigRepository $config,
         private PathManager $paths,

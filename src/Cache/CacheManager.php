@@ -66,6 +66,7 @@ final class CacheManager
      * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\CacheLayer\Cluster\Exception\ClusterCacheException
+     * @throws \Throwable
      */
     public function transactionalInvalidation(
         string $cluster,

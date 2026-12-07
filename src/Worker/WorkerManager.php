@@ -183,6 +183,7 @@ final readonly class WorkerManager
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function assertPoolParentClean(): void
     {
@@ -338,6 +339,7 @@ final readonly class WorkerManager
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     private function runMessaging(
         string $name,
