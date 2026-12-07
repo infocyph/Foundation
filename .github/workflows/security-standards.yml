@@ -106,7 +106,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [phpforge, production-consumer, release-evidence, runtime-hosts, talkingbytes-mailpit, talkingbytes-grpc, risk-provider-wire, risk-host-qualification, infbyte-module-lifecycle, redis-cluster, documentation]
+    needs: [phpforge, production-consumer, release-evidence, runtime-hosts, talkingbytes-mailpit, talkingbytes-grpc, risk-provider-wire, risk-host-qualification, infbyte-module-lifecycle, redis-cluster, documentation, remediation-regressions]
     uses: infocyph/phpforge/.github/workflows/release.yml@main
     permissions:
       contents: write
@@ -163,6 +163,47 @@ jobs:
           vendor/bin/pest --configuration=.foundation-serving-pest.xml --fail-on-skipped \
             tests/Feature/ServeCommandIntegrationTest.php \
             tests/Feature/WebReleaseRuntimeTest.php
+
+  remediation-regressions:
+    name: Release / storage / transaction regressions - PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.4", "8.5", "8.6"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          extensions: "mbstring, intl, sodium, curl, pcntl, posix, sockets, pdo_sqlite, fileinfo"
+          coverage: none
+      - name: Install published dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist --prefer-stable
+      - name: Release and storage boundary regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp vendor/infocyph/phpforge/resources/pest.xml .foundation-remediation-pest.xml
+          trap 'rm -f .foundation-remediation-pest.xml' EXIT
+          vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
+            tests/Unit/Release/FoundationReleaseInfrastructureTest.php \
+            tests/Feature/FilesystemPathwiseTrustBoundaryTest.php
+      - name: Native SQLite transaction ownership regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp vendor/infocyph/phpforge/resources/pest.xml .foundation-remediation-pest.xml
+          trap 'rm -f .foundation-remediation-pest.xml' EXIT
+          vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
+            tests/Feature/OmnibusDurableIntegrationTest.php \
+            --filter='binds Omnibus after-commit|defers nested after-commit'
 
   phpforge:
     uses: infocyph/phpforge/.github/workflows/security-standards.yml@main
