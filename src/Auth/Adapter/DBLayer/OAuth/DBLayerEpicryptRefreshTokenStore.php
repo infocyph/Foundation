@@ -42,6 +42,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function inspect(#[\SensitiveParameter] RefreshTokenRecord $record, int $now): RefreshTokenInspectionStatus
@@ -72,6 +74,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeAuthorization(string $authorizationId, int $revokedAt): int
@@ -104,6 +107,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeFamily(string $tokenId, int $revokedAt): bool
@@ -129,6 +133,11 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function rotate(
@@ -160,6 +169,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     /**
      * @return array<string,mixed>|null
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function findRow(Connection $connection, string $tokenId): ?array
     {
@@ -173,6 +184,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
 
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function insert(Connection $connection, RefreshTokenRecord $record): void
     {
@@ -197,7 +210,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         ]);
     }
 
-    /** @param array<string,mixed> $row */
+    /**
+     * @param array<string,mixed> $row
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function mapRecord(array $row): RefreshTokenRecord
     {
         $expiresAt = $this->int($row['expires_at'] ?? 0);
@@ -223,6 +239,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
 
     /**
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function revokeFamilyUsing(Connection $connection, string $familyId, int $revokedAt): void
     {
@@ -237,6 +254,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
 
     /**
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function rotateTransaction(
         Connection $transaction,

@@ -35,6 +35,10 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     public function download(
         Request $request,
@@ -62,6 +66,10 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     public function inline(
         Request $request,
@@ -89,6 +97,10 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileNotFoundException
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     public function publicFile(Request $request, string $relativePath, array $headers = []): Response
     {
@@ -113,6 +125,9 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileNotFoundException
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     public function xAccelRedirect(
         Request $request,
@@ -151,6 +166,9 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileNotFoundException
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     public function xSendfile(
         Request $request,
@@ -179,6 +197,13 @@ final readonly class FilesystemResponseFactory
 
     /**
      * @return \Generator<int, string, mixed, void>
+     * @throws \Infocyph\Pathwise\Exceptions\DownloadException
+     * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
+     * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\Pathwise\Exceptions\FileNotFoundException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     private static function streamBoundChunks(
         DownloadProcessor $processor,
@@ -328,6 +353,10 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     private function offloadResponse(
         Request $request,
@@ -366,6 +395,11 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\DownloadException
      * @throws \Infocyph\Pathwise\Exceptions\FileNotFoundException
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     private function prepareDownloadWithRunwire(
         DownloadProcessor $processor,
@@ -396,6 +430,10 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     private function prepareInitialDownload(
         Request $request,
@@ -441,6 +479,10 @@ final readonly class FilesystemResponseFactory
      * @throws \Infocyph\Pathwise\Exceptions\FileSizeExceededException
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     private function respond(
         Request $request,

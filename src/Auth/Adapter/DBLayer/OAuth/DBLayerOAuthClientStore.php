@@ -81,6 +81,10 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function register(OAuthClient $client, array $redirectUris, array $scopes): void
@@ -97,6 +101,10 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function replaceRedirectUris(string $clientId, array $redirectUris, int $createdAt): void
@@ -112,6 +120,10 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function replaceScopes(string $clientId, array $scopes, int $createdAt): void
@@ -180,6 +192,8 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     /**
      * @param list<string> $redirectUris
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function insertRedirectUris(Connection $connection, string $clientId, array $redirectUris, int $createdAt): void
     {
@@ -197,6 +211,8 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     /**
      * @param list<string> $scopes
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function insertScopes(Connection $connection, string $clientId, array $scopes, int $createdAt): void
     {
