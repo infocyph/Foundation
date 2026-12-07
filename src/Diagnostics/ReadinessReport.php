@@ -163,6 +163,7 @@ final readonly class ReadinessReport
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     private function configurationReadiness(): array
     {

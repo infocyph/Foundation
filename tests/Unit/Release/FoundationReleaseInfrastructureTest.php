@@ -309,6 +309,7 @@ function foundationReleaseInfrastructureManifest(string $generation): array
 
 /**
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function foundationReleaseInfrastructureGeneration(string $root, string $generation): string
 {
