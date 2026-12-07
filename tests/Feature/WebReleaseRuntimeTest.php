@@ -359,6 +359,31 @@ it('rejects web releases requiring source runtime hooks before deployment', func
     }
 });
 
+it('verifies the cold-backend sentinel factories fail and record actual activation', function (): void {
+    FoundationUnusedBackendProvider::$activations = 0;
+    FoundationUnusedBackendProvider::$mailActivations = 0;
+    FoundationUnusedBackendProvider::$filesystemActivations = 0;
+    FoundationUnusedBackendProvider::$unusedActivations = [];
+
+    try {
+        expect(FoundationUnusedBackendProvider::cache(...))->toThrow(LogicException::class, 'Unused cache integration')
+            ->and(FoundationUnusedBackendProvider::database(...))->toThrow(LogicException::class, 'Unused database factory')
+            ->and(FoundationUnusedBackendProvider::filesystem(...))->toThrow(LogicException::class, 'Unused filesystem integration')
+            ->and(FoundationUnusedBackendProvider::http(...))->toThrow(LogicException::class, 'Unused HTTP integration')
+            ->and(FoundationUnusedBackendProvider::mail(...))->toThrow(LogicException::class, 'Unused mail integration')
+            ->and(FoundationUnusedBackendProvider::messaging(...))->toThrow(LogicException::class, 'Unused message bus')
+            ->and(FoundationUnusedBackendProvider::$activations)->toBe(1)
+            ->and(FoundationUnusedBackendProvider::$mailActivations)->toBe(1)
+            ->and(FoundationUnusedBackendProvider::$filesystemActivations)->toBe(1)
+            ->and(FoundationUnusedBackendProvider::$unusedActivations)->toBe(['cache', 'http', 'messaging']);
+    } finally {
+        FoundationUnusedBackendProvider::$activations = 0;
+        FoundationUnusedBackendProvider::$mailActivations = 0;
+        FoundationUnusedBackendProvider::$filesystemActivations = 0;
+        FoundationUnusedBackendProvider::$unusedActivations = [];
+    }
+});
+
 it('keeps unused backend integrations cold throughout unrelated flows', function (string $mode, string $flow): void {
     $project = foundationWebReleaseProject();
     $manifest = $project . '/bootstrap/cache/release.json';

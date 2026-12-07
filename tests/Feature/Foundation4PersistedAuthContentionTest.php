@@ -670,14 +670,14 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($store->find($other->tokenId)?->revokedAt)->toBeNull();
 
         $hash = hash('sha3-256', "foundation.personal-access-token.subject\0owner");
-        $revision = $database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision');
-        expect(is_numeric($revision) ? (int) $revision : null)->toBe(5);
+        $revision = \foundationFixtureInteger($database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision'));
+        expect($revision)->toBe(5);
 
         // An unrelated SQL failure must not be treated as a duplicate subject.
         $schema->dropIfExists($tables->personalAccessTokens());
         expect(fn() => $store->create($first))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
-        $revision = $database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision');
-        expect(is_numeric($revision) ? (int) $revision : null)->toBe(5)
+        $revision = \foundationFixtureInteger($database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision'));
+        expect($revision)->toBe(5)
             ->and($database->transactionLevel())->toBe(0);
     } finally {
         if ($created) {
@@ -736,9 +736,9 @@ it('upgrades legacy MFA identity width and retains recovery records across repea
         expect($codes->replace('account:owner', [$digest], $issuedAt))->toMatchArray(['total' => 1, 'remaining' => 1])
             ->and($runner->run())->toBe([]);
         $id = 'otp-recovery-' . hash('sha256', 'owner');
-        $legacyRevision = $database->table($tables->mfaFactors())->where('id', '=', 'legacy-factor')->value('revision');
+        $legacyRevision = \foundationFixtureInteger($database->table($tables->mfaFactors())->where('id', '=', 'legacy-factor')->value('revision'));
         expect($database->table($tables->mfaFactors())->where('id', '=', $id)->value('id'))->toBe($id)
-            ->and(is_numeric($legacyRevision) ? (int) $legacyRevision : null)->toBe(9)
+            ->and($legacyRevision)->toBe(9)
             ->and($codes->consume('account:owner', $digest, $issuedAt)['consumed'])->toBeTrue()
             ->and($codes->consume('account:owner', $digest, $issuedAt)['consumed'])->toBeFalse()
             ->and($codes->metadata('account:owner')['remaining'])->toBe(0);
