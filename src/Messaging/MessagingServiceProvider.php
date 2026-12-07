@@ -55,6 +55,9 @@ final class MessagingServiceProvider extends ServiceProvider
 {
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -152,6 +155,11 @@ final class MessagingServiceProvider extends ServiceProvider
         return $this->usesDatabaseConsumer($messaging);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerBusServices(ContainerBuilder $builder, bool $durableEnabled): void
     {
         $builder->factory(MessageBus::class, FactoryDefinition::construct(
@@ -178,6 +186,11 @@ final class MessagingServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerConsumerServices(ContainerBuilder $builder): void
     {
         $builder->factory(ConsumerFactory::class, FactoryDefinition::construct(
@@ -207,6 +220,11 @@ final class MessagingServiceProvider extends ServiceProvider
         ));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerDurableServices(ContainerBuilder $builder, bool $enabled): void
     {
         if (!$enabled) {
@@ -263,7 +281,12 @@ final class MessagingServiceProvider extends ServiceProvider
         ));
     }
 
-    /** @param array<array-key, mixed> $messaging */
+    /**
+     * @param array<array-key, mixed> $messaging
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerEventServices(ContainerBuilder $builder, array $messaging): void
     {
         $builder->factory(ListenerMap::class, FactoryDefinition::staticFactory(
@@ -283,7 +306,10 @@ final class MessagingServiceProvider extends ServiceProvider
         $builder->alias(EventDispatcherInterface::class, EventDispatcher::class);
     }
 
-    /** @param array<array-key, mixed> $messaging */
+    /**
+     * @param array<array-key, mixed> $messaging
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function registerExecutionInputs(ContainerBuilder $builder, array $messaging): void
     {
         $builder->input(Envelope::class);
@@ -295,6 +321,11 @@ final class MessagingServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerExecutionScope(ContainerBuilder $builder): void
     {
         $builder->factory(InterMixExecutionScope::class, FactoryDefinition::construct(
@@ -304,6 +335,11 @@ final class MessagingServiceProvider extends ServiceProvider
         $builder->alias(ExecutionScope::class, InterMixExecutionScope::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerFailureStore(
         ContainerBuilder $builder,
         bool $durableEnabled,
@@ -318,7 +354,12 @@ final class MessagingServiceProvider extends ServiceProvider
         $builder->factory(FailureStore::class, FactoryDefinition::construct(InMemoryFailureStore::class));
     }
 
-    /** @param array<array-key, mixed> $messaging */
+    /**
+     * @param array<array-key, mixed> $messaging
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerHandlerServices(ContainerBuilder $builder, array $messaging): void
     {
         $handlers = $this->arrayValue($messaging, 'handlers');
@@ -342,6 +383,11 @@ final class MessagingServiceProvider extends ServiceProvider
         ));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerRuntimeServices(ContainerBuilder $builder): void
     {
         $builder->factory(RunwireBinding::class, FactoryDefinition::staticFactory(
@@ -355,7 +401,12 @@ final class MessagingServiceProvider extends ServiceProvider
         $builder->factory(SystemClock::class, FactoryDefinition::construct(SystemClock::class));
     }
 
-    /** @param array<array-key, mixed> $messaging */
+    /**
+     * @param array<array-key, mixed> $messaging
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerSchedulingServices(ContainerBuilder $builder, array $messaging): void
     {
         $builder->factory(MessageFactoryMap::class, FactoryDefinition::staticFactory(
@@ -372,7 +423,12 @@ final class MessagingServiceProvider extends ServiceProvider
         ));
     }
 
-    /** @param array<array-key, mixed> $messaging */
+    /**
+     * @param array<array-key, mixed> $messaging
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerTransportServices(
         ContainerBuilder $builder,
         array $messaging,
