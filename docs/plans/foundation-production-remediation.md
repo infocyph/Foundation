@@ -1,0 +1,87 @@
+# Foundation production remediation and ecosystem integration
+
+Updated 2026-12-07. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f70b967bef`. Target version unassigned; no merge, tag or publication authorized.
+
+## Scope and evidence
+
+This is Foundation-owned composition, integration, correctness and performance work, not a rewrite of specialist libraries. Keep the core-only installation and eight opt-in feature groups; Foundation remains the application engine behind Infbyte. Preserve native boundaries and existing public/persisted contracts unless an explicit migration is necessary.
+
+Sources: [all playground feedback](https://github.com/infocyph/infbyte-app-experiment/tree/main/feedbacks), [Foundation findings and latest handoffs](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md), [defect register](https://github.com/infocyph/infbyte-app-experiment/blob/main/qa/production-defect-register.md), [capability inventory](https://github.com/infocyph/infbyte-app-experiment/blob/main/qa/capability-coverage.md), [PHPForge engineering principles](https://github.com/infocyph/PHPForge/blob/main/resources/engineering-principles.md) (reviewed blob c1f68be02b22a4d3377b7be91f563b12e7f68955). All 13 feedback filenames inventoried and screened for ownership/handoffs. Full repository tree inventoried; targeted source inspected for FND-001/002/003/004 and messaging/session/runtime boundaries. Complete per-file semantic audit, release migration-diff review, and exact dependency resolution remain open; do not claim full audit or green CI.
+
+[Baseline CI](https://github.com/infocyph/Foundation/actions/runs/47608642094): 44 jobs, nine failures (three analysis, six QA across PHP 8.4/8.5/8.6 stable/lowest). Preserve historical evidence; obtain exact logs and analyzer counts before closing issues.
+
+## B00 dependency alignment
+
+GitHub latest stable tags verified 2026-12-07; Webrick 6.2 published today. Use deliberate caret floors; no lockfile committed for library. Do not pull unreleased revisions or move optional modules into core. B00 begins with synchronized manifest and module catalog constraints; installability, module architecture catalog, fixture expectations, docs, security advisory and all other version references must be verified before completion. PHPForge tracks dev-main intentionally (no latest release endpoint). Keep PSR log ^3.0.2 and Opis Closure ^4.5 (current stable series); WebAuthn ^5.3.18, including conflict floor.
+
+| Package | Previous | Candidate | Ownership |
+| --- | --- | --- | --- |
+| infocyph/arraykit | ^5.3.2 | ^5.4.0 | Core |
+| infocyph/cachelayer | ^4.0.3 | ^4.2 | Core |
+| infocyph/intermix | ^11.2.1 | ^11.3 | Core |
+| infocyph/runwire | ^3.1 | ^4.0.1 | Core |
+| infocyph/uid | ^6.0.1 | ^6.0.2 | Core |
+| infocyph/webrick | ^6.1 | ^6.2 | Core |
+| infocyph/dblayer | ^6.1.4 | ^6.2 | Optional module |
+| infocyph/epicrypt | ^3.3 | ^3.4 | Optional module |
+| infocyph/omnibus | ^3.0.3 | ^4.0 | Optional module |
+| infocyph/otp | ^7.0.1 | ^7.1 | Optional module |
+| infocyph/pathwise | ^4.2.1 | ^4.3 | Optional module |
+| infocyph/reqshield | ^3.3.1 | ^3.4 | Optional module |
+| infocyph/talkingbytes | ^2.3.1 | ^2.4 | Optional module |
+| web-auth/webauthn-lib | ^5.3.12 | ^5.3.18 | Optional passkey |
+
+Resolve stable and prefer-lowest for PHP 8.4–8.6, core no-dev and all features; verify Composer audit, platform requirements, transitive Flysystem/PKI/Symfony/PSR floors and exact installed inventory. No security-blocking overrides. Check source, resources, generated contracts, tests, benchmarks, workflows and docs for stale versions; preserve historical release notes as historical. Downstream Infbyte skeleton/playground published-package upgrades after Foundation publication, not by silently modifying their main branches now.
+
+## Ownership register
+
+| ID | Priority | Required result |
+| --- | --- | --- |
+| FND-001 | P1 confirmed | Recovery ID currently 77 characters vs MFA schema 64; widen to 128 via dialect-safe forward migration for existing data and new installs; preserve full existing SHA-256 identity and all references. Audit indexes, constraints, downgrade and CAS consumption. |
+| FND-002 | P1 confirmed | Replace DISTINCT p.* over PostgreSQL JSON in DBLayerPermissionStore with bound EXISTS/semi-join; deduplicate by identity, preserve metadata, empty roles, tenant isolation, grants/revocation, OAuth consent. |
+| FND-003 | P1 source traced | ApplicationSystemCommand::ready directly calls ReadinessReport::generate; DBLayerFactory::connection needs scoped RuntimeExecutionState. Own scope via existing non-web execution contract; preserve nested ownership, JSON/text exit codes, missing schema failures and cleanup. |
+| FND-004 | P1 confirmed | PAT serializeSubject catches broad insert exception then queries poisoned PostgreSQL transaction. Use conflict-specific native handling or correctly owned savepoint; never swallow unrelated SQL errors. Test issuance and concurrent subject-wide revoke. |
+| FND-005 | P1 shared, fixture correction pending proof | Infrastructure bus deliberately uses separate connection. Playground relay now explicitly uses active transaction connection. Retest rollback/commit/concurrency/SIGKILL/exact reconciliation; no automatic provider redesign or claim of exactly-once delivery. |
+| FND-006 | P1 shared | Consent scope retest hits FND-002; verify allowed scope, seeded permission, tenant/client isolation and no escalation after fix. |
+| FND-007 | P2 | Module lifecycle JSON, stdout/stderr, exit code, 256 masks, shared dependency removal, no-dev parity and retained data. |
+| FND-008 | P1 candidate | Risk PDO locks, pool crash, communication rate/circuit; isolate native controls, provider/lease/context ownership and failure policy. |
+| FND-009 | P1 candidate | Storage link root resolution; preserve canonical containment; reproduce exact config and distinguish Pathwise vs Foundation. |
+| FND-010 | P1 candidate | Tenants, connected workflows, cutover, browser file, auth/session/CSRF; trace first invariant. |
+
+## Ordered implementation tracker
+
+One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: B00 started; all other batches open. Do not close candidates without ownership evidence.
+
+| Batch | Status | Work and exit evidence |
+| --- | --- | --- |
+| B00 | In progress | Dependency floor update, migration contract inventory, full source-by-domain audit and Composer/architecture/CI baseline. |
+| B01 | Open | Runwire 4.0.1 host and operation ownership: release bootstrap, native operation, cancellation, borrowed contexts, worker lifecycle, HTTP/1.1 and 2. Remove stale HTTP/3 and Workerman paths if present; do not remove supported host capabilities. |
+| B02 | Open | Webrick 6.2: Generated/Fused/Sharded matcher parity, cache generations/recompile, bounded multipart, original body and upload ownership, request framing, authority, risk and throttle/cache identity changes, old masked-CSRF proof rejection. Do not break Foundation-owned CSRF or persisted identifiers. |
+| B03 | Open | InterMix 11.3 and ArrayKit 5.4.0/UID 6.0.2: dynamic/compiled scope parity, factory/preload and fence contracts, config merge/identity, bounded deadlines and cancellation; prove no worker or tenant leakage. |
+| B04 | Open | DBLayer 6.2/CacheLayer 4.2: pool-manager leases, uncertain COMMIT reconciliation, callback signatures, structured SQL, atomic-provider capability, authoritative tiered/node semantics, PDO InnoDB and network CAS vs SQLite locking; do not replay ambiguous effects. |
+| B05 | Open | FND-003 readiness scope ownership; negative missing schema, no auth-policy bypass, all host/CLI/JSON/cleanup controls. |
+| B06 | Open | FND-001 and OTP 7.1: new/existing schema, migration and references, 77-byte identity preservation, four independent consumers exactly one success, rotation/exhaustion/passkeys and replay; qualify SQLite, MySQL/MariaDB, PostgreSQL and other claimed auth drivers. |
+| B07 | Open | FND-002 and FND-006 permissions/consent PostgreSQL JSON regression, multi-role deduplication and scope authorization. |
+| B08 | Open | Epicrypt 3.4 and FND-004: approved-peer JOSE adapter instead of generic PSR-18, PKI/MAC and bcrypt input rejection, token persistence compatibility, PAT conflict recovery and concurrent revocation; no weakened auth/crypto. |
+| B09 | Open | Omnibus 4.0 and FND-005: stable broker IDs, bounded serialization, uncertain dispatch/recovery, explicit transaction ownership and after-commit tests; fixture handoff retest. |
+| B10 | Open | Pathwise 4.3/FND-009: host-key-pinned native SFTP/phpseclib 4, legacy aliases rejected, hard-link upload support, uncertain publication, link/stream ownership and cleanup. |
+| B11 | Open | ReqShield 3.4: nested input/wildcard limits, typed casts/sanitizer result parity, locale/schema/db rules, validation before effects. |
+| B12 | Open | TalkingBytes 2.4/FND-008: approved-peer HTTP and runtime cancellation, SMTP/IMAP/MIME, rate and circuit, native optional gRPC packaged and compile provisioning paths where supported; no insecure fallback. |
+| B13 | Open | FND-007 module lifecycle, generated metadata, capability graph, provider boot/seal/cleanup, core-only/default/no-dev across all 256 feature masks; install/remove/repair and rollback. |
+| B14 | Open | FND-010 and risk/auth/session: Swoole valid-token 419 / OpenSwoole missing-token 200 negative control, origin/cookie/method/materialization, concurrency, distributed state, cross-tenant isolation; minimal Runwire/Webrick native controls before assigning owner. |
+| B15 | Open | Transfer ALL 158 application HTTP tuples (62 previously transferred + 96 subsequently transferred) from frozen playground into Foundation-owned hosted qualification. Preserve original scenarios, backend/host/matcher topology, positive/negative assertions and cleanup. Reproduce 18 failures from 96 case run: 8 CSRF/session, 4 multipart, 6 producer cleanup. No double gating in Webrick. |
+| B16 | Open | Full remaining source/test/config/docs review and PHPForge 13-section compliance register; prioritize P1, measured P2; remove duplicated native wrappers only with parity evidence. |
+| B17 | Open | Zero actionable Psalm/PHPStan, taint/security/deptrac/standards and complete QA; each analyzer batch 50+ where possible. |
+| B18 | Open | Representative A/A then A/B FPM and Runwire, successful RPM, p95/p99, memory, errors, startup, worker soak and concurrency. Use hosted variance controls, compare exact revisions/configuration; no feature removals or speculative abstractions for speed. |
+| B19 | Open | Docs/README/config/upgrade guide for actual public features and BC breaks, data migration/rollback rehearsal; verify public contracts, docs build and distribution exclusions. |
+| B20 | Open | Final release candidate exact-head green, native providers and 158 HTTP cases; published Infbyte create-project core/all modules, then frozen playground 2,177 routine + two native gRPC scenarios against published graph, with ownership classification. Published-only gate remains pending until publication is explicitly authorized. |
+
+## Qualification transfer
+
+[Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.
+
+## PHPForge review and release gates
+
+Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
+
+No release version selected. No tag, merge or release without approval. Candidate readiness and published-package qualification are separate. Keep plan during work; remove only on release cleanup once evidence is retained.
