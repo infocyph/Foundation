@@ -41,6 +41,12 @@ final readonly class AuthSchema implements Migration
 
     /**
      * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void

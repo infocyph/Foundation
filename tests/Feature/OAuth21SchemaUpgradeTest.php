@@ -9,6 +9,7 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Database\AuthSchema\AuthMfaIdentityWidthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
@@ -112,6 +113,7 @@ it('upgrades an installed Foundation 2.0 auth schema to current revisions withou
             $oauthEpicrypt->id(),
             $oauthProtocol->id(),
             $passkeyIdentityHash->id(),
+            new AuthMfaIdentityWidthSchema($tables)->id(),
         ]);
         $after = $installer->readiness();
 

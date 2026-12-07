@@ -695,3 +695,64 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         rmdir($directory);
     }
 })->with(['sqlite', 'mysql', 'pgsql']);
+
+it('upgrades legacy MFA identity width and retains recovery records across repeated migration', function (string $driver): void {
+    $directory = sys_get_temp_dir() . '/foundation-mfa-width-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0700)) {
+        throw new RuntimeException('Unable to allocate the MFA width fixture.');
+    }
+    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $database = $fixture->factory->connection();
+    $schema = new SchemaManager($database);
+    $tables = $fixture->tables;
+    $created = false;
+    try {
+        expect($schema->hasTable($tables->mfaFactors()))->toBeFalse();
+        $schema->create($tables->mfaFactors(), static function (\Infocyph\DBLayer\Schema\Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('account_id', 64)->index();
+            $table->string('type', 64)->index();
+            $table->string('label', 255)->nullable();
+            $table->boolean('enabled');
+            $table->bigInteger('created_at');
+            $table->json('metadata')->nullable();
+            $table->bigInteger('revision')->default(0);
+        });
+        $created = true;
+        $database->table($tables->mfaFactors())->insert([
+            'id' => 'legacy-factor', 'account_id' => 'owner', 'type' => 'totp',
+            'label' => 'Existing factor', 'enabled' => 1, 'created_at' => 100, 'revision' => 9,
+        ]);
+        $migration = new \Infocyph\Foundation\Database\AuthSchema\AuthMfaIdentityWidthSchema($tables);
+        $runner = new MigrationRunner($database, [$migration], table: 'foundation_mfa_width_migrations');
+        expect($runner->run())->toBe([$migration->id()]);
+        $factors = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore(
+            new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
+            $tables,
+        );
+        $codes = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeStore($factors);
+        $issuedAt = new \DateTimeImmutable('@1700000000');
+        $digest = hash('sha256', 'recovery-test-code');
+        expect($codes->replace('account:owner', [$digest], $issuedAt))->toMatchArray(['total' => 1, 'remaining' => 1])
+            ->and($runner->run())->toBe([]);
+        $id = 'otp-recovery-' . hash('sha256', 'owner');
+        expect($database->table($tables->mfaFactors())->where('id', '=', $id)->value('id'))->toBe($id)
+            ->and((int) $database->table($tables->mfaFactors())->where('id', '=', 'legacy-factor')->value('revision'))->toBe(9)
+            ->and($codes->consume('account:owner', $digest, $issuedAt)['consumed'])->toBeTrue()
+            ->and($codes->consume('account:owner', $digest, $issuedAt)['consumed'])->toBeFalse()
+            ->and($codes->metadata('account:owner')['remaining'])->toBe(0);
+    } finally {
+        if ($created) {
+            $schema->dropIfExists($tables->mfaFactors());
+            $schema->dropIfExists('foundation_mfa_width_migrations');
+        }
+        $database->disconnect();
+        foreach (new FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \UnexpectedValueException('Unexpected MFA fixture entry.');
+            }
+            unlink($file->getPathname());
+        }
+        rmdir($directory);
+    }
+})->with(['sqlite', 'mysql', 'pgsql']);
