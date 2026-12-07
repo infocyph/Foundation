@@ -37,6 +37,7 @@ final class AuthMfaGraphFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      */
     public static function recoveryCodes(
         RecoveryCodeStoreInterface $store,
@@ -64,6 +65,7 @@ final class AuthMfaGraphFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function secretProtector(ConfigRepository $config): MfaSecretProtector
     {

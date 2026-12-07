@@ -67,6 +67,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(PasswordResetRequest $request): void

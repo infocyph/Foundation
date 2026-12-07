@@ -84,6 +84,7 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(EmailVerificationRequest $request): void

@@ -18,6 +18,7 @@ final readonly class AuthorizationServerMetadata
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function epicrypt(): EpicryptAuthorizationServerMetadata
     {

@@ -54,6 +54,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function rolesForAccount(string $accountId): array

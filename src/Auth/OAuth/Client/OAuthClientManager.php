@@ -83,6 +83,7 @@ final readonly class OAuthClientManager
      * @param list<string> $audiences
      * @param array<string, mixed> $metadata
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function register(
         OAuthClientType $type,
@@ -136,6 +137,7 @@ final readonly class OAuthClientManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function rotateSecret(string $clientId): string
     {

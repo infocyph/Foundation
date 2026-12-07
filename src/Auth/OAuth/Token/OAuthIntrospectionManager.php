@@ -19,6 +19,7 @@ final readonly class OAuthIntrospectionManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function introspect(
         #[\SensitiveParameter]

@@ -30,6 +30,7 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findForAccount(string $accountId): array

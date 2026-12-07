@@ -17,6 +17,7 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function consume(

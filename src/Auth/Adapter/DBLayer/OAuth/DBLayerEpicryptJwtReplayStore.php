@@ -43,6 +43,7 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool

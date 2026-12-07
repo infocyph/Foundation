@@ -47,6 +47,7 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord

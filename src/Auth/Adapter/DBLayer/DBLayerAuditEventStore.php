@@ -14,6 +14,7 @@ final readonly class DBLayerAuditEventStore extends DBLayerStore implements Audi
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function record(AuthEvent $event): void
