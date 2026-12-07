@@ -258,8 +258,12 @@ python3 -m venv "$root/edge-venv"
 cp "$root/Caddyfile" "$evidence/Caddyfile"
 cp "$root/fpm.conf" "$evidence/fpm.conf"
 cp "$root/nginx.conf" "$evidence/nginx.conf"
-python3 tests/Fixtures/risk_host_load.py "$evidence/results.json" "$fpm_pid"
+if [[ "${FOUNDATION_RUN_PERFORMANCE:-true}" == true ]]; then
+    python3 tests/Fixtures/risk_host_load.py "$evidence/results.json" "$fpm_pid"
+    echo "Scoped load and 30-minute mixed-route soak verified."
+else
+    echo "Performance load and sustained soak deferred; functional host and protocol checks executed."
+fi
 status_is login 200
 status_is deny 403
 curl -fsS --max-time 3 http://127.0.0.1:19103/ordinary > /dev/null
-echo "Scoped load and 30-minute mixed-route soak verified."

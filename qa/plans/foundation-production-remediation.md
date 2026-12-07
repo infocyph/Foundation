@@ -78,7 +78,7 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | B15 | Open | Transfer ALL 158 application HTTP tuples (62 previously transferred + 96 subsequently transferred) from frozen playground into Foundation-owned hosted qualification. Preserve original scenarios, backend/host/matcher topology, positive/negative assertions and cleanup. Reproduce 18 failures from 96 case run: 8 CSRF/session, 4 multipart, 6 producer cleanup. No double gating in Webrick. |
 | B16 | Open | Full remaining source/test/config/docs review and PHPForge 13-section compliance register; prioritize P1, measured P2; remove duplicated native wrappers only with parity evidence. |
 | B17 | Open | Zero actionable Psalm/PHPStan, taint/security/deptrac/standards and complete QA; each analyzer batch 50+ where possible. |
-| B18 | Open | Representative A/A then A/B FPM and Runwire, successful RPM, p95/p99, memory, errors, startup, worker soak and concurrency. Use hosted variance controls, compare exact revisions/configuration; no feature removals or speculative abstractions for speed. |
+| B18 | Deferred by maintainer | Representative A/A then A/B FPM and Runwire, successful RPM, p95/p99, memory, errors, startup, worker soak and concurrency. Use hosted variance controls, compare exact revisions/configuration; no feature removals or speculative abstractions for speed. |
 | B19 | Open | Docs/README/config/upgrade guide for actual public features and BC breaks, data migration/rollback rehearsal; verify public contracts, docs build and distribution exclusions. |
 | B20 | Open | Final release candidate exact-head green, native providers and 158 HTTP cases; published Infbyte create-project core/all modules, then frozen playground 2,177 routine + two native gRPC scenarios against published graph, with ownership classification. Published-only gate remains pending until publication is explicitly authorized. |
 
@@ -151,6 +151,10 @@ Address all 78 reported missing-throws diagnostics in NotificationServiceProvide
 ### B17h — authentication and routing registration contracts (104 baseline findings)
 
 Document reported native registration exceptions in AuthServiceProvider and RoutingServiceProvider, including propagation from contributeHttp to contribute. Based on PHP 8.5 job 146463503451. Preserve existing feature guards, route configuration validation and compiled factory graph. No executable changes or suppressions; hosted verification pending.
+
+### B18a — pause timed qualification during remediation
+
+Maintainer requested QA/analysis/security and necessary functional workers only. Set PHPForge run_benchmark and the risk-host timed load/30-minute soak behind repository variable `FOUNDATION_RUN_PERFORMANCE` (enabled only when true). Keep native host, TLS edge protocol, deadline, fail-closed, killed-owner recovery, final status controls, consumer, lifecycle, docs and security checks unchanged. Preserve all benchmark scripts and historical evidence. Re-enable before final performance certification; skipped performance is not passing evidence. Latest prior head 77dd970 PHP 8.5 analysis [146477080248](https://github.com/infocyph/Foundation/actions/runs/47773979445/job/146477080248) confirmed PHPStan 0 and Psalm 1617, exactly 250 fewer after B17f–h. New exact-head checks pending.
 
 ## Qualification transfer
 

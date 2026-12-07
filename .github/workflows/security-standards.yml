@@ -175,6 +175,7 @@ jobs:
       fail_on_skipped_tests: true
       integration_services: '["mysql","postgres","sqlite","redis","valkey","memcached"]'
       service_topologies: '{}'
+      run_benchmark: ${{ vars.FOUNDATION_RUN_PERFORMANCE == 'true' }}
       benchmark_composer_script: "benchmark:release"
       benchmark_result_file: "build/cachelayer-33-utilization.json"
 
@@ -487,7 +488,7 @@ jobs:
 
 
   risk-host-qualification:
-    name: Isolated risk login host and sustained soak / PHP 8.6
+    name: Isolated risk login host / PHP 8.6
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
@@ -511,7 +512,9 @@ jobs:
           "$(command -v "php-fpm$version")" -v
           php -v
           composer update --no-interaction --no-progress --prefer-dist --prefer-stable
-      - name: Qualify isolated authentication worker lifecycle and sustained traffic
+      - name: Qualify isolated authentication worker lifecycle and optional sustained traffic
+        env:
+          FOUNDATION_RUN_PERFORMANCE: ${{ vars.FOUNDATION_RUN_PERFORMANCE == 'true' }}
         run: bash tests/Fixtures/risk_host_qualification.sh
       - uses: actions/upload-artifact@v7
         if: always()
