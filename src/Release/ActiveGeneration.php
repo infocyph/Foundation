@@ -20,7 +20,7 @@ final class ActiveGeneration
             throw new \InvalidArgumentException('Foundation generation identifier is invalid.');
         }
 
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $relativeManifest = 'generations/' . $generation . '/foundation.php';
         $manifestPath = $releaseRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeManifest);
         $manifest = FoundationReleaseManifest::load($manifestPath);
@@ -64,7 +64,7 @@ final class ActiveGeneration
      */
     public function clear(string $releaseRoot): bool
     {
-        $pointerPath = $this->root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER;
         if (!is_file($pointerPath)) {
             return false;
         }
@@ -101,7 +101,7 @@ final class ActiveGeneration
      */
     public function currentPointer(string $releaseRoot): array
     {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $pointer = $this->pointer($releaseRoot);
 
         return [
@@ -115,7 +115,7 @@ final class ActiveGeneration
      */
     public function exists(string $releaseRoot): bool
     {
-        return is_file($this->root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
+        return is_file(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
     }
 
     /**
@@ -125,7 +125,7 @@ final class ActiveGeneration
      */
     public function replacementRequired(string $releaseRoot, string $loadedGeneration): bool
     {
-        $pointer = $this->pointer($this->root($releaseRoot));
+        $pointer = $this->pointer(ReleasePath::root($releaseRoot));
 
         return !hash_equals($loadedGeneration, $pointer['generation']);
     }
@@ -163,16 +163,4 @@ final class ActiveGeneration
         return ['generation' => $generation, 'manifest' => $manifest];
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function root(string $releaseRoot): string
-    {
-        $releaseRoot = rtrim($releaseRoot, DIRECTORY_SEPARATOR);
-        if ($releaseRoot === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
-
-        return $releaseRoot;
-    }
 }

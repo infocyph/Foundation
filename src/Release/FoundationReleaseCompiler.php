@@ -54,7 +54,7 @@ final readonly class FoundationReleaseCompiler
         array $capabilities = [],
         ?string $generation = null,
     ): array {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $generation ??= gmdate('YmdHis') . '-' . bin2hex(random_bytes(8));
         $this->assertGeneration($generation);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
@@ -97,7 +97,7 @@ final readonly class FoundationReleaseCompiler
      */
     public function clear(string $releaseRoot): bool
     {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
@@ -126,7 +126,7 @@ final readonly class FoundationReleaseCompiler
         if ($keep < 1) {
             throw new \InvalidArgumentException('Foundation release pruning must keep at least one generation.');
         }
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
@@ -182,7 +182,7 @@ final readonly class FoundationReleaseCompiler
      */
     public function status(string $releaseRoot): array
     {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         if (!$this->active->exists($releaseRoot)) {
             return [
                 'ready' => false,
@@ -560,18 +560,6 @@ final readonly class FoundationReleaseCompiler
         rmdir($directory);
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function root(string $releaseRoot): string
-    {
-        $releaseRoot = rtrim($releaseRoot, DIRECTORY_SEPARATOR);
-        if ($releaseRoot === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
-
-        return $releaseRoot;
-    }
 
     /**
      * @throws \RuntimeException

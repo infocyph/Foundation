@@ -17,6 +17,26 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use UnexpectedValueException;
 
+it('rejects non-local deployment paths at independently callable release boundaries', function (string $path): void {
+    $compiler = new FoundationReleaseCompiler();
+    $active = new ActiveGeneration();
+
+    expect(fn() => $compiler->status($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $compiler->clear($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $compiler->prune($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $active->currentPointer($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $active->activate($path, 'generation'))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => FoundationReleaseBuildLock::acquire($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => ReleaseGenerationLease::initialize($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => ReleaseGenerationLease::acquireShared($path, 'generation'))->toThrow(\InvalidArgumentException::class);
+})->with([
+    'stream wrapper' => 'php://memory',
+    'padded wrapper' => ' php://memory ',
+    'network root' => '//deployment/releases',
+    'control byte' => "release\0root",
+    'empty' => '',
+]);
+
 it('publishes and switches only complete immutable Foundation generations', function (): void {
     $root = foundationReleaseInfrastructureRoot();
     $active = new ActiveGeneration();

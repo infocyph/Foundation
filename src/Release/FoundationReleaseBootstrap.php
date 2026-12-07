@@ -26,7 +26,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         public string $releaseRoot,
         public string $trustedFoundationManifestSha256,
     ) {
-        self::assertLocalPath($releaseRoot);
+        ReleasePath::assertLocal($releaseRoot);
         if (preg_match('/^[a-f0-9]{64}$/D', strtolower(trim($trustedFoundationManifestSha256))) !== 1) {
             throw new \InvalidArgumentException('Trusted Foundation generation manifest SHA-256 is invalid.');
         }
@@ -60,10 +60,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
             $releaseRoot = self::basePath($config) . DIRECTORY_SEPARATOR . trim($releaseRoot, DIRECTORY_SEPARATOR);
         }
 
-        $releaseRoot = rtrim($releaseRoot, DIRECTORY_SEPARATOR);
-        self::assertLocalPath($releaseRoot);
-
-        return $releaseRoot;
+        return ReleasePath::root($releaseRoot);
     }
 
     /**
@@ -142,32 +139,10 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
             return null;
         }
 
-        self::assertLocalPath($root);
+        ReleasePath::assertLocal($root);
         $root = trim($root);
 
         return $root === '' ? null : $root;
-    }
-
-    /**
-     * Reject non-local path syntax without granting include or shell authority.
-     *
-     * @throws \InvalidArgumentException
-     */
-    private static function assertLocalPath(string $root): void
-    {
-        if ($root === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
-
-        $normalized = str_replace('\\', '/', trim($root, ' '));
-        if (preg_match('/[\x00-\x1f\x7f]/', $root) === 1
-            || str_starts_with($normalized, '//')
-            || str_contains($normalized, '://')
-            || (preg_match('/^[a-z][a-z0-9+.-]*:/i', $normalized) === 1
-                && preg_match('/^[a-z]:\//i', $normalized) !== 1)
-        ) {
-            throw new \InvalidArgumentException('Foundation release root must be a local filesystem path.');
-        }
     }
 
     private static function environment(string $name): ?string
