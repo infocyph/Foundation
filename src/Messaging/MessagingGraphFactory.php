@@ -60,6 +60,8 @@ final class MessagingGraphFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public static function durableFailureStore(
         OmnibusDurableFactory $factory,
@@ -83,6 +85,8 @@ final class MessagingGraphFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public static function durableTransport(
         OmnibusDurableFactory $factory,
@@ -95,6 +99,8 @@ final class MessagingGraphFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public static function durableWorkflowStore(
         OmnibusDurableFactory $factory,
@@ -175,6 +181,9 @@ final class MessagingGraphFactory
         return $binding;
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function transports(
         ContainerInterface $services,
         bool $durableEnabled,
@@ -202,6 +211,9 @@ final class MessagingGraphFactory
         return new TransportRegistry($transports);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function route(mixed $definition): Route
     {
         $definition = is_array($definition) ? $definition : [];

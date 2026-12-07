@@ -169,6 +169,9 @@ final readonly class FilesystemUploadRequestHandler
         ));
     }
 
+    /**
+     * @throws \Infocyph\Pathwise\Exceptions\UploadException
+     */
     private function source(UploadedFile $file, string $fallbackName): UploadSource
     {
         return UploadSource::fromMover(
@@ -221,6 +224,10 @@ final readonly class FilesystemUploadRequestHandler
      * @template T
      * @param callable(UploadProcessor):T $operation
      * @return T
+     * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \InvalidArgumentException
      */
     private function withRunwire(UploadProcessor $processor, callable $operation): mixed
     {

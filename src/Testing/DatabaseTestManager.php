@@ -73,6 +73,11 @@ final readonly class DatabaseTestManager
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
      */
     public function transaction(callable $test, ?string $connection = null): mixed
     {

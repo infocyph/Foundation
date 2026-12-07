@@ -24,6 +24,10 @@ final readonly class FilesystemTransferFactory
         private FilesystemMalwareScannerResolver $malware,
     ) {}
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Pathwise\Exceptions\DownloadException
+     */
     public function download(?string $directory = null, ?string $disk = null): DownloadProcessor
     {
         $config = $this->section('downloads');
@@ -71,6 +75,9 @@ final readonly class FilesystemTransferFactory
     /**
      * @throws \Infocyph\Pathwise\Exceptions\UploadException
      * @throws \LogicException
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \League\Flysystem\UnableToCreateDirectory
+     * @throws \RuntimeException
      */
     public function upload(?string $directory = null, ?string $disk = null): UploadProcessor
     {

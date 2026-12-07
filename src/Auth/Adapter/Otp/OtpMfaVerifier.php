@@ -36,6 +36,7 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     #[\Override]
     public function verify(MfaChallenge $challenge, string $code): MfaVerificationResult
@@ -73,6 +74,7 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function verifyEnrollment(MfaFactor $factor, string $code): MfaVerificationResult
     {
@@ -94,6 +96,8 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
     /**
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     private function advanceCounter(MfaFactor $factor, int $counter): bool
     {
@@ -252,7 +256,11 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
         ]);
     }
 
-    /** @throws \InvalidArgumentException */
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \TypeError
+     * @throws \RuntimeException
+     */
     private function verifyOcra(MfaChallenge $challenge, MfaFactor $factor, string $code): MfaVerificationResult
     {
         $config = $this->otpConfig($factor);
@@ -306,7 +314,12 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
         ]);
     }
 
-    /** @throws \InvalidArgumentException */
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
+     */
     private function verifyTotp(MfaFactor $factor, string $code): MfaVerificationResult
     {
         $config = $this->otpConfig($factor);
