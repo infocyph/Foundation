@@ -6,7 +6,6 @@ namespace Infocyph\Foundation\Runtime;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwireIntegration;
-
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\ScopeContext;
@@ -218,7 +217,8 @@ final readonly class ExecutionScope
         $request = null;
         if (array_key_exists(RequestContext::class, $seeds)) {
             $request = $seeds[RequestContext::class];
-            if (!$request instanceof RequestContext
+            if (
+                !$request instanceof RequestContext
                 || $request->runtime() !== $runtime
                 || $request->completed()
             ) {

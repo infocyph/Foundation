@@ -19,7 +19,8 @@ final class ReleasePath
         }
 
         $normalized = str_replace('\\', '/', trim($root, ' '));
-        if (preg_match('/[\x00-\x1f\x7f]/', $root) === 1
+        if (
+            preg_match('/[\x00-\x1f\x7f]/', $root) === 1
             || str_starts_with($normalized, '//')
             || str_contains($normalized, '://')
             || (preg_match('/^[a-z][a-z0-9+.-]*:/i', $normalized) === 1
@@ -67,5 +68,4 @@ final class ReleasePath
 
         return $path;
     }
-
 }

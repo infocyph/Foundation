@@ -195,6 +195,15 @@ jobs:
           vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
             tests/Unit/Release/FoundationReleaseInfrastructureTest.php \
             tests/Feature/FilesystemPathwiseTrustBoundaryTest.php
+      - name: Borrowed execution ownership regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp vendor/infocyph/phpforge/resources/pest.xml .foundation-remediation-pest.xml
+          trap 'rm -f .foundation-remediation-pest.xml' EXIT
+          vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
+            tests/Feature/RunwireNonWebScopeTest.php \
+            --filter='does not attach an ambient Runwire request'
       - name: Native SQLite transaction ownership regressions
         shell: bash
         run: |
@@ -204,6 +213,9 @@ jobs:
           vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
             tests/Feature/OmnibusDurableIntegrationTest.php \
             --filter='binds Omnibus after-commit|defers nested after-commit'
+      - name: Detailed formatting diagnostics for release and execution corrections
+        if: ${{ !cancelled() }}
+        run: vendor/bin/pint --test -v --config=vendor/infocyph/phpforge/resources/pint.json src/Release/FoundationReleaseCompiler.php src/Release/ReleasePath.php src/Runtime/ExecutionScope.php
 
   phpforge:
     uses: infocyph/phpforge/.github/workflows/security-standards.yml@main
