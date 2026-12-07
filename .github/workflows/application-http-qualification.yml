@@ -71,6 +71,45 @@ jobs:
               print("matrix=" + json.dumps({"include": rows}, separators=(",", ":")), file=output)
           PY
 
+  native-transport-control:
+    name: Standalone Runwire request and status control / ${{ matrix.extension }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        extension: [swoole, openswoole]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, curl, pcntl, posix, sockets, ${{ matrix.extension }}
+          tools: composer:v2
+          coverage: none
+      - name: Install published Runwire only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/runwire-control"
+          cd "$RUNNER_TEMP/runwire-control"
+          composer require --no-interaction --no-progress --prefer-dist --prefer-stable 'infocyph/runwire:^4.0.1'
+          composer show --format=json > packages.json
+      - name: Compare wire status and normalized request metadata without Foundation or Webrick
+        shell: bash
+        run: bash qa/qualification/runwire-swoole-control.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: native-transport-control-${{ matrix.extension }}
+          path: ${{ runner.temp }}/runwire-control/evidence/
+          if-no-files-found: error
+
+
   qualify:
     name: "${{ matrix.scenario }} / ${{ matrix.backend }} / ${{ matrix.host }} / ${{ matrix.matcher }}"
     needs: plan
