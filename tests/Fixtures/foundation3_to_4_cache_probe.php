@@ -105,7 +105,7 @@ try {
                 throw new RuntimeException('Redis recovery snapshot requires encoded bytes and an integer TTL.');
             }
             $bytes = base64_decode($entry['dump'], true);
-            if (!is_string($bytes) || $redis->restore($key, max(0, $entry['ttl_ms']), $bytes) !== true) {
+            if (!is_string($bytes) || $redis->restore((string) $key, max(0, $entry['ttl_ms']), $bytes) !== true) {
                 throw new RuntimeException('Native Redis recovery failed for stored cache entry.');
             }
         }
@@ -147,7 +147,7 @@ function foundationCutoverRedisKeys(Redis $redis): array
         throw new RuntimeException('Unable to enumerate dedicated Redis snapshot keys.');
     }
 
-    return $keys;
+    return array_values($keys);
 }
 
 /**

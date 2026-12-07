@@ -237,7 +237,7 @@ final readonly class SharedStateTopology
         if ($client instanceof \PDO) {
             $driver = $client->getAttribute(\PDO::ATTR_DRIVER_NAME);
 
-            return is_string($driver) ? $this->normalizeDatabaseDriver($driver) : '';
+            return $this->normalizeDatabaseDriver($driver);
         }
 
         $connection = $this->string($definition['connection'] ?? null);
