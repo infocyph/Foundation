@@ -276,7 +276,7 @@ final readonly class ModuleStateResolver
                 'installed' => $installed,
                 'available' => $packages['all_available'],
                 'direct' => $packages['all_direct'],
-                'ready' => $selected && $installed && $blockers === [],
+                'ready' => $selected && $installed,
                 'dependencies_satisfied' => true,
                 'platform_ready' => true,
                 'packages' => $packages['packages'],

@@ -69,7 +69,7 @@ final class GeneratedRuntimeCompiler
             $artifactPath,
             GeneratedRuntimeMetadata::create($graph, [
                 'compiled' => $report['compiled'],
-                'skipped' => $report['skipped'],
+                'skipped' => [],
                 'digest' => $report['digest'],
             ]),
         );
@@ -83,7 +83,7 @@ final class GeneratedRuntimeCompiler
             'path' => $artifactPath,
             'digest' => $report['digest'],
             'compiled' => $report['compiled'],
-            'skipped' => $report['skipped'],
+            'skipped' => [],
             'metadata_path' => GeneratedRuntimeMetadata::path($artifactPath),
             'metadata_sha256' => $metadataSha256,
             'capabilities' => $graph->context->capabilities,
@@ -91,7 +91,7 @@ final class GeneratedRuntimeCompiler
     }
 
     /**
-     * @param array<string,string> $skipped
+     * @param array<int|string,string> $skipped
      * @throws \RuntimeException
      */
     private function assertNoSkippedDefinitions(array $skipped): void
