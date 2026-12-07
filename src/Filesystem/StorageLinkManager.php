@@ -105,9 +105,16 @@ final readonly class StorageLinkManager
         return $statuses;
     }
 
+    /**
+     * @throws PolicyViolationException
+     */
     private function absolute(string $path): string
     {
         $path = trim($path);
+        // Pathwise rejects parent traversal. Do not erase that evidence while resolving absolute paths.
+        if (preg_match('~(?:^|[\\\\/])\.\.(?:[\\\\/]|$)~', $path) === 1) {
+            throw new PolicyViolationException('Storage link paths cannot contain parent-directory traversal.');
+        }
 
         return PathHelper::isAbsolute($path)
             ? PathHelper::normalize($path)

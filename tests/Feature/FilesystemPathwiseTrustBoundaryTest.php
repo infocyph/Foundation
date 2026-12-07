@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Filesystem\FilesystemResponseFactory;
 use Infocyph\Foundation\Filesystem\FilesystemTransferFactory;
 use Infocyph\Foundation\Filesystem\FilesystemUploadRequestHandler;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Foundation\Filesystem\StorageLinkManager;
 use Infocyph\Foundation\Filesystem\StorageRegistry;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Pathwise\Exceptions\DownloadException;
+use Infocyph\Pathwise\Exceptions\PolicyViolationException;
 use Infocyph\Pathwise\StreamHandler\UploadTrustProfile;
 use Infocyph\Webrick\Request\Request;
 use Infocyph\Webrick\Response\Body\FileBody;
@@ -106,6 +110,46 @@ it('resolves public files through Pathwise before Webrick owns the response', fu
                 ->toThrow(DownloadException::class, 'symbolic link');
             unlink($link);
         }
+    } finally {
+        foundationPathwiseRemove($basePath);
+    }
+});
+
+it('preserves Pathwise traversal rejection before resolving configured absolute storage links', function (): void {
+    $basePath = foundationPathwiseBase('links');
+    mkdir($basePath . '/public', 0775);
+    mkdir($basePath . '/storage', 0775);
+
+    try {
+        $link = $basePath . '/public/shared';
+        $target = $basePath . '/storage/shared';
+        $paths = new PathManager($basePath);
+
+        foreach ([
+            [$basePath . '/public/../public/shared', $target],
+            [$link, $basePath . '/storage/../storage/shared'],
+            ['public/../public/shared', $target],
+        ] as [$configuredLink, $configuredTarget]) {
+            $manager = new StorageLinkManager(
+                new ConfigRepository(['filesystem' => ['links' => [$configuredLink => $configuredTarget]]]),
+                $paths,
+            );
+            expect(fn() => $manager->create())->toThrow(PolicyViolationException::class, 'traversal')
+                ->and(fn() => $manager->status())->toThrow(PolicyViolationException::class, 'traversal')
+                ->and(fn() => $manager->remove())->toThrow(PolicyViolationException::class, 'traversal')
+                ->and(is_link($link))->toBeFalse()
+                ->and(is_dir($target))->toBeFalse();
+        }
+
+        $manager = new StorageLinkManager(
+            new ConfigRepository(['filesystem' => ['links' => [$link => $target]]]),
+            $paths,
+        );
+        expect($manager->create()[0]['created'])->toBeTrue()
+            ->and($manager->create()[0]['created'])->toBeFalse()
+            ->and($manager->status()[0]['matches'])->toBeTrue()
+            ->and($manager->remove()[0]['removed'])->toBeTrue()
+            ->and(is_dir($target))->toBeTrue();
     } finally {
         foundationPathwiseRemove($basePath);
     }
