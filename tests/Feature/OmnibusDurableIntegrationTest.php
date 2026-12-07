@@ -567,9 +567,12 @@ it('defers nested after-commit dispatch until the outer transaction and drops ro
         });
 
         expect($transport->size('work'))->toBe(2);
-        $app->make(ConsumerFactory::class)->make('database')->run('work');
+        $result = $app->make(ConsumerFactory::class)->make('database')->run('work', limit: 2);
 
-        expect(FoundationOmnibusDurableHandler::$handled)->toHaveCount(2)
+        expect($result->received)->toBe(2)
+            ->and($result->succeeded)->toBe(2)
+            ->and($result->failed)->toBe(0)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toHaveCount(2)
             ->and(FoundationOmnibusDurableHandler::$handled)->toContain('outer', 'nested')
             ->and(FoundationOmnibusDurableHandler::$handled)->not->toContain('nested-rollback')
             ->and($transport->size('work'))->toBe(0);
