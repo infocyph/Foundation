@@ -13,6 +13,15 @@ final readonly class AuthOAuthEpicryptRevisionSchema implements Migration
 {
     public function __construct(private AuthTables $tables) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -26,6 +35,16 @@ final readonly class AuthOAuthEpicryptRevisionSchema implements Migration
         return '20260910000000_foundation_auth_oauth_epicrypt';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {

@@ -13,6 +13,15 @@ final readonly class AuthOAuthRevisionSchema implements Migration
 {
     public function __construct(private AuthTables $tables) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -28,6 +37,15 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         return '20260826000000_foundation_auth_oauth';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -41,6 +59,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         $context->checkpoint();
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAccessRevocations(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthAccessRevocations(), static function (Blueprint $table): void {
@@ -54,6 +80,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAuthorizationCodes(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthAuthorizationCodes(), static function (Blueprint $table): void {
@@ -74,6 +108,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAuthorizations(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthAuthorizations(), static function (Blueprint $table): void {
@@ -89,6 +131,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createClients(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthClients(), static function (Blueprint $table): void {
@@ -107,6 +157,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createConsents(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthConsents(), static function (Blueprint $table): void {
@@ -123,6 +181,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createRedirectsAndScopes(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthRedirectUris(), static function (Blueprint $table): void {
@@ -141,6 +207,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createRefreshTokens(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthRefreshTokens(), static function (Blueprint $table): void {
