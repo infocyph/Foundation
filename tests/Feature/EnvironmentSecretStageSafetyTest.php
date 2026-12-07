@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\Foundation\Tests\Feature;
+
 use Infocyph\Foundation\Config\ConfigCacheManager;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Release\FoundationReleaseConfig;
 use Infocyph\Foundation\Security\EnvironmentSecretManager;
 use Infocyph\Foundation\Tests\Fixtures\EnvironmentSecretStageObserver;
+use RuntimeException;
 
 require_once dirname(__DIR__) . '/Fixtures/EnvironmentSecretStageObserver.php';
 require_once dirname(__DIR__) . '/Fixtures/environment_secret_stage_hooks.php';
