@@ -25,6 +25,8 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function register(): void
     {

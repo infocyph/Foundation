@@ -42,6 +42,8 @@ final readonly class OtpManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Exception
+     * @throws \TypeError
      */
     public function beginEnrollment(
         string $accountId,
@@ -69,6 +71,10 @@ final readonly class OtpManager
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function completeAotpEnrollment(
         string $accountId,
@@ -126,6 +132,9 @@ final readonly class OtpManager
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function completeGridEnrollment(
         string $accountId,
@@ -153,6 +162,7 @@ final readonly class OtpManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function enrollAotp(
         string $accountId,
@@ -257,6 +267,10 @@ final readonly class OtpManager
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueAotpChallenge(
         string $accountId,
@@ -283,6 +297,10 @@ final readonly class OtpManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueAotpEnrollmentChallenge(
         string $accountId,
@@ -298,6 +316,9 @@ final readonly class OtpManager
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueGridChallenge(
         string $accountId,
@@ -317,6 +338,9 @@ final readonly class OtpManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueGridEnrollmentChallenge(string $accountId, string $factorId): GridChallenge
     {

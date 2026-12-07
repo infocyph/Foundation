@@ -18,6 +18,8 @@ final readonly class AuthPasswordRegistrar extends AbstractAuthRegistrar
 {
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {

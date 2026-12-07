@@ -42,7 +42,11 @@ final readonly class AuthNotificationRegistrar extends AbstractAuthRegistrar
         );
     }
 
-    /** @throws \LogicException */
+    /**
+     * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     public function register(AuthDriverResolver $drivers): void
     {
         if ($drivers->notifications() === AuthNotificationDriver::TALKINGBYTES) {
