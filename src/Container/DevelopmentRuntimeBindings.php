@@ -14,6 +14,9 @@ final class DevelopmentRuntimeBindings
 {
     private ?Application $application = null;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     public static function register(ContainerBuilder $builder): self
     {
         $bindings = new self();

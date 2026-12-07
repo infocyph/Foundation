@@ -44,7 +44,10 @@ final readonly class StorageRegistry
         );
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws \InvalidArgumentException
+     */
     public function configuration(?string $name = null): array
     {
         return $this->context->configuration($name);
@@ -60,6 +63,9 @@ final readonly class StorageRegistry
         return $this->context->defaultFilesystem();
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function disk(?string $name = null): FilesystemOperator
     {
         return $this->context->filesystem($name);
@@ -71,16 +77,25 @@ final readonly class StorageRegistry
         return $this->context->filesystemNames();
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function localPath(string $path = '', ?string $disk = null): string
     {
         return $this->context->localPath($path, $disk);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function path(string $path = '', ?string $disk = null): string
     {
         return $this->context->path($path, $disk);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function resolveDisk(?string $name): string
     {
         $candidate = is_string($name) && trim($name) !== ''

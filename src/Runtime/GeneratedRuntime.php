@@ -134,6 +134,8 @@ final readonly class GeneratedRuntime
      * @throws \LogicException
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function loadRelease(
         RuntimeMode $runtime,
@@ -263,6 +265,11 @@ final readonly class GeneratedRuntime
         return new self($runtime, $container, $application, $metadata);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private static function loadArtifact(string $artifactPath, string $trustedIntermixDigest): ProductionContainer
     {
         return new StaticRuntimeGenerator()->loadPrevalidated(

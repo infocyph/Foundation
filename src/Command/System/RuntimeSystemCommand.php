@@ -88,6 +88,10 @@ final class RuntimeSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Exception
      */
     private function dispatchScheduledMessage(): int
     {

@@ -57,6 +57,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public function imapMailbox(string $profile = 'default'): Mailbox
     {
@@ -73,6 +74,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public function pop3Mailbox(string $profile = 'default'): Pop3Mailbox
     {
@@ -89,6 +91,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function sender(?string $profile = null): Emailer
     {
@@ -122,6 +125,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public function spoolReceiver(string $profile = 'default'): SpoolEmailReceiver
     {

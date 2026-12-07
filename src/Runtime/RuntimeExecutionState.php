@@ -98,6 +98,7 @@ final class RuntimeExecutionState
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function freshConnection(string $name, ConnectionConfig $config): Connection
     {
@@ -119,6 +120,7 @@ final class RuntimeExecutionState
     /**
      * Own one exclusive DBLayer lease for this execution/name until cleanup.
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function leasedConnection(string $name, PoolManager $pool): Connection
     {

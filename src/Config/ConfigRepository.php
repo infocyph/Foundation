@@ -155,6 +155,10 @@ final class ConfigRepository extends Config
         $this->materializeLazyConfig();
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     protected function resolveRawValue(int|string $key): mixed
     {
@@ -165,6 +169,10 @@ final class ConfigRepository extends Config
         return $this->lazyConfig->get((string) $key, $this->missingValueMarker());
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     private function materializeLazyConfig(): void
     {
         if ($this->lazyConfig === null) {

@@ -66,6 +66,10 @@ final class FoundationMessageHandler
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Exception
      */
     public function __invoke(FoundationMessage $message, Envelope $envelope): void
     {
@@ -203,6 +207,9 @@ it('keeps Omnibus deferred until messaging is selected', function (): void {
     $observer = new class extends ServiceProvider {
         public bool $resolved = false;
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {

@@ -31,6 +31,10 @@ use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
  * @throws \LogicException
  * @throws \Psr\Container\ContainerExceptionInterface
  * @throws \Psr\Container\NotFoundExceptionInterface
+ * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+ * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+ * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+ * @throws \Throwable
  */
 function atomicAuthSessionStore(string $backend): SessionStoreInterface
 {
