@@ -29,6 +29,9 @@ final class SessionServiceProvider extends ServiceProvider
 {
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -46,6 +49,11 @@ final class SessionServiceProvider extends ServiceProvider
         $this->registerMiddleware($builder, $context);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerCore(ContainerBuilder $builder): void
     {
         $builder->factory(SessionConfig::class, FactoryDefinition::staticFactory(
@@ -63,6 +71,8 @@ final class SessionServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function registerManager(ContainerBuilder $builder, FoundationBuildContext $context, bool $lockEnabled): void
     {
@@ -94,6 +104,11 @@ final class SessionServiceProvider extends ServiceProvider
         ));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerMiddleware(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
         $builder->factory(
@@ -126,6 +141,8 @@ final class SessionServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function registerStore(ContainerBuilder $builder, FoundationBuildContext $context, string $driver): void
     {

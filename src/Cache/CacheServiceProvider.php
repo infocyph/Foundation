@@ -31,6 +31,11 @@ use Psr\SimpleCache\CacheInterface as SimpleCacheInterface;
  */
 final class CacheServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
