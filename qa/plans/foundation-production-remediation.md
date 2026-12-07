@@ -508,6 +508,10 @@ Exact-head [regular CI 47827550744](https://github.com/infocyph/Foundation/actio
 
 Address workflow review findings 24538 and 24539 by removing the unnecessary plan-to-checkout revision output. Both fixture checkouts now use the same reviewed immutable commit directly, with exact SHA verification before candidate installation. Preserve the frozen matrix, read-only job permissions, checkout credential settings, and all functional assertions. Hosted review verification pending. SEC/EXEC/FLOW-02.
 
+### B17ch — document native middleware continuation contracts
+
+Seven historical Psalm MixedArgumentTypeCoercion review threads remain attached to RouteMiddlewareRuntimeResolver. The complete 0a62043 regular matrix passed all three analysis lanes without these findings. Explicitly document the actual returned closure signatures, including the native Request-to-Response continuation, injected scoped dependencies and optional OAuth counter store. This preserves compiled resolver descriptors, injection order, exception behavior and the hot path without adding adapters or assertions. TYPE/COMPAT/PERF/FLOW-02: hosted verification pending; historical review disposition remains subject to current results.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

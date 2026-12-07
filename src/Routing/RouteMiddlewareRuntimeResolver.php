@@ -34,6 +34,7 @@ use Infocyph\Webrick\Response\Response;
  */
 final class RouteMiddlewareRuntimeResolver
 {
+    /** @return Closure(Request, Closure(Request):Response, MaintenanceRuntimeState):Response */
     public static function maintenance(): Closure
     {
         return static fn(Request $request, Closure $next, MaintenanceRuntimeState $state): Response => new MaintenanceModeMiddleware(
@@ -42,6 +43,7 @@ final class RouteMiddlewareRuntimeResolver
         )($request, $next);
     }
 
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext):Response */
     public static function oauthAudience(string ...$audiences): Closure
     {
         $audiences = array_values($audiences);
@@ -53,6 +55,7 @@ final class RouteMiddlewareRuntimeResolver
         ): Response => new OAuthAudienceMiddleware($principals, $audiences)($request, $next);
     }
 
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext):Response */
     public static function oauthScope(string ...$scopes): Closure
     {
         $scopes = array_values($scopes);
@@ -64,6 +67,7 @@ final class RouteMiddlewareRuntimeResolver
         ): Response => new OAuthScopeMiddleware($principals, $scopes)($request, $next);
     }
 
+    /** @return Closure(Request, Closure(Request):Response, OAuthHttpThrottleFactory, CacheManager, ConfigRepository, AtomicCounterInterface|null=):Response */
     public static function oauthThrottle(string $endpoint): Closure
     {
         return static function (
@@ -81,6 +85,7 @@ final class RouteMiddlewareRuntimeResolver
         };
     }
 
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, AuthorizerInterface, AuthExceptionMapper, AuthResponseFactory):Response */
     public static function permission(string ...$abilities): Closure
     {
         $abilities = array_values($abilities);
@@ -101,6 +106,7 @@ final class RouteMiddlewareRuntimeResolver
         )($request, $next);
     }
 
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, AuthorizerInterface, AuthExceptionMapper, AuthResponseFactory):Response */
     public static function policy(string $ability, ?string $resourceKey = null): Closure
     {
         return static fn(
@@ -120,6 +126,7 @@ final class RouteMiddlewareRuntimeResolver
         )($request, $next);
     }
 
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, RoleManager, AuthResponseFactory):Response */
     public static function role(string ...$roles): Closure
     {
         $roles = array_values($roles);
@@ -133,6 +140,7 @@ final class RouteMiddlewareRuntimeResolver
         ): Response => new RoleMiddleware($principals, $roleManager, $responses, $roles)($request, $next);
     }
 
+    /** @return Closure(Request, Closure(Request):Response, ConfigRepository):Response */
     public static function signed(): Closure
     {
         return static function (Request $request, Closure $next, ConfigRepository $config): Response {
