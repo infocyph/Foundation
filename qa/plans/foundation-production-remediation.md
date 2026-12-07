@@ -452,6 +452,10 @@ Extend the preceding generation cleanup defense to active-manifest resolution, a
 
 Add a native regression using ConfigLoader and actual ArrayKit 5.4 layered configuration: a nonempty absolute link overlay retains the conventional fallback entry, which is correctly rejected against distinct custom roots. An explicit empty map in the preceding file layer permits a later replacement map and successful native create/status/remove with target retention. Document the configuration contract without changing generic merge semantics or filtering invalid mappings. This is a source-backed candidate reproduction; hosted tests and the original published playground workload remain pending. CONFIG/SEC/COMPAT: no scope relaxation or external repository mutation.
 
+### B17by — finish observed readiness exception propagation
+
+Exact-head [47818162125 / PHP 8.6 analysis](https://github.com/infocyph/Foundation/actions/runs/47818162125/job/146625862812) at 5b87d42: PHPStan PASS, Psalm 60 (one missing-throws, 46 TaintedFile, 13 TaintedSSRF). Complete the public readiness report exception contract. The remaining deployment traces are unchanged; hosted verification pending. TYPE/FLOW-02.
+
 ## Qualification transfer
 
 [Latest Foundation handoff](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/foundation.md) dated 2026-12-07 supersedes the 62-only scope. Original inventory [frozen workflow](https://github.com/infocyph/infbyte-app-experiment/blob/782ff6d367b64abd19936bdd51c0ea0db39318d8/.github/workflows/production-workloads.yml). Preserve 36 browser-database, 12 oauth-http, 14 http readiness tuples and all 96 other application HTTP tuples. Historical [62 failures](https://github.com/infocyph/Webrick/actions/runs/47630152061), [78/96 passed](https://github.com/infocyph/Webrick/actions/runs/47681215850). Fixture fixes on fix/webrick-qualification-fixtures require explicit review; no vendor edits. Playground PHP 8.5; Foundation PHP 8.4/8.5/8.6; native extension lanes restricted only by demonstrated support, with missing compatibility tracked rather than hidden. Preserve native/other supported SAPI controls.

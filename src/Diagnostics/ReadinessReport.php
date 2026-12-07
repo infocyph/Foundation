@@ -27,6 +27,7 @@ final readonly class ReadinessReport
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function generate(): array
     {
