@@ -56,7 +56,7 @@ Resolve stable and prefer-lowest for PHP 8.4–8.6, core no-dev and all features
 
 ## Ordered implementation tracker
 
-One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: B00 started; all other batches open. Do not close candidates without ownership evidence.
+One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: B00 in progress; B05a and B07a implemented, hosted verification pending; remaining work open. Do not close candidates without ownership evidence.
 
 | Batch | Status | Work and exit evidence |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | B02 | Open | Webrick 6.2: Generated/Fused/Sharded matcher parity, cache generations/recompile, bounded multipart, original body and upload ownership, request framing, authority, risk and throttle/cache identity changes, old masked-CSRF proof rejection. Do not break Foundation-owned CSRF or persisted identifiers. |
 | B03 | Open | InterMix 11.3 and ArrayKit 5.4.0/UID 6.0.2: dynamic/compiled scope parity, factory/preload and fence contracts, config merge/identity, bounded deadlines and cancellation; prove no worker or tenant leakage. |
 | B04 | Open | DBLayer 6.2/CacheLayer 4.2: pool-manager leases, uncertain COMMIT reconciliation, callback signatures, structured SQL, atomic-provider capability, authoritative tiered/node semantics, PDO InnoDB and network CAS vs SQLite locking; do not replay ambiguous effects. |
-| B05 | Open | FND-003 readiness scope ownership; negative missing schema, no auth-policy bypass, all host/CLI/JSON/cleanup controls. |
+| B05 | Initial correction implemented; hosted retest pending | FND-003 readiness scope ownership; negative missing schema, no auth-policy bypass, all host/CLI/JSON/cleanup controls. |
 | B06 | Open | FND-001 and OTP 7.1: new/existing schema, migration and references, 77-byte identity preservation, four independent consumers exactly one success, rotation/exhaustion/passkeys and replay; qualify SQLite, MySQL/MariaDB, PostgreSQL and other claimed auth drivers. |
 | B07 | Implemented; hosted retest pending | FND-002 and FND-006 permissions/consent PostgreSQL JSON regression, multi-role deduplication and scope authorization. |
 | B08 | Open | Epicrypt 3.4 and FND-004: approved-peer JOSE adapter instead of generic PSR-18, PKI/MAC and bcrypt input rejection, token persistence compatibility, PAT conflict recovery and concurrent revocation; no weakened auth/crypto. |
@@ -85,6 +85,10 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 ### B07a — PostgreSQL JSON permission regression
 
 Independent confirmed defect addressed ahead of the remaining runtime integrations to unblock OAuth consent. DBLayerPermissionStore now selects permission rows through a correlated EXISTS on the role assignment table, preserving bound role IDs and primary-key identity without requiring JSON equality. Added native SQLite/MySQL/PostgreSQL regression using existing persisted auth fixture: nested JSON metadata, overlapping/duplicate role inputs, empty role list, unrelated role exclusion and revocation. No schema or public API change. FND-002 remains open until exact-head hosted results; FND-006 consent and published consumer retest remain open. B01–B06 remain scheduled, not skipped.
+
+### B05a — readiness scope ownership
+
+FND-003 source trace confirms CommandResolver already owns one non-web execution scope for definitions marked scope(), including cleanup and command seeds. app:ready lacked this flag. Marked the built-in readiness command explicitly scoped in CommandCatalog, without declaring a DB capability or entering another scope inside ReadinessReport. Added command metadata regression for dynamic and compiled policy. Existing CLI/production-consumer and module lifecycle gates remain required. Missing-schema/installed-schema native DB regression, repeated invocation cleanup, and all transferred workloads still pending; do not close FND-003 until those pass. This small independent correction is staged early to unblock candidate readiness rather than changing the general scope owner.
 
 ## Qualification transfer
 

@@ -39,7 +39,7 @@ final class CommandCatalog
         $definitions = [
             new CommandDefinition('about', 'Show application and runtime information.', 'Application'),
             new CommandDefinition('app:install', 'Install the application runtime structure.', 'Application'),
-            new CommandDefinition('app:ready', 'Run deployment readiness diagnostics.', 'Application'),
+            new CommandDefinition('app:ready', 'Run deployment readiness diagnostics.', 'Application')->scope(),
             new CommandDefinition('env:show', 'Show the active application environment.', 'Application'),
             new CommandDefinition('serve', 'Serve the application through Runwire.', 'Application')
                 ->option('host', 'Bind host.', acceptsValue: true)

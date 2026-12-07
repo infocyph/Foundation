@@ -156,6 +156,15 @@ it('scopes module lifecycle commands without forcing the database capability', f
     }
 });
 
+it('owns one readiness execution scope without requiring the optional database capability', function (): void {
+    $definition = new CommandCatalog()->find('app:ready');
+    \PHPUnit\Framework\Assert::assertInstanceOf(CommandDefinition::class, $definition);
+
+    expect($definition->capabilities())->not->toContain('db')
+        ->and($definition->requiresExecutionScope())->toBeTrue()
+        ->and(CommandDefinition::fromManifest($definition->toManifest())->requiresExecutionScope())->toBeTrue();
+});
+
 function foundationCliScopeSelectionProject(): string
 {
     $project = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
