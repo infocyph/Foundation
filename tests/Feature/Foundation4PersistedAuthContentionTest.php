@@ -7,10 +7,12 @@ namespace Infocyph\Foundation\Tests\Feature;
 use FilesystemIterator;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Foundation\Auth\Account\Account;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
@@ -21,6 +23,7 @@ use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
@@ -622,6 +625,71 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         }
         $database->disconnect();
         foreach (new FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \UnexpectedValueException('Unexpected authentication fixture entry.');
+            }
+            unlink($file->getPathname());
+        }
+        rmdir($directory);
+    }
+})->with(['sqlite', 'mysql', 'pgsql']);
+
+it('preserves PAT subject revision and transaction usability on repeated issuance and revocation', function (string $driver): void {
+    $directory = sys_get_temp_dir() . '/foundation-pat-subject-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0700)) {
+        throw new RuntimeException('Unable to allocate the PAT fixture.');
+    }
+    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $database = $fixture->factory->connection();
+    $schema = new SchemaManager($database);
+    $tables = $fixture->tables;
+    $created = false;
+
+    try {
+        expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
+            ->and($schema->hasTable($tables->personalAccessTokenSubjects()))->toBeFalse();
+        $created = true;
+        new MigrationRunner($database, [new AuthPersonalAccessTokenSchema($tables)], table: 'foundation_pat_subject_migrations')->run();
+
+        $store = new DBLayerEpicryptPersonalAccessTokenStore(
+            new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
+            $tables,
+        );
+        $first = new PersonalAccessTokenRecord(str_repeat('A', 32), 'owner', 'first', ['reports.read'], 100);
+        $second = new PersonalAccessTokenRecord(str_repeat('B', 32), 'owner', 'second', ['reports.read'], 101);
+        $other = new PersonalAccessTokenRecord(str_repeat('C', 32), 'other', 'other', ['reports.read'], 102);
+
+        expect($store->create($first))->toBeTrue()
+            ->and($store->create($first))->toBeFalse()
+            ->and($store->create($second))->toBeTrue()
+            ->and($store->create($other))->toBeTrue()
+            ->and($store->revokeAll('owner', 200))->toBe(2)
+            ->and($store->revokeAll('owner', 201))->toBe(0)
+            ->and($store->find($first->tokenId)?->revokedAt)->toBe(200)
+            ->and($store->find($second->tokenId)?->revokedAt)->toBe(200)
+            ->and($store->find($other->tokenId)?->revokedAt)->toBeNull();
+
+        $hash = hash('sha3-256', "foundation.personal-access-token.subject\0owner");
+        $revision = $database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision');
+        expect(is_numeric($revision) ? (int) $revision : null)->toBe(5);
+
+        // An unrelated SQL failure must not be treated as a duplicate subject.
+        $schema->dropIfExists($tables->personalAccessTokens());
+        expect(fn() => $store->create($first))->toThrow(\Throwable::class);
+        $revision = $database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision');
+        expect(is_numeric($revision) ? (int) $revision : null)->toBe(5)
+            ->and($database->transactionLevel())->toBe(0);
+    } finally {
+        if ($created) {
+            $schema->dropIfExists($tables->personalAccessTokens());
+            $schema->dropIfExists($tables->personalAccessTokenSubjects());
+            $schema->dropIfExists('foundation_pat_subject_migrations');
+        }
+        $database->disconnect();
+        foreach (new FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \UnexpectedValueException('Unexpected PAT fixture entry.');
+            }
             unlink($file->getPathname());
         }
         rmdir($directory);

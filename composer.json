@@ -48,6 +48,7 @@
         "web-auth/webauthn-lib": "<5.3.18"
     },
     "suggest": {
+        "ext-pdo": "Required for PDO-backed database, cache and session configurations.",
         "ext-sodium": "Required when OTP AOTP/Ed25519 factors are enabled.",
         "infocyph/dblayer": "Adds database services, persistence, migrations, query caching, replicas, and MySQL/MariaDB/PostgreSQL/SQLite/SQL Server support.",
         "infocyph/epicrypt": "Adds cryptography, secrets, password, JOSE, OAuth 2.1/OIDC/PAT protocol services, and key security services.",

@@ -56,7 +56,7 @@ Resolve stable and prefer-lowest for PHP 8.4–8.6, core no-dev and all features
 
 ## Ordered implementation tracker
 
-One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: B00 in progress; B05a and B07a implemented, hosted verification pending; remaining work open. Do not close candidates without ownership evidence.
+One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: B00 in progress; B05a, B07a and B08a implemented, hosted verification pending; remaining work open. Do not close candidates without ownership evidence.
 
 | Batch | Status | Work and exit evidence |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ One logical batch = one commit, with tracker updated in the same commit. Use Git
 | B05 | Initial correction implemented; hosted retest pending | FND-003 readiness scope ownership; negative missing schema, no auth-policy bypass, all host/CLI/JSON/cleanup controls. |
 | B06 | Open | FND-001 and OTP 7.1: new/existing schema, migration and references, 77-byte identity preservation, four independent consumers exactly one success, rotation/exhaustion/passkeys and replay; qualify SQLite, MySQL/MariaDB, PostgreSQL and other claimed auth drivers. |
 | B07 | Implemented; hosted retest pending | FND-002 and FND-006 permissions/consent PostgreSQL JSON regression, multi-role deduplication and scope authorization. |
-| B08 | Open | Epicrypt 3.4 and FND-004: approved-peer JOSE adapter instead of generic PSR-18, PKI/MAC and bcrypt input rejection, token persistence compatibility, PAT conflict recovery and concurrent revocation; no weakened auth/crypto. |
+| B08 | PAT correction implemented; JOSE and qualification open | Epicrypt 3.4 and FND-004: approved-peer JOSE adapter instead of generic PSR-18, PKI/MAC and bcrypt input rejection, token persistence compatibility, PAT conflict recovery and concurrent revocation; no weakened auth/crypto. |
 | B09 | Open | Omnibus 4.0 and FND-005: stable broker IDs, bounded serialization, uncertain dispatch/recovery, explicit transaction ownership and after-commit tests; fixture handoff retest. |
 | B10 | Open | Pathwise 4.3/FND-009: host-key-pinned native SFTP/phpseclib 4, legacy aliases rejected, hard-link upload support, uncertain publication, link/stream ownership and cleanup. |
 | B11 | Open | ReqShield 3.4: nested input/wildcard limits, typed casts/sanitizer result parity, locale/schema/db rules, validation before effects. |
@@ -89,6 +89,12 @@ Independent confirmed defect addressed ahead of the remaining runtime integratio
 ### B05a — readiness scope ownership
 
 FND-003 source trace confirms CommandResolver already owns one non-web execution scope for definitions marked scope(), including cleanup and command seeds. app:ready lacked this flag. Marked the built-in readiness command explicitly scoped in CommandCatalog, without declaring a DB capability or entering another scope inside ReadinessReport. Added command metadata regression for dynamic and compiled policy. Existing CLI/production-consumer and module lifecycle gates remain required. Missing-schema/installed-schema native DB regression, repeated invocation cleanup, and all transferred workloads still pending; do not close FND-003 until those pass. This small independent correction is staged early to unblock candidate readiness rather than changing the general scope owner.
+
+### B08a — native PAT conflict recovery and file-local analysis
+
+Use DBLayer 6.2 native UPSERT on the single subject primary key, with a self-assignment of subject_hash (MySQL requires a nonempty update list). Preserve revision and increment it under the same transaction. Removed broad catch-and-select in a poisoned transaction. SQLite/MySQL/PostgreSQL regression covers repeated issue, same-token denial, subject-wide revoke, independent subject, revision continuity and rollback on unrelated SQL error. Existing concurrent issue/revoke coverage retained. Reviewed prior PHP 8.5 diagnostics for the touched store (19 MissingThrowsDocblock findings) and persisted-auth test (one missing PDO extension declaration); document actual propagated exceptions and optional PDO requirement without adding a core dependency. New exact-head results required; no claim of zero findings until verified. 
+
+[cc2b22b candidate CI 47763475634](https://github.com/infocyph/Foundation/actions/runs/47763475634): six production-consumer lanes, five completed module lifecycle lanes, documentation, native Runwire, gRPC, SMTP, Redis and risk-provider lanes passed at inspection. Remaining jobs active. User direction: when a file is touched, resolve all known Psalm/PHPStan findings for that file in the same batch where safe; track any outstanding findings explicitly and verify via hosted CI.
 
 ## Qualification transfer
 

@@ -20,6 +20,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function create(PersonalAccessTokenRecord $record): bool
@@ -112,6 +116,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $tokenId, string $subject, int $revokedAt): ?PersonalAccessTokenRecord
@@ -140,6 +148,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeAll(string $subject, int $revokedAt): int
@@ -164,6 +176,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function touch(
@@ -207,6 +223,8 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
 
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function findUsing(Connection $connection, string $tokenId): ?PersonalAccessTokenRecord
     {
@@ -218,7 +236,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         return is_array($row) ? $this->map($row) : null;
     }
 
-    /** @param array<string,mixed> $row */
+    /**
+     * @param array<string,mixed> $row
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function map(array $row): PersonalAccessTokenRecord
     {
         return new PersonalAccessTokenRecord(
@@ -239,23 +260,12 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     {
         $hash = $this->subjectHash($subject);
 
-        try {
-            $connection->table($this->table('personalAccessTokenSubjects'))->insert([
-                'subject_hash' => $hash,
-                'revision' => 0,
-            ]);
-        } catch (\Throwable $exception) {
-            $existing = $connection->select(
-                sprintf(
-                    'SELECT subject_hash FROM %s WHERE subject_hash = ?',
-                    $this->table('personalAccessTokenSubjects'),
-                ),
-                [$hash],
-            )[0] ?? null;
-            if (!is_array($existing)) {
-                throw $exception;
-            }
-        }
+        // The unique subject key is the only conflict target. Keep its revision
+        // intact on conflict, then increment under the same transaction lock.
+        $connection->table($this->table('personalAccessTokenSubjects'))->upsert([
+            'subject_hash' => $hash,
+            'revision' => 0,
+        ], ['subject_hash'], ['subject_hash']);
 
         $connection->execute(
             sprintf(
