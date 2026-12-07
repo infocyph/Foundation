@@ -28,7 +28,7 @@ final class FoundationModuleLifecycleIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -88,7 +88,7 @@ final class FoundationModuleLifecycleIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -105,7 +105,7 @@ final class FoundationModuleLifecycleIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -227,8 +227,8 @@ it('plans optional specialist packages and conditional dependencies without acti
             ->and($plan['requested'])->toBe(['execution.messaging'])
             ->and($plan['required'])->toBe(['data.database', 'execution.messaging'])
             ->and($plan['effects']['require'])->toBe([
-                'infocyph/dblayer' => '^6.1.4',
-                'infocyph/omnibus' => '^3.0.3',
+                'infocyph/dblayer' => '^6.2',
+                'infocyph/omnibus' => '^4.0',
             ])
             ->and($plan['effects']['activate'])->toBe([]);
     } finally {

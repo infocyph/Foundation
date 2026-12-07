@@ -130,7 +130,7 @@ it('executes only selected passkey packages in a Composer dry-run without applic
 
         expect($result->successful())->toBeTrue()
             ->and(f4ComposerCommands($root))->toBe([[
-                'require', 'infocyph/otp:^7.0.1', 'web-auth/webauthn-lib:^5.3.12',
+                'require', 'infocyph/otp:^7.1', 'web-auth/webauthn-lib:^5.3.18',
                 '--with-all-dependencies', '--no-interaction', '--dry-run',
             ]])
             ->and(file_get_contents($root . '/composer.json'))->toBe($composerBefore)
@@ -143,7 +143,7 @@ it('executes only selected passkey packages in a Composer dry-run without applic
 });
 
 it('respects shared feature ownership when removing packages and skips Composer for no-op', function (): void {
-    $requirements = ['infocyph/otp' => '^7.0.1', 'web-auth/webauthn-lib' => '^5.3.12'];
+    $requirements = ['infocyph/otp' => '^7.1', 'web-auth/webauthn-lib' => '^5.3.18'];
     $root = f4ComposerFixture($requirements);
     $restore = f4ComposerStub($root);
 
@@ -151,7 +151,7 @@ it('respects shared feature ownership when removing packages and skips Composer 
         $application = Foundation::cli(['base_path' => $root, '_config_cache' => false]);
         $executor = new ModuleFeatureComposerExecutor($application);
         $context = f4ComposerContext($requirements);
-        $context['installed'] = ['infocyph/otp' => '7.0.1', 'web-auth/webauthn-lib' => '5.3.12'];
+        $context['installed'] = ['infocyph/otp' => '7.1', 'web-auth/webauthn-lib' => '5.3.18'];
         $context['selected_features'] = ['security.passkey'];
 
         expect($executor->applyPackages('remove', ['security.mfa'], $context)->successful())->toBeTrue()
@@ -171,7 +171,7 @@ it('respects shared feature ownership when removing packages and skips Composer 
 });
 
 it('refuses stale root ownership and invalid operations before executing Composer', function (): void {
-    $root = f4ComposerFixture(['infocyph/otp' => '^7.0.1']);
+    $root = f4ComposerFixture(['infocyph/otp' => '^7.1']);
     $restore = f4ComposerStub($root);
 
     try {
@@ -251,7 +251,7 @@ it('blocks symbolic-linked Composer lock files without changing their targets', 
 });
 
 it('preserves the recorded Composer installation mode during module package changes', function (bool $dev): void {
-    $requirements = ['infocyph/pathwise' => '^4.2.1'];
+    $requirements = ['infocyph/pathwise' => '^4.3'];
     $root = f4ComposerFixture($requirements);
     $restore = f4ComposerStub($root);
 
@@ -264,7 +264,7 @@ it('preserves the recorded Composer installation mode during module package chan
         $application = Foundation::cli(['base_path' => $root, '_config_cache' => false]);
         $executor = new ModuleFeatureComposerExecutor($application);
         $context = f4ComposerContext($requirements);
-        $context['installed'] = ['infocyph/pathwise' => '4.2.1'];
+        $context['installed'] = ['infocyph/pathwise' => '4.3'];
 
         expect($executor->applyPackages('install', ['security.crypto'], $context, true)->successful())->toBeTrue()
             ->and($executor->applyPackages('install', ['security.crypto'], $context)->successful())->toBeTrue()
@@ -313,7 +313,7 @@ it('keeps legacy Composer metadata without an installation mode compatible', fun
 
         expect($executor->applyPackages('install', ['data.filesystem'], f4ComposerContext())->successful())->toBeTrue()
             ->and(f4ComposerCommands($root))->toBe([[
-                'require', 'infocyph/pathwise:^4.2.1', '--with-all-dependencies', '--no-interaction',
+                'require', 'infocyph/pathwise:^4.3', '--with-all-dependencies', '--no-interaction',
             ]]);
     } finally {
         $restore();

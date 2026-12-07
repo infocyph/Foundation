@@ -20,12 +20,12 @@ function featureActivationContext(): array
     return [
         'root_known' => true,
         'root_requirements' => [
-            'infocyph/otp' => '^7.0.1',
-            'web-auth/webauthn-lib' => '^5.3.12',
+            'infocyph/otp' => '^7.1',
+            'web-auth/webauthn-lib' => '^5.3.18',
         ],
         'installed' => [
-            'infocyph/otp' => '7.0.1',
-            'web-auth/webauthn-lib' => '5.3.12',
+            'infocyph/otp' => '7.1',
+            'web-auth/webauthn-lib' => '5.3.18',
         ],
         'enabled' => [],
         'config' => [],

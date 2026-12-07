@@ -13,35 +13,35 @@ Foundation 4 has **prebuilt Core**, engineering-only **PHPForge QA**, and exactl
      - Published configuration
    * - data
      - ``data.database``
-     - DBLayer ^6.1.4
+     - DBLayer ^6.2
      - database.php
    * - data
      - ``data.filesystem``
-     - Pathwise ^4.2.1
+     - Pathwise ^4.3
      - filesystem.php
    * - security
      - ``security.crypto``
-     - Epicrypt ^3.3
+     - Epicrypt ^3.4
      - security.php
    * - security
      - ``security.validation``
-     - ReqShield ^3.3.1
+     - ReqShield ^3.4
      - validation.php
    * - security
      - ``security.mfa``
-     - OTP ^7.0.1
+     - OTP ^7.1
      - none
    * - security
      - ``security.passkey``
-     - OTP ^7.0.1, web-auth/webauthn-lib ^5.3.12
+     - OTP ^7.1, web-auth/webauthn-lib ^5.3.18
      - none
    * - execution
      - ``execution.messaging``
-     - Omnibus ^3.0.3
+     - Omnibus ^4.0
      - messaging.php
    * - execution
      - ``execution.communication``
-     - TalkingBytes ^2.3.1
+     - TalkingBytes ^2.4
      - communication.php
 
 
@@ -114,35 +114,35 @@ package and minimum supported constraint instead of silently disabling it.
      - Ordinary PHP behavior
      - When a host supplies Runwire context
    * - ``data.database``
-     - DBLayer ``^6.1.4``, PDO and selected database driver
+     - DBLayer ``^6.2``, PDO and selected database driver
      - Native synchronous connection/query
      - Use the execution's native DBLayer binding; do not store a request in the connection factory
    * - ``data.filesystem``
-     - Pathwise ``^4.2.1``, fileinfo; zip optional
+     - Pathwise ``^4.3``, fileinfo; zip optional
      - Native disk, upload and stream operations
      - Bind the actual Pathwise processor operation, then restore the borrowed context; Webrick owns streamed HTTP responses
    * - ``security.crypto``
-     - Epicrypt ``^3.3``; sodium where the chosen primitive requires it
+     - Epicrypt ``^3.4``; sodium where the chosen primitive requires it
      - Native local key/token/password operations
      - Preserve cancellation for a deliberately selected remote JOSE resolver; no extra runtime is created
    * - ``security.validation``
-     - ReqShield ``^3.3.1``, fileinfo, hash, mbstring; select ``data.database`` for configured DB-backed validation
+     - ReqShield ``^3.4``, fileinfo, hash, mbstring; select ``data.database`` for configured DB-backed validation
      - Same native rule and sanitizer contracts
      - Request scoping and database work remain with their respective owners
    * - ``security.mfa``
-     - OTP ``^7.0.1``, ctype; select ``security.crypto`` when ``auth.drivers.mfa=otp``
+     - OTP ``^7.1``, ctype; select ``security.crypto`` when ``auth.drivers.mfa=otp``
      - Native verification, counter CAS and recovery storage
      - Borrow the current execution context for stateful OTP issue/verify and replay operations; no singleton scope capture
    * - ``security.passkey``
-     - OTP ``^7.0.1``, WebAuthn ``^5.3.12``, ctype
+     - OTP ``^7.1``, WebAuthn ``^5.3.18``, ctype
      - Native RP/origin checks, ceremony verification and credential CAS
      - Bind each challenge and begin/finish operation; retain the same credential identity and single-use semantics
    * - ``execution.messaging``
-     - Omnibus ``^3.0.3``; explicitly select ``data.database`` for durable messaging
+     - Omnibus ``^4.0``; explicitly select ``data.database`` for durable messaging
      - Native synchronous dispatch and configured queue transport
      - Forward the current borrowed bus/consumer/worker scope; no implicit listener or second process pool
    * - ``execution.communication``
-     - TalkingBytes ``^2.3.1``; transport-specific network/extension requirements
+     - TalkingBytes ``^2.4``; transport-specific network/extension requirements
      - Native HTTP, SMTP, webhook and gRPC where installed
      - Pass the active context to the actual network operation, preserving deadlines, retries and transport cleanup
 
