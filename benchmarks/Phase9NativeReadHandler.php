@@ -27,6 +27,7 @@ final readonly class Phase9NativeReadHandler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function read(): Response
     {

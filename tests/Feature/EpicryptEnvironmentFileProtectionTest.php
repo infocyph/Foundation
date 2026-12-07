@@ -6,6 +6,7 @@ use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Security\EnvironmentFileProtector;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 
 it('round trips protected environment files and preserves an existing target on failure', function (): void {
     $root = sys_get_temp_dir() . '/foundation-env-protection-' . bin2hex(random_bytes(6));
@@ -29,7 +30,7 @@ it('round trips protected environment files and preserves an existing target on 
             keyEnvironment: $environment,
         );
         expect($encrypted)->toBe($root . '/.env.encrypted')
-            ->and(file_get_contents($encrypted))->not->toContain('not-for-artifacts');
+            ->and(file_get_contents(ProbeInput::path($encrypted)))->not->toContain('not-for-artifacts');
 
         unlink($root . '/.env');
         $decrypted = $protector->decrypt(
@@ -37,10 +38,10 @@ it('round trips protected environment files and preserves an existing target on 
             output: '.env',
             keyEnvironment: $environment,
         );
-        expect(file_get_contents($decrypted))->toBe($plain);
+        expect(file_get_contents(ProbeInput::path($decrypted)))->toBe($plain);
 
         $tampered = $root . '/.env.tampered';
-        $payload = file_get_contents($encrypted);
+        $payload = file_get_contents(ProbeInput::path($encrypted));
         if (!is_string($payload) || $payload === '') {
             throw new RuntimeException('Expected protected environment payload.');
         }

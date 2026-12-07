@@ -13,7 +13,6 @@ use Redis;
 require_once __DIR__ . '/ProbeInput.php';
 $argv = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::fromServer($_SERVER);
 
-use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Cache\CacheLayerFactory;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Filesystem\PathManager;
@@ -50,7 +49,7 @@ $config = new ConfigRepository([
 $factory = new CacheLayerFactory(
     $config,
     new PathManager($project, ['cache' => 'storage/cache']),
-    static function (?string $name = null): Connection {
+    static function (?string $name = null): never {
         unset($name);
 
         throw new LogicException('Native Redis cache verification must not resolve a SQL connection.');
@@ -75,19 +74,14 @@ try {
             throw new RuntimeException('Original native CacheLayer could not read its persisted state.');
         }
 
-        $keys = $redis->keys('*');
+        $keys = foundationCutoverRedisKeys($redis);
         if ($keys === []) {
             throw new RuntimeException('Native Redis contains no persisted original-source cache entries.');
         }
 
         $entries = [];
         foreach ($keys as $key) {
-            $bytes = $redis->dump($key);
-            $ttl = $redis->pttl($key);
-            if (!is_string($bytes) || !is_int($ttl) || $ttl < -1) {
-                throw new RuntimeException('Unable to snapshot raw Redis cache entry.');
-            }
-            $entries[$key] = ['dump' => base64_encode($bytes), 'ttl_ms' => $ttl];
+            $entries[$key] = foundationCutoverRedisEntry($redis->dump($key), $redis->pttl($key));
         }
         ksort($entries, SORT_STRING);
         if (file_put_contents($snapshot, json_encode($entries, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . PHP_EOL) === false) {
@@ -99,7 +93,7 @@ try {
             throw new RuntimeException('Dedicated Redis recovery snapshot is missing.');
         }
 
-        $keys = $redis->keys('*');
+        $keys = foundationCutoverRedisKeys($redis);
         if ($keys !== []) {
             $redis->del(...$keys);
         }
@@ -111,7 +105,7 @@ try {
                 throw new RuntimeException('Redis recovery snapshot requires encoded bytes and an integer TTL.');
             }
             $bytes = base64_decode($entry['dump'], true);
-            if (!is_string($bytes) || $redis->restore($key, max(0, (int) $entry['ttl_ms']), $bytes) !== true) {
+            if (!is_string($bytes) || $redis->restore($key, max(0, $entry['ttl_ms']), $bytes) !== true) {
                 throw new RuntimeException('Native Redis recovery failed for stored cache entry.');
             }
         }
@@ -132,7 +126,7 @@ try {
         'phase' => $phase,
         'source_file' => (new ReflectionClass(CacheLayerFactory::class))->getFileName(),
         'retained_sha256' => hash('sha256', json_encode($expected, JSON_THROW_ON_ERROR)),
-        'redis_entries' => count($redis->keys('*')),
+        'redis_entries' => count(foundationCutoverRedisKeys($redis)),
     ];
     if (file_put_contents($reports . '/cache-' . $phase . '.json', json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . PHP_EOL) === false) {
         throw new RuntimeException('Cannot write Redis cutover evidence.');
@@ -140,4 +134,33 @@ try {
     fwrite(STDOUT, json_encode($report, JSON_THROW_ON_ERROR) . PHP_EOL);
 } finally {
     $redis->close();
+}
+
+/**
+ * @return list<string>
+ * @throws \RuntimeException
+ */
+function foundationCutoverRedisKeys(Redis $redis): array
+{
+    $keys = $redis->keys('*');
+    if (!is_array($keys)) {
+        throw new RuntimeException('Unable to enumerate dedicated Redis snapshot keys.');
+    }
+
+    return $keys;
+}
+
+/**
+ * Native Redis dump and TTL replies must be checked even when a stub narrows the return type.
+ *
+ * @return array{dump:string,ttl_ms:int}
+ * @throws \RuntimeException
+ */
+function foundationCutoverRedisEntry(mixed $bytes, mixed $ttl): array
+{
+    if (!is_string($bytes) || !is_int($ttl) || $ttl < -1) {
+        throw new RuntimeException('Unable to snapshot raw Redis cache entry.');
+    }
+
+    return ['dump' => base64_encode($bytes), 'ttl_ms' => $ttl];
 }

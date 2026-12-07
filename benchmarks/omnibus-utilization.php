@@ -38,6 +38,10 @@ use RuntimeException;
 require dirname(__DIR__) . '/vendor/autoload.php';
 /**
  * @throws \RuntimeException
+ * @throws \LogicException
+ * @throws \Throwable
+ * @throws \Exception
+ * @throws \InvalidArgumentException
  */
 function omnibusCycle(MessageBus $bus, InMemoryTransport|DBLayerTransport $transport): void
 {
