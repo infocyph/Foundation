@@ -74,7 +74,7 @@ try {
             throw new RuntimeException('Original native CacheLayer could not read its persisted state.');
         }
 
-        $keys = foundationCutoverRedisKeys($redis);
+        $keys = foundationCutoverRedisKeys($redis->keys('*'));
         if ($keys === []) {
             throw new RuntimeException('Native Redis contains no persisted original-source cache entries.');
         }
@@ -93,7 +93,7 @@ try {
             throw new RuntimeException('Dedicated Redis recovery snapshot is missing.');
         }
 
-        $keys = foundationCutoverRedisKeys($redis);
+        $keys = foundationCutoverRedisKeys($redis->keys('*'));
         if ($keys !== []) {
             $redis->del(...$keys);
         }
@@ -126,7 +126,7 @@ try {
         'phase' => $phase,
         'source_file' => (new ReflectionClass(CacheLayerFactory::class))->getFileName(),
         'retained_sha256' => hash('sha256', json_encode($expected, JSON_THROW_ON_ERROR)),
-        'redis_entries' => count(foundationCutoverRedisKeys($redis)),
+        'redis_entries' => count(foundationCutoverRedisKeys($redis->keys('*'))),
     ];
     if (file_put_contents($reports . '/cache-' . $phase . '.json', json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . PHP_EOL) === false) {
         throw new RuntimeException('Cannot write Redis cutover evidence.');
@@ -140,14 +140,21 @@ try {
  * @return list<string>
  * @throws \RuntimeException
  */
-function foundationCutoverRedisKeys(Redis $redis): array
+function foundationCutoverRedisKeys(mixed $keys): array
 {
-    $keys = $redis->keys('*');
     if (!is_array($keys)) {
         throw new RuntimeException('Unable to enumerate dedicated Redis snapshot keys.');
     }
 
-    return array_values($keys);
+    $result = [];
+    foreach ($keys as $key) {
+        if (!is_string($key)) {
+            throw new RuntimeException('Native Redis snapshot keys must be strings.');
+        }
+        $result[] = $key;
+    }
+
+    return $result;
 }
 
 /**
