@@ -15,12 +15,29 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
         private string $table = 'sessions',
     ) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
     #[\Override]
     public function delete(string $id): void
     {
         $this->connection->table($this->table)->where('id', '=', $id)->delete();
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function load(string $id, int $now): ?SessionPayload
     {
@@ -52,6 +69,15 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
         return $decoded;
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function prune(int $now, int $limit = 1_000): int
     {
@@ -71,6 +97,14 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
             : $this->connection->table($this->table)->whereIn('id', $normalized)->delete();
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
     #[\Override]
     public function save(string $id, SessionPayload $payload): void
     {

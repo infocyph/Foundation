@@ -31,6 +31,12 @@ final readonly class ValidatorFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\DatabaseProviderRequiredException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
      */
     public function compile(string $schema): CompiledValidator
     {
@@ -39,6 +45,12 @@ final readonly class ValidatorFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\DatabaseProviderRequiredException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
      */
     public function make(string $schema): Validator
     {
@@ -55,6 +67,12 @@ final readonly class ValidatorFactory
      * @param array<string,mixed> $rules
      * @param array<string,mixed> $overrides
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\DatabaseProviderRequiredException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
      */
     public function makeRules(array $rules, array $overrides = []): Validator
     {
@@ -67,6 +85,10 @@ final readonly class ValidatorFactory
     /**
      * @param array<string,mixed> $options
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
      */
     private function configure(Validator $validator, array $options): Validator
     {
@@ -80,7 +102,12 @@ final readonly class ValidatorFactory
         return $validator;
     }
 
-    /** @param array<string,mixed> $options */
+    /**
+     * @param array<string,mixed> $options
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     */
     private function configureInput(Validator $validator, array $options): void
     {
         $casts = ValueNormalizer::associativeArray($options['casts'] ?? []);
@@ -109,6 +136,8 @@ final readonly class ValidatorFactory
     /**
      * @param array<string,mixed> $options
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
      */
     private function configureLimits(Validator $validator, array $options): void
     {
@@ -133,7 +162,11 @@ final readonly class ValidatorFactory
         );
     }
 
-    /** @param array<string,mixed> $options */
+    /**
+     * @param array<string,mixed> $options
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
+     * @throws \InvalidArgumentException
+     */
     private function configureMessages(Validator $validator, array $options): void
     {
         $aliases = $this->stringMap($options['aliases'] ?? null);
@@ -152,7 +185,11 @@ final readonly class ValidatorFactory
         }
     }
 
-    /** @param array<string,mixed> $options */
+    /**
+     * @param array<string,mixed> $options
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     */
     private function configureOutput(Validator $validator, array $options): void
     {
         if (ValueNormalizer::bool($options['throw_on_failure'] ?? false, false)) {
@@ -165,7 +202,10 @@ final readonly class ValidatorFactory
         }
     }
 
-    /** @param array<string,mixed> $options */
+    /**
+     * @param array<string,mixed> $options
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
+     */
     private function configureUnknownFields(Validator $validator, array $options): void
     {
         if (ValueNormalizer::bool($options['strip_unknown'] ?? false, false)) {
@@ -255,6 +295,7 @@ final readonly class ValidatorFactory
     /**
      * @return array<string, mixed>
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
      */
     private function rules(string $schema): array
     {
