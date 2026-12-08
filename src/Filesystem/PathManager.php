@@ -84,6 +84,11 @@ final readonly class PathManager
         }
     }
 
+    public static function isAbsolute(string $path): bool
+    {
+        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
+    }
+
     public function logs(string $path = ''): string
     {
         return $this->path('logs', $path);
@@ -138,11 +143,6 @@ final readonly class PathManager
         return $this->path('uploads', $path);
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /** @psalm-taint-specialize */
     private function join(string $base, string $path = ''): string
     {
@@ -165,7 +165,7 @@ final readonly class PathManager
 
     private function resolve(string $path): string
     {
-        if ($this->absolute($path)) {
+        if (self::isAbsolute($path)) {
             return rtrim($path, DIRECTORY_SEPARATOR);
         }
 

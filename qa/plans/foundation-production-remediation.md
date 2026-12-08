@@ -810,6 +810,10 @@ Webrick 6.2 SecurityPolicyMiddleware is a separate native owner. Expose it throu
 
 Update existing Infbyte communication and Foundation migration docs for fixed-window local counters, TTL expiry, recovery bounds, explicit middleware precedence/security policy, native messaging ordered lists, worker numeric validation, upload aliases, production TLS/replay and gRPC canonical identity. Preserve optional-module and deployed schema/persisted-format boundaries. Keep tracker until final release evidence is recorded. Hosted documentation verification remains deferred by current worker policy. COMPAT, DOC.
 
+### B16R04e — consolidate core local path syntax detection
+
+ConfigLoader, EnvironmentLoader, EmailProfiles, PathManager and WebrickMiddlewareFactory independently classified absolute path syntax with equivalent regular expressions. Centralize that classification in the existing core PathManager (four duplicate implementations removed; no new file), keeping each caller's joining and normalization policy and not introducing optional Pathwise into core. This is syntax classification only, not authority/containment validation: release and storage trust checks stay separate. Add POSIX, drive, UNC, relative and stream-wrapper regression. Hosted verification pending. STRUCT, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Config;
 
 use Infocyph\ArrayKit\Config\ConfigMerge;
 use Infocyph\ArrayKit\Config\Support\Environment;
+use Infocyph\Foundation\Filesystem\PathManager;
 
 /** @api */
 final class ConfigLoader
@@ -103,11 +104,6 @@ final class ConfigLoader
         return $cacheType;
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /** @param array<string, mixed> $input */
     private function basePath(array $input): string
     {
@@ -121,7 +117,7 @@ final class ConfigLoader
 
     private function cachePath(string $basePath, string $path): string
     {
-        return $this->absolute($path)
+        return PathManager::isAbsolute($path)
             ? rtrim($path, DIRECTORY_SEPARATOR)
             : $basePath . DIRECTORY_SEPARATOR . trim($path, DIRECTORY_SEPARATOR);
     }
@@ -174,7 +170,7 @@ final class ConfigLoader
             return $basePath . DIRECTORY_SEPARATOR . 'config';
         }
 
-        return $this->absolute($configured)
+        return PathManager::isAbsolute($configured)
             ? rtrim($configured, DIRECTORY_SEPARATOR)
             : $basePath . DIRECTORY_SEPARATOR . trim($configured, DIRECTORY_SEPARATOR);
     }

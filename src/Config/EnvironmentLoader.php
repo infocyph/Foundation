@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Config;
 
 use Infocyph\ArrayKit\Config\EnvParser;
 use Infocyph\ArrayKit\Config\Support\Environment;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
 final class EnvironmentLoader
@@ -41,11 +42,6 @@ final class EnvironmentLoader
         }
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /**
      * @param array<string, mixed> $app
      * @return list<string>
@@ -63,7 +59,7 @@ final class EnvironmentLoader
 
         $resolved = [];
         foreach ($files as $file) {
-            $path = $this->absolute($file)
+            $path = PathManager::isAbsolute($file)
                 ? $file
                 : $basePath . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $file);
 

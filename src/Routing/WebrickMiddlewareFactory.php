@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Routing;
 use Infocyph\CacheLayer\Cache\CacheInterface;
 use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Webrick\Middleware\CacheValidatorsMiddleware;
 use Infocyph\Webrick\Middleware\CompressionMiddleware;
@@ -468,7 +469,7 @@ final readonly class WebrickMiddlewareFactory
 
     private function path(string $path): string
     {
-        if ($path === '' || preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
+        if ($path === '' || PathManager::isAbsolute($path)) {
             return $path;
         }
 
