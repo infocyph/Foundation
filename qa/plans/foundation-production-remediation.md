@@ -710,6 +710,10 @@ DBLayer 6.2 native Connection exposes query-bound signed keyset cursors, previou
 
 Address remaining RuntimeMessagingValidator MixedAssignment by passing configured middleware directly as a mixed parameter to the existing validator method, preserving list validation and fail-closed legacy configuration. Remove newly introduced forwarding filesystem config method; pass the raw configured map directly into the existing normalizer and narrow explicit non-null driver strings before trim (default local only for absent/null). Correct reported MixedArgument without loosening invalid driver handling. No suppression, production behavior change or file count change. Hosted QA pending.
 
+### B16R08f — type relocated native communication recipes
+
+Exact-head [48011552939](https://github.com/infocyph/Foundation/actions/runs/48011552939) all three analysis lanes passed, QA still running at inspection. Five new informational Psalm code-scanning findings on communication recipe relocation: profile, configured map, replay store, duplicate receiver profile and callable response. Normalize typed configuration at owner boundary; plain receiver recipe delegates default profile selection to CommunicationProfiles, eliminating duplicate lookup and one recipe dependency; validate callable return via typed boundary without mixed assignment. Preserve whitespace/non-string rejection, named profiles, scoped resolution, lazy atomic replay and handler error contracts. No suppressions. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

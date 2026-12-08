@@ -85,14 +85,12 @@ final class CommunicationServiceProvider extends ServiceProvider
         ConfigRepository $config,
         ContainerInterface $services,
     ): WebhookReceiver {
-        $profile = $config->get('communication.webhooks.default_inbound', 'default');
-        $profile = is_string($profile) && trim($profile) !== '' ? trim($profile) : 'default';
-        $configured = $config->get('communication.webhooks.inbound.' . $profile, []);
-        $configured = is_array($configured) ? $configured : [];
+        $profile = trim(ValueNormalizer::string($config->get('communication.webhooks.default_inbound'), 'default'));
+        $profile = $profile !== '' ? $profile : 'default';
+        $configured = ValueNormalizer::associativeArray($config->get('communication.webhooks.inbound.' . $profile, []));
         $replay = ValueNormalizer::associativeArray($configured['replay'] ?? []);
-        $store = $replay['store'] ?? $config->get('cache.default');
-        $store = is_string($store) && trim($store) !== '' ? trim($store) : null;
-        if ($store === null) {
+        $store = trim(ValueNormalizer::string($replay['store'] ?? $config->get('cache.default')));
+        if ($store === '') {
             throw new \LogicException('Webhook replay protection requires a configured CacheLayer store.');
         }
 
@@ -113,14 +111,9 @@ final class CommunicationServiceProvider extends ServiceProvider
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    public static function webhookReceiver(
-        CommunicationProfiles $profiles,
-        ConfigRepository $config,
-    ): WebhookReceiver {
-        $profile = $config->get('communication.webhooks.default_inbound', 'default');
-        $profile = is_string($profile) && trim($profile) !== '' ? trim($profile) : 'default';
-
-        return $profiles->webhookReceiver($profile);
+    public static function webhookReceiver(CommunicationProfiles $profiles): WebhookReceiver
+    {
+        return $profiles->webhookReceiver();
     }
 
     /**
@@ -203,6 +196,14 @@ final class CommunicationServiceProvider extends ServiceProvider
         $builder->alias('foundation.communication', CommunicationProfiles::class);
     }
 
+    /** @throws \UnexpectedValueException */
+    private static function grpcResponse(mixed $response): GrpcInboundResponse
+    {
+        return $response instanceof GrpcInboundResponse
+            ? $response
+            : throw new \UnexpectedValueException('Configured gRPC handlers must return GrpcInboundResponse.');
+    }
+
     /**
      * @throws \InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -224,11 +225,7 @@ final class CommunicationServiceProvider extends ServiceProvider
                 GrpcInboundHandlerInterface::class,
             ));
         }
-        $response = $handler($request);
-
-        return $response instanceof GrpcInboundResponse
-            ? $response
-            : throw new \UnexpectedValueException('Configured gRPC handlers must return GrpcInboundResponse.');
+        return self::grpcResponse($handler($request));
     }
 
     /**
@@ -290,10 +287,7 @@ final class CommunicationServiceProvider extends ServiceProvider
             $builder->factory(WebhookReceiver::class, FactoryDefinition::staticFactory(
                 self::class,
                 'webhookReceiver',
-                [
-                    new ServiceReference(CommunicationProfiles::class),
-                    new ServiceReference(ConfigRepository::class),
-                ],
+                [new ServiceReference(CommunicationProfiles::class)],
             ));
 
             return;
