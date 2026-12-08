@@ -878,6 +878,10 @@ Run 48120802854 PHP 8.5 lowest reported 34 failed, 1063 passed; most regressions
 
 Run 48120802854 exposed four documentation/Composer role assertions and a durable planner readiness fixture still using the superseded floor. Update canonical modules.rst (including stale Runwire 3.0 prose), both Composer role/parity test expectations, and the fixture's direct Omnibus requirement. Installed 4.1 with a root ^4.0 is intentionally rejected by the existing conservative supported-range contract; do not relax it to make the fixture pass. Preserve historical evidence and older-version rejection cases. Hosted verification pending.
 
+### B16R01f — share application process status mapping
+
+CommandExecutionCoordinator and ScheduleManager had identical process-result-to-command-status switches. Put the mapping in the existing CommandStatus owner; remove both private duplicate methods and their unused enum imports. Preserve persisted lifecycle values, timeout/cancel/failed/success classifications, and native process execution. Existing command and scheduler end-to-end tests exercise this boundary. This is application policy, not a new process engine. Hosted verification pending. STRUCT, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

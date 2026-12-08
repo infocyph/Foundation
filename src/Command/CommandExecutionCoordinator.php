@@ -13,7 +13,6 @@ use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Process\ProcessOptions;
 use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
-use Infocyph\Foundation\Process\ProcessTerminationReason;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\ExecutionId;
 
@@ -85,7 +84,7 @@ final class CommandExecutionCoordinator
                 $history,
                 $executionId,
                 $name,
-                $this->status($result),
+                CommandStatus::fromProcess($result),
                 $result->exitCode,
                 [
                     'reason' => $result->reason->value,
@@ -288,16 +287,5 @@ final class CommandExecutionCoordinator
 
             throw $exception;
         }
-    }
-
-    private function status(ProcessResult $result): CommandStatus
-    {
-        return match ($result->reason) {
-            ProcessTerminationReason::TimedOut,
-            ProcessTerminationReason::IdleTimedOut => CommandStatus::TimedOut,
-            ProcessTerminationReason::Cancelled,
-            ProcessTerminationReason::Interrupted => CommandStatus::Cancelled,
-            default => $result->successful() ? CommandStatus::Succeeded : CommandStatus::Failed,
-        };
     }
 }
