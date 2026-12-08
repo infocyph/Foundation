@@ -7,7 +7,10 @@ use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Worker\WorkerManager;
+use Infocyph\Omnibus\Consumer\NativeWorkerPoolBackend;
+use Infocyph\Omnibus\Consumer\RunwireWorkerPoolBackend;
 use Infocyph\Omnibus\Consumer\WorkerPool;
+use Infocyph\Omnibus\Consumer\WorkerPoolBackend;
 use Infocyph\TalkingBytes\Http\HttpClient;
 
 it('rejects a parent cache manager that may retain backend resources before pool fork', function (): void {
@@ -95,7 +98,7 @@ it('rejects a resolved TalkingBytes HTTP client before pool fork', function (): 
     }
 });
 
-it('forks initializes terminates and reaps an Omnibus worker child without skipped coverage', function (): void {
+it('forks initializes terminates and reaps an Omnibus worker child without skipped coverage', function (WorkerPoolBackend $backend): void {
     $requiredFunctions = [
         'pcntl_async_signals',
         'pcntl_fork',
@@ -149,6 +152,7 @@ it('forks initializes terminates and reaps an Omnibus worker child without skipp
             maximumRestarts: 0,
             restartBackoffSeconds: 0.0,
             shutdownGraceSeconds: 1.0,
+            backend: $backend,
         );
         $pool->run();
 
@@ -176,7 +180,10 @@ it('forks initializes terminates and reaps an Omnibus worker child without skipp
             unlink($marker);
         }
     }
-});
+})->with([
+    'standalone native' => fn(): WorkerPoolBackend => new NativeWorkerPoolBackend(),
+    'Runwire managed' => fn(): WorkerPoolBackend => new RunwireWorkerPoolBackend(),
+]);
 
 /** @return array<string,mixed> */
 function foundationForkSafetyMessagingConfig(): array

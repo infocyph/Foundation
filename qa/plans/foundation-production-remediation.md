@@ -882,6 +882,10 @@ Run 48120802854 exposed four documentation/Composer role assertions and a durabl
 
 CommandExecutionCoordinator and ScheduleManager had identical process-result-to-command-status switches. Put the mapping in the existing CommandStatus owner; remove both private duplicate methods and their unused enum imports. Preserve persisted lifecycle values, timeout/cancel/failed/success classifications, and native process execution. Existing command and scheduler end-to-end tests exercise this boundary. This is application policy, not a new process engine. Hosted verification pending. STRUCT, COMPAT.
 
+### B16R05i — verify real child lifecycle on both Omnibus backends
+
+Run the existing mandatory real-child fork/initialization/parent SIGTERM/reaping/signal-restoration test against both standalone native and Runwire-managed Omnibus 4.1 backends. Preserve the required PCNTL/POSIX assertions, distinct parent/child PID checks and no-skip coverage. This directly exercises the newly selected managed backend rather than only its pre-spawn stop branch. Hosted result pending; full application-level managed delivery and restart qualification still required.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
