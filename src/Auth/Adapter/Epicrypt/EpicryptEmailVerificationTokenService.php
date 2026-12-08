@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicryptTimedTokenService implements EmailVerificationTokenServiceInterface
 {
@@ -47,7 +48,7 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
         return $this->verifiedResult(
             $claims,
             is_string($claims['sub'] ?? null) ? $claims['sub'] : null,
-            $this->normalizeClaims([
+            ValueNormalizer::associativeArray([
                 'request_id' => $context['request_id'] ?? null,
                 'email' => $claims['email'] ?? null,
             ] + $context),

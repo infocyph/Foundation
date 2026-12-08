@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class SimpleEmailVerificationTokenService extends AbstractSimpleTimedTokenService implements EmailVerificationTokenServiceInterface
 {
@@ -51,7 +52,7 @@ final readonly class SimpleEmailVerificationTokenService extends AbstractSimpleT
         return $this->verifiedResult(
             $verification,
             $verification->subjectId,
-            $this->normalizeClaims([
+            ValueNormalizer::associativeArray([
                 'request_id' => $context['request_id'] ?? null,
                 'email' => $verification->claims['email'] ?? null,
             ] + $context),

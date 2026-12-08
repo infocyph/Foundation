@@ -11,8 +11,6 @@ use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
 
 abstract readonly class AbstractSimpleTimedTokenService
 {
-    use NormalizesTokenClaims;
-
     public function __construct(
         protected EpicryptPurposeTokenFactory $tokens,
         protected int $ttlSeconds,

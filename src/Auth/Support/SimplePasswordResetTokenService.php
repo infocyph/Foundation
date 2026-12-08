@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class SimplePasswordResetTokenService extends AbstractSimpleTimedTokenService implements PasswordResetTokenServiceInterface
 {
@@ -48,7 +49,7 @@ final readonly class SimplePasswordResetTokenService extends AbstractSimpleTimed
         return $this->verifiedResult(
             $verification,
             $verification->subjectId,
-            $this->normalizeClaims(
+            ValueNormalizer::associativeArray(
                 ['request_id' => $context['request_id'] ?? null] + $context,
             ),
         );

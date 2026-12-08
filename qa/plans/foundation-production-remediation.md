@@ -610,6 +610,10 @@ Remove NativePasswordVerifier; NativePasswordHasher implements both interfaces u
 
 RememberTokenPsrClock and EpicryptClockAdapter both adapt Foundation epoch clock to PSR-20. Reuse EpicryptClockAdapter for remember-token and existing JWT/purpose/OAuth/PAT services; normalize adapter date values to UTC, retaining epoch exactly. Epicrypt 3.4 AbstractPurposeToken/PurposeToken use getTimestamp; signed payload TTL, device binding and persisted verifier format unchanged. Remove redundant RememberTokenPsrClock; custom callers use EpicryptClockAdapter. Add injected clock advancement/UTC test. Source count 680 → 679. Hosted QA pending. STRUCT-02/03/05, COMPAT, SEC.
 
+### B16R02e — remove forwarding token-claims trait
+
+Exact-head [48001924734](https://github.com/infocyph/Foundation/actions/runs/48001924734) passed 25 jobs, nine deferred/skipped, zero failed; B16R02b–d verified. NormalizesTokenClaims trait only forwards to ValueNormalizer::associativeArray; remove trait and use the identical owner operation directly in six timed-token adapters. Both native signed-token formats, purpose-specific classes, result shaping and TTL behavior remain unchanged. Remove one production type/file and one dispatch method; 679 → 678 files. Hosted QA pending. STRUCT-01/05.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

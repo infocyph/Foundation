@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class EpicryptPasswordlessTokenService extends AbstractEpicryptTimedTokenService implements PasswordlessTokenServiceInterface
 {
@@ -44,7 +45,7 @@ final readonly class EpicryptPasswordlessTokenService extends AbstractEpicryptTi
         return $this->verifiedResult(
             $claims,
             is_string($claims['identifier'] ?? null) ? $claims['identifier'] : null,
-            $this->normalizeClaims(is_array($claims['ctx'] ?? null) ? $claims['ctx'] : []),
+            ValueNormalizer::associativeArray(is_array($claims['ctx'] ?? null) ? $claims['ctx'] : []),
         );
     }
 }

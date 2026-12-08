@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class SimplePasswordlessTokenService extends AbstractSimpleTimedTokenService implements PasswordlessTokenServiceInterface
 {
@@ -48,7 +49,7 @@ final readonly class SimplePasswordlessTokenService extends AbstractSimpleTimedT
             is_string($verification->claims['identifier'] ?? null)
                 ? $verification->claims['identifier']
                 : null,
-            $this->normalizeClaims(
+            ValueNormalizer::associativeArray(
                 is_array($verification->claims['ctx'] ?? null)
                     ? $verification->claims['ctx']
                     : [],

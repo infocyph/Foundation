@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
-use Infocyph\Foundation\Auth\Support\NormalizesTokenClaims;
 
 abstract readonly class AbstractEpicryptTimedTokenService
 {
-    use NormalizesTokenClaims;
-
     public function __construct(
         protected EpicryptTokenFactory $factory,
         protected int $ttlSeconds,
