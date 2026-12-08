@@ -28,7 +28,6 @@ final class EnvironmentLoader
         }
 
         $protected = array_fill_keys(array_keys(Environment::all(true)), true);
-        $loaded = [];
 
         foreach ($this->files($basePath, $app) as $file) {
             if (!is_file($file)) {
@@ -38,7 +37,6 @@ final class EnvironmentLoader
             $this->hydrate(
                 EnvParser::parseFile($file),
                 $protected,
-                $loaded,
             );
         }
     }
@@ -80,22 +78,16 @@ final class EnvironmentLoader
     /**
      * @param array<string, string|null> $variables
      * @param array<string, true> $protected
-     * @param array<string, true> $loaded
      */
-    private function hydrate(array $variables, array $protected, array &$loaded): void
+    private function hydrate(array $variables, array $protected): void
     {
         foreach ($variables as $key => $value) {
-            if ($key === '') {
-                continue;
-            }
-
-            if (isset($protected[$key]) && !isset($loaded[$key])) {
+            if ($key === '' || isset($protected[$key])) {
                 continue;
             }
 
             $_ENV[$key] = $value;
             $_SERVER[$key] = $value;
-            $loaded[$key] = true;
 
             if ($value === null) {
                 putenv($key);

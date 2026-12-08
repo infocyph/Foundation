@@ -726,6 +726,10 @@ The production OTP driver already delegates recovery generation and consumption 
 
 SimpleMfaVerifier now derives both verified and reason from one type-checked hash_equals operation instead of a second ordinary string comparison. Preserve default/custom code selection and production rejection. Mark plaintext password parameters sensitive on both concrete native/Epicrypt hashing and verification implementations, baseline policy, and simple MFA verification; PHP attributes belong on actual callable implementations. Keep the native core-only password path: Epicrypt's released policy has different byte-length/complexity semantics and no equivalent maximum-length rule. Add fallback MFA outcome/metadata regression. No file or public signature change beyond parameter attributes; hosted verification pending. SEC, FLOW, COMPAT.
 
+### B16R04d — remove redundant environment hydration state
+
+ArrayKit 5.4.0 owns environment parsing and original environment collection. Foundation must retain ordered project-file selection and process/ENV/SERVER hydration: the native parser has no layered mutation API. Remove the redundant loaded map: protected keys are captured once before parsing and can never enter that map, whereas newly loaded keys are absent from the protected set and can always be replaced by later layers. Preserve original environment precedence, per-file expansion and all three process representations. Add a three-layer regression for original versus file-owned keys. Prior head 613e27c job listing for run 48014936621 shows all QA and analysis lanes passed. Hosted retest pending; no production file count change. FLOW, STRUCT, CONFIG.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
