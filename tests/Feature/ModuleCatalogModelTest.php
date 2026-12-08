@@ -59,7 +59,7 @@ it('keeps Composer core and specialist module floors on one supported generation
         'infocyph/arraykit' => '^5.4.0',
         'infocyph/cachelayer' => '^4.2',
         'infocyph/intermix' => '^11.3',
-        'infocyph/runwire' => '^4.0.1',
+        'infocyph/runwire' => '^4.0.2',
         'infocyph/uid' => '^6.0.2',
         'infocyph/webrick' => '^6.2',
     ];
