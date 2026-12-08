@@ -14,6 +14,9 @@ use Infocyph\Omnibus\Handler\HandlerInvoker;
 use Infocyph\Omnibus\Integration\DBLayer\DBLayerTransport;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\Retry\ExponentialRetryStrategy;
+use Infocyph\Omnibus\Telemetry\ObservedExecutionScope;
+use Infocyph\Omnibus\Telemetry\ObservedFailureStore;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Omnibus\Transport\Receiver;
 use Infocyph\Omnibus\Transport\TransportRegistry;
 use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
@@ -69,6 +72,13 @@ final readonly class ConsumerFactory
             $failureResolver = fn(): FailureStore => new WorkflowFailureStore($this->failureStore(), $workflows);
         }
 
+        $telemetry = $this->telemetry();
+        if ($telemetry !== null) {
+            $scope = new ObservedExecutionScope($scope, $telemetry);
+            $resolveFailure = $failureResolver;
+            $failureResolver = static fn(): FailureStore => new ObservedFailureStore($resolveFailure(), $telemetry);
+        }
+
         return new Consumer(
             receiver: $receiver,
             invoker: $this->invoker,
@@ -77,19 +87,19 @@ final readonly class ConsumerFactory
                     $this->config->get('messaging.retry.maximum_attempts'),
                     3,
                 ),
-                initialDelaySeconds: $this->float(
+                initialDelaySeconds: ValueNormalizer::float(
                     $this->config->get('messaging.retry.initial_delay_seconds'),
                     1.0,
                 ),
-                multiplier: $this->float(
+                multiplier: ValueNormalizer::float(
                     $this->config->get('messaging.retry.multiplier'),
                     2.0,
                 ),
-                maximumDelaySeconds: $this->float(
+                maximumDelaySeconds: ValueNormalizer::float(
                     $this->config->get('messaging.retry.maximum_delay_seconds'),
                     60.0,
                 ),
-                jitterRatio: $this->float(
+                jitterRatio: ValueNormalizer::float(
                     $this->config->get('messaging.retry.jitter_ratio'),
                     0.0,
                 ),
@@ -117,10 +127,22 @@ final readonly class ConsumerFactory
         return $failures;
     }
 
-    private function float(mixed $value, float $default): float
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     */
+    private function telemetry(): ?TelemetrySink
     {
-        return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))
-            ? (float) $value
-            : $default;
+        if (!$this->services->has(TelemetrySink::class)) {
+            return null;
+        }
+
+        $telemetry = $this->services->get(TelemetrySink::class);
+        if (!$telemetry instanceof TelemetrySink) {
+            throw new \LogicException('Messaging TelemetrySink binding is invalid.');
+        }
+
+        return $telemetry;
     }
 }

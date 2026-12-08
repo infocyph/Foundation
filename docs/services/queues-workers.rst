@@ -306,6 +306,22 @@ time-in-queue, retries, terminal failures,
 worker restarts, actual backend connection
 pressure and generation identity.
 
+Native consumer telemetry
+-------------------------
+
+Register a process-safe implementation of Omnibus
+``Infocyph\Omnibus\Telemetry\TelemetrySink`` under that interface
+in an application service provider, using a declarative container
+factory for compiled releases. Foundation opts queued consumers into
+the native execution-scope and failure-store decorators when that
+binding exists; without it, neither decorator is created.
+The sink records processing duration, success/failure and terminal
+failure persistence. A sink exception cannot replace the handler
+result or change settlement. Transport depth and enqueue/receive
+metrics require separate native transport instrumentation; synchronous
+dispatch is not covered by these consumer decorators. Keep sink work
+bounded and avoid recording message payloads or secrets.
+
 Where to go next
 ----------------
 

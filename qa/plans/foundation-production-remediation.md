@@ -734,6 +734,10 @@ ArrayKit 5.4.0 owns environment parsing and original environment collection. Fou
 
 CacheLayer 4.2 ArrayCacheAdapter owns native atomic consumption but has no injected-clock constructor; Foundation's local fallback supports deterministic application clocks and does not serialize state. Retain this explicit boundary until upstream clock injection is available. Correct local expiry at the exact deadline (previously valid for one extra clock second), reject non-positive TTL identically to CacheLayerTtlStore, and inline the single-consumer expiry method. Add deterministic deadline/read/consume and invalid-TTL parity tests. No persisted keys or shared cache semantics change. Separate finding: native RedisAtomicCounterStore only sets TTL at initialization and requires a positive increment, while Foundation's local counter refreshes a supplied TTL and accepts signed deltas. Do not silently change lockout windows or introduce an unsafe get/set counter emulation; reconcile counter policy separately. Hosted verification pending. SEC, STRUCT, COMPAT.
 
+### B16R05c — opt into native Omnibus consumer telemetry
+
+Omnibus 4.0 supplies ObservedExecutionScope and ObservedFailureStore. Compose those directly in ConsumerFactory only when an application explicitly binds native TelemetrySink. Keep optional instrumentation cold on the default path, preserve lazy failure-store resolution, wrap the selected workflow-aware scope and failure resolver without changing settlement or database transport identity. Add successful/failed delivery regression with a throwing telemetry sink and document the opt-in. Replace the duplicate numeric retry normalization method with ValueNormalizer::float (identical numeric input semantics). Native ObservedTransport remains separate pending end-to-end workflow identity and transport registry parity; no claim of enqueue/depth/receive instrumentation. Hosted verification pending. STRUCT, OBS, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

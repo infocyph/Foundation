@@ -22,6 +22,7 @@ use Infocyph\Omnibus\Handler\HandlerMiddleware;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\MessageBus;
 use Infocyph\Omnibus\Scheduling\ScheduledMessageDispatcher;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -66,6 +67,25 @@ final class FoundationNativeJobMiddleware implements HandlerMiddleware
         }
 
         return $next($message, $envelope, $context);
+    }
+}
+
+final class FoundationMessagingTelemetrySink implements TelemetrySink
+{
+    /** @var list<string> */
+    public array $metrics = [];
+
+    public bool $fail = false;
+
+    /** @param array<string, bool|float|int|string> $attributes */
+    #[\Override]
+    public function record(string $metric, float|int $value, array $attributes = []): void
+    {
+        unset($value, $attributes);
+        $this->metrics[] = $metric;
+        if ($this->fail) {
+            throw new RuntimeException('Telemetry backend unavailable.');
+        }
     }
 }
 
@@ -188,9 +208,11 @@ final class FoundationScheduledMessageFactory
  * @throws \Psr\Cache\InvalidArgumentException
  * @throws \Throwable
  */
-function foundationMessagingApplication(array $messaging = []): Application
+function foundationMessagingApplication(array $messaging = [], bool $observed = false): Application
 {
-    $provider = new class extends ServiceProvider {
+    $provider = new class($observed) extends ServiceProvider {
+        public function __construct(private readonly bool $observed) {}
+
         /**
          * @throws \Exception
          * @throws \LogicException
@@ -207,6 +229,9 @@ function foundationMessagingApplication(array $messaging = []): Application
                 LifetimeEnum::Scoped,
             );
             $builder->factory(FoundationNativeJobMiddleware::class, FactoryDefinition::construct(FoundationNativeJobMiddleware::class), LifetimeEnum::Scoped);
+            if ($this->observed) {
+                $builder->factory(TelemetrySink::class, FactoryDefinition::construct(FoundationMessagingTelemetrySink::class));
+            }
         }
     };
 
@@ -283,6 +308,26 @@ it('wires explicit event listeners and Foundation messaging fakes', function ():
 
     expect($recording->count(FoundationMessage::class))->toBe(1)
         ->and(FoundationEventListener::$events)->toBe(['created', 'fake-event']);
+});
+
+it('opts into native consumer telemetry without altering handler or failure outcomes', function (): void {
+    $app = foundationMessagingApplication(observed: true);
+    $sink = $app->make(TelemetrySink::class);
+    \PHPUnit\Framework\Assert::assertInstanceOf(FoundationMessagingTelemetrySink::class, $sink);
+    $bus = $app->make(MessageBus::class);
+    $task = $app->make(ConsumerTask::class);
+
+    $bus->dispatch(new FoundationMessage('observed'));
+    expect($task->run(new ConsumeRequest(limit: 1))->succeeded)->toBe(1)
+        ->and($sink->metrics)->toContain('queue.processing.succeeded', 'queue.processing.duration_ms');
+
+    $sink->fail = true;
+    $bus->dispatch(new FoundationFailingMessage('observed-failure'));
+    expect($task->run(new ConsumeRequest(limit: 1))->failed)->toBe(1)
+        ->and($sink->metrics)->toContain('queue.processing.failed', 'queue.failed');
+
+    $bus->dispatch(new FoundationMessage('observed-after-failure'));
+    expect($task->run(new ConsumeRequest(limit: 1))->succeeded)->toBe(1);
 });
 
 it('creates a fresh InterMix scope after successful and failed message handling', function (): void {
