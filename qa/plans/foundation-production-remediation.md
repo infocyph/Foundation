@@ -650,6 +650,10 @@ Move SessionGraphFactory recipes into their sole provider, preserving scoped Bro
 
 Fold AuthMfaGraphFactory's native OTP state-cache, recovery-code CAS, secret-protection and verifier recipes into AuthMfaRegistrar. The separate store registrar references the same static secret-protection recipe by the owning registrar, without instantiating it or making OTP required on other paths. Preserve native OTP construction, key derivation, named CacheManager selection, optional package gates and all security checks. Update named-cache ownership regression. Remove one production class/file (667 → 666); compiled artifacts must be rebuilt. Hosted QA pending. STRUCT-02/05, SEC, COMPAT.
 
+### B16R03a — consolidate cache composition ownership
+
+Move CacheGraphFactory's static recipes into CacheServiceProvider, the only recipe consumer. Preserve two distinct DBLayer connection ownership paths: infrastructure connection for ordinary cache and execution connection for transactional invalidation. Retain lazy database access, disabled-capability failure, default store/lock aliases and optional Redis counter resource registration. Update owner comment, remove one production file/type (666 → 665); generated artifacts must be rebuilt. Hosted QA pending. STRUCT-02/05, DB, RESOURCE, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
