@@ -782,6 +782,10 @@ Existing numeric upload aliases reject malformed/conflicting values, but string 
 
 Run 48017872505: PHPStan one cognitive complexity issue in worker integer parsing; Psalm six internal fixture access errors in three tests; Pest acronym redaction regression (APIKey/JWTToken), Pint family store visibility ordering. Correct acronym boundary at final uppercase before lowercase, use native FILTER_VALIDATE_INT after canonicalizing decimal strings (retains leading-zero support and overflow rejection), place public methods before protected helpers, put fixture tests in existing Infocyph namespace. No exclusions or baseline changes. Hosted rerun required.
 
+### B16R07e — native HTTP config production authority
+
+TalkingBytes 2.4 owns typed HTTP config and decorators; Foundation owns production TLS policy. Apply the same peer/host verification check to both client construction and directly resolved HttpClientConfig (previously only the former checked). Preserve case-insensitive environment policy, optional client composition and one config parse. Add direct typed-config regression. Hosted verification pending. SEC, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

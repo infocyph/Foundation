@@ -100,10 +100,7 @@ final readonly class CommunicationProfiles
     public function http(?string $profile = null): HttpClient
     {
         $array = $this->httpConfigArray($profile);
-        $config = HttpClientConfig::fromArray($array);
-        if ($this->config->isProduction() && (!$config->verifyPeer || !$config->verifyHost)) {
-            throw new \LogicException('Production HTTP profiles must verify both TLS peers and hosts.');
-        }
+        $config = $this->validatedHttpConfig($array);
 
         $context = NativeRunwireOperation::current();
         $factory = new HttpClientFactory();
@@ -116,10 +113,11 @@ final readonly class CommunicationProfiles
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function httpConfig(?string $profile = null): HttpClientConfig
     {
-        return HttpClientConfig::fromArray($this->httpConfigArray($profile));
+        return $this->validatedHttpConfig($this->httpConfigArray($profile));
     }
 
     /**
@@ -184,6 +182,21 @@ final readonly class CommunicationProfiles
             $this->webhookSecret($secret ?? ($config['secret'] ?? null)),
             $config,
         );
+    }
+
+    /**
+     * @param array<string, mixed> $array
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
+    private function validatedHttpConfig(array $array): HttpClientConfig
+    {
+        $config = HttpClientConfig::fromArray($array);
+        if ($this->config->isProduction() && (!$config->verifyPeer || !$config->verifyHost)) {
+            throw new \LogicException('Production HTTP profiles must verify both TLS peers and hosts.');
+        }
+
+        return $config;
     }
 
     private function defaultProfile(string $key, string $fallback): string

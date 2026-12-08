@@ -71,6 +71,7 @@ final class CommunicationServiceProvider extends ServiceProvider
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public static function httpConfig(CommunicationProfiles $profiles): HttpClientConfig
     {

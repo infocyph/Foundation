@@ -355,3 +355,19 @@ it('keeps Foundation production TLS policy when using TalkingBytes 2.3.1 typed c
     expect(fn() => $profiles->http())
         ->toThrow(LogicException::class, 'Production HTTP profiles must verify both TLS peers and hosts.');
 });
+
+it('enforces production TLS policy for directly resolved native HTTP configuration', function (): void {
+    $profiles = new CommunicationProfiles(new ConfigRepository([
+        'app' => ['env' => 'Production'],
+        'communication' => ['http' => [
+            'default_client' => 'api',
+            'clients' => [
+                'api' => ['verifyPeer' => true, 'verifyHost' => false],
+                'secure' => ['verifyPeer' => true, 'verifyHost' => true],
+            ],
+        ]],
+    ]));
+
+    expect(fn() => $profiles->httpConfig())->toThrow(LogicException::class, 'TLS peers and hosts')
+        ->and($profiles->httpConfig('secure')->verifyHost)->toBeTrue();
+});
