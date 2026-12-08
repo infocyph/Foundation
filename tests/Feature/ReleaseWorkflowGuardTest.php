@@ -159,7 +159,7 @@ it('qualifies the published Infbyte skeleton with current Foundation source and 
     expect($matrix['php'] ?? null)->toBe(['8.4', '8.5', '8.6'])
         ->and($matrix['mode'] ?? null)->toBe(['default', 'no-dev'])
         ->and($strategy['fail-fast'] ?? null)->toBeFalse()
-        ->and($job)->not->toHaveKey('if')
+        ->and($job['if'] ?? null)->toBe("github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))")
         ->not->toHaveKey('continue-on-error');
     $steps = json_encode($job['steps'], JSON_THROW_ON_ERROR);
     expect($steps)->toContain(
@@ -173,6 +173,27 @@ it('qualifies the published Infbyte skeleton with current Foundation source and 
         'check_mode',
         'php infbyte app:ready',
     )->not->toContain('ignore-platform-req');
+});
+
+it('defers extended integration jobs without bypassing mandatory security or tagged release gates', function (): void {
+    $root = dirname(__DIR__, 2);
+    $workflow = foundationReleaseWorkflow($root . '/.github/workflows/security-standards.yml');
+    $jobs = $workflow['jobs'];
+    $gate = "github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))";
+
+    expect($workflow['on'])->toHaveKey('workflow_dispatch')
+        ->and($jobs['phpforge']['with']['run_benchmark'] ?? null)->toBeFalse();
+    foreach (['infbyte-module-lifecycle', 'runtime-hosts', 'talkingbytes-mailpit', 'talkingbytes-grpc', 'redis-cluster', 'documentation'] as $job) {
+        expect($jobs[$job]['if'] ?? null)->toBe($gate)
+            ->and($jobs['release']['needs'])->toContain($job);
+    }
+    foreach (['phpforge', 'production-consumer', 'remediation-regressions', 'risk-provider-wire', 'risk-host-qualification'] as $job) {
+        expect($jobs[$job])->not->toHaveKey('if');
+    }
+
+    $http = foundationReleaseWorkflow($root . '/.github/workflows/application-http-qualification.yml');
+    expect(array_keys($http['on']))->toBe(['workflow_dispatch'])
+        ->and($http['jobs'])->toHaveKeys(['plan', 'native-transport-control', 'qualify']);
 });
 
 /**

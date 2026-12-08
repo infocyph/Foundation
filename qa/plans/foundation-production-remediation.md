@@ -586,6 +586,10 @@ All thirteen latest GitHub release tags and recursive production source inventor
 | ReqShield | 3.4 | Native Validator/CompiledValidator/SchemaRegistry/DBLayerDatabaseProvider registered; compare ValidatorFactory config normalization against ValidatorProfile, sanitizer map and schema compiler; audit native JSON Schema export/validated input and strict rules. Keep app FormRequest and auth-specific schemas/response mapping. |
 | TalkingBytes | 2.4 | Native HttpClient, email sender/spool/IMAP/POP3 profiles, webhook send/verify/receive, gRPC native/generated/inbound already wired. MailMessage wrapper adds profile selection; use native EmailMessage plus profile where equivalent, migrate public contract. Audit HTTP pool, retry/rate/circuit/idempotency/deadline, email decorators and DKIM, native gRPC streaming, replay-safe webhook composition and transport policy; don't claim those are missing before profile/config coverage review. |
 
+### B16R00a — temporary qualification scheduling policy
+
+Maintainer requests mandatory QA/analysis/security only during structural revision. Disable reusable benchmark input explicitly (not a passing benchmark). Preserve mandatory PHPForge QA/security/analysis, stable/lowest no-dev consumers, release/storage/transaction regressions and isolated authentication risk wire/host gates (security isolation, not merely throughput). Defer published Infbyte lifecycle, native serving matrix, native SMTP/gRPC, Redis cluster and Sphinx jobs on ordinary PR/push/schedule; they remain mandatory release tag dependencies and available via manual Security & Standards dispatch. Full frozen 158-case HTTP qualification is dispatch-only temporarily, no row/assertion changes. Restore and run complete exact-head qualification before release, no skips counted as passing. Regression test checks conditions and unchanged release dependency list. No release authorized. Hosted retest pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

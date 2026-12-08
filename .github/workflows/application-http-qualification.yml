@@ -2,9 +2,6 @@ name: Foundation Candidate Application HTTP Qualification
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main, master, develop, development]
-    types: [opened, reopened, synchronize, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -15,9 +12,7 @@ concurrency:
 
 jobs:
   plan:
-    # Deliberate qualification, not duplicated on every ordinary QA run.
-    # A maintainer can enable this on the candidate PR without a special push branch.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification')
+    # Manual qualification only during the final architecture revision.
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}

@@ -1,6 +1,7 @@
 name: "Security & Standards"
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: "0 0 * * 0"
   push:
@@ -14,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   infbyte-module-lifecycle:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     name: Published Infbyte / candidate Foundation lifecycle / PHP ${{ matrix.php }} / ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -113,6 +115,7 @@ jobs:
     secrets:
       COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
   runtime-hosts:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     name: Native Runwire serving / PHP ${{ matrix.php }} / ${{ matrix.extension }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -228,12 +231,13 @@ jobs:
       fail_on_skipped_tests: true
       integration_services: '["mysql","postgres","sqlite","redis","valkey","memcached"]'
       service_topologies: '{}'
-      run_benchmark: ${{ vars.FOUNDATION_RUN_PERFORMANCE == 'true' }}
+      run_benchmark: false
       benchmark_composer_script: "benchmark:release"
       benchmark_result_file: "build/cachelayer-33-utilization.json"
 
 
   talkingbytes-mailpit:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     name: Native SMTP / Mailpit - Foundation / TalkingBytes
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -259,6 +263,7 @@ jobs:
         run: php tests/Fixtures/talkingbytes_mailpit_probe.php
 
   talkingbytes-grpc:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     name: Native gRPC wire - Foundation / TalkingBytes / PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -578,6 +583,7 @@ jobs:
 
 
   redis-cluster:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     name: Native Redis Cluster - Foundation / CacheLayer
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -910,6 +916,7 @@ jobs:
           retention-days: 30
 
   documentation:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     name: Infbyte documentation / Sphinx
     runs-on: ubuntu-latest
     timeout-minutes: 10
