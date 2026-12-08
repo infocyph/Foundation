@@ -125,6 +125,8 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \LogicException
      */
     public static function challengeFactors(
@@ -142,6 +144,8 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
      */
@@ -156,6 +160,8 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \LogicException
      */
     public static function recoveryCodeStore(MfaFactorStoreInterface $factors): RecoveryCodeStoreInterface
@@ -170,6 +176,8 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
@@ -184,6 +192,8 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \LogicException
      */
     public static function verifier(

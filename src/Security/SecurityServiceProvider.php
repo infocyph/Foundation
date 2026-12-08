@@ -93,12 +93,11 @@ final class SecurityServiceProvider extends ServiceProvider
             return $default;
         }
 
-        $value = $config[$key];
-        if (is_int($value) && $value > 0) {
-            return $value;
+        if (is_int($config[$key]) && $config[$key] > 0) {
+            return $config[$key];
         }
-        if (is_string($value) && preg_match('/^[1-9]\d*$/D', $value) === 1) {
-            return (int) $value;
+        if (is_string($config[$key]) && preg_match('/^[1-9]\d*$/D', $config[$key]) === 1) {
+            return (int) $config[$key];
         }
 
         throw new \InvalidArgumentException(sprintf(

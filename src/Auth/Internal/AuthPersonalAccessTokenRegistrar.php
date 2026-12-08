@@ -78,6 +78,8 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
@@ -94,6 +96,8 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function policy(

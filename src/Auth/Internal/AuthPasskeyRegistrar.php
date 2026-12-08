@@ -81,6 +81,8 @@ final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
     }
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */

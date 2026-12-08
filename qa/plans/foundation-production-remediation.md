@@ -662,6 +662,10 @@ CacheLayer 4.2 CacheInterface already exposes tag invalidation, native metrics c
 
 Omnibus 4.0 HandlerInvoker builds its native middleware chain once and HandlerContext already contains queue/attempt/asynchronous, making Foundation's JobContext, JobMiddleware, JobMiddlewarePipeline and ResolvingJobMiddleware redundant. Remove all four types/files; one native HandlerMiddleware chain with application Job marker retained for selective policy. Native scaffolding, configuration validator/provider, status output and docs migrated. Non-empty legacy job_middleware rejected to avoid silent security/operational middleware loss; empty old config remains harmless. Regression covers native sync/queued context and non-job exclusion. No custom per-message chain or compatibility facade. Current playground main search found no former job middleware consumers; frozen consumer qualification still required. 665 → 661 production files. Hosted QA pending; rebuild generated artifacts. STRUCT-02/05, RESOURCE, COMPAT.
 
+### B16R08a — type and declare relocated compiled recipe entrypoints
+
+11 review findings on relocated auth/security/validation recipes: nine PossiblyUnusedMethod findings on actual InterMix static factory targets and two MixedAssignment findings on config normalization. Declare the nine real externally generated recipe methods with narrowly scoped @api and document native dynamic invocation; no analyzer suppressions or dummy calls. Type-narrow password options before reading into return value and schema values before assigning to normalized map, preserving missing versus invalid password option semantics. Hosted analysis still required; no production file count change. STRUCT/TYPE/COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

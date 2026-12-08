@@ -48,7 +48,10 @@ final readonly class RequestPrincipalResolver
         return null;
     }
 
-    /** @param list<string> $order */
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     * @param list<string> $order
+     */
     public static function fromResolvers(
         ConfigRepository $config,
         SessionPrincipalResolver $session,
