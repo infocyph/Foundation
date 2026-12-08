@@ -69,7 +69,7 @@ final class ModuleArchitectureCatalog
     ];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_MESSAGING_PACKAGES = ['infocyph/omnibus' => '^4.0'];
+    private const array FEATURE_MESSAGING_PACKAGES = ['infocyph/omnibus' => '^4.1'];
 
     /** @var non-empty-array<string,string> */
     private const array FEATURE_MFA_PACKAGES = ['infocyph/otp' => '^7.1'];

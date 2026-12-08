@@ -101,7 +101,7 @@ it('evaluates real conditional cross-module dependencies without enabling siblin
     expect($plan['required'])->toBe(['data.database', 'execution.messaging'])
         ->and($plan['effects']['require'])->toBe([
             'infocyph/dblayer' => '^6.2',
-            'infocyph/omnibus' => '^4.0',
+            'infocyph/omnibus' => '^4.1',
         ])
         ->and($plan['effects']['activate'])->toBe([]);
 
@@ -148,7 +148,7 @@ it('preserves root content and emits stable repeatable effects for repair', func
 
     expect($plan['effects']['publish'])->toBe(['messaging.php'])
         ->and($plan['effects']['schemas'])->toBe(['messaging'])
-        ->and($plan['effects']['require'])->toBe(['infocyph/omnibus' => '^4.0'])
+        ->and($plan['effects']['require'])->toBe(['infocyph/omnibus' => '^4.1'])
         ->and($plan['effects']['remove'])->toBe([])
         ->and($plan['effects']['activate'])->toBe([]);
 });
@@ -218,7 +218,7 @@ it('checks conditional prerequisite readiness when enabling durable messaging', 
     $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
     $context['enabled'] = ['data.database'];
     $context['root_requirements']['infocyph/omnibus'] = '^4.0';
-    $context['installed']['infocyph/omnibus'] = '4.0';
+    $context['installed']['infocyph/omnibus'] = '4.1';
 
     $missing = $planner->plan('enable', ['execution.messaging'], $context);
     expect($missing['applicable'])->toBeFalse()

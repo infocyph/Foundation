@@ -347,7 +347,7 @@ final class ModuleCatalog
         'messaging' => [
             'packages' => [
                 'infocyph/omnibus' => [
-                    'constraint' => '^4.0',
+                    'constraint' => '^4.1',
                     'role' => 'required',
                     'features' => [],
                 ],

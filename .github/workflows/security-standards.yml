@@ -760,7 +760,7 @@ jobs:
               "infocyph/foundation": "*",
               "infocyph/dblayer": "^6.2",
               "infocyph/epicrypt": "^3.4",
-              "infocyph/omnibus": "^4.0",
+              "infocyph/omnibus": "^4.1",
               "infocyph/otp": "^7.1",
               "infocyph/pathwise": "^4.3",
               "infocyph/reqshield": "^3.4",

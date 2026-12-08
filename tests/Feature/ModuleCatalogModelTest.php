@@ -23,7 +23,7 @@ it('models managed feature and optional package roles without broadening install
         ])
         ->and($modules['messaging']['packages'])->not->toHaveKey('infocyph/runwire')
         ->and($catalog->managedPackages($modules['messaging']))->toBe([
-            'infocyph/omnibus' => '^4.0',
+            'infocyph/omnibus' => '^4.1',
         ]);
 });
 
@@ -59,7 +59,7 @@ it('keeps Composer core and specialist module floors on one supported generation
         'infocyph/arraykit' => '^5.4.0',
         'infocyph/cachelayer' => '^4.2',
         'infocyph/intermix' => '^11.3',
-        'infocyph/runwire' => '^4.0.2',
+        'infocyph/runwire' => '^4.1.1',
         'infocyph/uid' => '^6.0.2',
         'infocyph/webrick' => '^6.2',
     ];
@@ -113,7 +113,7 @@ it('pins the complete seven-specialist module contract', function (): void {
         'communication' => ['infocyph/talkingbytes' => '^2.4'],
         'database' => ['infocyph/dblayer' => '^6.2'],
         'filesystem' => ['infocyph/pathwise' => '^4.3'],
-        'messaging' => ['infocyph/omnibus' => '^4.0'],
+        'messaging' => ['infocyph/omnibus' => '^4.1'],
         'security' => ['infocyph/epicrypt' => '^3.4'],
         'validation' => ['infocyph/reqshield' => '^3.4'],
     ])->and(array_map(

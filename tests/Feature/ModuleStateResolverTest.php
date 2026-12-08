@@ -314,7 +314,7 @@ it('reports optional integrations separately from managed module ownership', fun
 
 it('keeps ordinary Omnibus messaging portable without PCNTL or POSIX requirements', function (): void {
     $basePath = moduleStateBasePath('portable-messaging');
-    moduleStateWriteComposer($basePath, ['infocyph/omnibus' => '^4.0']);
+    moduleStateWriteComposer($basePath, ['infocyph/omnibus' => '^4.1']);
 
     try {
         $application = Foundation::cli([
@@ -355,7 +355,7 @@ it('keeps ordinary Omnibus messaging portable without PCNTL or POSIX requirement
 it('evaluates conditional specialist module dependencies against explicit topology', function (): void {
     $basePath = moduleStateBasePath('dependencies');
     moduleStateWriteComposer($basePath, [
-        'infocyph/omnibus' => '^4.0',
+        'infocyph/omnibus' => '^4.1',
         'infocyph/dblayer' => '^6.2',
     ]);
 

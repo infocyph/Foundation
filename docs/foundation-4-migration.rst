@@ -90,7 +90,7 @@ instead of ``defaultDisk()``. The native ``path()``, ``localPath()``,
 custom driver factories and named storage isolation remain Foundation
 composition responsibilities. Rebuild generated runtime artifacts.
 
-Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
+Published DBLayer 6.2 and Omnibus 4.1 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these
 versions when the corresponding optional feature is selected.
@@ -162,7 +162,7 @@ Version and package requirements
 
 Foundation 4 requires 64-bit PHP 8.4+ and Composer 2. The candidate's direct production
 dependencies are ArrayKit ``^5.4.0``, CacheLayer ``^4.2``, InterMix ``^11.3``,
-Runwire ``^4.0.2``, UID ``^6.0.2``, Webrick ``^6.2``, and PSR Log ``^3.0.2``.
+Runwire ``^4.1.1``, UID ``^6.0.2``, Webrick ``^6.2``, and PSR Log ``^3.0.2``.
 
 Select only the optional **feature IDs** needed by this application, grouped into the three public modules ``data``, ``security``, and ``execution``. The following packages are installed only for selected features:
 
@@ -184,7 +184,7 @@ Select only the optional **feature IDs** needed by this application, grouped int
    * - ``security.passkey``
      - ``infocyph/otp:^7.1`` and ``web-auth/webauthn-lib:^5.3.18``; selecting passkeys does not activate MFA
    * - ``execution.messaging``
-     - ``infocyph/omnibus:^4.0``; durable transport requires ``data.database``
+     - ``infocyph/omnibus:^4.1``; durable transport requires ``data.database``
    * - ``execution.communication``
      - ``infocyph/talkingbytes:^2.4``
 

@@ -34,7 +34,7 @@ it('installs selected feature packages only, with explicit OTP passkey co-owners
             'infocyph/otp' => '^7.1',
             'web-auth/webauthn-lib' => '^5.3.18',
         ])
-        ->and($catalog->packages('execution', ['messaging']))->toBe(['infocyph/omnibus' => '^4.0'])
+        ->and($catalog->packages('execution', ['messaging']))->toBe(['infocyph/omnibus' => '^4.1'])
         ->and(fn() => $catalog->packages('execution', ['runtime']))->toThrow(InvalidArgumentException::class)
         ->and($catalog->packages('execution', ['communication']))->toBe(['infocyph/talkingbytes' => '^2.4']);
 });

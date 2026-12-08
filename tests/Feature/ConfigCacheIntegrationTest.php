@@ -402,7 +402,7 @@ it('keeps production requirements limited to the Foundation runtime core', funct
         'infocyph/arraykit' => '^5.4.0',
         'infocyph/cachelayer' => '^4.2',
         'infocyph/intermix' => '^11.3',
-        'infocyph/runwire' => '^4.0.2',
+        'infocyph/runwire' => '^4.1.1',
         'infocyph/uid' => '^6.0.2',
         'infocyph/webrick' => '^6.2',
         'psr/log' => '^3.0.2',
@@ -414,7 +414,7 @@ it('keeps production requirements limited to the Foundation runtime core', funct
         ->and($composer['require-dev'])->not->toHaveKey('infocyph/cachelayer')
         ->and($composer['require-dev']['infocyph/dblayer'] ?? null)->toBe('^6.2')
         ->and($composer['require-dev']['infocyph/epicrypt'] ?? null)->toBe('^3.4')
-        ->and($composer['require-dev']['infocyph/omnibus'] ?? null)->toBe('^4.0')
+        ->and($composer['require-dev']['infocyph/omnibus'] ?? null)->toBe('^4.1')
         ->and($composer['require-dev']['infocyph/otp'] ?? null)->toBe('^7.1')
         ->and($composer['require-dev']['infocyph/pathwise'] ?? null)->toBe('^4.3')
         ->and($composer['require-dev']['infocyph/reqshield'] ?? null)->toBe('^3.4')
