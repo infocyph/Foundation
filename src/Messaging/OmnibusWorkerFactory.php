@@ -220,11 +220,10 @@ final readonly class OmnibusWorkerFactory
         if (is_string($value) && preg_match('/^-?\d+$/D', $value) === 1) {
             $negative = str_starts_with($value, '-');
             $digits = ltrim($negative ? substr($value, 1) : $value, '0');
-            $limit = $negative ? substr((string) PHP_INT_MIN, 1) : (string) PHP_INT_MAX;
-            if (strlen($digits) < strlen($limit)
-                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) <= 0)
-            ) {
-                return (int) $value;
+            $normalized = ($negative ? '-' : '') . ($digits === '' ? '0' : $digits);
+            $parsed = filter_var($normalized, FILTER_VALIDATE_INT);
+            if (is_int($parsed)) {
+                return $parsed;
             }
         }
 

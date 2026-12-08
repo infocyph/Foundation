@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use InvalidArgumentException;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Messaging\OmnibusWorkerFactory;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;

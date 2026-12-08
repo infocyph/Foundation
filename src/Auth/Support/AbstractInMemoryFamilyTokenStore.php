@@ -22,11 +22,6 @@ abstract class AbstractInMemoryFamilyTokenStore
         protected readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
-    protected function findStored(string $recordId): ?AbstractFamilyTokenRecord
-    {
-        return $this->records[$recordId] ?? null;
-    }
-
     public function revokeFamily(string $familyId): void
     {
         $this->revokedFamilies[$familyId] = true;
@@ -39,6 +34,16 @@ abstract class AbstractInMemoryFamilyTokenStore
 
             $this->records[$recordId] = $record->withRevokedAt($now);
         }
+    }
+
+    public function wasFamilyRevoked(string $familyId): bool
+    {
+        return isset($this->revokedFamilies[$familyId]);
+    }
+
+    protected function findStored(string $recordId): ?AbstractFamilyTokenRecord
+    {
+        return $this->records[$recordId] ?? null;
     }
 
     protected function rotateStoredIfActive(AbstractFamilyTokenRecord $expected, AbstractFamilyTokenRecord $replacement): bool
@@ -68,10 +73,5 @@ abstract class AbstractInMemoryFamilyTokenStore
     protected function saveStored(AbstractFamilyTokenRecord $record): void
     {
         $this->records[$record->id] = $record;
-    }
-
-    public function wasFamilyRevoked(string $familyId): bool
-    {
-        return isset($this->revokedFamilies[$familyId]);
     }
 }

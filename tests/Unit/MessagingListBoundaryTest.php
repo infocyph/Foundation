@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use InvalidArgumentException;
 use Infocyph\Foundation\Messaging\MessagingRuntimeResolver;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 

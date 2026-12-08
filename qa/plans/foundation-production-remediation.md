@@ -778,6 +778,10 @@ Native Omnibus WorkerOptions validates finite bounds, but Foundation pool option
 
 Existing numeric upload aliases reject malformed/conflicting values, but string upload IDs and original filenames silently accepted the first matching alias. Apply the same fail-closed alias contract to both string fields using the existing resolver, preserving explicit trusted arguments, missing filename fallback and native Pathwise ownership of chunk storage and filename/metadata enforcement. Reject non-string, blank and conflicting supplied aliases before source movement; extend existing HTTP bridge regression to check the uploaded file remains untouched. No Pathwise storage format change. Hosted verification pending. SEC, TYPE, STRUCT.
 
+### B16R08j — fix exact-head hosted regressions from ten-batch round
+
+Run 48017872505: PHPStan one cognitive complexity issue in worker integer parsing; Psalm six internal fixture access errors in three tests; Pest acronym redaction regression (APIKey/JWTToken), Pint family store visibility ordering. Correct acronym boundary at final uppercase before lowercase, use native FILTER_VALIDATE_INT after canonicalizing decimal strings (retains leading-zero support and overflow rejection), place public methods before protected helpers, put fixture tests in existing Infocyph namespace. No exclusions or baseline changes. Hosted rerun required.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
