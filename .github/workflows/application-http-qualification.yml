@@ -102,6 +102,10 @@ jobs:
       - name: Compare wire status and normalized request metadata without Foundation or Webrick
         shell: bash
         run: bash qa/qualification/runwire-swoole-control.sh
+      - name: Isolate blocking and cooperative streaming cancellation in published Runwire
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: bash qa/qualification/runwire-swoole-stream-control.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -270,6 +274,25 @@ jobs:
           bash -n qa/workloads/host-config.sh
           git diff --check -- qa/workloads/host-config.sh
           git diff -- qa/workloads/host-config.sh > "$EVIDENCE/raw-body-host-configuration.diff"
+      - name: Record transfer cleanup terminal evidence before the unchanged assertion
+        if: matrix.scenario == 'transfer-cleanup'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("qa/workloads/transfer-cleanup-client.php")
+          original = path.read_text()
+          old = "    $record = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);"
+          new = old + "\n    fwrite(STDERR, json_encode(['mode' => $mode, 'terminal' => $record], JSON_THROW_ON_ERROR) . PHP_EOL);"
+          if original.count(old) != 1:
+              raise SystemExit("Frozen cleanup assertion context changed.")
+          path.write_text(original.replace(old, new, 1))
+          PY
+          git diff --check -- qa/workloads/transfer-cleanup-client.php
+          git diff -- qa/workloads/transfer-cleanup-client.php > "$EVIDENCE/cleanup-observation.diff"
+          php -l qa/workloads/transfer-cleanup-client.php
       - name: Execute application HTTP workload with reviewed assertion migration
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}
