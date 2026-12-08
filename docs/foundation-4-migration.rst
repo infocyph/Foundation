@@ -42,6 +42,13 @@ or inject the verifier interface. Custom password implementations must bind
 both hashing and verification contracts when changing the password algorithm
 or rehash policy; rebinding only the hasher no longer changes native verification.
 
+The permission authorizer now accepts ``PermissionStoreInterface`` and
+``RoleStoreInterface`` directly instead of the removed ``PermissionResolver``
+and ``RolePermissionResolver`` wrappers. For direct permission lookup use
+``permissionsForAccount()`` on the permission store; for role permissions use
+``rolesForAccount()`` followed by ``permissionsForRoles()`` with role IDs.
+Authorization ordering, guest policy and grants are unchanged.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

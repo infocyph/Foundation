@@ -614,6 +614,10 @@ RememberTokenPsrClock and EpicryptClockAdapter both adapt Foundation epoch clock
 
 Exact-head [48001924734](https://github.com/infocyph/Foundation/actions/runs/48001924734) passed 25 jobs, nine deferred/skipped, zero failed; B16R02b–d verified. NormalizesTokenClaims trait only forwards to ValueNormalizer::associativeArray; remove trait and use the identical owner operation directly in six timed-token adapters. Both native signed-token formats, purpose-specific classes, result shaping and TTL behavior remain unchanged. Remove one production type/file and one dispatch method; 679 → 678 files. Hosted QA pending. STRUCT-01/05.
 
+### B16R02f — remove redundant permission resolution layers
+
+PermissionResolver only forwarded permissionsForAccount; RolePermissionResolver only collected role IDs and fetched role permissions. Their sole production consumer is PermissionAuthorizer; consolidate the operations into its existing lazy generator, directly inject the two store contracts, remove both classes and DI recipes. Preserve direct-permission short-circuit, role lookup only after direct miss, no empty role query, native DBLayer EXISTS semantics, grant and guest policy. Update direct-construction regression and migration guide; 678 → 676 source files. Hosted QA pending. STRUCT-01/02/05, SEC, DB.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

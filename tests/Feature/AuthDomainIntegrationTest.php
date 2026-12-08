@@ -15,9 +15,7 @@ use Infocyph\Foundation\Auth\Authorization\Decision\AuthorizationDecision;
 use Infocyph\Foundation\Auth\Authorization\Gate\PermissionAuthorizer;
 use Infocyph\Foundation\Auth\Authorization\Grant\GrantResolver;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
-use Infocyph\Foundation\Auth\Authorization\Permission\PermissionResolver;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
-use Infocyph\Foundation\Auth\Authorization\Role\RolePermissionResolver;
 use Infocyph\Foundation\Auth\Authorization\Role\RoleStoreInterface;
 use Infocyph\Foundation\Auth\AuthServices;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
@@ -510,8 +508,8 @@ it('queries role permissions only when current direct permissions cannot grant t
         }
     };
     $authorizer = new PermissionAuthorizer(
-        new PermissionResolver($permissions),
-        new RolePermissionResolver($roles, $permissions),
+        $permissions,
+        $roles,
         new GrantResolver(new InMemoryGrantStore()),
     );
     $principal = new Principal('alpha', accountId: 'alpha');

@@ -14,12 +14,10 @@ use Infocyph\Foundation\Auth\Authorization\Grant\GrantResolver;
 use Infocyph\Foundation\Auth\Authorization\Grant\GrantStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionAssignmentStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionManager;
-use Infocyph\Foundation\Auth\Authorization\Permission\PermissionResolver;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Policy\PolicyResolverInterface;
 use Infocyph\Foundation\Auth\Authorization\Role\RoleAssignmentStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Role\RoleManager;
-use Infocyph\Foundation\Auth\Authorization\Role\RolePermissionResolver;
 use Infocyph\Foundation\Auth\Authorization\Role\RoleStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
@@ -67,13 +65,6 @@ final readonly class AuthAuthorizationRegistrar extends AbstractAuthRegistrar
             $this->ref(AuthIdGeneratorInterface::class),
             $this->ref(ClockInterface::class),
         ]);
-        $this->recipe(PermissionResolver::class, PermissionResolver::class, [
-            $this->ref(PermissionStoreInterface::class),
-        ]);
-        $this->recipe(RolePermissionResolver::class, RolePermissionResolver::class, [
-            $this->ref(RoleStoreInterface::class),
-            $this->ref(PermissionStoreInterface::class),
-        ]);
         $this->recipe(AbilityMatcher::class, AbilityMatcher::class);
         $this->recipe(GrantResolver::class, GrantResolver::class, [
             $this->ref(GrantStoreInterface::class),
@@ -81,8 +72,8 @@ final readonly class AuthAuthorizationRegistrar extends AbstractAuthRegistrar
             $this->ref(ClockInterface::class),
         ]);
         $this->recipe(PermissionAuthorizer::class, PermissionAuthorizer::class, [
-            $this->ref(PermissionResolver::class),
-            $this->ref(RolePermissionResolver::class),
+            $this->ref(PermissionStoreInterface::class),
+            $this->ref(RoleStoreInterface::class),
             $this->ref(GrantResolver::class),
         ]);
         $this->staticRecipe(Gate::class, self::class, 'gate', [
