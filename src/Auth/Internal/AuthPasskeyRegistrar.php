@@ -24,6 +24,35 @@ use Webauthn\PublicKeyCredential;
 final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
 {
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \LogicException
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     */
+    public static function passkey(
+        WebAuthnConfigResolver $config,
+        CacheManager $cache,
+        ?string $storeName,
+    ): Passkey {
+        $resolved = $config->resolve();
+        $store = $cache->store($storeName);
+
+        if (!$store instanceof AuthenticationStateCacheInterface) {
+            throw new \LogicException(
+                'OTP Passkey ceremony state requires a CacheLayer AuthenticationStateCacheInterface store.',
+            );
+        }
+
+        return new Passkey(
+            cache: $store,
+            rpId: (string) $resolved->rpId,
+            allowedOrigins: [(string) $resolved->origin],
+            ttlSeconds: $resolved->challengeTtl,
+            allowSubdomains: $resolved->allowSubdomains,
+        );
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
@@ -78,34 +107,5 @@ final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
             $this->ref(ClockInterface::class),
             $this->intConfig('auth.passkey_challenge_ttl', 300),
         ]);
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \LogicException
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    public static function passkey(
-        WebAuthnConfigResolver $config,
-        CacheManager $cache,
-        ?string $storeName,
-    ): Passkey {
-        $resolved = $config->resolve();
-        $store = $cache->store($storeName);
-
-        if (!$store instanceof AuthenticationStateCacheInterface) {
-            throw new \LogicException(
-                'OTP Passkey ceremony state requires a CacheLayer AuthenticationStateCacheInterface store.',
-            );
-        }
-
-        return new Passkey(
-            cache: $store,
-            rpId: (string) $resolved->rpId,
-            allowedOrigins: [(string) $resolved->origin],
-            ttlSeconds: $resolved->challengeTtl,
-            allowSubdomains: $resolved->allowSubdomains,
-        );
     }
 }

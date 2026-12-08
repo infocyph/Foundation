@@ -26,6 +26,39 @@ use Psr\Container\ContainerInterface;
 final class ValidationServiceProvider extends ServiceProvider
 {
     /**
+     * @throws \InvalidArgumentException
+     */
+    public static function databaseProvider(
+        ContainerInterface $container,
+        ?string $connection,
+    ): DBLayerDatabaseProvider {
+        return new DBLayerDatabaseProvider(
+            static function () use ($container, $connection) {
+                $database = $container->get(DBLayerFactory::class);
+                if (!$database instanceof DBLayerFactory) {
+                    throw new \LogicException('DBLayerFactory binding is invalid.');
+                }
+
+                return $database->connection($connection);
+            },
+        );
+    }
+
+    /**
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException
+     */
+    public static function schemaRegistry(ConfigRepository $config): SchemaRegistry
+    {
+        $registry = new SchemaRegistry(AuthRequestSchemas::all());
+
+        self::applySchemas($registry, $config->get('validation.schemas', []));
+        self::applyExtensions($registry, $config->get('validation.extend', []));
+
+        return $registry->freeze();
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
@@ -68,39 +101,6 @@ final class ValidationServiceProvider extends ServiceProvider
             ],
         ));
         $builder->alias('foundation.validator', ValidatorFactory::class);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    public static function databaseProvider(
-        ContainerInterface $container,
-        ?string $connection,
-    ): DBLayerDatabaseProvider {
-        return new DBLayerDatabaseProvider(
-            static function () use ($container, $connection) {
-                $database = $container->get(DBLayerFactory::class);
-                if (!$database instanceof DBLayerFactory) {
-                    throw new \LogicException('DBLayerFactory binding is invalid.');
-                }
-
-                return $database->connection($connection);
-            },
-        );
-    }
-
-    /**
-     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
-     * @throws \Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException
-     */
-    public static function schemaRegistry(ConfigRepository $config): SchemaRegistry
-    {
-        $registry = new SchemaRegistry(AuthRequestSchemas::all());
-
-        self::applySchemas($registry, $config->get('validation.schemas', []));
-        self::applyExtensions($registry, $config->get('validation.extend', []));
-
-        return $registry->freeze();
     }
 
     /**

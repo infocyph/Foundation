@@ -666,6 +666,10 @@ Omnibus 4.0 HandlerInvoker builds its native middleware chain once and HandlerCo
 
 11 review findings on relocated auth/security/validation recipes: nine PossiblyUnusedMethod findings on actual InterMix static factory targets and two MixedAssignment findings on config normalization. Declare the nine real externally generated recipe methods with narrowly scoped @api and document native dynamic invocation; no analyzer suppressions or dummy calls. Type-narrow password options before reading into return value and schema values before assigning to normalized map, preserving missing versus invalid password option semantics. Hosted analysis still required; no production file count change. STRUCT/TYPE/COMPAT.
 
+### B16R08b — repair mandatory QA after native composition consolidation
+
+[48005873457](https://github.com/infocyph/Foundation/actions/runs/48005873457): all three analyzers passed; six QA failures, inspected stable 8.5 lane 1069 tests passed and one failed because synchronous native middleware was resolved outside an active execution scope. Run the synchronous test in Foundation's existing ExecutionScope; preserve scoped middleware and both sync/async assertions. Reorder eight relocated recipe owners to PHPForge's public-static/public/private-static/private alphabetical class ordering and one blank line separation. Correct two mixed configuration review findings in messaging validation. No skips or suppressions. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

@@ -36,18 +36,6 @@ final readonly class RequestPrincipalResolver
         $this->orderedResolvers = $ordered !== [] ? $ordered : array_values($resolvers);
     }
 
-    public function resolve(Request $request): ?PrincipalInterface
-    {
-        foreach ($this->orderedResolvers as $resolver) {
-            $principal = $resolver->resolve($request);
-            if ($principal !== null) {
-                return $principal;
-            }
-        }
-
-        return null;
-    }
-
     /**
      * @api InterMix generated runtime factory entrypoint.
      * @param list<string> $order
@@ -75,5 +63,17 @@ final readonly class RequestPrincipalResolver
             resolvers: $resolvers,
             order: $order,
         );
+    }
+
+    public function resolve(Request $request): ?PrincipalInterface
+    {
+        foreach ($this->orderedResolvers as $resolver) {
+            $principal = $resolver->resolve($request);
+            if ($principal !== null) {
+                return $principal;
+            }
+        }
+
+        return null;
     }
 }

@@ -29,6 +29,61 @@ use Psr\Container\ContainerInterface;
 final class SessionServiceProvider extends ServiceProvider
 {
     /**
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     */
+    public static function config(ConfigRepository $config, PathManager $paths): SessionConfig
+    {
+        $session = SessionConfig::fromRepository($config, $paths->sessions());
+        new SessionTopologyGuard($config)->assert($session);
+
+        return $session;
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     */
+    public static function current(SessionManager $sessions): BrowserSession
+    {
+        return $sessions->current();
+    }
+
+    public static function lockedManager(
+        SessionConfig $config,
+        SessionStoreFactory $stores,
+        ContainerInterface $container,
+    ): SessionManager {
+        return new SessionManager(
+            $config,
+            static fn(): SessionStoreInterface => $stores->make(),
+            static function () use ($container, $config) {
+                $cache = $container->get(CacheManager::class);
+                if (!$cache instanceof CacheManager) {
+                    throw new \LogicException('CacheManager binding is invalid.');
+                }
+
+                return $cache->lock($config->lockStore);
+            },
+            $container,
+        );
+    }
+
+    public static function manager(
+        SessionConfig $config,
+        SessionStoreFactory $stores,
+        ContainerInterface $container,
+    ): SessionManager {
+        return new SessionManager(
+            $config,
+            static fn(): SessionStoreInterface => $stores->make(),
+            static fn() => null,
+            $container,
+        );
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
@@ -67,7 +122,6 @@ final class SessionServiceProvider extends ServiceProvider
             FactoryDefinition::construct(SessionExecutionState::class),
             LifetimeEnum::Scoped,
         );
-
     }
 
     /**
@@ -165,60 +219,5 @@ final class SessionServiceProvider extends ServiceProvider
                 [new ServiceReference(SessionConfig::class), new ServiceReference(DBLayerFactory::class)],
             ));
         }
-    }
-
-    /**
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \InvalidArgumentException
-     */
-    public static function config(ConfigRepository $config, PathManager $paths): SessionConfig
-    {
-        $session = SessionConfig::fromRepository($config, $paths->sessions());
-        new SessionTopologyGuard($config)->assert($session);
-
-        return $session;
-    }
-
-    /**
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     */
-    public static function current(SessionManager $sessions): BrowserSession
-    {
-        return $sessions->current();
-    }
-
-    public static function lockedManager(
-        SessionConfig $config,
-        SessionStoreFactory $stores,
-        ContainerInterface $container,
-    ): SessionManager {
-        return new SessionManager(
-            $config,
-            static fn(): SessionStoreInterface => $stores->make(),
-            static function () use ($container, $config) {
-                $cache = $container->get(CacheManager::class);
-                if (!$cache instanceof CacheManager) {
-                    throw new \LogicException('CacheManager binding is invalid.');
-                }
-
-                return $cache->lock($config->lockStore);
-            },
-            $container,
-        );
-    }
-
-    public static function manager(
-        SessionConfig $config,
-        SessionStoreFactory $stores,
-        ContainerInterface $container,
-    ): SessionManager {
-        return new SessionManager(
-            $config,
-            static fn(): SessionStoreInterface => $stores->make(),
-            static fn() => null,
-            $container,
-        );
     }
 }

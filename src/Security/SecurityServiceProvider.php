@@ -22,6 +22,31 @@ use Infocyph\InterMix\DI\Support\ServiceReference;
 final class SecurityServiceProvider extends ServiceProvider
 {
     /**
+     * @param array<string, mixed> $config
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
+     */
+    public static function passwordOptions(array $config): PasswordHashOptions
+    {
+        $algorithm = $config['algorithm'] ?? PasswordHashAlgorithm::ARGON2ID->value;
+        if (is_string($algorithm)) {
+            $algorithm = PasswordHashAlgorithm::tryFrom(strtolower($algorithm))
+                ?? throw new \InvalidArgumentException('Unsupported security.password.algorithm.');
+        }
+        if (!$algorithm instanceof PasswordHashAlgorithm) {
+            throw new \InvalidArgumentException('security.password.algorithm must be a valid Epicrypt password algorithm.');
+        }
+
+        return new PasswordHashOptions(
+            algorithm: $algorithm,
+            memoryCost: self::positiveInt($config, 'memory_cost', PASSWORD_ARGON2_DEFAULT_MEMORY_COST),
+            timeCost: self::positiveInt($config, 'time_cost', PASSWORD_ARGON2_DEFAULT_TIME_COST),
+            threads: self::positiveInt($config, 'threads', PASSWORD_ARGON2_DEFAULT_THREADS),
+            bcryptCost: self::positiveInt($config, 'cost', 12),
+        );
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
@@ -56,31 +81,6 @@ final class SecurityServiceProvider extends ServiceProvider
 
         $builder->alias('foundation.security', AeadCipher::class);
         $builder->alias('foundation.crypto', AeadCipher::class);
-    }
-
-    /**
-     * @param array<string, mixed> $config
-     * @throws \InvalidArgumentException
-     * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
-     */
-    public static function passwordOptions(array $config): PasswordHashOptions
-    {
-        $algorithm = $config['algorithm'] ?? PasswordHashAlgorithm::ARGON2ID->value;
-        if (is_string($algorithm)) {
-            $algorithm = PasswordHashAlgorithm::tryFrom(strtolower($algorithm))
-                ?? throw new \InvalidArgumentException('Unsupported security.password.algorithm.');
-        }
-        if (!$algorithm instanceof PasswordHashAlgorithm) {
-            throw new \InvalidArgumentException('security.password.algorithm must be a valid Epicrypt password algorithm.');
-        }
-
-        return new PasswordHashOptions(
-            algorithm: $algorithm,
-            memoryCost: self::positiveInt($config, 'memory_cost', PASSWORD_ARGON2_DEFAULT_MEMORY_COST),
-            timeCost: self::positiveInt($config, 'time_cost', PASSWORD_ARGON2_DEFAULT_TIME_COST),
-            threads: self::positiveInt($config, 'threads', PASSWORD_ARGON2_DEFAULT_THREADS),
-            bcryptCost: self::positiveInt($config, 'cost', 12),
-        );
     }
 
     /**

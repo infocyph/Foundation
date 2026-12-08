@@ -32,80 +32,6 @@ use Psr\SimpleCache\CacheInterface as SimpleCacheInterface;
  */
 final class CacheServiceProvider extends ServiceProvider
 {
-    /**
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     * @throws \InvalidArgumentException
-     * @throws \ReflectionException
-     */
-    #[\Override]
-    public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
-    {
-        $hasDatabase = $context->permitsCapability('database') && class_exists(Connection::class);
-        $builder->factory(CacheLayerFactory::class, FactoryDefinition::staticFactory(
-            self::class,
-            $hasDatabase ? 'layerFactory' : 'layerFactoryWithoutDatabase',
-            $hasDatabase
-                ? [
-                    new ServiceReference(ConfigRepository::class),
-                    new ServiceReference(PathManager::class),
-                    new ServiceReference(ContainerInterface::class),
-                ]
-                : [
-                    new ServiceReference(ConfigRepository::class),
-                    new ServiceReference(PathManager::class),
-                ],
-        ));
-        $builder->factory(CacheManager::class, FactoryDefinition::staticFactory(
-            self::class,
-            $hasDatabase ? 'manager' : 'managerWithoutDatabase',
-            $hasDatabase
-                ? [
-                    new ServiceReference(CacheLayerFactory::class),
-                    new ServiceReference(ContainerInterface::class),
-                    new ServiceReference(ConfigRepository::class),
-                    new ServiceReference(PathManager::class),
-                ]
-                : [new ServiceReference(CacheLayerFactory::class)],
-        ));
-        $builder->factory(CacheInterface::class, FactoryDefinition::staticFactory(
-            self::class,
-            'store',
-            [new ServiceReference(CacheManager::class)],
-        ));
-
-        $builder->alias(Cache::class, CacheInterface::class);
-        $builder->alias(AuthenticationStateCacheInterface::class, CacheInterface::class);
-        $builder->alias(SimpleCacheInterface::class, CacheInterface::class);
-        $builder->alias(CacheItemPoolInterface::class, CacheInterface::class);
-        $builder->factory(LockProviderInterface::class, FactoryDefinition::staticFactory(
-            self::class,
-            'lock',
-            [new ServiceReference(CacheManager::class)],
-        ));
-
-        // CacheLayer memoizers are explicit process-local utilities. Foundation
-        // deliberately does not promote their global instance() state into the
-        // application graph where it could be mistaken for execution-local state.
-
-        $cache = is_array($context->config['cache'] ?? null) ? $context->config['cache'] : [];
-        $counter = $cache['default_counter'] ?? null;
-        if (is_string($counter) && $counter !== '') {
-            $builder->factory(AtomicCounterStoreInterface::class, FactoryDefinition::staticFactory(
-                self::class,
-                'counters',
-                [new ServiceReference(CacheLayerFactory::class), $counter],
-            ));
-            if ($context->runtimeMode === RuntimeMode::Web) {
-                $builder->factory(WebrickAtomicCounterInterface::class, FactoryDefinition::construct(
-                    AtomicCounterAdapter::class,
-                    [new ServiceReference(AtomicCounterStoreInterface::class)],
-                ));
-            }
-        }
-
-        $builder->alias('foundation.cache', CacheInterface::class);
-    }
-
     /** @throws \Infocyph\Foundation\Exception\ConfigurationException */
     public static function counters(CacheLayerFactory $factory, string $name): AtomicCounterStoreInterface
     {
@@ -180,6 +106,80 @@ final class CacheServiceProvider extends ServiceProvider
     public static function store(CacheManager $manager): CacheInterface
     {
         return $manager->store();
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
+    #[\Override]
+    public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
+    {
+        $hasDatabase = $context->permitsCapability('database') && class_exists(Connection::class);
+        $builder->factory(CacheLayerFactory::class, FactoryDefinition::staticFactory(
+            self::class,
+            $hasDatabase ? 'layerFactory' : 'layerFactoryWithoutDatabase',
+            $hasDatabase
+                ? [
+                    new ServiceReference(ConfigRepository::class),
+                    new ServiceReference(PathManager::class),
+                    new ServiceReference(ContainerInterface::class),
+                ]
+                : [
+                    new ServiceReference(ConfigRepository::class),
+                    new ServiceReference(PathManager::class),
+                ],
+        ));
+        $builder->factory(CacheManager::class, FactoryDefinition::staticFactory(
+            self::class,
+            $hasDatabase ? 'manager' : 'managerWithoutDatabase',
+            $hasDatabase
+                ? [
+                    new ServiceReference(CacheLayerFactory::class),
+                    new ServiceReference(ContainerInterface::class),
+                    new ServiceReference(ConfigRepository::class),
+                    new ServiceReference(PathManager::class),
+                ]
+                : [new ServiceReference(CacheLayerFactory::class)],
+        ));
+        $builder->factory(CacheInterface::class, FactoryDefinition::staticFactory(
+            self::class,
+            'store',
+            [new ServiceReference(CacheManager::class)],
+        ));
+
+        $builder->alias(Cache::class, CacheInterface::class);
+        $builder->alias(AuthenticationStateCacheInterface::class, CacheInterface::class);
+        $builder->alias(SimpleCacheInterface::class, CacheInterface::class);
+        $builder->alias(CacheItemPoolInterface::class, CacheInterface::class);
+        $builder->factory(LockProviderInterface::class, FactoryDefinition::staticFactory(
+            self::class,
+            'lock',
+            [new ServiceReference(CacheManager::class)],
+        ));
+
+        // CacheLayer memoizers are explicit process-local utilities. Foundation
+        // deliberately does not promote their global instance() state into the
+        // application graph where it could be mistaken for execution-local state.
+
+        $cache = is_array($context->config['cache'] ?? null) ? $context->config['cache'] : [];
+        $counter = $cache['default_counter'] ?? null;
+        if (is_string($counter) && $counter !== '') {
+            $builder->factory(AtomicCounterStoreInterface::class, FactoryDefinition::staticFactory(
+                self::class,
+                'counters',
+                [new ServiceReference(CacheLayerFactory::class), $counter],
+            ));
+            if ($context->runtimeMode === RuntimeMode::Web) {
+                $builder->factory(WebrickAtomicCounterInterface::class, FactoryDefinition::construct(
+                    AtomicCounterAdapter::class,
+                    [new ServiceReference(AtomicCounterStoreInterface::class)],
+                ));
+            }
+        }
+
+        $builder->alias('foundation.cache', CacheInterface::class);
     }
 
     /**

@@ -27,6 +27,48 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
     private const string KEYS = 'foundation.auth.personal-access-token.keys';
 
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public static function keys(
+        EpicryptAsymmetricSigningKeyResolver $resolver,
+        string $issuer,
+    ): AsymmetricSigningKeySet {
+        return $resolver->resolve(
+            'auth.personal_access_tokens.signing',
+            $issuer,
+            KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
+        );
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public static function policy(
+        string $audience,
+        int $defaultLifetime,
+        int $maximumLifetime,
+        string $wildcardPolicy,
+        ?int $lastUsedInterval,
+    ): PersonalAccessTokenPolicy {
+        $wildcard = PersonalAccessTokenWildcardPolicy::tryFrom($wildcardPolicy)
+            ?? throw new \InvalidArgumentException('Personal-access-token wildcard policy is invalid.');
+
+        return new PersonalAccessTokenPolicy(
+            audience: $audience,
+            defaultLifetimeSeconds: $defaultLifetime,
+            maximumLifetimeSeconds: $maximumLifetime,
+            wildcardPolicy: $wildcard,
+            lastUsedWriteIntervalSeconds: $lastUsedInterval,
+        );
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
@@ -75,47 +117,5 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
             $this->ref(PersonalAccessTokenUsageStoreInterface::class),
             $this->ref(self::CLOCK),
         ]);
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
-     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
-     */
-    public static function keys(
-        EpicryptAsymmetricSigningKeyResolver $resolver,
-        string $issuer,
-    ): AsymmetricSigningKeySet {
-        return $resolver->resolve(
-            'auth.personal_access_tokens.signing',
-            $issuer,
-            KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
-        );
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
-     */
-    public static function policy(
-        string $audience,
-        int $defaultLifetime,
-        int $maximumLifetime,
-        string $wildcardPolicy,
-        ?int $lastUsedInterval,
-    ): PersonalAccessTokenPolicy {
-        $wildcard = PersonalAccessTokenWildcardPolicy::tryFrom($wildcardPolicy)
-            ?? throw new \InvalidArgumentException('Personal-access-token wildcard policy is invalid.');
-
-        return new PersonalAccessTokenPolicy(
-            audience: $audience,
-            defaultLifetimeSeconds: $defaultLifetime,
-            maximumLifetimeSeconds: $maximumLifetime,
-            wildcardPolicy: $wildcard,
-            lastUsedWriteIntervalSeconds: $lastUsedInterval,
-        );
     }
 }

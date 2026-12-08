@@ -133,8 +133,7 @@ final readonly class RuntimeMessagingValidator
     private function middleware(): array
     {
         $issues = [];
-        $legacy = $this->config->get('messaging.job_middleware', []);
-        if ($legacy !== []) {
+        if ($this->config->get('messaging.job_middleware', []) !== []) {
             $issues[] = new ConfigIssue(
                 'messaging.job_middleware has been removed; use native Omnibus HandlerMiddleware in messaging.handler_middleware.',
                 'messaging.job_middleware',
@@ -142,6 +141,7 @@ final readonly class RuntimeMessagingValidator
         }
 
         $key = 'messaging.handler_middleware';
+        /** @var mixed $definitions */
         $definitions = $this->config->get($key, []);
         if (!is_array($definitions) || !array_is_list($definitions)) {
             $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);

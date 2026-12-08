@@ -29,6 +29,98 @@ use Infocyph\OTP\TOTP;
 final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
 {
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \LogicException
+     */
+    public static function challengeFactors(
+        CacheManager $cache,
+        ?string $storeName,
+    ): OtpChallengeFactorService {
+        $store = $cache->store($storeName);
+        if (!$store instanceof AuthenticationStateCacheInterface) {
+            throw new \LogicException(
+                'OTP authentication state requires a CacheLayer AuthenticationStateCacheInterface store.',
+            );
+        }
+
+        return new OtpChallengeFactorService($store);
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     */
+    public static function recoveryCodes(
+        RecoveryCodeStoreInterface $store,
+        ConfigRepository $config,
+    ): RecoveryCodes {
+        return new RecoveryCodes(
+            $store,
+            new AuthMfaKeyResolver($config)->recoveryHmacKey(),
+        );
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \LogicException
+     */
+    public static function recoveryCodeStore(MfaFactorStoreInterface $factors): RecoveryCodeStoreInterface
+    {
+        if (!$factors instanceof MfaFactorCompareAndSwapStoreInterface) {
+            throw new \LogicException(
+                'OTP recovery codes require an MFA factor store with atomic compare-and-swap support.',
+            );
+        }
+
+        return new OtpRecoveryCodeStore($factors);
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public static function secretProtector(ConfigRepository $config): MfaSecretProtector
+    {
+        $keys = new AuthMfaKeyResolver($config);
+
+        return new MfaSecretProtector(
+            $keys->mfaSecretKeyRing(),
+            $keys->allowLegacyPlaintext(),
+        );
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \LogicException
+     */
+    public static function verifier(
+        MfaFactorStoreInterface $factors,
+        OtpChallengeFactorService $challengeFactors,
+        int $window,
+        int $ocraReplayTtl,
+    ): OtpMfaVerifier {
+        if (!$factors instanceof MfaFactorCompareAndSwapStoreInterface) {
+            throw new \LogicException(
+                'OTP MFA requires an MFA factor store with atomic compare-and-swap support.',
+            );
+        }
+
+        return new OtpMfaVerifier(
+            factors: $factors,
+            challengeFactors: $challengeFactors,
+            window: $window,
+            ocraReplayTtl: $ocraReplayTtl,
+        );
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
@@ -122,97 +214,5 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
     {
         $this->alias(MfaVerifierInterface::class, OtpMfaVerifier::class);
         $this->alias(RecoveryCodeServiceInterface::class, OtpRecoveryCodeService::class);
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \LogicException
-     */
-    public static function challengeFactors(
-        CacheManager $cache,
-        ?string $storeName,
-    ): OtpChallengeFactorService {
-        $store = $cache->store($storeName);
-        if (!$store instanceof AuthenticationStateCacheInterface) {
-            throw new \LogicException(
-                'OTP authentication state requires a CacheLayer AuthenticationStateCacheInterface store.',
-            );
-        }
-
-        return new OtpChallengeFactorService($store);
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \InvalidArgumentException
-     */
-    public static function recoveryCodes(
-        RecoveryCodeStoreInterface $store,
-        ConfigRepository $config,
-    ): RecoveryCodes {
-        return new RecoveryCodes(
-            $store,
-            new AuthMfaKeyResolver($config)->recoveryHmacKey(),
-        );
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \LogicException
-     */
-    public static function recoveryCodeStore(MfaFactorStoreInterface $factors): RecoveryCodeStoreInterface
-    {
-        if (!$factors instanceof MfaFactorCompareAndSwapStoreInterface) {
-            throw new \LogicException(
-                'OTP recovery codes require an MFA factor store with atomic compare-and-swap support.',
-            );
-        }
-
-        return new OtpRecoveryCodeStore($factors);
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
-     */
-    public static function secretProtector(ConfigRepository $config): MfaSecretProtector
-    {
-        $keys = new AuthMfaKeyResolver($config);
-
-        return new MfaSecretProtector(
-            $keys->mfaSecretKeyRing(),
-            $keys->allowLegacyPlaintext(),
-        );
-    }
-
-    /**
-     * @api InterMix generated runtime factory entrypoint.
-     *
-     * @throws \LogicException
-     */
-    public static function verifier(
-        MfaFactorStoreInterface $factors,
-        OtpChallengeFactorService $challengeFactors,
-        int $window,
-        int $ocraReplayTtl,
-    ): OtpMfaVerifier {
-        if (!$factors instanceof MfaFactorCompareAndSwapStoreInterface) {
-            throw new \LogicException(
-                'OTP MFA requires an MFA factor store with atomic compare-and-swap support.',
-            );
-        }
-
-        return new OtpMfaVerifier(
-            factors: $factors,
-            challengeFactors: $challengeFactors,
-            window: $window,
-            ocraReplayTtl: $ocraReplayTtl,
-        );
     }
 }

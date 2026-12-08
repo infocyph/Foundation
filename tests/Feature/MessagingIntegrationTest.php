@@ -8,6 +8,8 @@ use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Messaging\Job;
+use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Foundation\Runtime\ExecutionScope;
 use Infocyph\Foundation\Testing\TestKit;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
@@ -435,7 +437,10 @@ it('runs job-specific policy in native Omnibus middleware for sync and queued me
         'handler_middleware' => [FoundationNativeJobMiddleware::class],
         'routes' => [FoundationMessage::class => ['transport' => 'sync', 'queue' => 'immediate']],
     ]);
-    $sync->make(MessageBus::class)->dispatch(new FoundationMessage('sync'));
+    $sync->make(ExecutionScope::class)->run(static function (ExecutionId $id) use ($sync): void {
+        unset($id);
+        $sync->make(MessageBus::class)->dispatch(new FoundationMessage('sync'));
+    });
     expect(FoundationNativeJobMiddleware::$observed[1] ?? null)->toBe([
         'queue' => 'immediate', 'attempt' => 1, 'async' => false,
     ]);
