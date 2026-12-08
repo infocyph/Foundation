@@ -634,6 +634,10 @@ TalkingBytes EmailMessage is already the native immutable application message. R
 
 [48003640482](https://github.com/infocyph/Foundation/actions/runs/48003640482) reported three analysis failures (one MissingClosureReturnType) and QA PHPCS warnings (three intentionally unused interface parameters), all in the new TalkingBytes notification regression. Pest passed in examined stable 8.5 lane. Declare mixed closure result and explicitly unset unused test fixture parameters. No production behavior change or assertion weakening. Retest pending.
 
+### B16R04a — consolidate security and validation composition owners
+
+SecurityGraphFactory and ValidationGraphFactory are sole-provider recipe holders. Move their static recipe methods and private normalization helpers into the existing SecurityServiceProvider and ValidationServiceProvider, retaining identical native PasswordHashOptions and SchemaRegistry/DBLayerDatabaseProvider operations, lazy connection resolution, optional-package checks, and exportable InterMix FactoryDefinition signatures. Recipe class identity changes; rebuild generated artifacts. Remove two redundant classes/files (673 → 671). Prior hosted source audit confirms no other source consumers; hosted QA pending. STRUCT-02/05, COMPAT, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
