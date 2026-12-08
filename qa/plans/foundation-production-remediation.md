@@ -758,6 +758,10 @@ Previous camel-case splitting separated every capital letter, allowing e.g. DB_P
 
 Both local stores use AbstractFamilyTokenRecord, which already owns family ID, revocation and rotation. Type the common map and mutation helpers directly, remove six duplicate subtype dispatch methods and unused unconditional rotateStored, move shared public revokeFamily/wasFamilyRevoked to base, remove redundant identity locals/arguments. One clock snapshot per transition. Concrete public store contracts and typed find results retained; protected internal extension signatures intentionally changed. Regression covers both token families and existing atomic replay tests remain. No DBLayer changes. Hosted verification pending. STRUCT-02/05, TYPE, SEC.
 
+### B16R02n — unify typed single-use request lifecycle
+
+PasswordResetRequest and EmailVerificationRequest already share AbstractConsumableRequest. Declare their common withConsumedAt contract, use typed storage, move identical consume and consumeAndApply to the common store, remove duplicate subtype dispatch and identity forwarding. One clock snapshot for expiry and consumption; preserve rollback of local request on callback failure, existing direct consume contract and concrete public APIs. Existing Foundation4AtomicAuthFeedbackTest exercises both successful, replayed and failed mutations; no persistence or DB transaction changes. Hosted verification pending. STRUCT-02/05, TYPE, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

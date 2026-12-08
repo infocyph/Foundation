@@ -8,6 +8,7 @@ use Infocyph\Foundation\Auth\Support\AbstractConsumableRequest;
 
 final readonly class PasswordResetRequest extends AbstractConsumableRequest
 {
+    #[\Override]
     public function withConsumedAt(int $consumedAt): self
     {
         return new self(

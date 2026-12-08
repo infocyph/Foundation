@@ -23,6 +23,7 @@ final readonly class EmailVerificationRequest extends AbstractConsumableRequest
         parent::__construct($id, $accountId, $requestedAt, $expiresAt, $consumedAt, $context);
     }
 
+    #[\Override]
     public function withConsumedAt(int $consumedAt): self
     {
         return new self(
