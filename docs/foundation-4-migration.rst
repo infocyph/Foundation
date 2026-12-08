@@ -36,6 +36,12 @@ Epicrypt ``PasswordHasher``. Consumers constructing the former internal
 with the same native constructor argument, or inject the verifier interface.
 Password hashes, verification and rehash signals are unchanged.
 
+The native PHP password driver uses the same shared-adapter contract. Replace
+explicit ``NativePasswordVerifier`` construction with ``NativePasswordHasher``
+or inject the verifier interface. Custom password implementations must bind
+both hashing and verification contracts when changing the password algorithm
+or rehash policy; rebinding only the hasher no longer changes native verification.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

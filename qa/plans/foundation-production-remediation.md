@@ -602,6 +602,10 @@ Maintainer explicitly authorizes breaking Foundation API changes 2026-12-08. Pre
 
 [48000330038](https://github.com/infocyph/Foundation/actions/runs/48000330038): 18 passed, 10 skipped, six QA failures, all same stale WebrickInterMixIntegrationTest construction identity assertion (verified PHP 8.4 lowest and 8.5 stable logs: 1064 passed, 1 failed). Probe now observes the actual singleton concrete EpicryptPasswordHasher binding, verifies it is cold before use, then verifies both contract identities and unrelated token remains cold. No production revert or skipped test. Maintainer explicitly permits breaking public API changes; continue native ownership consolidation, document migrations, preserve persisted data, security, optional installation and capability behavior. Hosted retest pending.
 
+### B16R02c — unify native password adapter
+
+Remove NativePasswordVerifier; NativePasswordHasher implements both interfaces using the unchanged PHP password_hash/password_verify/password_needs_rehash contract. Both native interface IDs alias one concrete singleton. Legacy bcrypt rehash and invalid password regressions plus instance identity added. Intentional API migration: custom hash/verification policy must bind both contracts, not override the hasher alone and expect native verifier to rehash with a different engine. Migration documentation updated. Core-only path remains PHP-native, no Epicrypt requirement. Production count 681 → 680; no persisted format changes. Hosted verification pending. STRUCT-02/05, SEC, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

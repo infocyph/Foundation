@@ -11,7 +11,6 @@ use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Driver\AuthPasswordDriver;
 use Infocyph\Foundation\Auth\Support\NativePasswordHasher;
-use Infocyph\Foundation\Auth\Support\NativePasswordVerifier;
 
 final readonly class AuthPasswordRegistrar extends AbstractAuthRegistrar
 {
@@ -34,9 +33,8 @@ final readonly class AuthPasswordRegistrar extends AbstractAuthRegistrar
             return;
         }
 
-        $this->recipe(PasswordHasherInterface::class, NativePasswordHasher::class);
-        $this->recipe(PasswordVerifierInterface::class, NativePasswordVerifier::class, [
-            $this->ref(PasswordHasherInterface::class),
-        ]);
+        $this->recipe(NativePasswordHasher::class, NativePasswordHasher::class);
+        $this->alias(PasswordHasherInterface::class, NativePasswordHasher::class);
+        $this->alias(PasswordVerifierInterface::class, NativePasswordHasher::class);
     }
 }
