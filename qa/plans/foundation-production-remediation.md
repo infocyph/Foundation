@@ -674,6 +674,10 @@ Omnibus 4.0 HandlerInvoker builds its native middleware chain once and HandlerCo
 
 Confirmed real coverage gap: WorkflowStore existed but no coordinator or settlement-aware transport, execution-scope and failure decorators. Add explicit durable.workflows_enabled (default false), require durable messaging with database failure store, inject native WorkflowCoordinator with same DBLayerTransport/WorkflowStore and event dispatcher. Database ConsumerFactory composes native WorkflowTransport, WorkflowExecutionScope and WorkflowFailureStore only when enabled and verifies atomic store/transport compatibility. No Foundation workflow engine, no change to disabled/default consumers. Add chain progression and terminal failure regression against SQLite durable application; document dedicated database consumers, schema, codecs, recovery and deployment constraints. Correct remaining session import ordering. Hosted QA pending; wider multi-process recovery qualification still open. No production file count change.
 
+### B16R07c — delegate validation profile ownership to ReqShield
+
+ReqShield 3.4 ValidatorProfile owns all six former Foundation configure stages, nested-map overlays, sanitizer/locale/string maps and input limit normalization. Replace duplicated Foundation implementation with native fromArray/overlay/apply. Retain named schema policy, config precedence, lazy database binding and per-call isolation; expose native stop_on_first_error, typed input and JSON Schema. Intentional stricter unknown-option/invalid-limit configuration exception documented; no compatibility translation. Regression covers native typed getters, schema export and rejection of unknown/invalid profile config; existing validation and Fiber isolation tests retained. ValidatorFactory declaration count 17 → 6, no production file count change. Hosted QA pending. STRUCT-02/05, SEC, TYPE, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

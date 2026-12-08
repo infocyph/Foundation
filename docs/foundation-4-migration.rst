@@ -74,6 +74,13 @@ native middleware and always forward non-job messages with the original
 message, envelope and context. Non-empty legacy configuration is rejected
 rather than silently bypassing policy. Rebuild generated runtime artifacts.
 
+Validation defaults and schema/request overrides now use ReqShield's native
+``ValidatorProfile``. Unknown profile options and invalid limits raise native
+``InvalidValidatorProfileException`` rather than being ignored or translated
+into a Foundation configuration exception. Remove unknown legacy keys and use
+the native documented profile options. Named schemas and lazy database rule
+resolution remain unchanged.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

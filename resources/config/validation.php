@@ -38,10 +38,12 @@ return [
     |
     | Messages, aliases, sanitizers, casts, locale packs and DTO handling are
     | native ReqShield features. Limits expose ReqShield's input safety bounds.
+    | Native ValidatorProfile rejects unknown options and invalid limits.
     |
     */
     'defaults' => [
         'allow_unknown' => true,
+        'stop_on_first_error' => false,
         'strip_unknown' => false,
         'strict' => false,
         'nested' => false,

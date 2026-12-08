@@ -8,6 +8,7 @@ use Infocyph\Foundation\Validation\ValidatorFactory;
 use Infocyph\ReqShield\CompiledValidator;
 use Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException;
 use Infocyph\ReqShield\Exceptions\InputLimitException;
+use Infocyph\ReqShield\Exceptions\InvalidValidatorProfileException;
 use Infocyph\ReqShield\Schema\SchemaRegistry;
 use Infocyph\ReqShield\Support\ValidationContext;
 use Infocyph\Webrick\Request\Request;
@@ -325,4 +326,29 @@ it('keeps frozen compiled validator state isolated across sequential and Fiber r
 
     expect(foundationStringMap($fiberA->getReturn())['email'] ?? null)->toBe('a@example.test')
         ->and(foundationStringMap($fiberB->getReturn())['email'] ?? null)->toBe('b@example.test');
+});
+
+it('applies native ReqShield profiles and exposes typed input and schema export directly', function (): void {
+    $app = Foundation::web([
+        'validation' => [
+            'defaults' => [
+                'sanitizers' => ['email' => ['trim', 'lowercase']],
+                'casts' => ['age' => 'integer'],
+            ],
+            'schemas' => ['users.native' => ['email' => 'required|email', 'age' => 'required|integer']],
+            'overrides' => ['users.native' => ['strict' => true]],
+        ],
+    ]);
+    $factory = $app->make(ValidatorFactory::class);
+    $validator = $factory->make('users.native');
+    $result = $validator->validate(['email' => ' ADA@EXAMPLE.TEST ', 'age' => '21']);
+    expect($result->passes())->toBeTrue()
+        ->and($result->input()->string('email'))->toBe('ada@example.test')
+        ->and($result->input()->int('age'))->toBe(21)
+        ->and($validator->exportSchema())->toHaveKey('properties');
+
+    expect(fn(): mixed => $factory->makeRules(['email' => 'required'], ['unknown_profile_option' => true]))
+        ->toThrow(InvalidValidatorProfileException::class);
+    expect(fn(): mixed => $factory->makeRules(['email' => 'required'], ['limits' => ['max_fields' => 0]]))
+        ->toThrow(InvalidValidatorProfileException::class);
 });
