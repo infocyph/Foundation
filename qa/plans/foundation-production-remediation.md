@@ -814,6 +814,30 @@ Update existing Infbyte communication and Foundation migration docs for fixed-wi
 
 ConfigLoader, EnvironmentLoader, EmailProfiles, PathManager and WebrickMiddlewareFactory independently classified absolute path syntax with equivalent regular expressions. Centralize that classification in the existing core PathManager (four duplicate implementations removed; no new file), keeping each caller's joining and normalization policy and not introducing optional Pathwise into core. This is syntax classification only, not authority/containment validation: release and storage trust checks stay separate. Add POSIX, drive, UNC, relative and stream-wrapper regression. Hosted verification pending. STRUCT, COMPAT.
 
+### B16R00a — reconcile native capability ledger and exact-tree inventory
+
+At head 29a68c9 the Git tree contains 657 production PHP files and 285 PHP test/fixture files (counts are source-tree files, not declared types or test cases). The original B16R baseline was 682 production PHP files (369 Auth), now 657 (357 Auth): reduction 25 files overall, including 12 Auth files. Existing hosted NativeProductionSymbolOwnerInventoryTest, NativePrivateMethodUseTest and NativeInternalSymbolReachabilityTest cover ownership and basic reachability; they do not prove semantic equivalence or exact before/after method counts. Preserve this distinction. Composer floors and selected native APIs inspected:
+
+| Specialist owner (floor) | Integrated / direct / retained boundary | Remaining disposition |
+| --- | --- | --- |
+| ArrayKit 5.4.0 | ConfigRepository extends native Config, LayeredLazyFileConfig, ConfigMerge, EnvParser; Foundation trusted environment precedence and release publication | Review cached/lazy namespace and artifact lifecycle semantics; do not duplicate native merge/parser. |
+| CacheLayer 4.2 | Named CacheManager, atomic TTL consumption, native counters, tagged cache/metrics, replay, risk and session policy | Native memory cache lacks injected clock; retain deterministic local fallback. Fixed-window parity implemented, hosted verification required. |
+| DBLayer 6.2 | Native ConnectionRepository, scoped connections, persistence/migrations, permission mapping, signed keyset pagination | Retain domain schema/transaction mappings. Review native monitoring and uncertain-commit recovery evidence. |
+| Epicrypt 3.4 | Shared native password adapter, purpose tokens, OAuth/OIDC/PAT crypto and policy; Foundation account/principal/consent persistence | Retain protocol and persisted identities, native password policy lacks equivalent maximum length and character semantics. |
+| InterMix 11.3 | Declarative FactoryDefinition, generated graph, execution-scope isolation | Retain explicit application recipes (native static factories cannot call arbitrary instance methods); review graph size and generated metadata. |
+| Omnibus 4.0 | Native bus/handlers, scoped middleware, durable DBLayer transport, after-commit, workflows, worker options, consumer telemetry | Transport telemetry requires atomic workflow compatibility; native scheduling is not a cron engine. Keep cron/application supervision policy. |
+| OTP 7.1 | Native OTP/Passkey and recovery-code driver; application binding and atomic stores | Core-only development fallback remains optional-package-free, rejects production activation. Native recovery hashes unchanged. |
+| Pathwise 4.3 | Native StorageContext, upload/download processors, trusted public-file resolution | Direct native retention/sync/audit/queue access is preferable to facade proliferation; validate application trust roots and capability selection before integration. |
+| ReqShield 3.4 | Native ValidatorProfile, schema registry, compiled validators, typed results and database rules | Keep FormRequest/application response mapping; review remaining native validation profile/request-feature coverage. |
+| Runwire 4.0.2 | Native request/cancellation, runtime ownership and worker hosting | Process runner migration blocked by exact parity requirements below. |
+| TalkingBytes 2.4 | Native HTTP config/factory, email message/transport factories, gRPC dispatcher, webhook verification/replay interfaces | Preserve application profile selection and scoped lifetimes; shared replay topology and native connection policies require explicit deployment evidence. |
+| UID 6.0.2 | Native ID generation and provider selection; removed redundant generator trait | Retain persisted identity compatibility; optional distributed sequence providers exposed directly where appropriate. |
+| Webrick 6.2 | Native matcher, compilation, response and configured HTTP middleware, standalone security_policy | Preserve session-bound CSRF and application principal/maintenance policy, do not silently change accepted token formats. |
+
+Runwire process parity decision (B16R01): native Command/ProcessPolicy/ProcessRunner provide absolute executable and environment/cwd allowlists, finite timeout, finite output and stream callbacks. Foundation's CLI runner additionally carries shell-string/relative command contracts, optional unlimited timeout/output, inherited terminal mode, idle deadline, explicit cancellation/heartbeat, process-group and descendant cleanup, and separate interruption/heartbeat/idle exit reasons. Replacing all eight Process files today would lose behavior or weaken lifecycle guarantees. Retain until explicit upstream support and migration tests exist; new independently bounded process operations may use native Runwire directly. No new Runwire branch/issue created in this Foundation-only batch.
+
+Reconcile prior pending scopes without treating unverified changes as done. Also apply PHPForge ordered_class_elements to the new PathManager static helper and CommunicationProfiles private config helper before hosted QA. This is a targeted capability disposition ledger, not proof of exhaustive symbol-level feature parity.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

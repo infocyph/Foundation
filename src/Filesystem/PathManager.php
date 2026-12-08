@@ -14,6 +14,11 @@ final readonly class PathManager
         private array $paths = [],
     ) {}
 
+    public static function isAbsolute(string $path): bool
+    {
+        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
+    }
+
     /**
      * @return array<string, string>
      */
@@ -82,11 +87,6 @@ final readonly class PathManager
                 throw new \RuntimeException(sprintf('Unable to create runtime directory "%s".', $directory));
             }
         }
-    }
-
-    public static function isAbsolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     public function logs(string $path = ''): string

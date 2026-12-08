@@ -187,21 +187,6 @@ final readonly class CommunicationProfiles
         );
     }
 
-    /**
-     * @param array<string, mixed> $array
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     */
-    private function validatedHttpConfig(array $array): HttpClientConfig
-    {
-        $config = HttpClientConfig::fromArray($array);
-        if ($this->config->isProduction() && (!$config->verifyPeer || !$config->verifyHost)) {
-            throw new \LogicException('Production HTTP profiles must verify both TLS peers and hosts.');
-        }
-
-        return $config;
-    }
-
     private function defaultProfile(string $key, string $fallback): string
     {
         $value = $this->config->get('communication.' . $key, $fallback);
@@ -260,6 +245,21 @@ final readonly class CommunicationProfiles
         }
 
         return ValueNormalizer::associativeArray($profiles[$name]);
+    }
+
+    /**
+     * @param array<string, mixed> $array
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
+    private function validatedHttpConfig(array $array): HttpClientConfig
+    {
+        $config = HttpClientConfig::fromArray($array);
+        if ($this->config->isProduction() && (!$config->verifyPeer || !$config->verifyHost)) {
+            throw new \LogicException('Production HTTP profiles must verify both TLS peers and hosts.');
+        }
+
+        return $config;
     }
 
     /**
