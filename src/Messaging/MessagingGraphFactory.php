@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Messaging;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration;
-
 use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Omnibus\Clock\SystemClock;
 use Infocyph\Omnibus\Consumer\Consumer;
 use Infocyph\Omnibus\Event\ListenerMap;
 use Infocyph\Omnibus\Handler\HandlerInvoker;
@@ -22,11 +22,18 @@ use Infocyph\Omnibus\Routing\RouteMap;
 use Infocyph\Omnibus\Scheduling\MessageFactoryMap;
 use Infocyph\Omnibus\Serialization\EnvelopeSerializer;
 use Infocyph\Omnibus\Serialization\JsonEnvelopeSerializer;
+use Infocyph\Omnibus\Telemetry\ObservedTransport;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Omnibus\Transport\InMemoryTransport;
 use Infocyph\Omnibus\Transport\Sender;
 use Infocyph\Omnibus\Transport\SyncTransport;
+use Infocyph\Omnibus\Transport\Transport;
 use Infocyph\Omnibus\Transport\TransportRegistry;
+use Infocyph\Omnibus\Workflow\AtomicWorkflowTransport;
+use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
+use Infocyph\Omnibus\Workflow\WorkflowStore;
 use Psr\Container\ContainerInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Generated runtime messaging capability factory entrypoint.
@@ -189,6 +196,7 @@ final class MessagingGraphFactory
     public static function transports(
         ContainerInterface $services,
         bool $durableEnabled,
+        SystemClock $clock = new SystemClock(),
     ): TransportRegistry {
         $definitions = [
             'sync' => SyncTransport::class,
@@ -200,10 +208,19 @@ final class MessagingGraphFactory
 
         $transports = [];
         foreach ($definitions as $name => $id) {
-            $transports[$name] = static function () use ($services, $id): Sender {
+            $transports[$name] = static function () use ($services, $id, $name, $clock): Sender {
                 $transport = $services->get($id);
                 if (!$transport instanceof Sender) {
                     throw new \LogicException(sprintf('Messaging transport binding "%s" is invalid.', $id));
+                }
+
+                if ($transport instanceof Transport && $services->has(TelemetrySink::class)) {
+                    $sink = $services->get(TelemetrySink::class);
+                    if (!$sink instanceof TelemetrySink) {
+                        throw new \LogicException('Messaging TelemetrySink binding is invalid.');
+                    }
+
+                    return new ObservedTransport($transport, $sink, $clock, $name);
                 }
 
                 return $transport;
@@ -211,6 +228,23 @@ final class MessagingGraphFactory
         }
 
         return new TransportRegistry($transports);
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
+    public static function workflowCoordinator(
+        WorkflowStore $store,
+        TransportRegistry $transports,
+        EventDispatcherInterface $events,
+    ): WorkflowCoordinator {
+        $transport = $transports->get('database');
+        if (!$transport instanceof AtomicWorkflowTransport || !$transport->supportsWorkflowStore($store)) {
+            throw new \LogicException('Durable workflow services must share the native DBLayer transport and workflow store.');
+        }
+
+        return new WorkflowCoordinator($store, $transport, $events);
     }
 
     /**

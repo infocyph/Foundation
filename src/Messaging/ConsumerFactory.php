@@ -11,14 +11,15 @@ use Infocyph\Omnibus\Consumer\Consumer;
 use Infocyph\Omnibus\Consumer\ExecutionScope;
 use Infocyph\Omnibus\Failure\FailureStore;
 use Infocyph\Omnibus\Handler\HandlerInvoker;
-use Infocyph\Omnibus\Integration\DBLayer\DBLayerTransport;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\Retry\ExponentialRetryStrategy;
 use Infocyph\Omnibus\Telemetry\ObservedExecutionScope;
 use Infocyph\Omnibus\Telemetry\ObservedFailureStore;
 use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Omnibus\Transport\Receiver;
+use Infocyph\Omnibus\Transport\Transport;
 use Infocyph\Omnibus\Transport\TransportRegistry;
+use Infocyph\Omnibus\Workflow\AtomicWorkflowTransport;
 use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
 use Infocyph\Omnibus\Workflow\WorkflowExecutionScope;
 use Infocyph\Omnibus\Workflow\WorkflowFailureStore;
@@ -63,7 +64,8 @@ final readonly class ConsumerFactory
             $workflows = $this->services->get(WorkflowCoordinator::class);
             $store = $this->services->get(WorkflowStore::class);
             if (!$workflows instanceof WorkflowCoordinator || !$store instanceof WorkflowStore
-                || !$receiver instanceof DBLayerTransport || !$receiver->supportsWorkflowStore($store)
+                || !$receiver instanceof Transport || !$receiver instanceof AtomicWorkflowTransport
+                || !$receiver->supportsWorkflowStore($store)
             ) {
                 throw new \LogicException('Durable workflow services must share the native DBLayer transport and workflow store.');
             }

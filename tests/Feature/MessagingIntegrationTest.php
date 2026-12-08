@@ -322,12 +322,12 @@ it('opts into native consumer telemetry without altering handler or failure outc
 
     $bus->dispatch(new FoundationMessage('observed'));
     expect($task->run(new ConsumeRequest(limit: 1))->succeeded)->toBe(1)
-        ->and($sink->metrics)->toContain('queue.processing.succeeded', 'queue.processing.duration_ms');
+        ->and($sink->metrics)->toContain('queue.enqueued', 'queue.received', 'queue.acknowledged', 'queue.age_ms', 'queue.processing.succeeded', 'queue.processing.duration_ms');
 
     $sink->fail = true;
     $bus->dispatch(new FoundationFailingMessage('observed-failure'));
     expect($task->run(new ConsumeRequest(limit: 1))->failed)->toBe(1)
-        ->and($sink->metrics)->toContain('queue.processing.failed', 'queue.failed');
+        ->and($sink->metrics)->toContain('queue.processing.failed', 'queue.failed', 'queue.rejected');
 
     $bus->dispatch(new FoundationMessage('observed-after-failure'));
     expect($task->run(new ConsumeRequest(limit: 1))->succeeded)->toBe(1);

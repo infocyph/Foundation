@@ -278,11 +278,12 @@ final class MessagingServiceProvider extends ServiceProvider
         ));
         $builder->alias(WorkflowStore::class, DBLayerWorkflowStore::class);
         if ($workflows) {
-            $builder->factory(WorkflowCoordinator::class, FactoryDefinition::construct(
-                WorkflowCoordinator::class,
+            $builder->factory(WorkflowCoordinator::class, FactoryDefinition::staticFactory(
+                MessagingGraphFactory::class,
+                'workflowCoordinator',
                 [
                     new ServiceReference(WorkflowStore::class),
-                    new ServiceReference(DBLayerTransport::class),
+                    new ServiceReference(TransportRegistry::class),
                     new ServiceReference(EventDispatcherInterface::class),
                 ],
             ));
@@ -473,6 +474,7 @@ final class MessagingServiceProvider extends ServiceProvider
             [
                 new ServiceReference(ContainerInterface::class),
                 $durableEnabled,
+                new ServiceReference(SystemClock::class),
             ],
         ));
     }

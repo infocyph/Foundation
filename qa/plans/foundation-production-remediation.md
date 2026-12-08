@@ -846,6 +846,10 @@ Run 48019642000 reports two PHPStan complexity findings (worker integer parsing 
 
 PR #24 has three unresolved analyzer threads at inspection: stdClass (already addressed in B16R08l), mixed production environment assignment and redaction ternary assignment. Use typed ValueNormalizer at environment boundary; separate credential redaction branch from the existing recursive mixed-value traversal rather than combine typed marker and mixed result in a ternary. Preserve case-insensitive production selection and all redaction behavior. Hosted analysis pending; do not report verified clearance yet.
 
+### B16R05g — integrate native queue transport telemetry through atomic workflow boundary
+
+Inspected Omnibus 4.0 ObservedTransport, AtomicWorkflowTransport, WorkflowCoordinator::settle, WorkflowTransport, DBLayerTransport::supportsWorkflowStore and CoreStampCodecs. Native decorator forwards atomic workflow acknowledgement and verifies the underlying shared store connection. Compose it only for queue Transport implementations in the existing lazy registry when TelemetrySink is explicitly bound; sync remains unchanged. WorkflowCoordinator now selects the same registry transport and rejects missing atomic compatibility; ConsumerFactory verifies native Transport + AtomicWorkflowTransport and same store support before wrapping workflow execution. Preserve raw native bindings and default cold path. ObservedTransport adds native serialized enqueue stamp only when enabled; document stamp/byte budget and direct raw binding bypass. Expand memory telemetry test and add SQLite workflow success/failure/atomic capability regression using a sink that always throws. Hosted revalidation pending; no exactly-once claim or performance assertion. OBS, SEC, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

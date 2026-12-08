@@ -12,6 +12,7 @@ use Infocyph\Foundation\Messaging\ConsumerFactory;
 use Infocyph\Foundation\Messaging\MessagingDatabaseSchema;
 use Infocyph\Foundation\Messaging\OmnibusWorkerFactory;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\Omnibus\Envelope\Envelope;
 use Infocyph\Omnibus\Integration\DBLayer\AfterCommitDispatcher;
 use Infocyph\Omnibus\Integration\DBLayer\DBLayerFailureStore;
@@ -19,8 +20,11 @@ use Infocyph\Omnibus\Integration\DBLayer\DBLayerTransport;
 use Infocyph\Omnibus\MessageBus;
 use Infocyph\Omnibus\Serialization\EnvelopeSerializer;
 use Infocyph\Omnibus\Serialization\MessageCodec;
+use Infocyph\Omnibus\Telemetry\ObservedTransport;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Omnibus\Transport\InvalidReservation;
 use Infocyph\Omnibus\Transport\ReservationReceipt;
+use Infocyph\Omnibus\Transport\TransportRegistry;
 use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
 use Infocyph\Omnibus\Workflow\WorkflowStatus;
 use Infocyph\Omnibus\Workflow\WorkflowStore;
@@ -28,6 +32,24 @@ use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
+
+final class FoundationOmnibusDurableTelemetrySink implements TelemetrySink
+{
+    /** @var list<string> */
+    public array $metrics = [];
+
+    /** @param array<string, bool|float|int|string> $attributes
+     * @throws \RuntimeException
+     */
+    #[\Override]
+    public function record(string $metric, float|int $value, array $attributes = []): void
+    {
+        unset($value, $attributes);
+        $this->metrics[] = $metric;
+
+        throw new RuntimeException('Telemetry failure must not affect durable settlement.');
+    }
+}
 
 final readonly class FoundationOmnibusDurableMessage
 {
@@ -666,6 +688,7 @@ function foundationOmnibusDurableApp(
     ?array $databaseConfig = null,
     ?array $durableTables = null,
     bool $workflows = false,
+    bool $observed = false,
 ): array {
     $database = foundationOmnibusDatabasePath();
     $config = [
@@ -707,6 +730,21 @@ function foundationOmnibusDurableApp(
     ];
     if ($selectedFeatures !== null) {
         $config['modules'] = ['features' => $selectedFeatures];
+    }
+    if ($observed) {
+        $config['providers'] = ['common' => [new class extends ServiceProvider {
+            /**
+             * @throws \Infocyph\InterMix\Exceptions\ContainerException
+             * @throws \InvalidArgumentException
+             * @throws \ReflectionException
+             */
+            #[\Override]
+            public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
+            {
+                unset($context);
+                $builder->factory(TelemetrySink::class, FactoryDefinition::construct(FoundationOmnibusDurableTelemetrySink::class));
+            }
+        }]];
     }
     $app = Foundation::worker($config)->boot();
 
@@ -900,6 +938,47 @@ it('composes native durable workflow dispatch and settlement without a Foundatio
             ->and($store->find($failed)?->status)->toBe(WorkflowStatus::Failed)
             ->and($store->find($failed)?->cancelled)->toBe(1)
             ->and($consumer->run('work')->received)->toBe(0);
+    } finally {
+        unset($app);
+        foundationOmnibusRemoveDatabase($database);
+    }
+});
+
+it('retains atomic durable workflow settlement with native transport telemetry', function (): void {
+    [$app, $database] = foundationOmnibusDurableApp(workflows: true, observed: true);
+
+    try {
+        $app->make(MessagingDatabaseSchema::class)->install();
+        $workflows = $app->make(WorkflowCoordinator::class);
+        $store = $app->make(WorkflowStore::class);
+        $consumer = $app->make(ConsumerFactory::class)->make('database');
+        $transport = $app->make(TransportRegistry::class)->get('database');
+        \PHPUnit\Framework\Assert::assertInstanceOf(ObservedTransport::class, $transport);
+        expect($transport->supportsWorkflowStore($store))->toBeTrue();
+        $sink = $app->make(TelemetrySink::class);
+        \PHPUnit\Framework\Assert::assertInstanceOf(FoundationOmnibusDurableTelemetrySink::class, $sink);
+
+        $id = $workflows->chain([
+            new FoundationOmnibusDurableMessage('first'),
+            new FoundationOmnibusDurableMessage('second'),
+        ], 'work');
+        expect($consumer->run('work')->succeeded)->toBe(1)
+            ->and($store->find($id)?->succeeded)->toBe(1)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toBe(['first']);
+        expect($consumer->run('work')->succeeded)->toBe(1)
+            ->and($store->find($id)?->status)->toBe(WorkflowStatus::Completed)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toBe(['first', 'second']);
+
+        $failed = $workflows->chain([
+            new FoundationOmnibusDurableMessage('fail'),
+            new FoundationOmnibusDurableMessage('not-dispatched'),
+        ], 'work');
+        expect($consumer->run('work')->failed)->toBe(1)
+            ->and($store->find($failed)?->status)->toBe(WorkflowStatus::Failed)
+            ->and($store->find($failed)?->cancelled)->toBe(1)
+            ->and($consumer->run('work')->received)->toBe(0)
+            ->and($transport->size('work'))->toBe(0)
+            ->and($sink->metrics)->toContain('queue.enqueued', 'queue.acknowledged', 'queue.received', 'queue.depth', 'queue.failed');
     } finally {
         unset($app);
         foundationOmnibusRemoveDatabase($database);

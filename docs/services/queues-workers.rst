@@ -317,9 +317,13 @@ the native execution-scope and failure-store decorators when that
 binding exists; without it, neither decorator is created.
 The sink records processing duration, success/failure and terminal
 failure persistence. A sink exception cannot replace the handler
-result or change settlement. Transport depth and enqueue/receive
-metrics require separate native transport instrumentation; synchronous
-dispatch is not covered by these consumer decorators. Keep sink work
+result or change settlement. The configured queue transports (memory and database) also use the
+native ObservedTransport, recording enqueue, receive, age, settlement
+and explicitly requested depth. Native workflow settlement preserves
+its atomic DBLayer store contract through this decorator. Direct access
+to the raw DBLayerTransport or InMemoryTransport bypasses instrumentation;
+synchronous dispatch is not covered. Observed sends add the native
+EnqueuedAtStamp, so allow room for that stamp in durable serializer limits. Keep sink work
 bounded and avoid recording message payloads or secrets.
 
 Where to go next
