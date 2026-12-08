@@ -47,4 +47,30 @@ final readonly class RequestPrincipalResolver
 
         return null;
     }
+
+    /** @param list<string> $order */
+    public static function fromResolvers(
+        ConfigRepository $config,
+        SessionPrincipalResolver $session,
+        BearerTokenPrincipalResolver $bearer,
+        RememberMePrincipalResolver $remember,
+        ?OAuthBearerTokenPrincipalResolver $oauth,
+        array $order,
+    ): self {
+        /** @var array<string, PrincipalResolverInterface> $resolvers */
+        $resolvers = [
+            'session' => $session,
+            'bearer' => $bearer,
+            'remember' => $remember,
+        ];
+        if ($oauth instanceof OAuthBearerTokenPrincipalResolver) {
+            $resolvers['oauth_bearer'] = $oauth;
+        }
+
+        return new self(
+            config: $config,
+            resolvers: $resolvers,
+            order: $order,
+        );
+    }
 }

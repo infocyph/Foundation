@@ -14,7 +14,6 @@ use Infocyph\Foundation\Auth\Driver\AuthPasskeyDriver;
 use Infocyph\Foundation\Auth\Internal\AuthAuthorizationRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthCacheRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthCoreRegistrar;
-use Infocyph\Foundation\Auth\Internal\AuthHttpGraphFactory;
 use Infocyph\Foundation\Auth\Internal\AuthManagerRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthMfaRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthNotificationRegistrar;
@@ -132,8 +131,8 @@ final class AuthServiceProvider extends ServiceProvider
         }
 
         $builder->factory(RequestPrincipalResolver::class, FactoryDefinition::staticFactory(
-            AuthHttpGraphFactory::class,
-            'requestPrincipalResolver',
+            RequestPrincipalResolver::class,
+            'fromResolvers',
             [
                 new ServiceReference(ConfigRepository::class),
                 new ServiceReference(SessionPrincipalResolver::class),

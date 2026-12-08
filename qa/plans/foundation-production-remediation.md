@@ -642,6 +642,10 @@ SecurityGraphFactory and ValidationGraphFactory are sole-provider recipe holders
 
 Move two PAT policy/key recipes into AuthPersonalAccessTokenRegistrar and passkey state-cache validation into AuthPasskeyRegistrar, their sole respective composition owners. Replace forwarding passkey service factory with direct declarative constructor recipe for native OTP adapter; argument order verified against OtpPasskeyService. Preserve optional feature gating, named CacheManager resource, AuthenticationStateCacheInterface validation, asymmetric key purpose and policy. Update named-cache ownership regression. Remove two files/types and one forwarding method (671 → 669). Rebuild generated artifacts, hosted QA pending. STRUCT-02/05, SEC, COMPAT.
 
+### B16R04b — consolidate session and HTTP principal recipe ownership
+
+Move SessionGraphFactory recipes into their sole provider, preserving scoped BrowserSession identity, lazy store/lock factories and topology validation. Move AuthHttpGraphFactory's resolver assembly into RequestPrincipalResolver::fromResolvers; retain web-only registration, order, optional OAuth resolver and compiled recipe. Update named cache boundary test. Remove two classes/files (669 → 667); rebuild generated artifacts. Hosted QA pending. STRUCT-02/05, SEC, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Session;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Application\ServiceProvider;
@@ -57,7 +58,7 @@ final class SessionServiceProvider extends ServiceProvider
     private function registerCore(ContainerBuilder $builder): void
     {
         $builder->factory(SessionConfig::class, FactoryDefinition::staticFactory(
-            SessionGraphFactory::class,
+            self::class,
             'config',
             [new ServiceReference(ConfigRepository::class), new ServiceReference(PathManager::class)],
         ));
@@ -81,7 +82,7 @@ final class SessionServiceProvider extends ServiceProvider
                 throw new \LogicException('Session locking requires the Foundation cache capability.');
             }
             $builder->factory(SessionManager::class, FactoryDefinition::staticFactory(
-                SessionGraphFactory::class,
+                self::class,
                 'lockedManager',
                 [
                     new ServiceReference(SessionConfig::class),
@@ -94,7 +95,7 @@ final class SessionServiceProvider extends ServiceProvider
         }
 
         $builder->factory(SessionManager::class, FactoryDefinition::staticFactory(
-            SessionGraphFactory::class,
+            self::class,
             'manager',
             [
                 new ServiceReference(SessionConfig::class),
@@ -114,7 +115,7 @@ final class SessionServiceProvider extends ServiceProvider
         $builder->factory(
             BrowserSession::class,
             FactoryDefinition::staticFactory(
-                SessionGraphFactory::class,
+                self::class,
                 'current',
                 [new ServiceReference(SessionManager::class)],
             ),
@@ -164,5 +165,60 @@ final class SessionServiceProvider extends ServiceProvider
                 [new ServiceReference(SessionConfig::class), new ServiceReference(DBLayerFactory::class)],
             ));
         }
+    }
+
+    /**
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     */
+    public static function config(ConfigRepository $config, PathManager $paths): SessionConfig
+    {
+        $session = SessionConfig::fromRepository($config, $paths->sessions());
+        new SessionTopologyGuard($config)->assert($session);
+
+        return $session;
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     */
+    public static function current(SessionManager $sessions): BrowserSession
+    {
+        return $sessions->current();
+    }
+
+    public static function lockedManager(
+        SessionConfig $config,
+        SessionStoreFactory $stores,
+        ContainerInterface $container,
+    ): SessionManager {
+        return new SessionManager(
+            $config,
+            static fn(): SessionStoreInterface => $stores->make(),
+            static function () use ($container, $config) {
+                $cache = $container->get(CacheManager::class);
+                if (!$cache instanceof CacheManager) {
+                    throw new \LogicException('CacheManager binding is invalid.');
+                }
+
+                return $cache->lock($config->lockStore);
+            },
+            $container,
+        );
+    }
+
+    public static function manager(
+        SessionConfig $config,
+        SessionStoreFactory $stores,
+        ContainerInterface $container,
+    ): SessionManager {
+        return new SessionManager(
+            $config,
+            static fn(): SessionStoreInterface => $stores->make(),
+            static fn() => null,
+            $container,
+        );
     }
 }

@@ -128,7 +128,7 @@ it('keeps application-owned named cache consumers on the CacheManager registry',
         'src/Database/DBLayerFactory.php',
         'src/Database/DatabaseMigrationManager.php',
         'src/Scheduling/ScheduleManager.php',
-        'src/Session/SessionGraphFactory.php',
+        'src/Session/SessionServiceProvider.php',
         'src/Worker/WorkerManager.php',
     ];
 
