@@ -606,6 +606,10 @@ Maintainer explicitly authorizes breaking Foundation API changes 2026-12-08. Pre
 
 Remove NativePasswordVerifier; NativePasswordHasher implements both interfaces using the unchanged PHP password_hash/password_verify/password_needs_rehash contract. Both native interface IDs alias one concrete singleton. Legacy bcrypt rehash and invalid password regressions plus instance identity added. Intentional API migration: custom hash/verification policy must bind both contracts, not override the hasher alone and expect native verifier to rehash with a different engine. Migration documentation updated. Core-only path remains PHP-native, no Epicrypt requirement. Production count 681 → 680; no persisted format changes. Hosted verification pending. STRUCT-02/05, SEC, COMPAT.
 
+### B16R02d — single PSR clock adaptation for native auth tokens
+
+RememberTokenPsrClock and EpicryptClockAdapter both adapt Foundation epoch clock to PSR-20. Reuse EpicryptClockAdapter for remember-token and existing JWT/purpose/OAuth/PAT services; normalize adapter date values to UTC, retaining epoch exactly. Epicrypt 3.4 AbstractPurposeToken/PurposeToken use getTimestamp; signed payload TTL, device binding and persisted verifier format unchanged. Remove redundant RememberTokenPsrClock; custom callers use EpicryptClockAdapter. Add injected clock advancement/UTC test. Source count 680 → 679. Hosted QA pending. STRUCT-02/03/05, COMPAT, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
