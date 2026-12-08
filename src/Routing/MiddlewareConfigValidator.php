@@ -23,6 +23,7 @@ final readonly class MiddlewareConfigValidator
         'request_limits' => true,
         'response_cache' => true,
         'response_linter' => true,
+        'security_policy' => true,
         'telemetry' => true,
         'throttle' => true,
         'vary' => true,

@@ -802,6 +802,10 @@ TalkingBytes GrpcMethodGuard owns canonical method syntax. Reject duplicate norm
 
 WebrickMiddlewareFactory previously used PHP array union in preset-first order, so explicit per-entry options (including enabled=false) could not override preset defaults. Resolve driver identity first, then explicit options, then preset defaults, without changing native Webrick middleware execution. Regression demonstrates disabled explicit entry and retained string preset. Intentional behavior correction for previously ignored explicit settings. Hosted verification pending. CONFIG, SEC.
 
+### B16R07i — native response security independent of CORS
+
+Webrick 6.2 SecurityPolicyMiddleware is a separate native owner. Expose it through existing driver factory and validator, preserving the existing combined cors driver and default pipeline (new driver opt-in only). Map the native constructor's HSTS/CSP/Accept-CH/Timing-Allow-Origin options, add direct native middleware regression and document separate policy. No wrapper or dependency added. Hosted verification pending. SEC, STRUCT, CONFIG.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

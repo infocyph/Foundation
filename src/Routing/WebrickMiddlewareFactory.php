@@ -19,6 +19,7 @@ use Infocyph\Webrick\Middleware\NegotiationMiddleware;
 use Infocyph\Webrick\Middleware\RequestLimitsMiddleware;
 use Infocyph\Webrick\Middleware\ResponseCacheMiddleware;
 use Infocyph\Webrick\Middleware\ResponseLinterMiddleware;
+use Infocyph\Webrick\Middleware\SecurityPolicyMiddleware;
 use Infocyph\Webrick\Middleware\TelemetryMiddleware;
 use Infocyph\Webrick\Middleware\ThrottleMiddleware;
 use Infocyph\Webrick\Middleware\VaryAccumulatorMiddleware;
@@ -369,6 +370,15 @@ final readonly class WebrickMiddlewareFactory
                 checks: is_int($definition['checks'] ?? null) || is_bool($definition['checks'] ?? null)
                     ? $definition['checks']
                     : false,
+            ),
+            'security_policy' => new SecurityPolicyMiddleware(
+                hsts: ValueNormalizer::bool($definition['hsts'] ?? null, true),
+                hstsIncludeSubdomains: ValueNormalizer::bool($definition['hsts_include_subdomains'] ?? null, true),
+                csp: array_key_exists('csp', $definition)
+                    ? ValueNormalizer::nullableString($definition['csp'])
+                    : "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self';",
+                acceptCh: ValueNormalizer::stringList($definition['accept_ch'] ?? []),
+                timingAllowOrigins: ValueNormalizer::stringList($definition['timing_allow_origins'] ?? []),
             ),
             'telemetry' => new TelemetryMiddleware(
                 log: $this->logger,

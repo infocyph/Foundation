@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Infocyph;
 
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Routing\MiddlewareConfigValidator;
 use Infocyph\Foundation\Routing\WebrickMiddlewareFactory;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use Infocyph\Webrick\Middleware\CompressionMiddleware;
+use Infocyph\Webrick\Middleware\SecurityPolicyMiddleware;
+use Infocyph\Webrick\Request\Request;
+use Infocyph\Webrick\Response\Response;
 use Psr\Log\NullLogger;
 
 it('lets explicit native middleware settings override the driver preset', function (): void {
@@ -24,4 +28,24 @@ it('lets explicit native middleware settings override the driver preset', functi
     $middleware = $factory->postGlobal();
     expect($middleware)->toHaveCount(1)
         ->and($middleware[0])->toBeInstanceOf(CompressionMiddleware::class);
+});
+
+it('composes standalone native response security policy without enabling CORS', function (): void {
+    $config = new ConfigRepository(['router' => ['middleware' => [
+        'globals' => ['post' => [[
+            'driver' => 'security_policy',
+            'hsts' => false,
+            'csp' => "default-src 'none'",
+        ]]],
+    ]]]);
+    new MiddlewareConfigValidator($config)->validate();
+    $factory = new WebrickMiddlewareFactory(new RuntimeStateContainer([]), $config, new NullLogger());
+    $middleware = $factory->postGlobal()[0];
+    \PHPUnit\Framework\Assert::assertInstanceOf(SecurityPolicyMiddleware::class, $middleware);
+    $response = $middleware(
+        Request::fake(headers: ['Host' => 'localhost'], method: 'GET', uri: 'http://localhost/'),
+        static fn(): Response => Response::plaintext('ok'),
+    );
+    expect($response->getHeaderLine('Content-Security-Policy'))->toBe("default-src 'none'")
+        ->and($response->hasHeader('Access-Control-Allow-Origin'))->toBeFalse();
 });
