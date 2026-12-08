@@ -203,69 +203,45 @@ it('reaps a noninteractive child when an output callback fails with pending stdi
     }
 });
 
-it('retries deterministic zero and partial stdin writes without skipping bytes', function (): void {
-    $wrapper = new class {
-        public static string $captured = '';
+it('preserves bounded capture and streaming through the native process owner', function (): void {
+    $streamed = '';
+    $result = new ProcessRunner()->run(
+        [PHP_BINARY, '-r', 'echo str_repeat("A", 8192);'],
+        new ProcessOptions(
+            maxOutputBytes: 4096,
+            onStdout: static function (string $chunk) use (&$streamed): void {
+                $streamed .= $chunk;
+            },
+            handleSignals: false,
+        ),
+    );
 
-        public mixed $context = null;
+    expect($result->stdout)->toBe(str_repeat('A', 4096))
+        ->and($streamed)->toBe($result->stdout)
+        ->and($result->successful())->toBeFalse();
+});
 
-        private int $calls = 0;
+it('rejects unbounded capture and supports unbounded streaming without retaining output', function (): void {
+    $runner = new ProcessRunner();
+    expect(fn() => $runner->run([PHP_BINARY, '-r', 'echo "unsafe";'], new ProcessOptions(maxOutputBytes: null)))
+        ->toThrow(InvalidArgumentException::class, 'finite output limit');
 
-        public function stream_close(): void {}
+    $bytes = 0;
+    $result = $runner->run(
+        [PHP_BINARY, '-r', 'echo str_repeat("A", 131072);'],
+        new ProcessOptions(
+            maxOutputBytes: null,
+            captureOutput: false,
+            onStdout: static function (string $chunk) use (&$bytes): void {
+                $bytes += strlen($chunk);
+            },
+            handleSignals: false,
+        ),
+    );
 
-        public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
-        {
-            unset($path, $mode, $options, $openedPath);
-
-            return true;
-        }
-
-        public function stream_write(string $data): int
-        {
-            if (++$this->calls % 2 !== 0) {
-                return 0;
-            }
-
-            $partial = substr($data, 0, 3);
-            self::$captured .= $partial;
-
-            return strlen($partial);
-        }
-    };
-    $scheme = 'foundation-stdin-' . bin2hex(random_bytes(5));
-    $class = $wrapper::class;
-    expect(stream_wrapper_register($scheme, $class))->toBeTrue();
-
-    try {
-        $stream = fopen($scheme . '://stdin', 'w');
-        expect($stream)->toBeResource();
-
-        $capture = new \Infocyph\Foundation\Process\Internal\ProcessCapture(
-            new \Infocyph\Foundation\Process\Internal\ProcessTree(),
-            new \Infocyph\Foundation\Process\Internal\ProcessSignals(),
-        );
-        $method = new ReflectionMethod($capture, 'writeReadyInput');
-        $input = 'abcdefgh';
-        $offset = 0;
-        $lastActivityAt = hrtime(true);
-        $pipes = [0 => $stream];
-        $offsets = [];
-        for ($i = 0; $i < 12 && foundationInputPipeOpen($pipes); ++$i) {
-            expect($method->invokeArgs($capture, [
-                $stream, $input, &$offset, &$lastActivityAt, &$pipes,
-            ]))->toBeNull();
-            $offsets[] = $offset;
-        }
-
-        expect($offsets[0])->toBe(0)
-            ->and($offsets)->toContain(3)
-            ->and($offset)->toBe(strlen($input))
-            ->and($class::$captured)->toBe($input)
-            ->and($pipes)->not->toHaveKey(0)
-            ->and(foundationInputStreamOpen($stream))->toBeFalse();
-    } finally {
-        stream_wrapper_unregister($scheme);
-    }
+    expect($result->successful())->toBeTrue()
+        ->and($result->stdout)->toBe('')
+        ->and($bytes)->toBe(131072);
 });
 
 it('restores caller signal handlers and async mode after normal and failed process capture', function (): void {
@@ -322,15 +298,4 @@ function foundationSignalHandler(mixed $handler): int|callable
     }
 
     return $handler;
-}
-
-/** @param array<array-key,mixed> $pipes */
-function foundationInputPipeOpen(array $pipes): bool
-{
-    return isset($pipes[0]);
-}
-
-function foundationInputStreamOpen(mixed $stream): bool
-{
-    return is_resource($stream);
 }

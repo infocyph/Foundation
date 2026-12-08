@@ -126,6 +126,23 @@ supplies the authoritative argument. Production direct TalkingBytes
 HTTP config and webhook receiver selection now enforce TLS and replay
 policy; duplicate normalized gRPC handler identities are rejected.
 
+Native subprocess execution
+---------------------------
+
+Runwire 4.1.1 owns subprocess execution, pipe I/O, heartbeat, cancellation,
+idle deadlines and process-tree cleanup. Foundation's transitional
+``ProcessRunner`` maps existing application exit statuses onto the native
+result. Supply an executable argument list rather than an implicit shell
+string. The trusted CLI boundary snapshots the parent environment and
+explicit overlays; executable basename lookup uses absolute PATH directories
+only. Runwire validates the executable, working directory and resource
+ceilings. Use streaming for unlimited output; captured output must have a
+finite limit. Runwire may throw on I/O failure and refuses signal ownership
+when another custom handler already owns the signal. Direct inherited
+terminal streams cannot provide an observable idle timeout. On Windows,
+use a supported executable (not an implicit batch-file shell) and native
+platform stream constraints.
+
 Typed command and authentication state boundaries
 -------------------------------------------------
 
