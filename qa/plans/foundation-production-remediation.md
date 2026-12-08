@@ -730,6 +730,10 @@ SimpleMfaVerifier now derives both verified and reason from one type-checked has
 
 ArrayKit 5.4.0 owns environment parsing and original environment collection. Foundation must retain ordered project-file selection and process/ENV/SERVER hydration: the native parser has no layered mutation API. Remove the redundant loaded map: protected keys are captured once before parsing and can never enter that map, whereas newly loaded keys are absent from the protected set and can always be replaced by later layers. Preserve original environment precedence, per-file expansion and all three process representations. Add a three-layer regression for original versus file-owned keys. Prior head 613e27c job listing for run 48014936621 shows all QA and analysis lanes passed. Hosted retest pending; no production file count change. FLOW, STRUCT, CONFIG.
 
+### B16R03d — align local authentication TTL expiry and validation
+
+CacheLayer 4.2 ArrayCacheAdapter owns native atomic consumption but has no injected-clock constructor; Foundation's local fallback supports deterministic application clocks and does not serialize state. Retain this explicit boundary until upstream clock injection is available. Correct local expiry at the exact deadline (previously valid for one extra clock second), reject non-positive TTL identically to CacheLayerTtlStore, and inline the single-consumer expiry method. Add deterministic deadline/read/consume and invalid-TTL parity tests. No persisted keys or shared cache semantics change. Separate finding: native RedisAtomicCounterStore only sets TTL at initialization and requires a positive increment, while Foundation's local counter refreshes a supplied TTL and accepts signed deltas. Do not silently change lockout windows or introduce an unsafe get/set counter emulation; reconcile counter policy separately. Hosted verification pending. SEC, STRUCT, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

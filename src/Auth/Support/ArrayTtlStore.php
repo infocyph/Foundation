@@ -30,7 +30,12 @@ final class ArrayTtlStore implements TtlStoreInterface
     {
         $item = $this->items[$key] ?? null;
 
-        if ($item === null || $this->expired($key, $item['expires_at'])) {
+        if ($item === null) {
+            return $default;
+        }
+        if ($item['expires_at'] <= $this->clock->now()) {
+            unset($this->items[$key]);
+
             return $default;
         }
 
@@ -46,24 +51,20 @@ final class ArrayTtlStore implements TtlStoreInterface
         return $value;
     }
 
-    /** @param array<array-key, mixed>|string|float|int|bool|null $value */
+    /**
+     * @param array<array-key, mixed>|string|float|int|bool|null $value
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function put(string $key, array|string|float|int|bool|null $value, int $ttlSeconds): void
     {
+        if ($ttlSeconds < 1) {
+            throw new \InvalidArgumentException('Foundation auth TTL must be at least one second.');
+        }
+
         $this->items[$key] = [
             'value' => $value,
             'expires_at' => $this->clock->now() + $ttlSeconds,
         ];
-    }
-
-    private function expired(string $key, int $expiresAt): bool
-    {
-        if ($expiresAt >= $this->clock->now()) {
-            return false;
-        }
-
-        unset($this->items[$key]);
-
-        return true;
     }
 }

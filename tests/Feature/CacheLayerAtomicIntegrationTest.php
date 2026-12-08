@@ -14,6 +14,7 @@ use Infocyph\Foundation\Security\Risk\RiskContext;
 use Infocyph\Foundation\Security\Risk\RiskHashBulkhead;
 use Infocyph\Foundation\Security\Risk\RiskProofStore;
 use Infocyph\Foundation\Security\Risk\RiskTelemetry;
+use Infocyph\Foundation\Testing\FrozenClock;
 
 it('aligns nullable string pull defaults across memory and atomic TTL stores', function (): void {
     $stores = [
@@ -41,6 +42,29 @@ it('aligns nullable string pull defaults across memory and atomic TTL stores', f
             expect($store->get('absent', $default))->toBe($default);
         }
     }
+});
+
+it('expires local auth state at its exact deadline and rejects invalid TTLs', function (): void {
+    $clock = new FrozenClock(100);
+    $local = new ArrayTtlStore($clock);
+    $native = new CacheLayerTtlStore(Cache::memory(
+        namespace: 'foundation-ttl-validation-' . bin2hex(random_bytes(6)),
+        options: new CacheOptions(failOpen: false),
+    ));
+
+    foreach ([$local, $native] as $store) {
+        expect(fn() => $store->put('zero', 'value', 0))->toThrow(InvalidArgumentException::class)
+            ->and(fn() => $store->put('negative', 'value', -1))->toThrow(InvalidArgumentException::class);
+    }
+
+    $local->put('challenge', 'payload', 2);
+    $local->put('read', 'payload', 2);
+    $clock->advance(1);
+    expect($local->get('challenge'))->toBe('payload');
+    $clock->advance(1);
+    expect($local->get('read', '__expired__'))->toBe('__expired__')
+        ->and($local->pull('challenge', '__expired__'))->toBe('__expired__')
+        ->and($local->pull('challenge'))->toBeNull();
 });
 
 it('uses CacheLayer native claim consume CAS and TTL semantics', function (): void {
