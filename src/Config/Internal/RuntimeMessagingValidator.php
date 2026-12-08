@@ -21,7 +21,7 @@ final readonly class RuntimeMessagingValidator
         return [
             ...$this->routes(),
             ...$this->callableMaps(),
-            ...$this->middleware(),
+            ...$this->middleware($this->config->get('messaging.handler_middleware', [])),
             ...$this->listeners(),
             ...$this->settings(),
             ...$this->retry(),
@@ -130,7 +130,7 @@ final readonly class RuntimeMessagingValidator
     }
 
     /** @return list<ConfigIssue> */
-    private function middleware(): array
+    private function middleware(mixed $definitions): array
     {
         $issues = [];
         if ($this->config->get('messaging.job_middleware', []) !== []) {
@@ -141,7 +141,6 @@ final readonly class RuntimeMessagingValidator
         }
 
         $key = 'messaging.handler_middleware';
-        $definitions = $this->config->get($key, []);
         if (!is_array($definitions) || !array_is_list($definitions)) {
             $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);
         } elseif (array_any(

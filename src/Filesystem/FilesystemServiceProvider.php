@@ -58,7 +58,7 @@ final class FilesystemServiceProvider extends ServiceProvider
             ? trim($configured)
             : 'local';
 
-        return new StorageContext(self::loadConfigurations($config, $paths), $default, $drivers);
+        return new StorageContext(self::normalizeConfigurations($config->get('filesystem.disks', []), $paths), $default, $drivers);
     }
 
     /**
@@ -159,15 +159,6 @@ final class FilesystemServiceProvider extends ServiceProvider
      * @return array<string, array<string, mixed>>
      * @throws \InvalidArgumentException
      */
-    private static function loadConfigurations(ConfigRepository $config, PathManager $paths): array
-    {
-        return self::normalizeConfigurations($config->get('filesystem.disks', []), $paths);
-    }
-
-    /**
-     * @return array<string, array<string, mixed>>
-     * @throws \InvalidArgumentException
-     */
     private static function normalizeConfigurations(mixed $configured, PathManager $paths): array
     {
         if (!is_array($configured)) {
@@ -186,8 +177,8 @@ final class FilesystemServiceProvider extends ServiceProvider
             if (
                 is_string($normalized['root'] ?? null)
                 && trim($normalized['root']) !== ''
-                && is_string($normalized['driver'] ?? 'local')
-                && strtolower(trim($normalized['driver'] ?? 'local')) === 'local'
+                && (!isset($normalized['driver'])
+                    || (is_string($normalized['driver']) && strtolower(trim($normalized['driver'])) === 'local'))
                 && !PathHelper::isAbsolute($normalized['root'])
             ) {
                 $normalized['root'] = $paths->base($normalized['root']);

@@ -706,6 +706,10 @@ DevelopmentRuntimeBindings registers Application/Container development identitie
 
 DBLayer 6.2 native Connection exposes query-bound signed keyset cursors, previous/next positions and count-free pagination; Foundation's database template already passes cursor_signing_key through without wrapping. Add scoped SQLite regression for duplicate sort values, forward/backward cursor traversal, tampering and cross-tenant query rejection. Document native API, authorization and diagnostic ownership; remove duplicate DatabaseConnectionResolver::map implementation in favor of identical ValueNormalizer::associativeArray. No new paginator/facade or production file. Hosted QA pending. STRUCT-05, DB, SEC.
 
+### B16R08e — narrow native configuration boundaries without redundant PHPDoc
+
+Address remaining RuntimeMessagingValidator MixedAssignment by passing configured middleware directly as a mixed parameter to the existing validator method, preserving list validation and fail-closed legacy configuration. Remove newly introduced forwarding filesystem config method; pass the raw configured map directly into the existing normalizer and narrow explicit non-null driver strings before trim (default local only for absent/null). Correct reported MixedArgument without loosening invalid driver handling. No suppression, production behavior change or file count change. Hosted QA pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
