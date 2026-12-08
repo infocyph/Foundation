@@ -718,6 +718,10 @@ Exact-head [48011552939](https://github.com/infocyph/Foundation/actions/runs/480
 
 [48012106518](https://github.com/infocyph/Foundation/actions/runs/48012106518) reports one Psalm MissingThrowsDocblock at the call to grpcResponse in all analysis lanes (8.5 log inspected). Declare UnexpectedValueException at invokeGrpcHandler and restore PHPForge blank-line-before-return style. No runtime change, suppression or altered validation. All six previously open review threads corrected and resolved with source references; QA remained in progress at inspection. Exact-head hosted rerun required.
 
+### B16R02j — harden the optional-package-free recovery fallback
+
+The production OTP driver already delegates recovery generation and consumption to OTP 7.1, and the production guard rejects the simple MFA driver. Preserve the explicitly supported no-OTP development graph rather than require an optional package. The fallback no longer retains plaintext recovery codes as array keys: use a lazily generated instance-local 32-byte HMAC key, SHA3-256 digests, unique generation and atomic in-memory replacement. Retain the existing ten-character code format, default count, exact matching and per-account single-use behavior. Add regression for plaintext absence, isolation, rotation and replay. No persisted format change; no production file count change. Exact-head Security & Standards run 48012646909 passed before this batch; new hosted QA pending. SEC, STRUCT, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

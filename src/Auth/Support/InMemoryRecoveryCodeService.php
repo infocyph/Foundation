@@ -10,39 +10,48 @@ use Infocyph\Foundation\Auth\Mfa\RecoveryCodeVerificationResult;
 final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
 {
     /**
-     * @var array<string, array<string, string>>
+     * @var array<string, array<string, true>>
      */
     private array $codes = [];
+
+    private ?string $key = null;
 
     #[\Override]
     public function generate(string $accountId, int $count = 0): array
     {
         $count = $count > 0 ? $count : 10;
         $plain = [];
-        $this->codes[$accountId] = [];
+        $key = $this->key ??= random_bytes(32);
+        $digests = [];
 
         for ($i = 0; $i < $count; $i++) {
-            $code = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
+            do {
+                $code = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
+                $digest = hash_hmac('sha3-256', $code, $key);
+            } while (isset($digests[$digest]));
+
             $plain[] = $code;
-            $this->codes[$accountId][$code] = hash('sha256', $code);
+            $digests[$digest] = true;
         }
+
+        $this->codes[$accountId] = $digests;
 
         return $plain;
     }
 
     #[\Override]
-    public function verify(string $accountId, string $code): RecoveryCodeVerificationResult
+    public function verify(string $accountId, #[\SensitiveParameter] string $code): RecoveryCodeVerificationResult
     {
-        $stored = $this->codes[$accountId][$code] ?? null;
-        if ($stored === null) {
+        if ($this->key === null) {
             return new RecoveryCodeVerificationResult(false, 'recovery_code_invalid');
         }
 
-        if (!hash_equals($stored, hash('sha256', $code))) {
+        $digest = hash_hmac('sha3-256', $code, $this->key);
+        if (!isset($this->codes[$accountId][$digest])) {
             return new RecoveryCodeVerificationResult(false, 'recovery_code_invalid');
         }
 
-        unset($this->codes[$accountId][$code]);
+        unset($this->codes[$accountId][$digest]);
 
         return new RecoveryCodeVerificationResult(true);
     }
