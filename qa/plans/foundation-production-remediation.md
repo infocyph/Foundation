@@ -754,6 +754,10 @@ Match OTP 7.1 maximum generation count of 100 while retaining local default coun
 
 Previous camel-case splitting separated every capital letter, allowing e.g. DB_PASSWORD and APIKey to evade segment detection. Split lower-to-upper and acronym-to-word boundaries instead; cover plural credential/key/password/secret/token/cookie containers. Preserve unrelated keys and object class-only summaries. Regression covers uppercase, acronym, camel-case and nested values. Hosted verification pending. SEC.
 
+### B16R02m — consolidate family token lifecycle at typed record owner
+
+Both local stores use AbstractFamilyTokenRecord, which already owns family ID, revocation and rotation. Type the common map and mutation helpers directly, remove six duplicate subtype dispatch methods and unused unconditional rotateStored, move shared public revokeFamily/wasFamilyRevoked to base, remove redundant identity locals/arguments. One clock snapshot per transition. Concrete public store contracts and typed find results retained; protected internal extension signatures intentionally changed. Regression covers both token families and existing atomic replay tests remain. No DBLayer changes. Hosted verification pending. STRUCT-02/05, TYPE, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

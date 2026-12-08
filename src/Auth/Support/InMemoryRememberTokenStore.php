@@ -38,13 +38,7 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
             return;
         }
 
-        $this->saveStored($record->withLastUsedAt($usedAt), $recordId);
-    }
-
-    #[\Override]
-    public function revokeFamily(string $familyId): void
-    {
-        $this->revokeStoredFamily($familyId);
+        $this->saveStored($record->withLastUsedAt($usedAt));
     }
 
     /**
@@ -68,30 +62,6 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
     #[\Override]
     public function save(RememberTokenRecord $record): void
     {
-        $this->saveStored($record, $record->id);
-    }
-
-    #[\Override]
-    public function wasFamilyRevoked(string $familyId): bool
-    {
-        return $this->wasStoredFamilyRevoked($familyId);
-    }
-
-    #[\Override]
-    protected function familyId(object $record): string
-    {
-        return $record instanceof RememberTokenRecord ? $record->familyId : '';
-    }
-
-    #[\Override]
-    protected function revokeRecord(object $record, int $revokedAt): object
-    {
-        return $record instanceof RememberTokenRecord ? $record->withRevokedAt($revokedAt) : $record;
-    }
-
-    #[\Override]
-    protected function rotateRecord(object $record, int $rotatedAt): object
-    {
-        return $record instanceof RememberTokenRecord ? $record->withRotatedAt($rotatedAt) : $record;
+        $this->saveStored($record);
     }
 }
