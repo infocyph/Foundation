@@ -13,7 +13,7 @@ it('rejects unordered native middleware and listener definitions at the composit
 
     expect(fn() => $resolver->handlerMiddleware(['named' => 'Middleware']))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $resolver->handlerMiddleware(['  ']))->toThrow(InvalidArgumentException::class)
-        ->and(fn() => $resolver->listeners([stdClass::class => ['named' => 'Listener']]))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $resolver->listeners([\stdClass::class => ['named' => 'Listener']]))->toThrow(InvalidArgumentException::class)
         ->and($resolver->handlerMiddleware([]))->toBe([])
         ->and($resolver->listeners([]))->toBe([]);
 });

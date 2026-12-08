@@ -838,6 +838,10 @@ Runwire process parity decision (B16R01): native Command/ProcessPolicy/ProcessRu
 
 Reconcile prior pending scopes without treating unverified changes as done. Also apply PHPForge ordered_class_elements to the new PathManager static helper and CommunicationProfiles private config helper before hosted QA. This is a targeted capability disposition ledger, not proof of exhaustive symbol-level feature parity.
 
+### B16R08l — resolve latest hosted complexity and formatting failures
+
+Run 48019642000 reports two PHPStan complexity findings (worker integer parsing and middleware dispatch), one missing global stdClass reference also reported by Psalm, and Pint parameter-attribute formatting in CommunicationProfiles. Normalize leading decimal zeros using a single anchored replacement before native integer validation, move the standalone native security-policy constructor into the existing factory's dedicated method, qualify stdClass and use multiline sensitive-parameter syntax. No skip, baseline or behavior change. Hosted revalidation pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

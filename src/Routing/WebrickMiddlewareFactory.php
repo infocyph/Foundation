@@ -372,15 +372,7 @@ final readonly class WebrickMiddlewareFactory
                     ? $definition['checks']
                     : false,
             ),
-            'security_policy' => new SecurityPolicyMiddleware(
-                hsts: ValueNormalizer::bool($definition['hsts'] ?? null, true),
-                hstsIncludeSubdomains: ValueNormalizer::bool($definition['hsts_include_subdomains'] ?? null, true),
-                csp: array_key_exists('csp', $definition)
-                    ? ValueNormalizer::nullableString($definition['csp'])
-                    : "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self';",
-                acceptCh: ValueNormalizer::stringList($definition['accept_ch'] ?? []),
-                timingAllowOrigins: ValueNormalizer::stringList($definition['timing_allow_origins'] ?? []),
-            ),
+            'security_policy' => $this->securityPolicy($definition),
             'telemetry' => new TelemetryMiddleware(
                 log: $this->logger,
                 addXResponseTime: ValueNormalizer::bool($definition['add_x_response_time'] ?? null, true),
@@ -515,6 +507,20 @@ final readonly class WebrickMiddlewareFactory
         }
 
         return $middleware;
+    }
+
+    /** @param array<string, mixed> $definition */
+    private function securityPolicy(array $definition): SecurityPolicyMiddleware
+    {
+        return new SecurityPolicyMiddleware(
+            hsts: ValueNormalizer::bool($definition['hsts'] ?? null, true),
+            hstsIncludeSubdomains: ValueNormalizer::bool($definition['hsts_include_subdomains'] ?? null, true),
+            csp: array_key_exists('csp', $definition)
+                ? ValueNormalizer::nullableString($definition['csp'])
+                : "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self';",
+            acceptCh: ValueNormalizer::stringList($definition['accept_ch'] ?? []),
+            timingAllowOrigins: ValueNormalizer::stringList($definition['timing_allow_origins'] ?? []),
+        );
     }
 
     /**

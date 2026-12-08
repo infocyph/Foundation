@@ -173,7 +173,8 @@ final readonly class CommunicationProfiles
      */
     public function webhookVerifier(
         ?string $profile = null,
-        #[\SensitiveParameter] string|array|null $secret = null,
+        #[\SensitiveParameter]
+        string|array|null $secret = null,
         ?int $maxAgeSeconds = null,
     ): WebhookVerifier {
         $config = $this->webhookInboundConfig($profile);
@@ -285,8 +286,10 @@ final readonly class CommunicationProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    private function webhookSecret(#[\SensitiveParameter] mixed $secret): string|array
-    {
+    private function webhookSecret(
+        #[\SensitiveParameter]
+        mixed $secret,
+    ): string|array {
         $single = is_string($secret);
         $values = $single ? [$secret] : (is_array($secret) ? array_values($secret) : []);
         $secrets = [];

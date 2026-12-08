@@ -218,9 +218,7 @@ final readonly class OmnibusWorkerFactory
             return $value;
         }
         if (is_string($value) && preg_match('/^-?\d+$/D', $value) === 1) {
-            $negative = str_starts_with($value, '-');
-            $digits = ltrim($negative ? substr($value, 1) : $value, '0');
-            $normalized = ($negative ? '-' : '') . ($digits === '' ? '0' : $digits);
+            $normalized = preg_replace('/^(-?)0+(?=\d)/', '$1', $value) ?? $value;
             $parsed = filter_var($normalized, FILTER_VALIDATE_INT);
             if (is_int($parsed)) {
                 return $parsed;
