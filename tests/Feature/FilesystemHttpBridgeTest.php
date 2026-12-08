@@ -455,6 +455,30 @@ it('handles normal and chunked upload requests through Pathwise UploadSource', f
             expect(is_file($chunkOne))->toBeTrue();
         }
 
+        foreach ([
+            ['upload_id' => 'one', 'uploadId' => 'two'],
+            ['upload_id' => true, 'uploadId' => 'bridge-conflicting'],
+            ['upload_id' => ' ', 'uploadId' => 'bridge-conflicting'],
+            ['original_filename' => 'one.txt', 'originalFilename' => 'two.txt'],
+            ['original_filename' => 42, 'originalFilename' => 'chunked.txt'],
+        ] as $metadata) {
+            $malformed = Request::fake(
+                post: $metadata + ['uploadId' => 'bridge-conflicting', 'chunkIndex' => 0, 'totalChunks' => 2, 'originalFilename' => 'chunked.txt'],
+                headers: ['Host' => 'localhost'],
+                method: 'POST',
+                uri: 'http://localhost/upload/chunk',
+            )->withUploadedFiles(['file' => [
+                'tmp_name' => $chunkOne,
+                'size' => ((int) filesize($chunkOne)),
+                'error' => UPLOAD_ERR_OK,
+                'name' => 'chunked.txt',
+                'type' => 'text/plain',
+            ]]);
+            expect(fn() => $uploads->processChunkUploadRequest($malformed, directory: $directory, disk: 'uploads'))
+                ->toThrow(InvalidArgumentException::class);
+            expect(is_file($chunkOne))->toBeTrue();
+        }
+
         $firstState = $uploads->processChunkUploadRequest($first, directory: $directory, disk: 'uploads');
 
         // An existing chunk session cannot be repurposed under a different

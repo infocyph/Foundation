@@ -774,6 +774,10 @@ Reject associative middleware and listener lists in the actual native compositio
 
 Native Omnibus WorkerOptions validates finite bounds, but Foundation pool options also pass through its numeric coercion helpers. Reject nonfinite numeric settings and out-of-PHP-range integer strings rather than silently saturating to PHP_INT_MAX; preserve leading-zero integer and ordinary numeric strings. Add focused worker options/pool regression without starting processes. No new worker abstraction or dependency. Hosted verification pending. TYPE, RESOURCE, CONFIG.
 
+### B16R06d — reject ambiguous chunk-upload identity metadata before native Pathwise
+
+Existing numeric upload aliases reject malformed/conflicting values, but string upload IDs and original filenames silently accepted the first matching alias. Apply the same fail-closed alias contract to both string fields using the existing resolver, preserving explicit trusted arguments, missing filename fallback and native Pathwise ownership of chunk storage and filename/metadata enforcement. Reject non-string, blank and conflicting supplied aliases before source movement; extend existing HTTP bridge regression to check the uploaded file remains untouched. No Pathwise storage format change. Hosted verification pending. SEC, TYPE, STRUCT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

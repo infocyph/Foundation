@@ -118,18 +118,19 @@ final readonly class FilesystemUploadRequestHandler
         );
     }
 
+    /** @throws \InvalidArgumentException */
     private function resolveFilename(?string $filename, Request $request, UploadedFile $file, string $field): string
     {
         if (is_string($filename) && trim($filename) !== '') {
             return trim($filename);
         }
 
-        $requestFilename = $request->data('original_filename') ?? $request->data('originalFilename');
-        if (is_string($requestFilename) && trim($requestFilename) !== '') {
-            return trim($requestFilename);
-        }
-
-        return $file->getClientFilename() ?? $field;
+        return $this->resolveString(
+            null,
+            [$request->data('original_filename'), $request->data('originalFilename')],
+            'original filename',
+            $file->getClientFilename() ?? $field,
+        );
     }
 
     /**
@@ -166,19 +167,28 @@ final readonly class FilesystemUploadRequestHandler
      * @param list<mixed> $candidates
      * @throws \InvalidArgumentException
      */
-    private function resolveString(?string $value, array $candidates, string $label): string
+    private function resolveString(?string $value, array $candidates, string $label, ?string $default = null): string
     {
         if (is_string($value) && trim($value) !== '') {
             return trim($value);
         }
 
+        $resolved = null;
         foreach ($candidates as $candidate) {
-            if (is_string($candidate) && trim($candidate) !== '') {
-                return trim($candidate);
+            if ($candidate === null) {
+                continue;
             }
+            if (!is_string($candidate) || trim($candidate) === '') {
+                throw new \InvalidArgumentException(sprintf('The %s must be a non-empty string.', $label));
+            }
+            $candidate = trim($candidate);
+            if ($resolved !== null && $resolved !== $candidate) {
+                throw new \InvalidArgumentException(sprintf('Conflicting %s values in the upload request.', $label));
+            }
+            $resolved = $candidate;
         }
 
-        throw new \InvalidArgumentException(sprintf(
+        return $resolved ?? $default ?? throw new \InvalidArgumentException(sprintf(
             'Unable to resolve the %s for the chunk upload request.',
             $label,
         ));
