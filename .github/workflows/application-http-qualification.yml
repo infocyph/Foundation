@@ -293,6 +293,25 @@ jobs:
           git diff --check -- qa/workloads/transfer-cleanup-client.php
           git diff -- qa/workloads/transfer-cleanup-client.php > "$EVIDENCE/cleanup-observation.diff"
           php -l qa/workloads/transfer-cleanup-client.php
+      - name: Use cooperative pacing in the Swoole producer fixture
+        if: matrix.scenario == 'transfer-cleanup' && matrix.host == 'swoole'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("qa/workloads/Transfer.php")
+          original = path.read_text()
+          old = "                    usleep(10000);"
+          new = "                    if (extension_loaded('swoole') && !extension_loaded('openswoole')) {\n                        \\Swoole\\Coroutine::sleep(0.01);\n                    } else {\n                        usleep(10000);\n                    }"
+          if original.count(old) != 1:
+              raise SystemExit("Frozen producer pacing context changed.")
+          path.write_text(original.replace(old, new, 1))
+          PY
+          php -l qa/workloads/Transfer.php
+          git diff --check -- qa/workloads/Transfer.php
+          git diff -- qa/workloads/Transfer.php > "$EVIDENCE/producer-pacing-migration.diff"
       - name: Execute application HTTP workload with reviewed assertion migration
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}

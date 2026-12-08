@@ -251,6 +251,10 @@ Runwire 4.0.2 preserves raw HTTP/1.1 Cookie fields on supported Swoole-family
 hosts and application-defined response status codes. Hosted transport cancellation
 is cooperative: producers stop when a transport operation observes closure;
 there is no guarantee of asynchronous disconnect detection during unrelated work.
+Streaming producers must yield cooperatively to their host scheduler; blocking
+PHP sleeps or CPU loops can prevent Swoole from observing disconnects even during
+subsequent buffered writes. Use native coroutine-aware pacing inside Swoole
+request coroutines, rather than enabling global runtime hooks from Foundation.
 RoadRunner cancellation depends on a compatible streaming worker. Cookie fidelity
 on HTTP/2 depends on the native extension's exposure of the original fields.
 

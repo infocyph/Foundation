@@ -49,7 +49,7 @@ $handler = static function (HttpRequest $request, ResponseWriterInterface $write
             }
             if ($mode === 'abort-cooperative') {
                 if (extension_loaded('openswoole')) {
-                    \OpenSwoole\Coroutine::sleep(0.01);
+                    \OpenSwoole\Coroutine\System::sleep(0.01);
                 } else {
                     \Swoole\Coroutine::sleep(0.01);
                 }
@@ -60,6 +60,9 @@ $handler = static function (HttpRequest $request, ResponseWriterInterface $write
         if (!$closed) {
             $writer->end();
         }
+    } catch (Throwable $error) {
+        file_put_contents(__DIR__ . '/evidence/' . $mode . '-error.txt', $error::class . ': ' . $error->getMessage(), LOCK_EX);
+        throw $error;
     } finally {
         file_put_contents(__DIR__ . '/evidence/' . $mode . '.json', json_encode([
             'chunks' => $chunks,
@@ -145,9 +148,20 @@ for mode in ("complete", "abort-blocking", "abort-cooperative"):
     if mode == "complete":
         if record != {"chunks": 16, "closed": False, "cancelled": False, "reason": None, "terminal": 1}:
             failures.append(f"{mode}: normal terminal contract mismatch")
-    elif not (0 < record["chunks"] < 512 and record["closed"] and record["cancelled"]
-              and record["reason"] == "transport_cancelled" and record["terminal"] == 1):
-        failures.append(f"{mode}: cancellation not observed before producer exhausted")
+    else:
+        observed = (0 < record["chunks"] < 512 and record["closed"] and record["cancelled"]
+                    and record["reason"] == "transport_cancelled" and record["terminal"] == 1)
+        # Blocking operations do not promise asynchronous disconnect visibility.
+        # Keep this negative control and require a coherent terminal result.
+        exhausted = (record == {"chunks": 512, "closed": False, "cancelled": False,
+                                "reason": None, "terminal": 1})
+        if not observed and not (mode == "abort-blocking" and exhausted):
+            failures.append(f"{mode}: cancellation or terminal contract mismatch")
+        if mode == "abort-blocking" and exhausted:
+            print("Blocking negative control: scheduler did not observe disconnect before completion.")
+    error = Path(f"evidence/{mode}-error.txt")
+    if error.exists():
+        failures.append(f"{mode}: {error.read_text()}")
 if failures:
     raise SystemExit("\n".join(failures))
 PY
