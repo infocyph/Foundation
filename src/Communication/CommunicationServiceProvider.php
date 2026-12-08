@@ -208,6 +208,7 @@ final class CommunicationServiceProvider extends ServiceProvider
      * @throws \InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \UnexpectedValueException
      */
     private static function invokeGrpcHandler(
         ContainerInterface $services,
@@ -225,6 +226,7 @@ final class CommunicationServiceProvider extends ServiceProvider
                 GrpcInboundHandlerInterface::class,
             ));
         }
+
         return self::grpcResponse($handler($request));
     }
 

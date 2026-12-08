@@ -714,6 +714,10 @@ Address remaining RuntimeMessagingValidator MixedAssignment by passing configure
 
 Exact-head [48011552939](https://github.com/infocyph/Foundation/actions/runs/48011552939) all three analysis lanes passed, QA still running at inspection. Five new informational Psalm code-scanning findings on communication recipe relocation: profile, configured map, replay store, duplicate receiver profile and callable response. Normalize typed configuration at owner boundary; plain receiver recipe delegates default profile selection to CommunicationProfiles, eliminating duplicate lookup and one recipe dependency; validate callable return via typed boundary without mixed assignment. Preserve whitespace/non-string rejection, named profiles, scoped resolution, lazy atomic replay and handler error contracts. No suppressions. Hosted verification pending.
 
+### B16R08g — propagate gRPC response validation exception
+
+[48012106518](https://github.com/infocyph/Foundation/actions/runs/48012106518) reports one Psalm MissingThrowsDocblock at the call to grpcResponse in all analysis lanes (8.5 log inspected). Declare UnexpectedValueException at invokeGrpcHandler and restore PHPForge blank-line-before-return style. No runtime change, suppression or altered validation. All six previously open review threads corrected and resolved with source references; QA remained in progress at inspection. Exact-head hosted rerun required.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
