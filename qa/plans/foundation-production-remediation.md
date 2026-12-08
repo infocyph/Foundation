@@ -854,6 +854,10 @@ Inspected Omnibus 4.0 ObservedTransport, AtomicWorkflowTransport, WorkflowCoordi
 
 On 2026-12-08 upstream [Runwire #21](https://github.com/infocyph/Runwire/pull/21) and [Omnibus #22](https://github.com/infocyph/Omnibus/pull/22) are merged. Verified latest stable tags [Runwire 4.1.1](https://github.com/infocyph/Runwire/releases/tag/4.1.1) and [Omnibus 4.1](https://github.com/infocyph/Omnibus/releases/tag/4.1) through GitHub releases/latest. Foundation remains 4.0.1 published and PR #24 is the candidate. Raise core Runwire floor to ^4.1.1 and optional Omnibus dev/catalog/conflict floor to ^4.1 / <4.1; update live module expectations and hosted consumer requirements while preserving historical baseline evidence. Native ProcessControl supports cancellation, heartbeat, idle timeout, signals, unlimited timeout/streaming under explicit policy; Command supports inherited input and allowlisted inherited environment. Native result exitCode is nullable, I/O failures may throw, streaming limits differ from capture limits, and inherited terminal idle observation is restricted. Migrate actual call sites with explicit trust and bounded retention; do not delete Foundation's eight process files until all users and regression contracts are accounted for. Previous exact-head run 48020956828: 21 success, 6 deferred, 3 analysis failures from MessagingGraphFactory complexity; all six QA lanes passed. Hosted revalidation pending. B16R01 is active, not upstream blocked in the prior sense.
 
+### B16R08n — correct native telemetry composition complexity
+
+Exact-head run 48020956828 all six QA lanes passed, three PHPStan analysis lanes failed with the same transports() cognitive complexity finding (13 against threshold 12). Separate the conditional native telemetry decoration from lazy transport resolution using a private static composition helper, preserving raw sync sender, opt-in binding check, shared atomic workflow registry, and existing decorator behavior. No suppression or policy change. Revalidate against published Omnibus 4.1 and Runwire 4.1.1 floors.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

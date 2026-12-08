@@ -214,16 +214,7 @@ final class MessagingGraphFactory
                     throw new \LogicException(sprintf('Messaging transport binding "%s" is invalid.', $id));
                 }
 
-                if ($transport instanceof Transport && $services->has(TelemetrySink::class)) {
-                    $sink = $services->get(TelemetrySink::class);
-                    if (!$sink instanceof TelemetrySink) {
-                        throw new \LogicException('Messaging TelemetrySink binding is invalid.');
-                    }
-
-                    return new ObservedTransport($transport, $sink, $clock, $name);
-                }
-
-                return $transport;
+                return self::observeTransport($services, $transport, $clock, $name);
             };
         }
 
@@ -245,6 +236,28 @@ final class MessagingGraphFactory
         }
 
         return new WorkflowCoordinator($store, $transport, $events);
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     */
+    private static function observeTransport(
+        ContainerInterface $services,
+        Sender $transport,
+        SystemClock $clock,
+        string $name,
+    ): Sender {
+        if (!$transport instanceof Transport || !$services->has(TelemetrySink::class)) {
+            return $transport;
+        }
+        $sink = $services->get(TelemetrySink::class);
+        if (!$sink instanceof TelemetrySink) {
+            throw new \LogicException('Messaging TelemetrySink binding is invalid.');
+        }
+
+        return new ObservedTransport($transport, $sink, $clock, $name);
     }
 
     /**
