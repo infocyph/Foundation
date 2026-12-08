@@ -124,7 +124,7 @@ it('keeps application-owned named cache consumers on the CacheManager registry',
     $paths = [
         'src/Auth/Internal/AuthMfaRegistrar.php',
         'src/Auth/Internal/AuthPasskeyRegistrar.php',
-        'src/Communication/CommunicationGraphFactory.php',
+        'src/Communication/CommunicationServiceProvider.php',
         'src/Database/DBLayerFactory.php',
         'src/Database/DatabaseMigrationManager.php',
         'src/Scheduling/ScheduleManager.php',

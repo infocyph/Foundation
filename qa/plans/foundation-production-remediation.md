@@ -694,6 +694,10 @@ GeneratesAuthIds had only one consuming class. Move the ten explicit domain meth
 
 [48009487835](https://github.com/infocyph/Foundation/actions/runs/48009487835): 18 passed, 10 skipped/deferred, six QA failed; inspected stable 8.5 Pest 1071 passed, one failed. SyncTransport invokes a handler with native message/envelope arguments but does not seed queued-delivery container inputs. Use a dedicated synchronous handler fixture asserting exact native envelope identity and actual execution in the active CLI scope, while retaining original queued handler input assertions. Remove redundant mixed PHPDoc rejected by both Pint and Rector; existing validation uses runtime type checks. Narrow three Pathwise config review findings, preserving raw invalid-root/driver behavior. No skips or suppressions. Hosted verification pending.
 
+### B16R07d — consolidate communication composition owner
+
+CommunicationGraphFactory had one production consumer, CommunicationServiceProvider. Move its static recipes to the existing provider, retain native TalkingBytes profile resolution, scoped outbound clients, gRPC service resolution at invocation and lazy atomic CacheLayer replay protection. Keep CacheLayerWebhookReplayStore because TalkingBytes 2.4 only supplies a native in-memory replay store; replacing distributed replay with that implementation would be unsafe. Update named-cache boundary test. No change to configured profile/transport or secret semantics; rebuild compiled artifacts. 659 → 658 source files. Hosted QA pending. STRUCT-02/05, RESOURCE, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
