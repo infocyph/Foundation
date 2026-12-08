@@ -750,6 +750,10 @@ CacheLayer 4.2 RedisAtomicCounterStore sets expiration only when initializing a 
 
 Match OTP 7.1 maximum generation count of 100 while retaining local default count and ten-character code format. Reject oversized generation before replacing state, reject wrong-length input before HMAC, remove empty per-account storage after final consumption. Add regression for bounds and retained previous generation. Native OTP algorithm/persisted digests unchanged; no optional dependency added. Hosted verification pending. SEC, RESOURCE.
 
+### B16R08i — redact secret-bearing acronym and plural configuration keys
+
+Previous camel-case splitting separated every capital letter, allowing e.g. DB_PASSWORD and APIKey to evade segment detection. Split lower-to-upper and acronym-to-word boundaries instead; cover plural credential/key/password/secret/token/cookie containers. Preserve unrelated keys and object class-only summaries. Regression covers uppercase, acronym, camel-case and nested values. Hosted verification pending. SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

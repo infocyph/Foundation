@@ -8,7 +8,8 @@ final readonly class ConfigurationRedactor
 {
     /** @var list<string> */
     private const array SENSITIVE_KEYS = [
-        'authorization', 'cookie', 'credential', 'key', 'password', 'private', 'secret', 'token',
+        'authorization', 'cookie', 'cookies', 'credential', 'credentials', 'key', 'keys',
+        'password', 'passwords', 'private', 'secret', 'secrets', 'token', 'tokens',
     ];
 
     public function redact(mixed $value, ?string $key = null): mixed
@@ -30,7 +31,7 @@ final readonly class ConfigurationRedactor
 
     private function sensitive(string $key): bool
     {
-        $normalized = preg_replace('/(?<!^)[A-Z]/', '_$0', $key) ?? $key;
+        $normalized = preg_replace('/(?<=[a-z0-9])[A-Z]|[A-Z](?=[A-Z][a-z])(?<!^)/', '_$0', $key) ?? $key;
         $segments = preg_split('/[^a-z0-9]+/', strtolower($normalized), flags: PREG_SPLIT_NO_EMPTY);
         if ($segments === false) {
             return false;
