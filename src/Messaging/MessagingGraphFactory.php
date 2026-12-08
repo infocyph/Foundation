@@ -51,6 +51,8 @@ final class MessagingGraphFactory
 
     /**
      * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public static function consumer(ConsumerFactory $factory): Consumer
     {

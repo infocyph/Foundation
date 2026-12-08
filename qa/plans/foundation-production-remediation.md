@@ -682,6 +682,10 @@ ReqShield 3.4 ValidatorProfile owns all six former Foundation configure stages, 
 
 StorageRegistry forwards six operations to the native StorageContext and adds only construction/root resolution and disk-name selection. Move root/config composition to FilesystemServiceProvider's static native context recipe; retain custom driver factories and lazy instance identity. Bind native StorageContext directly, keep Foundation service aliases and default FilesystemOperator, migrate transfer/response policies and all known test/docs/benchmark consumers. Preserve validated disk selection, path/root safety, untrusted upload policy and per-application/Fiber isolation. Remove StorageRegistry (661 → 660 files; 9 wrapper/constructor declarations replaced by two composition methods). Direct native storage makes further Pathwise capabilities accessible without a registry facade; local-only retention/index/queue require explicit authorized roots, no automatic global mounts. No playground/Infbyte default-branch references found; frozen qualification remains required. Hosted QA pending. STRUCT-02/05, RESOURCE, SEC, COMPAT.
 
+### B16R08c — propagate native workflow resolution exceptions
+
+The 8.4/8.5 analyzer lanes in [48008734798](https://github.com/infocyph/Foundation/actions/runs/48008734798) reproduce two Psalm MissingThrowsDocblock errors originating at MessagingGraphFactory::consumer after optional native workflow lookup was introduced. Declare PSR container exceptions on the actual factory boundary. Also narrow relocated filesystem configuration map entries before normalization rather than assigning mixed values. No suppression, change to exception behavior, or production file-count change. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

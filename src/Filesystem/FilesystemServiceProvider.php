@@ -167,14 +167,14 @@ final class FilesystemServiceProvider extends ServiceProvider
         }
 
         $filesystems = [];
-        foreach ($configured as $name => $configuration) {
-            if (!is_string($name) || trim($name) === '' || !is_array($configuration)) {
+        foreach (array_keys($configured) as $name) {
+            if (!is_string($name) || trim($name) === '' || !is_array($configured[$name])) {
                 throw new \InvalidArgumentException(
                     'filesystem.disks must map non-empty disk names to configuration arrays.',
                 );
             }
 
-            $normalized = ValueNormalizer::associativeArray($configuration);
+            $normalized = ValueNormalizer::associativeArray($configured[$name]);
             $root = $normalized['root'] ?? null;
             $driver = $normalized['driver'] ?? 'local';
             if (
