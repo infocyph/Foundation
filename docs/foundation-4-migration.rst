@@ -102,6 +102,30 @@ graphs retain their native cache, storage, auth and OAuth application services
 without registering or loading those HTTP adapters. Each operation initializes
 only the backends it actually uses.
 
+Authentication and integration boundary corrections
+---------------------------------------------------
+
+Development authentication counters now follow the native CacheLayer
+fixed window: TTL is set on initialization, not extended on subsequent
+increments. Counter increments and configured TTLs must be positive;
+local auth TTL state expires at the exact deadline and rejects non-positive
+TTL. Local recovery generation is bounded to 100 codes and no longer
+retains plaintext codes; the existing native production OTP format and
+persisted identities are unchanged.
+
+Explicit Webrick middleware entry options override preset defaults;
+audit previously shadowed options (including enabled flags) before
+rebuilding compiled artifacts. The new standalone ``security_policy``
+driver is optional and does not enable CORS.
+
+Native Omnibus middleware/listener/codec lists must be ordered PHP lists
+rather than associative maps. Worker numeric configuration rejects
+overflow and nonfinite values. Chunk upload aliases must agree for
+both numeric and string metadata unless the application explicitly
+supplies the authoritative argument. Production direct TalkingBytes
+HTTP config and webhook receiver selection now enforce TLS and replay
+policy; duplicate normalized gRPC handler identities are rejected.
+
 Typed command and authentication state boundaries
 -------------------------------------------------
 

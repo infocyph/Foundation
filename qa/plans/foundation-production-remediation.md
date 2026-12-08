@@ -806,6 +806,10 @@ WebrickMiddlewareFactory previously used PHP array union in preset-first order, 
 
 Webrick 6.2 SecurityPolicyMiddleware is a separate native owner. Expose it through existing driver factory and validator, preserving the existing combined cors driver and default pipeline (new driver opt-in only). Map the native constructor's HSTS/CSP/Accept-CH/Timing-Allow-Origin options, add direct native middleware regression and document separate policy. No wrapper or dependency added. Hosted verification pending. SEC, STRUCT, CONFIG.
 
+### B19a — publish migration guidance for recent boundary corrections
+
+Update existing Infbyte communication and Foundation migration docs for fixed-window local counters, TTL expiry, recovery bounds, explicit middleware precedence/security policy, native messaging ordered lists, worker numeric validation, upload aliases, production TLS/replay and gRPC canonical identity. Preserve optional-module and deployed schema/persisted-format boundaries. Keep tracker until final release evidence is recorded. Hosted documentation verification remains deferred by current worker policy. COMPAT, DOC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
