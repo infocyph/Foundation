@@ -9,6 +9,7 @@ use Infocyph\DBLayer\Connection\ConnectionConfig;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Exceptions\MigrationException;
+use Infocyph\DBLayer\Exceptions\QueryException;
 use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Migration\MigrationRunner;
@@ -303,6 +304,57 @@ it('exposes scoped DBLayer connections while Foundation keeps composition policy
                 ->and($plan)->not->toBeEmpty()
                 ->and($connection->getDriverName())->toBe('sqlite')
                 ->and($connection->getDatabaseName())->toEndWith('foundation.sqlite');
+        });
+    } finally {
+        DB::purge();
+        foundationDatabaseRemove($basePath);
+    }
+});
+
+it('uses native signed cursor pagination without losing query scope or ordering', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-cursor-' . bin2hex(random_bytes(6));
+    mkdir($basePath . '/database', 0775, true);
+    $app = Foundation::web([
+        'app' => ['base_path' => $basePath],
+        'database' => [
+            'default' => 'main',
+            'connections' => [
+                'main' => [
+                    'driver' => 'sqlite',
+                    'database' => 'database/cursor.sqlite',
+                    'security' => ['cursor_signing_key' => str_repeat('test-cursor-key-', 3)],
+                ],
+            ],
+        ],
+    ]);
+
+    try {
+        $app->container()->withinScope('webrick.request', static function () use ($app): void {
+            $db = $app->make(Connection::class);
+            $db->statement('CREATE TABLE entries (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, priority INTEGER NOT NULL)');
+            foreach ([[1, 1, 10], [2, 1, 10], [3, 1, 20], [4, 2, 10]] as $row) {
+                $db->statement('INSERT INTO entries (id, tenant_id, priority) VALUES (?, ?, ?)', $row);
+            }
+
+            $query = $db->table('entries')->where('tenant_id', '=', 1)->orderBy('priority');
+            $first = $query->cursorPaginate(2);
+            $cursor = $first->nextCursor();
+            \PHPUnit\Framework\Assert::assertIsString($cursor);
+            expect($first->items())->toHaveCount(2)
+                ->and($first->hasMorePages())->toBeTrue()
+                ->and($first->total())->toBeNull();
+
+            $second = $query->cursorPaginate(2, $cursor);
+            $previous = $second->previousCursor();
+            \PHPUnit\Framework\Assert::assertIsString($previous);
+            expect($second->items())->toHaveCount(1)
+                ->and($second->items())->not->toBe($first->items())
+                ->and($query->cursorPaginate(2, $previous)->items())->toBe($first->items())
+                ->and($second->hasMorePages())->toBeFalse()
+                ->and(fn(): mixed => $db->table('entries')->where('tenant_id', '=', 2)->orderBy('priority')->cursorPaginate(2, $cursor))
+                ->toThrow(QueryException::class)
+                ->and(fn(): mixed => $query->cursorPaginate(2, 'A' . $cursor))
+                ->toThrow(QueryException::class);
         });
     } finally {
         DB::purge();

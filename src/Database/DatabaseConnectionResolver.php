@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Database;
 
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DatabaseConnectionResolver
 {
@@ -71,7 +72,7 @@ final readonly class DatabaseConnectionResolver
                 continue;
             }
 
-            $resolved[$name] = $this->map($connection);
+            $resolved[$name] = ValueNormalizer::associativeArray($connection);
         }
 
         return $resolved;
@@ -163,23 +164,6 @@ final readonly class DatabaseConnectionResolver
         return is_string($configured) && $configured !== ''
             ? rtrim($configured, DIRECTORY_SEPARATOR)
             : (getcwd() ?: '.');
-    }
-
-    /**
-     * @param array<mixed> $value
-     * @return array<string, mixed>
-     */
-    private function map(array $value): array
-    {
-        $normalized = [];
-
-        foreach ($value as $key => $item) {
-            if (is_string($key)) {
-                $normalized[$key] = $item;
-            }
-        }
-
-        return $normalized;
     }
 
     /**

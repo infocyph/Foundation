@@ -702,6 +702,10 @@ CommunicationGraphFactory had one production consumer, CommunicationServiceProvi
 
 DevelopmentRuntimeBindings registers Application/Container development identities, yet NonWebProductionGraph existed solely to remove those two definitions and WebProductionGraph duplicated them. Add symmetric static remove to the registration owner; call it from both non-web compile/load and web production preparation. Preserve web-specific removal list and capability metadata, exact unbind semantics and idempotence regression. Delete one redundant type/file (658 → 657). No runtime identity, fork tracker or generated artifact contract weakened. Rebuild generated artifacts; hosted QA pending. STRUCT-02/05, COMPAT, RESOURCE.
 
+### B16R06c — verify native DBLayer signed keyset pagination
+
+DBLayer 6.2 native Connection exposes query-bound signed keyset cursors, previous/next positions and count-free pagination; Foundation's database template already passes cursor_signing_key through without wrapping. Add scoped SQLite regression for duplicate sort values, forward/backward cursor traversal, tampering and cross-tenant query rejection. Document native API, authorization and diagnostic ownership; remove duplicate DatabaseConnectionResolver::map implementation in favor of identical ValueNormalizer::associativeArray. No new paginator/facade or production file. Hosted QA pending. STRUCT-05, DB, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

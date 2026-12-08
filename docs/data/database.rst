@@ -95,6 +95,33 @@ or services around business operations. Keep SQL
 bound parameters separate from untrusted input,
 and validate/authorize before mutations.
 
+Native pagination and diagnostic APIs
+--------------------------------------
+
+Use DBLayer's native cursor paginator for bounded, ordered queries rather
+than a Foundation pagination abstraction:
+
+.. code-block:: php
+
+   $page = $db->table('invoices')
+       ->where('tenant_id', '=', $authorizedTenantId)
+       ->orderBy('created_at')
+       ->cursorPaginate(50, $cursor);
+   $payload = $page->toArray();
+
+Choose a unique final tie-breaker (``id`` by default); ordered columns
+must be selected, non-null scalar values. Set ``DB_CURSOR_SIGNING_KEY``
+(or the connection's ``security.cursor_signing_key``) for authenticated
+cursor tokens. Always reapply tenant authorization and bound query filters;
+a signed cursor is not an authorization credential. Cursor pagination
+avoids a total-count query; native length-aware and simple pagination remain
+available when those contracts better fit the application.
+
+Native ``Connection::explain()`` and ``Connection::monitor()`` are explicit
+on-demand diagnostics, not work to perform on every request. Foundation's
+CLI already composes these operations. Use scoped native connections rather
+than retaining a connection in a singleton repository.
+
 Step 4 — create and register migrations
 ---------------------------------------
 
