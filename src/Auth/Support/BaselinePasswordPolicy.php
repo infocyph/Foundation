@@ -25,7 +25,7 @@ final readonly class BaselinePasswordPolicy implements PasswordPolicyInterface
     }
 
     #[\Override]
-    public function validate(string $plainPassword, array $context = []): PasswordPolicyResult
+    public function validate(#[\SensitiveParameter] string $plainPassword, array $context = []): PasswordPolicyResult
     {
         unset($context);
 

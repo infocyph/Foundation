@@ -11,7 +11,7 @@ use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 final class NativePasswordHasher implements PasswordHasherInterface, PasswordVerifierInterface
 {
     #[\Override]
-    public function hash(string $plainPassword, array $context = []): string
+    public function hash(#[\SensitiveParameter] string $plainPassword, array $context = []): string
     {
         unset($context);
 
@@ -19,7 +19,7 @@ final class NativePasswordHasher implements PasswordHasherInterface, PasswordVer
     }
 
     #[\Override]
-    public function verify(string $plainPassword, string $storedHash): PasswordVerificationResult
+    public function verify(#[\SensitiveParameter] string $plainPassword, string $storedHash): PasswordVerificationResult
     {
         $verified = password_verify($plainPassword, $storedHash);
         if (!$verified) {

@@ -722,6 +722,10 @@ Exact-head [48011552939](https://github.com/infocyph/Foundation/actions/runs/480
 
 The production OTP driver already delegates recovery generation and consumption to OTP 7.1, and the production guard rejects the simple MFA driver. Preserve the explicitly supported no-OTP development graph rather than require an optional package. The fallback no longer retains plaintext recovery codes as array keys: use a lazily generated instance-local 32-byte HMAC key, SHA3-256 digests, unique generation and atomic in-memory replacement. Retain the existing ten-character code format, default count, exact matching and per-account single-use behavior. Add regression for plaintext absence, isolation, rotation and replay. No persisted format change; no production file count change. Exact-head Security & Standards run 48012646909 passed before this batch; new hosted QA pending. SEC, STRUCT, COMPAT.
 
+### B16R02k — unify MFA verification and sensitive password boundaries
+
+SimpleMfaVerifier now derives both verified and reason from one type-checked hash_equals operation instead of a second ordinary string comparison. Preserve default/custom code selection and production rejection. Mark plaintext password parameters sensitive on both concrete native/Epicrypt hashing and verification implementations, baseline policy, and simple MFA verification; PHP attributes belong on actual callable implementations. Keep the native core-only password path: Epicrypt's released policy has different byte-length/complexity semantics and no equivalent maximum-length rule. Add fallback MFA outcome/metadata regression. No file or public signature change beyond parameter attributes; hosted verification pending. SEC, FLOW, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

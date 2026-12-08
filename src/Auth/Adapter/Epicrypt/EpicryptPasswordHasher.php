@@ -19,7 +19,7 @@ final readonly class EpicryptPasswordHasher implements PasswordHasherInterface, 
      * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
      */
     #[\Override]
-    public function hash(string $plainPassword, array $context = []): string
+    public function hash(#[\SensitiveParameter] string $plainPassword, array $context = []): string
     {
         unset($context);
 
@@ -30,7 +30,7 @@ final readonly class EpicryptPasswordHasher implements PasswordHasherInterface, 
      * @throws \Infocyph\Epicrypt\Exception\Password\PasswordHashException
      */
     #[\Override]
-    public function verify(string $plainPassword, string $storedHash): PasswordVerificationResult
+    public function verify(#[\SensitiveParameter] string $plainPassword, string $storedHash): PasswordVerificationResult
     {
         $result = $this->hasher->verifyAndRehash($plainPassword, $storedHash);
 
