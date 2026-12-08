@@ -371,3 +371,19 @@ it('enforces production TLS policy for directly resolved native HTTP configurati
     expect(fn() => $profiles->httpConfig())->toThrow(LogicException::class, 'TLS peers and hosts')
         ->and($profiles->httpConfig('secure')->verifyHost)->toBeTrue();
 });
+
+it('requires replay protection for direct production webhook profile composition', function (): void {
+    $profiles = new CommunicationProfiles(new ConfigRepository([
+        'app' => ['env' => 'PRODUCTION'],
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'default',
+            'inbound' => [
+                'default' => ['secret' => 'test-production-webhook-key', 'replay' => ['enabled' => false]],
+                'partner' => ['secret' => 'test-partner-webhook-key', 'replay' => ['enabled' => false]],
+            ],
+        ]],
+    ]));
+
+    expect(fn() => $profiles->webhookReceiver())->toThrow(LogicException::class, 'replay protection')
+        ->and(fn() => $profiles->webhookReceiver('partner'))->toThrow(LogicException::class, 'replay protection');
+});

@@ -280,7 +280,8 @@ final class CommunicationServiceProvider extends ServiceProvider
         $profileConfig = is_array($inbound[$profile] ?? null) ? $inbound[$profile] : [];
         $replay = ValueNormalizer::associativeArray($profileConfig['replay'] ?? []);
         $app = is_array($context->config['app'] ?? null) ? $context->config['app'] : [];
-        $production = ($app['env'] ?? null) === 'production';
+        $environment = $app['env'] ?? null;
+        $production = is_string($environment) && strcasecmp($environment, 'production') === 0;
         $enabled = ValueNormalizer::bool($replay['enabled'] ?? null, $production);
 
         if ($production && !$enabled) {
