@@ -37,6 +37,10 @@ $handler = static function (HttpRequest $request, ResponseWriterInterface $write
     try {
         $writer->start(200, Headers::fromArray(['content-type' => 'application/octet-stream']));
         $limit = $mode === 'complete' ? 16 : 512;
+        // A timed empty channel yields without changing process-wide hook flags.
+        $delay = $mode === 'abort-cooperative' && extension_loaded('openswoole')
+            ? new \OpenSwoole\Coroutine\Channel(1)
+            : null;
         for ($i = 0; $i < $limit; ++$i) {
             ++$chunks;
             $result = $writer->write(str_repeat(chr($i % 256), 8192));
@@ -48,8 +52,10 @@ $handler = static function (HttpRequest $request, ResponseWriterInterface $write
                 throw new RuntimeException('Unexpected write result.');
             }
             if ($mode === 'abort-cooperative') {
-                if (extension_loaded('openswoole')) {
-                    \OpenSwoole\Coroutine\System::sleep(0.01);
+                if ($delay !== null) {
+                    if ($delay->pop(0.01) !== false || $delay->errCode !== \OpenSwoole\Coroutine\Channel::CHANNEL_TIMEOUT) {
+                        throw new RuntimeException('Unexpected coroutine pacing result.');
+                    }
                 } else {
                     \Swoole\Coroutine::sleep(0.01);
                 }
