@@ -638,6 +638,10 @@ TalkingBytes EmailMessage is already the native immutable application message. R
 
 SecurityGraphFactory and ValidationGraphFactory are sole-provider recipe holders. Move their static recipe methods and private normalization helpers into the existing SecurityServiceProvider and ValidationServiceProvider, retaining identical native PasswordHashOptions and SchemaRegistry/DBLayerDatabaseProvider operations, lazy connection resolution, optional-package checks, and exportable InterMix FactoryDefinition signatures. Recipe class identity changes; rebuild generated artifacts. Remove two redundant classes/files (673 → 671). Prior hosted source audit confirms no other source consumers; hosted QA pending. STRUCT-02/05, COMPAT, SEC.
 
+### B16R02h — consolidate PAT and passkey graph recipes
+
+Move two PAT policy/key recipes into AuthPersonalAccessTokenRegistrar and passkey state-cache validation into AuthPasskeyRegistrar, their sole respective composition owners. Replace forwarding passkey service factory with direct declarative constructor recipe for native OTP adapter; argument order verified against OtpPasskeyService. Preserve optional feature gating, named CacheManager resource, AuthenticationStateCacheInterface validation, asymmetric key purpose and policy. Update named-cache ownership regression. Remove two files/types and one forwarding method (671 → 669). Rebuild generated artifacts, hosted QA pending. STRUCT-02/05, SEC, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

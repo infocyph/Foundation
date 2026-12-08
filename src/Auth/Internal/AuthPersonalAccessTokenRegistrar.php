@@ -9,6 +9,9 @@ use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenPolicy;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenUsageStoreInterface;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenWildcardPolicy;
+use Infocyph\Epicrypt\Security\AsymmetricSigningKeySet;
+use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptAsymmetricSigningKeyResolver;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
@@ -51,11 +54,11 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
         $this->recipe(EpicryptAsymmetricSigningKeyResolver::class, EpicryptAsymmetricSigningKeyResolver::class, [
             $this->ref(ConfigRepository::class),
         ]);
-        $this->staticRecipe(self::KEYS, AuthPersonalAccessTokenGraphFactory::class, 'keys', [
+        $this->staticRecipe(self::KEYS, self::class, 'keys', [
             $this->ref(EpicryptAsymmetricSigningKeyResolver::class),
             $this->stringConfig('auth.personal_access_tokens.issuer', ''),
         ]);
-        $this->staticRecipe(PersonalAccessTokenPolicy::class, AuthPersonalAccessTokenGraphFactory::class, 'policy', [
+        $this->staticRecipe(PersonalAccessTokenPolicy::class, self::class, 'policy', [
             $this->stringConfig('auth.personal_access_tokens.audience', ''),
             $this->intConfig('auth.personal_access_tokens.default_lifetime_seconds', 2_592_000),
             $this->intConfig('auth.personal_access_tokens.maximum_lifetime_seconds', 31_536_000),
@@ -72,5 +75,43 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
             $this->ref(PersonalAccessTokenUsageStoreInterface::class),
             $this->ref(self::CLOCK),
         ]);
+    }
+
+    /**
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public static function keys(
+        EpicryptAsymmetricSigningKeyResolver $resolver,
+        string $issuer,
+    ): AsymmetricSigningKeySet {
+        return $resolver->resolve(
+            'auth.personal_access_tokens.signing',
+            $issuer,
+            KeyPurpose::API_PERSONAL_TOKEN_SIGNING,
+        );
+    }
+
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public static function policy(
+        string $audience,
+        int $defaultLifetime,
+        int $maximumLifetime,
+        string $wildcardPolicy,
+        ?int $lastUsedInterval,
+    ): PersonalAccessTokenPolicy {
+        $wildcard = PersonalAccessTokenWildcardPolicy::tryFrom($wildcardPolicy)
+            ?? throw new \InvalidArgumentException('Personal-access-token wildcard policy is invalid.');
+
+        return new PersonalAccessTokenPolicy(
+            audience: $audience,
+            defaultLifetimeSeconds: $defaultLifetime,
+            maximumLifetimeSeconds: $maximumLifetime,
+            wildcardPolicy: $wildcard,
+            lastUsedWriteIntervalSeconds: $lastUsedInterval,
+        );
     }
 }

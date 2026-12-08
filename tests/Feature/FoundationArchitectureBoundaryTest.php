@@ -123,7 +123,7 @@ it('keeps application-owned named cache consumers on the CacheManager registry',
     $root = dirname(__DIR__, 2);
     $paths = [
         'src/Auth/Internal/AuthMfaGraphFactory.php',
-        'src/Auth/Internal/AuthPasskeyGraphFactory.php',
+        'src/Auth/Internal/AuthPasskeyRegistrar.php',
         'src/Communication/CommunicationGraphFactory.php',
         'src/Database/DBLayerFactory.php',
         'src/Database/DatabaseMigrationManager.php',
