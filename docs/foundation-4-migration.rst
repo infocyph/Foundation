@@ -56,6 +56,15 @@ and call the native parent constructor with ``$database->connection($name)``.
 The former ``DatabaseRepository`` and its ``connectionName()`` hook are removed;
 create repositories within their active execution scope, not singleton services.
 
+Mail composition now uses native TalkingBytes ``EmailMessage`` directly.
+Replace ``Mailer::sendEmail($message, $profile)`` with
+``Mailer::send($message, $profile)``. Replace ``MailMessage`` subclasses with
+ordinary message builders returning a native ``EmailMessage``; generated mail
+classes expose ``message()``. A notification's ``mail`` channel accepts either
+an ``EmailMessage`` or ``['message' => $message, 'profile' => $profile]`` for
+explicit profile selection. Recipient routing and configured default From
+remain application policies.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

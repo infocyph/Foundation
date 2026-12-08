@@ -27,18 +27,7 @@ final readonly class Mailer
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \RuntimeException
      */
-    public function send(MailMessage $message): CommunicationResult
-    {
-        return $this->sendEmail($message->toEmail(), $message->senderProfile());
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \RuntimeException
-     */
-    public function sendEmail(EmailMessage $message, ?string $profile = null): CommunicationResult
+    public function send(EmailMessage $message, ?string $profile = null): CommunicationResult
     {
         return $this->profiles->sender($profile)->send($this->applyDefaultFrom($message));
     }

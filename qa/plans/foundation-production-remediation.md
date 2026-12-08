@@ -626,6 +626,10 @@ ContextValue::stringOrNull is equivalent to ValueNormalizer::nullableString on t
 
 Remove DatabaseRepository, a forwarding subclass with a default connection hook. Scaffold native DBLayer ConnectionRepository directly, check native class at generation time, and use Foundation's existing scoped Connection DI binding; explicit named-connection selection remains possible by custom application constructor. Add native repository injection/read regression within existing request-scope SQLite test. Document constructor migration and prohibit singleton retention of scoped connection. 675 → 674 production files. Hosted QA pending. STRUCT-02/05, DB, COMPAT.
 
+### B16R07a — remove redundant Foundation mail message abstraction
+
+TalkingBytes EmailMessage is already the native immutable application message. Remove MailMessage and duplicate Mailer::sendEmail entry point; Mailer::send accepts native EmailMessage and optional profile, retaining default From policy. Notification mail channel accepts native message or explicit message/profile map with validation, retaining recipient routing. Scaffold plain native message builders; update config comments, migration guide and profile/direct-send regression. 674 → 673 source files. Native sender transport selection and scoped context unchanged. Hosted QA pending. STRUCT-02/05, COMPAT, RESOURCE.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

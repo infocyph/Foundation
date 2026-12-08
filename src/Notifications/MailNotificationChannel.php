@@ -27,18 +27,10 @@ final readonly class MailNotificationChannel implements NotificationChannel
         Notification $notification,
         mixed $payload,
     ): mixed {
-        $profile = null;
-        if ($payload instanceof MailMessage) {
-            $profile = $payload->senderProfile();
-            $message = $payload->toEmail();
-        } elseif ($payload instanceof EmailMessage) {
-            $message = $payload;
-        } else {
-            throw new \InvalidArgumentException(sprintf(
-                'Mail notification payload must be %s or %s.',
-                MailMessage::class,
-                EmailMessage::class,
-            ));
+        $message = is_array($payload) ? ($payload['message'] ?? null) : $payload;
+        $profile = is_array($payload) ? ($payload['profile'] ?? null) : null;
+        if (!$message instanceof EmailMessage || ($profile !== null && (!is_string($profile) || trim($profile) === ''))) {
+            throw new \InvalidArgumentException('Mail notification payload requires a native EmailMessage and an optional non-empty sender profile.');
         }
 
         $recipients = $this->recipients($recipient->routeNotificationFor('mail', $notification));
@@ -46,7 +38,7 @@ final readonly class MailNotificationChannel implements NotificationChannel
             throw new \LogicException('Mail notification recipient has no mail route.');
         }
 
-        return $this->mailer->sendEmail($message->withTo(...$recipients), $profile);
+        return $this->mailer->send($message->withTo(...$recipients), $profile);
     }
 
     /**
