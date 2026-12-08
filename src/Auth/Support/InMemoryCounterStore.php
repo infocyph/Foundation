@@ -18,21 +18,31 @@ final class InMemoryCounterStore implements CounterStoreInterface
         private readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /** @throws \InvalidArgumentException */
     #[\Override]
     public function increment(string $key, int $by = 1, ?int $ttlSeconds = null): int
     {
+        if ($by < 1 || ($ttlSeconds !== null && $ttlSeconds < 1)) {
+            throw new \InvalidArgumentException('Authentication counter increment and TTL must be positive.');
+        }
+
+        $now = $this->clock->now();
         $current = $this->values[$key] ?? null;
 
-        if ($current !== null && $current['expires_at'] !== null && $current['expires_at'] <= $this->clock->now()) {
+        if ($current !== null && $current['expires_at'] !== null && $current['expires_at'] <= $now) {
             unset($this->values[$key]);
             $current = null;
         }
 
-        $value = ($current['value'] ?? 0) + $by;
+        $previous = $current['value'] ?? 0;
+        if ($previous > PHP_INT_MAX - $by) {
+            throw new \InvalidArgumentException('Authentication counter exceeds the integer range.');
+        }
+        $value = $previous + $by;
 
         $this->values[$key] = [
             'value' => $value,
-            'expires_at' => $ttlSeconds !== null ? $this->clock->now() + $ttlSeconds : ($current['expires_at'] ?? null),
+            'expires_at' => $current !== null ? $current['expires_at'] : ($ttlSeconds === null ? null : $now + $ttlSeconds),
         ];
 
         return $value;

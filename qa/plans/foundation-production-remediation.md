@@ -742,6 +742,10 @@ Omnibus 4.0 supplies ObservedExecutionScope and ObservedFailureStore. Compose th
 
 Run 48016233846 fails all analysis lanes; PHP 8.5 log confirms PHPStan passes and two Psalm MissingThrowsDocblock findings in telemetry and passwordless test fixtures. Declare the actual RuntimeException and newly propagated InvalidArgumentException contracts; do not suppress either. Hosted rerun required.
 
+### B16R03e — explicit fixed-window authentication counter parity
+
+CacheLayer 4.2 RedisAtomicCounterStore sets expiration only when initializing a key. Align local development counters with the existing production fixed-window policy (intentional change from sliding local expiry); positive increments/TTLs only, preserve non-expiring keys, sample the clock once, reject integer overflow, and fail visibly if a native counter reset returns false. No distributed key or production window change. Document the counter contract; deterministic regressions for initial expiry, no expiry, reset and invalid inputs. Hosted verification pending. SEC, COMPAT, FLOW.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
