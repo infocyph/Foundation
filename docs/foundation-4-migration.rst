@@ -49,6 +49,13 @@ and ``RolePermissionResolver`` wrappers. For direct permission lookup use
 ``rolesForAccount()`` followed by ``permissionsForRoles()`` with role IDs.
 Authorization ordering, guest policy and grants are unchanged.
 
+Application repositories now extend native DBLayer ``ConnectionRepository``.
+The default ``Connection`` is execution-scoped and injected by Foundation.
+For named connections use a custom constructor accepting ``DBLayerFactory``
+and call the native parent constructor with ``$database->connection($name)``.
+The former ``DatabaseRepository`` and its ``connectionName()`` hook are removed;
+create repositories within their active execution scope, not singleton services.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

@@ -14,6 +14,7 @@ use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Migration\SeedContext;
 use Infocyph\DBLayer\Migration\Seeder;
+use Infocyph\DBLayer\Query\ConnectionRepository;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Application\FoundationBuildContext;
@@ -31,6 +32,15 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use PDO;
 use RuntimeException;
+
+final class FoundationExampleRepository extends ConnectionRepository
+{
+    #[\Override]
+    protected function table(): string
+    {
+        return 'users';
+    }
+}
 
 final class FoundationExampleMigration implements Migration
 {
@@ -279,6 +289,8 @@ it('exposes scoped DBLayer connections while Foundation keeps composition policy
                 static fn(): array => $connection->select('SELECT * FROM users WHERE id = ?', [1]),
             );
             $plan = $connection->explain('SELECT * FROM users WHERE id = ?', [1]);
+            $repository = $app->make(FoundationExampleRepository::class);
+            expect($repository->find(1)['email'] ?? null)->toBe('ada@example.test');
             \PHPUnit\Framework\Assert::assertIsArray($fetched);
             if (!is_array($fetched[0] ?? null)) {
                 throw new \UnexpectedValueException('Expected a database result row.');

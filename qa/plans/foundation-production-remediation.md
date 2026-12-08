@@ -622,6 +622,10 @@ PermissionResolver only forwarded permissionsForAccount; RolePermissionResolver 
 
 ContextValue::stringOrNull is equivalent to ValueNormalizer::nullableString on the selected nullable value; ContextValue::int has no known callers. Switch login device and MFA session ID reads to the existing strict string owner, preserving empty/non-string rejection and no trimming/coercion. Remove ContextValue and its two methods. 676 → 675 production files. Hosted QA pending. STRUCT-01/05, TYPE, SEC.
 
+### B16R06a — use native DBLayer repository ownership
+
+Remove DatabaseRepository, a forwarding subclass with a default connection hook. Scaffold native DBLayer ConnectionRepository directly, check native class at generation time, and use Foundation's existing scoped Connection DI binding; explicit named-connection selection remains possible by custom application constructor. Add native repository injection/read regression within existing request-scope SQLite test. Document constructor migration and prohibit singleton retention of scoped connection. 675 → 674 production files. Hosted QA pending. STRUCT-02/05, DB, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
