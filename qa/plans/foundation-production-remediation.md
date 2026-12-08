@@ -798,6 +798,10 @@ TalkingBytes HTTP auth uses auth.value for API keys; arbitrary custom default he
 
 TalkingBytes GrpcMethodGuard owns canonical method syntax. Reject duplicate normalized methods at application DI registration instead of allowing the native map to overwrite an earlier handler; reject non-array inbound handler configuration rather than silently treating it as empty. Preserve lazy handler resolution and native dispatcher protocol behavior. Regression verifies slash-alias collision without resolving a handler. Hosted verification pending. SEC, CONFIG.
 
+### B16R07h — correct native middleware definition precedence
+
+WebrickMiddlewareFactory previously used PHP array union in preset-first order, so explicit per-entry options (including enabled=false) could not override preset defaults. Resolve driver identity first, then explicit options, then preset defaults, without changing native Webrick middleware execution. Regression demonstrates disabled explicit entry and retained string preset. Intentional behavior correction for previously ignored explicit settings. Hosted verification pending. CONFIG, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

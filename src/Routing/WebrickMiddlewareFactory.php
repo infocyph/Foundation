@@ -453,7 +453,7 @@ final readonly class WebrickMiddlewareFactory
 
         $presetConfig = $this->middlewarePreset($driver);
 
-        return ['driver' => $driver] + $presetConfig + $normalized;
+        return ['driver' => $driver] + $normalized + $presetConfig;
     }
 
     private function path(string $path): string
