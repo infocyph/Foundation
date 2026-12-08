@@ -15,6 +15,7 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\TalkingBytes\Grpc\GrpcInboundDispatcher;
+use Infocyph\TalkingBytes\Grpc\GrpcMethodGuard;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundHandlerInterface;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundResponse;
@@ -52,8 +53,12 @@ final class CommunicationServiceProvider extends ServiceProvider
                 );
             }
 
+            $normalized = GrpcMethodGuard::normalize($method);
+            if (isset($handlers[$normalized])) {
+                throw new \InvalidArgumentException('Duplicate normalized gRPC inbound method.');
+            }
             $service = $configured[$method];
-            $handlers[$method] = static fn(GrpcInboundRequest $request): GrpcInboundResponse => self::invokeGrpcHandler($services, $service, $request);
+            $handlers[$normalized] = static fn(GrpcInboundRequest $request): GrpcInboundResponse => self::invokeGrpcHandler($services, $service, $request);
         }
 
         return $profiles->grpcInbound($handlers);
@@ -244,8 +249,10 @@ final class CommunicationServiceProvider extends ServiceProvider
         $grpc = is_array($grpc) ? $grpc : [];
         $inbound = $grpc['inbound'] ?? null;
         $inbound = is_array($inbound) ? $inbound : [];
-        $handlers = $inbound['handlers'] ?? null;
-        $handlers = is_array($handlers) ? $handlers : [];
+        $handlers = $inbound['handlers'] ?? [];
+        if (!is_array($handlers)) {
+            throw new \InvalidArgumentException('communication.grpc.inbound.handlers must be a method-to-service map.');
+        }
 
         $builder->factory(
             GrpcInboundDispatcher::class,

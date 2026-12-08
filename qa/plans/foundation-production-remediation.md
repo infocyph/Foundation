@@ -794,6 +794,10 @@ Default DI receiver already enforces replay, but direct CommunicationProfiles::w
 
 TalkingBytes HTTP auth uses auth.value for API keys; arbitrary custom default headers can also carry secrets regardless of header name. Redact auth.value and entire defaultHeaders/default_headers maps conservatively in configuration display, while leaving ordinary value fields visible. No change to runtime configuration or credentials supplied to native clients. Regression covers both native spelling variants. Hosted verification pending. SEC.
 
+### B16R07g — preserve unique native gRPC dispatch identities
+
+TalkingBytes GrpcMethodGuard owns canonical method syntax. Reject duplicate normalized methods at application DI registration instead of allowing the native map to overwrite an earlier handler; reject non-array inbound handler configuration rather than silently treating it as empty. Preserve lazy handler resolution and native dispatcher protocol behavior. Regression verifies slash-alias collision without resolving a handler. Hosted verification pending. SEC, CONFIG.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
