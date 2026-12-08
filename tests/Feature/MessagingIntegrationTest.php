@@ -77,7 +77,10 @@ final class FoundationMessagingTelemetrySink implements TelemetrySink
 
     public bool $fail = false;
 
-    /** @param array<string, bool|float|int|string> $attributes */
+    /**
+     * @param array<string, bool|float|int|string> $attributes
+     * @throws \RuntimeException
+     */
     #[\Override]
     public function record(string $metric, float|int $value, array $attributes = []): void
     {

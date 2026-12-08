@@ -738,6 +738,10 @@ CacheLayer 4.2 ArrayCacheAdapter owns native atomic consumption but has no injec
 
 Omnibus 4.0 supplies ObservedExecutionScope and ObservedFailureStore. Compose those directly in ConsumerFactory only when an application explicitly binds native TelemetrySink. Keep optional instrumentation cold on the default path, preserve lazy failure-store resolution, wrap the selected workflow-aware scope and failure resolver without changing settlement or database transport identity. Add successful/failed delivery regression with a throwing telemetry sink and document the opt-in. Replace the duplicate numeric retry normalization method with ValueNormalizer::float (identical numeric input semantics). Native ObservedTransport remains separate pending end-to-end workflow identity and transport registry parity; no claim of enqueue/depth/receive instrumentation. Hosted verification pending. STRUCT, OBS, COMPAT.
 
+### B16R08h — close new analyzer regressions
+
+Run 48016233846 fails all analysis lanes; PHP 8.5 log confirms PHPStan passes and two Psalm MissingThrowsDocblock findings in telemetry and passwordless test fixtures. Declare the actual RuntimeException and newly propagated InvalidArgumentException contracts; do not suppress either. Hosted rerun required.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

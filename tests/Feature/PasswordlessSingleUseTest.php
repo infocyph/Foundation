@@ -72,6 +72,7 @@ it('fails passwordless issuance and redemption when atomic state is unavailable'
 
         /**
          * @throws \RuntimeException
+         * @throws \InvalidArgumentException
          */
         #[\Override]
         public function put(string $key, mixed $value, int $ttlSeconds): void
