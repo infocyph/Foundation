@@ -25,3 +25,12 @@ it('keeps optional-package-free recovery codes single-use and isolated without r
     expect($service->verify('alpha', $codes[1])->verified)->toBeFalse()
         ->and($service->verify('alpha', $replacement[0])->verified)->toBeTrue();
 });
+
+it('bounds recovery fallback issuance and preserves the previous generation after rejection', function (): void {
+    $service = new InMemoryRecoveryCodeService();
+    $codes = $service->generate('alpha');
+    expect($codes)->toHaveCount(10)
+        ->and(fn() => $service->generate('alpha', 101))->toThrow(InvalidArgumentException::class)
+        ->and($service->verify('alpha', str_repeat('A', 1000))->verified)->toBeFalse()
+        ->and($service->verify('alpha', $codes[0])->verified)->toBeTrue();
+});

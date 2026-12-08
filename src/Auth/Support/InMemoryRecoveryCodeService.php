@@ -16,10 +16,15 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
 
     private ?string $key = null;
 
+    /** @throws \InvalidArgumentException */
     #[\Override]
     public function generate(string $accountId, int $count = 0): array
     {
         $count = $count > 0 ? $count : 10;
+        if ($count > 100) {
+            throw new \InvalidArgumentException('Recovery code count must not exceed 100.');
+        }
+
         $plain = [];
         $key = $this->key ??= random_bytes(32);
         $digests = [];
@@ -42,7 +47,7 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
     #[\Override]
     public function verify(string $accountId, #[\SensitiveParameter] string $code): RecoveryCodeVerificationResult
     {
-        if ($this->key === null) {
+        if ($this->key === null || strlen($code) !== 10) {
             return new RecoveryCodeVerificationResult(false, 'recovery_code_invalid');
         }
 
@@ -52,6 +57,9 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
         }
 
         unset($this->codes[$accountId][$digest]);
+        if ($this->codes[$accountId] === []) {
+            unset($this->codes[$accountId]);
+        }
 
         return new RecoveryCodeVerificationResult(true);
     }

@@ -746,6 +746,10 @@ Run 48016233846 fails all analysis lanes; PHP 8.5 log confirms PHPStan passes an
 
 CacheLayer 4.2 RedisAtomicCounterStore sets expiration only when initializing a key. Align local development counters with the existing production fixed-window policy (intentional change from sliding local expiry); positive increments/TTLs only, preserve non-expiring keys, sample the clock once, reject integer overflow, and fail visibly if a native counter reset returns false. No distributed key or production window change. Document the counter contract; deterministic regressions for initial expiry, no expiry, reset and invalid inputs. Hosted verification pending. SEC, COMPAT, FLOW.
 
+### B16R02l — bound fallback recovery generation and verification
+
+Match OTP 7.1 maximum generation count of 100 while retaining local default count and ten-character code format. Reject oversized generation before replacing state, reject wrong-length input before HMAC, remove empty per-account storage after final consumption. Add regression for bounds and retained previous generation. Native OTP algorithm/persisted digests unchanged; no optional dependency added. Hosted verification pending. SEC, RESOURCE.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
