@@ -65,6 +65,15 @@ an ``EmailMessage`` or ``['message' => $message, 'profile' => $profile]`` for
 explicit profile selection. Recipient routing and configured default From
 remain application policies.
 
+Job middleware now implements native Omnibus ``HandlerMiddleware`` and uses
+``HandlerContext`` and ``Envelope`` directly. Replace the former Foundation
+``JobMiddleware`` / ``JobContext`` contracts and move configured middleware
+from ``messaging.job_middleware`` to ``messaging.handler_middleware``. To
+retain job-only policy, check the Foundation ``Job`` marker within the
+native middleware and always forward non-job messages with the original
+message, envelope and context. Non-empty legacy configuration is rejected
+rather than silently bypassing policy. Rebuild generated runtime artifacts.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

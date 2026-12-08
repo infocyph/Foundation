@@ -356,6 +356,7 @@ final class MessagingServiceProvider extends ServiceProvider
 
     /**
      * @param array<array-key, mixed> $messaging
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
@@ -364,7 +365,9 @@ final class MessagingServiceProvider extends ServiceProvider
     {
         $handlers = $this->arrayValue($messaging, 'handlers');
         $handlerMiddleware = $this->arrayValue($messaging, 'handler_middleware');
-        $jobMiddleware = $this->arrayValue($messaging, 'job_middleware');
+        if (($messaging['job_middleware'] ?? []) !== []) {
+            throw new ConfigurationException('messaging.job_middleware has been removed; register native Omnibus HandlerMiddleware in messaging.handler_middleware.');
+        }
 
         $builder->factory(HandlerMap::class, FactoryDefinition::staticFactory(
             MessagingGraphFactory::class,
@@ -378,7 +381,6 @@ final class MessagingServiceProvider extends ServiceProvider
                 new ServiceReference(MessagingRuntimeResolver::class),
                 new ServiceReference(HandlerMap::class),
                 $handlerMiddleware,
-                $jobMiddleware,
             ],
         ));
     }

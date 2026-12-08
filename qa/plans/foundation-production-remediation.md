@@ -658,6 +658,10 @@ Move CacheGraphFactory's static recipes into CacheServiceProvider, the only reci
 
 CacheLayer 4.2 CacheInterface already exposes tag invalidation, native metrics collector/export hooks, and remember operations through Foundation's named store manager. Add integration regression for native tagged values, independent named store tag domains and native metrics collection; document direct use and configure-once policy. Existing memoizer tests verify intentional process-local utility ownership. No additional wrapper or production file. Local auth TTL/counter migration still requires clock/expiry/atomic semantics reconciliation; no premature replacement. Hosted QA pending. STRUCT-05, RESOURCE, SEC.
 
+### B16R05a — delegate job middleware execution to native Omnibus
+
+Omnibus 4.0 HandlerInvoker builds its native middleware chain once and HandlerContext already contains queue/attempt/asynchronous, making Foundation's JobContext, JobMiddleware, JobMiddlewarePipeline and ResolvingJobMiddleware redundant. Remove all four types/files; one native HandlerMiddleware chain with application Job marker retained for selective policy. Native scaffolding, configuration validator/provider, status output and docs migrated. Non-empty legacy job_middleware rejected to avoid silent security/operational middleware loss; empty old config remains harmless. Regression covers native sync/queued context and non-job exclusion. No custom per-message chain or compatibility facade. Current playground main search found no former job middleware consumers; frozen consumer qualification still required. 665 → 661 production files. Hosted QA pending; rebuild generated artifacts. STRUCT-02/05, RESOURCE, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

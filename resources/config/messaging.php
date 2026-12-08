@@ -33,10 +33,8 @@ return [
      * implementing Omnibus HandlerMiddleware. It surrounds every message
      * handler, synchronously and asynchronously.
      *
-     * "job_middleware" is an ordered list of service classes implementing
-     * Foundation JobMiddleware. It runs only when the handled message implements
-     * Foundation Job and exposes Foundation JobContext instead of Omnibus
-     * Envelope/HandlerContext details.
+     * Job-specific middleware can filter by the application Job marker within
+     * native HandlerMiddleware, using the same native envelope and context.
      *
      * Live configuration may contain callables or middleware instances, but
      * pooled workers require class-name/declarative configuration so the
@@ -45,7 +43,6 @@ return [
     'routes' => [],
     'handlers' => [],
     'handler_middleware' => [],
-    'job_middleware' => [],
 
     /**
      * Synchronous Events

@@ -117,11 +117,10 @@ final class MessagingGraphFactory
         MessagingRuntimeResolver $resolver,
         HandlerMap $handlers,
         mixed $handlerMiddleware,
-        mixed $jobMiddleware,
     ): HandlerInvoker {
         return new HandlerInvoker(
             $handlers,
-            $resolver->handlerMiddleware($handlerMiddleware, $jobMiddleware),
+            $resolver->handlerMiddleware($handlerMiddleware),
         );
     }
 

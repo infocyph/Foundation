@@ -133,24 +133,27 @@ final readonly class RuntimeMessagingValidator
     private function middleware(): array
     {
         $issues = [];
-        foreach (['handler_middleware', 'job_middleware'] as $surface) {
-            $key = 'messaging.' . $surface;
-            $definitions = $this->config->get($key, []);
-            if (!is_array($definitions) || !array_is_list($definitions)) {
-                $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);
+        $legacy = $this->config->get('messaging.job_middleware', []);
+        if ($legacy !== []) {
+            $issues[] = new ConfigIssue(
+                'messaging.job_middleware has been removed; use native Omnibus HandlerMiddleware in messaging.handler_middleware.',
+                'messaging.job_middleware',
+            );
+        }
 
-                continue;
-            }
-            if (array_any(
-                $definitions,
-                static fn(mixed $definition): bool
-                => (!is_string($definition) || trim($definition) === '') && !is_object($definition),
-            )) {
-                $issues[] = new ConfigIssue(
-                    $key . ' entries must be non-empty service class names or middleware instances.',
-                    $key,
-                );
-            }
+        $key = 'messaging.handler_middleware';
+        $definitions = $this->config->get($key, []);
+        if (!is_array($definitions) || !array_is_list($definitions)) {
+            $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);
+        } elseif (array_any(
+            $definitions,
+            static fn(mixed $definition): bool
+            => (!is_string($definition) || trim($definition) === '') && !is_object($definition),
+        )) {
+            $issues[] = new ConfigIssue(
+                $key . ' entries must be non-empty service class names or middleware instances.',
+                $key,
+            );
         }
 
         return $issues;

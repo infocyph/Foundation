@@ -158,15 +158,13 @@ Step 6 — handler and job middleware
 ``handler_middleware`` is Omnibus-owned and
 surrounds general native message handlers.
 
-``job_middleware`` is Foundation's application
-adapter for messages implementing
-``Infocyph\Foundation\Messaging\Job``.
-It exposes Foundation ``JobContext`` rather
-than raw Omnibus envelopes.
-
-Choose the relevant contract; adding a class
-to ``job_middleware`` does not make every
-generic message an Infbyte job.
+For job-specific behavior, implement the same native
+``HandlerMiddleware`` contract and check the application
+``Infocyph\Foundation\Messaging\Job`` marker before applying
+policy. The generator supplies this native signature; the
+native ``HandlerContext`` carries queue, attempt and asynchronous
+state alongside the envelope. Register all middleware in the
+single ordered ``handler_middleware`` list.
 
 For persistent/forked hosts, prefer declarative
 class-name bindings in the application

@@ -95,8 +95,7 @@ registration is structured like this:
            App\Jobs\GenerateReportJob::class =>
                App\Messaging\Handlers\GenerateReportHandler::class,
        ],
-       'handler_middleware' => [],
-       'job_middleware' => [
+       'handler_middleware' => [
            App\Jobs\Middleware\AuditJobMiddleware::class,
        ],
        'routes' => [
@@ -114,10 +113,10 @@ not a replacement for complete application messaging settings.
 The ``redis`` transport is also an example; the actual transport
 must be declared and reachable.
 
-If the selected message extends Foundation's application ``Job``
-contract, its ``job_middleware`` is entered inside Omnibus's
-more general handler middleware. Generic Omnibus messages do not
-automatically run Foundation job-specific middleware.
+Generated job middleware implements native Omnibus
+``HandlerMiddleware`` and can restrict application policy to messages
+implementing Foundation's ``Job`` marker. All middleware runs through
+the single native ordered pipeline.
 
 Step 3 — dispatch through the native bus
 ----------------------------------------

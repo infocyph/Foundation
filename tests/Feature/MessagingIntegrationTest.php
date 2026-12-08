@@ -7,6 +7,7 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Messaging\Job;
 use Infocyph\Foundation\Testing\TestKit;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
@@ -14,6 +15,8 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\Omnibus\Consumer\Command\ConsumeRequest;
 use Infocyph\Omnibus\Consumer\Command\ConsumerTask;
 use Infocyph\Omnibus\Envelope\Envelope;
+use Infocyph\Omnibus\Handler\HandlerContext;
+use Infocyph\Omnibus\Handler\HandlerMiddleware;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\MessageBus;
 use Infocyph\Omnibus\Scheduling\ScheduledMessageDispatcher;
@@ -23,7 +26,7 @@ use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
-final readonly class FoundationMessage
+final readonly class FoundationMessage implements Job
 {
     public function __construct(public string $value) {}
 }
@@ -41,6 +44,27 @@ final readonly class FoundationFiberMessage
 final readonly class FoundationEvent
 {
     public function __construct(public string $value) {}
+}
+
+final class FoundationNativeJobMiddleware implements HandlerMiddleware
+{
+    /** @var list<array{queue:string,attempt:int,async:bool}> */
+    public static array $observed = [];
+
+    /** @param callable(object, Envelope, HandlerContext): mixed $next */
+    #[\Override]
+    public function process(object $message, Envelope $envelope, HandlerContext $context, callable $next): mixed
+    {
+        if ($message instanceof Job) {
+            self::$observed[] = [
+                'queue' => $context->queue,
+                'attempt' => $context->attempt,
+                'async' => $context->asynchronous,
+            ];
+        }
+
+        return $next($message, $envelope, $context);
+    }
 }
 
 final class FoundationMessageProbe
@@ -168,6 +192,7 @@ function foundationMessagingApplication(array $messaging = []): Application
                 FactoryDefinition::construct(FoundationMessageProbe::class),
                 LifetimeEnum::Scoped,
             );
+            $builder->factory(FoundationNativeJobMiddleware::class, FactoryDefinition::construct(FoundationNativeJobMiddleware::class), LifetimeEnum::Scoped);
         }
     };
 
@@ -198,6 +223,7 @@ function foundationMessagingApplication(array $messaging = []): Application
 }
 
 beforeEach(function (): void {
+    FoundationNativeJobMiddleware::$observed = [];
     FoundationMessageHandler::$handled = [];
     FoundationFailingMessageHandler::$scopes = [];
     FoundationFiberMessageHandler::$handled = [];
@@ -387,4 +413,30 @@ it('dispatches named scheduled messages through the configured route map', funct
     $result = $app->make(ConsumerTask::class)->run(new ConsumeRequest(limit: 1));
     expect($result->succeeded)->toBe(1)
         ->and(FoundationMessageHandler::$handled[0]['value'])->toBe('scheduled');
+});
+
+it('runs job-specific policy in native Omnibus middleware for sync and queued messages', function (): void {
+    $app = foundationMessagingApplication([
+        'handler_middleware' => [FoundationNativeJobMiddleware::class],
+    ]);
+    $bus = $app->make(MessageBus::class);
+    $task = $app->make(ConsumerTask::class);
+    $bus->dispatch(new FoundationMessage('queued'));
+    $bus->dispatch(new FoundationFailingMessage('generic'));
+    $result = $task->run(new ConsumeRequest(limit: 2));
+
+    expect($result->succeeded)->toBe(1)
+        ->and($result->failed)->toBe(1)
+        ->and(FoundationNativeJobMiddleware::$observed)->toBe([
+            ['queue' => 'default', 'attempt' => 1, 'async' => true],
+        ]);
+
+    $sync = foundationMessagingApplication([
+        'handler_middleware' => [FoundationNativeJobMiddleware::class],
+        'routes' => [FoundationMessage::class => ['transport' => 'sync', 'queue' => 'immediate']],
+    ]);
+    $sync->make(MessageBus::class)->dispatch(new FoundationMessage('sync'));
+    expect(FoundationNativeJobMiddleware::$observed[1] ?? null)->toBe([
+        'queue' => 'immediate', 'attempt' => 1, 'async' => false,
+    ]);
 });
