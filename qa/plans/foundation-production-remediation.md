@@ -690,6 +690,10 @@ The 8.4/8.5 analyzer lanes in [48008734798](https://github.com/infocyph/Foundati
 
 GeneratesAuthIds had only one consuming class. Move the ten explicit domain methods into UidAuthIdGenerator; make the implementation's strategy dispatch private and remove the unused abstraction/abstract declaration. Preserve all public ID methods, configured UUID7/ULID and default correlation ULID behavior; extend tests for every default ID method. Existing UID integration already verifies direct Id usage and native GenerationContext/RunwireBinding cancellation; sequence-provider selection remains a native opt-in application concern (no Foundation global generator or change to persisted/auth token identity). 660 → 659 production files. Hosted QA pending. STRUCT-02/05, COMPAT, SEC.
 
+### B16R08d — correct synchronous fixture contract and QA style
+
+[48009487835](https://github.com/infocyph/Foundation/actions/runs/48009487835): 18 passed, 10 skipped/deferred, six QA failed; inspected stable 8.5 Pest 1071 passed, one failed. SyncTransport invokes a handler with native message/envelope arguments but does not seed queued-delivery container inputs. Use a dedicated synchronous handler fixture asserting exact native envelope identity and actual execution in the active CLI scope, while retaining original queued handler input assertions. Remove redundant mixed PHPDoc rejected by both Pint and Rector; existing validation uses runtime type checks. Narrow three Pathwise config review findings, preserving raw invalid-root/driver behavior. No skips or suppressions. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

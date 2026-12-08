@@ -113,6 +113,18 @@ final class FoundationMessageHandler
     }
 }
 
+final class FoundationSyncMessageHandler
+{
+    /** @var list<string> */
+    public static array $handled = [];
+
+    public function __invoke(FoundationMessage $message, Envelope $envelope): void
+    {
+        expect($envelope->message)->toBe($message);
+        self::$handled[] = $message->value;
+    }
+}
+
 final class FoundationFailingMessageHandler
 {
     /** @var list<int> */
@@ -433,7 +445,9 @@ it('runs job-specific policy in native Omnibus middleware for sync and queued me
             ['queue' => 'default', 'attempt' => 1, 'async' => true],
         ]);
 
+    FoundationSyncMessageHandler::$handled = [];
     $sync = foundationMessagingApplication([
+        'handlers' => [FoundationMessage::class => FoundationSyncMessageHandler::class],
         'handler_middleware' => [FoundationNativeJobMiddleware::class],
         'routes' => [FoundationMessage::class => ['transport' => 'sync', 'queue' => 'immediate']],
     ]);
@@ -443,5 +457,5 @@ it('runs job-specific policy in native Omnibus middleware for sync and queued me
     });
     expect(FoundationNativeJobMiddleware::$observed[1] ?? null)->toBe([
         'queue' => 'immediate', 'attempt' => 1, 'async' => false,
-    ]);
+    ])->and(FoundationSyncMessageHandler::$handled)->toBe(['sync']);
 });

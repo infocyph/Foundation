@@ -141,7 +141,6 @@ final readonly class RuntimeMessagingValidator
         }
 
         $key = 'messaging.handler_middleware';
-        /** @var mixed $definitions */
         $definitions = $this->config->get($key, []);
         if (!is_array($definitions) || !array_is_list($definitions)) {
             $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);

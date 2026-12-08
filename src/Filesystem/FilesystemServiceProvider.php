@@ -161,7 +161,15 @@ final class FilesystemServiceProvider extends ServiceProvider
      */
     private static function loadConfigurations(ConfigRepository $config, PathManager $paths): array
     {
-        $configured = $config->get('filesystem.disks', []);
+        return self::normalizeConfigurations($config->get('filesystem.disks', []), $paths);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     * @throws \InvalidArgumentException
+     */
+    private static function normalizeConfigurations(mixed $configured, PathManager $paths): array
+    {
         if (!is_array($configured)) {
             throw new \InvalidArgumentException('filesystem.disks must be an associative disk map.');
         }
@@ -175,16 +183,14 @@ final class FilesystemServiceProvider extends ServiceProvider
             }
 
             $normalized = ValueNormalizer::associativeArray($configured[$name]);
-            $root = $normalized['root'] ?? null;
-            $driver = $normalized['driver'] ?? 'local';
             if (
-                is_string($root)
-                && trim($root) !== ''
-                && is_string($driver)
-                && strtolower(trim($driver)) === 'local'
-                && !PathHelper::isAbsolute($root)
+                is_string($normalized['root'] ?? null)
+                && trim($normalized['root']) !== ''
+                && is_string($normalized['driver'] ?? 'local')
+                && strtolower(trim($normalized['driver'] ?? 'local')) === 'local'
+                && !PathHelper::isAbsolute($normalized['root'])
             ) {
-                $normalized['root'] = $paths->base($root);
+                $normalized['root'] = $paths->base($normalized['root']);
             }
 
             $filesystems[$name] = $normalized;
