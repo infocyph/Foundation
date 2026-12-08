@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordHasher;
 use Infocyph\Foundation\Auth\Authentication\Login\Authenticator;
 use Infocyph\Foundation\Auth\AuthManager;
 use Infocyph\Foundation\Auth\AuthServices;
@@ -13,6 +14,7 @@ use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
 use Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordHasherInterface;
+use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Http\AuthActions;
 use Infocyph\Foundation\Auth\Mfa\MfaManager;
@@ -66,6 +68,7 @@ final class FoundationResolutionProbe extends ServiceProvider
             MfaVerifierInterface::class,
             PasskeyServiceInterface::class,
             PasswordHasherInterface::class,
+            EpicryptPasswordHasher::class,
             TtlStoreInterface::class,
             Authenticator::class,
             MfaManager::class,
@@ -328,12 +331,13 @@ it('keeps optional auth adapters lazy until their capabilities are selected', fu
         foreach ([
             AccessTokenServiceInterface::class, AccountProviderInterface::class, AuthIdGeneratorInterface::class,
             AuthNotifierInterface::class, CounterStoreInterface::class, MfaVerifierInterface::class,
-            PasskeyServiceInterface::class, PasswordHasherInterface::class, TtlStoreInterface::class,
+            PasskeyServiceInterface::class, PasswordHasherInterface::class, EpicryptPasswordHasher::class, TtlStoreInterface::class,
         ] as $service) {
             expect($probe->saw($service))->toBeFalse();
         }
         expect($app->make(AuthServices::class)->passwordHasher())->toBe($app->make(PasswordHasherInterface::class))
-            ->and($probe->saw(PasswordHasherInterface::class))->toBeTrue()
+            ->and($app->make(PasswordVerifierInterface::class))->toBe($app->make(EpicryptPasswordHasher::class))
+            ->and($probe->saw(EpicryptPasswordHasher::class))->toBeTrue()
             ->and($probe->saw(AccessTokenServiceInterface::class))->toBeFalse();
     } finally {
         foundationIntegrationRemoveDirectory($project);

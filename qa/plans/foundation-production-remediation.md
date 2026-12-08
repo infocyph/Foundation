@@ -598,6 +598,10 @@ Source-confirmed both EpicryptPasswordHasher and EpicryptPasswordVerifier constr
 
 Maintainer explicitly authorizes breaking Foundation API changes 2026-12-08. Prefer smallest native contract, remove redundant public aliases/wrappers rather than retaining compatibility shims, update all internal consumers/tests/docs and record migration. This does not authorize weakening security, silently corrupting persisted state, removing useful behavior, modifying upstream without scope, or releasing. Run 47999748092: three analysis lanes failed on the single PHPStan offsetAccess.nonOffsetAccessible in ReleaseWorkflowGuardTest line 185; PHP 8.5 Composer audit/Psalm passed. Normalize nested PHPForge inputs with existing foundationStringMap before indexing, preserve all workflow assertions. No suppressions. Hosted retest pending.
 
+### B16R02b — preserve lazy construction probe after password adapter unification
+
+[48000330038](https://github.com/infocyph/Foundation/actions/runs/48000330038): 18 passed, 10 skipped, six QA failures, all same stale WebrickInterMixIntegrationTest construction identity assertion (verified PHP 8.4 lowest and 8.5 stable logs: 1064 passed, 1 failed). Probe now observes the actual singleton concrete EpicryptPasswordHasher binding, verifies it is cold before use, then verifies both contract identities and unrelated token remains cold. No production revert or skipped test. Maintainer explicitly permits breaking public API changes; continue native ownership consolidation, document migrations, preserve persisted data, security, optional installation and capability behavior. Hosted retest pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
