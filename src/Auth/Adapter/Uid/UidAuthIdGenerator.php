@@ -5,18 +5,74 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Uid;
 
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
-use Infocyph\Foundation\Auth\Support\GeneratesAuthIds;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\UID\Id;
 
 final readonly class UidAuthIdGenerator implements AuthIdGeneratorInterface
 {
-    use GeneratesAuthIds;
-
     public function __construct(private ConfigRepository $config) {}
 
     #[\Override]
-    protected function generate(string $key): string
+    public function accountId(): string
+    {
+        return $this->generate('account');
+    }
+
+    #[\Override]
+    public function auditEventId(): string
+    {
+        return $this->generate('audit_event');
+    }
+
+    #[\Override]
+    public function challengeId(): string
+    {
+        return $this->generate('challenge');
+    }
+
+    #[\Override]
+    public function correlationId(): string
+    {
+        return $this->generate('correlation');
+    }
+
+    #[\Override]
+    public function credentialId(): string
+    {
+        return $this->generate('credential');
+    }
+
+    #[\Override]
+    public function deviceId(): string
+    {
+        return $this->generate('device');
+    }
+
+    #[\Override]
+    public function grantId(): string
+    {
+        return $this->generate('grant');
+    }
+
+    #[\Override]
+    public function permissionId(): string
+    {
+        return $this->generate('permission');
+    }
+
+    #[\Override]
+    public function roleId(): string
+    {
+        return $this->generate('role');
+    }
+
+    #[\Override]
+    public function sessionId(): string
+    {
+        return $this->generate('session');
+    }
+
+    private function generate(string $key): string
     {
         $default = $key === 'correlation' ? 'ulid' : 'uuid7';
         $driver = $this->config->getString('ids.auth.' . $key, $default) ?? $default;

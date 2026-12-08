@@ -686,6 +686,10 @@ StorageRegistry forwards six operations to the native StorageContext and adds on
 
 The 8.4/8.5 analyzer lanes in [48008734798](https://github.com/infocyph/Foundation/actions/runs/48008734798) reproduce two Psalm MissingThrowsDocblock errors originating at MessagingGraphFactory::consumer after optional native workflow lookup was introduced. Declare PSR container exceptions on the actual factory boundary. Also narrow relocated filesystem configuration map entries before normalization rather than assigning mixed values. No suppression, change to exception behavior, or production file-count change. Hosted verification pending.
 
+### B16R03c — eliminate sole-consumer UID authentication trait
+
+GeneratesAuthIds had only one consuming class. Move the ten explicit domain methods into UidAuthIdGenerator; make the implementation's strategy dispatch private and remove the unused abstraction/abstract declaration. Preserve all public ID methods, configured UUID7/ULID and default correlation ULID behavior; extend tests for every default ID method. Existing UID integration already verifies direct Id usage and native GenerationContext/RunwireBinding cancellation; sequence-provider selection remains a native opt-in application concern (no Foundation global generator or change to persisted/auth token identity). 660 → 659 production files. Hosted QA pending. STRUCT-02/05, COMPAT, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
