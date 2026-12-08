@@ -16,6 +16,7 @@ use Infocyph\Foundation\Release\FoundationReleaseBootstrap;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\LoadedReleaseGeneration;
 use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Omnibus\Consumer\RunwireWorkerPoolBackend;
 use Infocyph\Omnibus\Consumer\Worker;
 use Infocyph\Omnibus\Consumer\WorkerLifecycle;
 use Infocyph\Omnibus\Consumer\WorkerPool;
@@ -348,7 +349,7 @@ final readonly class WorkerManager
         callable $processHeartbeat,
     ): int {
         if (!class_exists(Worker::class) || !interface_exists(WorkerLifecycle::class)) {
-            throw new \LogicException('Messaging workers require infocyph/omnibus ^3.0.2.');
+            throw new \LogicException('Messaging workers require infocyph/omnibus ^4.1.');
         }
 
         $configuredPool = ValueNormalizer::associativeArray($definition['pool'] ?? []);
@@ -397,6 +398,7 @@ final readonly class WorkerManager
             maximumRestarts: $pool['maximum_restarts'],
             restartBackoffSeconds: $pool['restart_backoff_seconds'],
             shutdownGraceSeconds: $pool['shutdown_grace_seconds'],
+            backend: new RunwireWorkerPoolBackend(),
             lifecycle: $lifecycle,
         );
         $workerPool->run();

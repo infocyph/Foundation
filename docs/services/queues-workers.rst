@@ -133,6 +133,13 @@ worker name to selected transport/queue,
 concurrency, visibility/backoff,
 resource bounds and lifecycle policy.
 
+Foundation's optional pooled worker path explicitly selects Omnibus 4.1's
+native ``RunwireWorkerPoolBackend`` with Runwire 4.1.1. The pool is still disabled
+by default; single-process deployment and external process managers are
+unchanged. Child applications are constructed after fork, and the parent
+lifecycle remains responsible for Foundation stop tokens and registry
+heartbeats. Standalone Omnibus continues to offer its native PCNTL backend.
+
 A contextual worker profile:
 
 .. code-block:: php

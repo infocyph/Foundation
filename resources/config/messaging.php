@@ -144,7 +144,8 @@ return [
     |
     | `pool.enabled=false` is the normal deployment default: run one worker per
     | process and let Supervisor/systemd/Docker/Kubernetes scale processes.
-    | Enable the built-in pool only on Unix-like systems with pcntl + posix.
+    | Enable the built-in Runwire-supervised Omnibus pool only on Unix-like
+    | systems with pcntl + posix.
     | Pool children construct a fresh Foundation worker application after fork.
     | The built-in `memory` transport is rejected for pool mode because it is
     | process-local; custom pooled transports must be shared/durable.

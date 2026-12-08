@@ -866,6 +866,10 @@ The released 4.1.1 ProcessRunner, Command, ProcessControl, ProcessPolicy, result
 
 Native ProcessResult::outputLimitExceeded also reports truncated output when an already-exited child could no longer be signalled. Map that outcome to the Foundation OutputLimit result rather than accepting an exit-zero truncated command; preserve all non-EXITED native reasons. Strengthen the real short-lived capture-and-stream regression with the explicit reason assertion. Hosted verification pending. COMPAT, SEC.
 
+### B16R05h — select published native Omnibus Runwire worker supervision
+
+Omnibus 4.1 retains NativeWorkerPoolBackend for standalone package-free users and exposes RunwireWorkerPoolBackend requiring Runwire 4.1.1. Foundation already requires Runwire, so explicitly select the managed backend for the existing opt-in pooled WorkerManager path. No new pool config or automatic fallback; default single-worker path remains unchanged. Preserve parent lifecycle, pre-fork resource checks, shared receiving transport requirement, child-only application construction, worker settings and native settlement. Correct stale Omnibus 3 minimum diagnostic and test names; extend existing pre-spawn stop contract to both native backends with no worker factory side effects. Document policy. Runwire-managed real-child, restart and drain behavior must still be verified in hosted CI; no claim of complete parity from the pre-spawn test alone. COMPAT, RUNTIME, STRUCT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
