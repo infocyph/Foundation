@@ -770,6 +770,10 @@ Native Omnibus registries own codecs; Foundation only resolves explicit ordered 
 
 Reject associative middleware and listener lists in the actual native composition path, not only during optional config validation. Reject whitespace-only middleware service IDs; align listener config validator and simplify double-negative callable-map predicate. Preserve lazy per-execution service lookup, configured order and valid definitions. Add focused malformed-input and empty-list regression. Hosted verification pending. TYPE, FLOW, CONFIG.
 
+### B16R05f — prevent numeric saturation and nonfinite worker options
+
+Native Omnibus WorkerOptions validates finite bounds, but Foundation pool options also pass through its numeric coercion helpers. Reject nonfinite numeric settings and out-of-PHP-range integer strings rather than silently saturating to PHP_INT_MAX; preserve leading-zero integer and ordinary numeric strings. Add focused worker options/pool regression without starting processes. No new worker abstraction or dependency. Hosted verification pending. TYPE, RESOURCE, CONFIG.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
