@@ -618,6 +618,10 @@ Exact-head [48001924734](https://github.com/infocyph/Foundation/actions/runs/480
 
 PermissionResolver only forwarded permissionsForAccount; RolePermissionResolver only collected role IDs and fetched role permissions. Their sole production consumer is PermissionAuthorizer; consolidate the operations into its existing lazy generator, directly inject the two store contracts, remove both classes and DI recipes. Preserve direct-permission short-circuit, role lookup only after direct miss, no empty role query, native DBLayer EXISTS semantics, grant and guest policy. Update direct-construction regression and migration guide; 678 → 676 source files. Hosted QA pending. STRUCT-01/02/05, SEC, DB.
 
+### B16R02g — eliminate duplicate context normalization
+
+ContextValue::stringOrNull is equivalent to ValueNormalizer::nullableString on the selected nullable value; ContextValue::int has no known callers. Switch login device and MFA session ID reads to the existing strict string owner, preserving empty/non-string rejection and no trimming/coercion. Remove ContextValue and its two methods. 676 → 675 production files. Hosted QA pending. STRUCT-01/05, TYPE, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

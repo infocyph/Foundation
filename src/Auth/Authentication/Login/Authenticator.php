@@ -21,8 +21,8 @@ use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
-use Infocyph\Foundation\Auth\Support\ContextValue;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class Authenticator implements AuthenticatorInterface
 {
@@ -84,7 +84,7 @@ final readonly class Authenticator implements AuthenticatorInterface
         }
 
         $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), $account->metadata());
-        $session = $this->sessions->create($account->id(), ContextValue::stringOrNull($request->context, 'device_id'), $request->context);
+        $session = $this->sessions->create($account->id(), ValueNormalizer::nullableString($request->context['device_id'] ?? null), $request->context);
 
         AuthEventRecorder::record(
             $this->audit,

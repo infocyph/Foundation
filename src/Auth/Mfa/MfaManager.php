@@ -14,8 +14,8 @@ use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
-use Infocyph\Foundation\Auth\Support\ContextValue;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class MfaManager
 {
@@ -233,7 +233,7 @@ final readonly class MfaManager
             );
         }
 
-        $this->markSatisfied($challenge->accountId, ContextValue::stringOrNull($context, 'session_id'));
+        $this->markSatisfied($challenge->accountId, ValueNormalizer::nullableString($context['session_id'] ?? null));
 
         return new MfaChallengeResult(
             MfaStatus::VERIFIED,
@@ -262,7 +262,7 @@ final readonly class MfaManager
             );
         }
 
-        $this->markSatisfied($accountId, ContextValue::stringOrNull($context, 'session_id'));
+        $this->markSatisfied($accountId, ValueNormalizer::nullableString($context['session_id'] ?? null));
         $this->record(AuthEventType::RECOVERY_CODE_USED, $accountId, $context, AuthEventSeverity::WARNING);
 
         return new MfaChallengeResult(
