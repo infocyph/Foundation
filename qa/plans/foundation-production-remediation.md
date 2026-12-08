@@ -842,6 +842,10 @@ Reconcile prior pending scopes without treating unverified changes as done. Also
 
 Run 48019642000 reports two PHPStan complexity findings (worker integer parsing and middleware dispatch), one missing global stdClass reference also reported by Psalm, and Pint parameter-attribute formatting in CommunicationProfiles. Normalize leading decimal zeros using a single anchored replacement before native integer validation, move the standalone native security-policy constructor into the existing factory's dedicated method, qualify stdClass and use multiline sensitive-parameter syntax. No skip, baseline or behavior change. Hosted revalidation pending.
 
+### B16R08m — close native configuration review findings
+
+PR #24 has three unresolved analyzer threads at inspection: stdClass (already addressed in B16R08l), mixed production environment assignment and redaction ternary assignment. Use typed ValueNormalizer at environment boundary; separate credential redaction branch from the existing recursive mixed-value traversal rather than combine typed marker and mixed result in a ternary. Preserve case-insensitive production selection and all redaction behavior. Hosted analysis pending; do not report verified clearance yet.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

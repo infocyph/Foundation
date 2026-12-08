@@ -23,9 +23,13 @@ final readonly class ConfigurationRedactor
 
         $redacted = [];
         foreach ($value as $itemKey => $item) {
-            $redacted[$itemKey] = $key === 'auth' && $itemKey === 'value'
-                ? '[REDACTED]'
-                : $this->redact($item, is_string($itemKey) ? $itemKey : null);
+            if ($key === 'auth' && $itemKey === 'value') {
+                $redacted[$itemKey] = '[REDACTED]';
+
+                continue;
+            }
+
+            $redacted[$itemKey] = $this->redact($item, is_string($itemKey) ? $itemKey : null);
         }
 
         return $redacted;
