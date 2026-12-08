@@ -156,7 +156,7 @@ final readonly class OmnibusDurableFactory
     private function messageCodecs(): array
     {
         $configured = $this->config->get('messaging.serialization.message_codecs', []);
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new ConfigurationException('messaging.serialization.message_codecs must be an ordered list.');
         }
 
@@ -184,7 +184,7 @@ final readonly class OmnibusDurableFactory
     private function stampCodecs(): array
     {
         $configured = $this->config->get('messaging.serialization.stamp_codecs', []);
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new ConfigurationException('messaging.serialization.stamp_codecs must be an ordered list.');
         }
 

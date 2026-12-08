@@ -762,6 +762,10 @@ Both local stores use AbstractFamilyTokenRecord, which already owns family ID, r
 
 PasswordResetRequest and EmailVerificationRequest already share AbstractConsumableRequest. Declare their common withConsumedAt contract, use typed storage, move identical consume and consumeAndApply to the common store, remove duplicate subtype dispatch and identity forwarding. One clock snapshot for expiry and consumption; preserve rollback of local request on callback failure, existing direct consume contract and concrete public APIs. Existing Foundation4AtomicAuthFeedbackTest exercises both successful, replayed and failed mutations; no persistence or DB transaction changes. Hosted verification pending. STRUCT-02/05, TYPE, SEC.
 
+### B16R05d — enforce codec configuration contract before resolution
+
+Native Omnibus registries own codecs; Foundation only resolves explicit ordered application descriptors. Previously both factory branches advertised ordered lists but accepted associative maps. Reject non-list configuration before resolving any service, preserving codec alias/serialization behavior and lazy DB initialization. Regression verifies message and stamp descriptor rejection without database access. Intentional stricter malformed configuration behavior. Hosted verification pending. TYPE, SEC, CONFIG.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
