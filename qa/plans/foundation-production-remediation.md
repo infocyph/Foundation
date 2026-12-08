@@ -698,6 +698,10 @@ GeneratesAuthIds had only one consuming class. Move the ten explicit domain meth
 
 CommunicationGraphFactory had one production consumer, CommunicationServiceProvider. Move its static recipes to the existing provider, retain native TalkingBytes profile resolution, scoped outbound clients, gRPC service resolution at invocation and lazy atomic CacheLayer replay protection. Keep CacheLayerWebhookReplayStore because TalkingBytes 2.4 only supplies a native in-memory replay store; replacing distributed replay with that implementation would be unsafe. Update named-cache boundary test. No change to configured profile/transport or secret semantics; rebuild compiled artifacts. 659 → 658 source files. Hosted QA pending. STRUCT-02/05, RESOURCE, SEC.
 
+### B16R04c — unify development identity removal at its owner
+
+DevelopmentRuntimeBindings registers Application/Container development identities, yet NonWebProductionGraph existed solely to remove those two definitions and WebProductionGraph duplicated them. Add symmetric static remove to the registration owner; call it from both non-web compile/load and web production preparation. Preserve web-specific removal list and capability metadata, exact unbind semantics and idempotence regression. Delete one redundant type/file (658 → 657). No runtime identity, fork tracker or generated artifact contract weakened. Rebuild generated artifacts; hosted QA pending. STRUCT-02/05, COMPAT, RESOURCE.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

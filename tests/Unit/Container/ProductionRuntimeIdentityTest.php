@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Tests\Unit\Container;
 
 use Infocyph\Foundation\Application\Application;
-use Infocyph\Foundation\Runtime\NonWebProductionGraph;
+use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 
@@ -14,9 +14,8 @@ it('removes transient runtime identities without mutable definition introspectio
     $builder->value(Application::class, 'development-only');
     $builder->value(Container::class, 'development-only');
 
-    $production = new NonWebProductionGraph();
-    $production->prepare($builder);
-    $production->prepare($builder);
+    DevelopmentRuntimeBindings::remove($builder);
+    DevelopmentRuntimeBindings::remove($builder);
 
     $definitions = $builder->definitionGraph();
     expect($definitions->hasDefinition(Application::class))->toBeFalse()

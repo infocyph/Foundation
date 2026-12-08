@@ -46,6 +46,18 @@ final class DevelopmentRuntimeBindings
     }
 
     /**
+     * Remove development-only application and container identities before production compilation.
+     *
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
+    public static function remove(ContainerBuilder $builder): void
+    {
+        $builder->unbind(Application::class);
+        $builder->unbind(Container::class);
+    }
+
+    /**
      * @throws \LogicException
      */
     public function attach(Application $application): void

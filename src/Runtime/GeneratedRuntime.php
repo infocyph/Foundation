@@ -10,6 +10,7 @@ use Infocyph\Foundation\Application\ServiceProviderInterface;
 use Infocyph\Foundation\Application\ServiceRegistry;
 use Infocyph\Foundation\Bootstrap\Bootstrapper;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\Foundation\Container\FoundationGraph;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ProductionContainer;
@@ -227,7 +228,7 @@ final readonly class GeneratedRuntime
 
         $builder = FoundationGraph::compose($graph->context);
         $graph->bootstrapper->contribute($builder, $graph->context, $graph->providers);
-        new NonWebProductionGraph()->prepare($builder);
+        DevelopmentRuntimeBindings::remove($builder);
         $container = $builder->production($artifactPath);
 
         return self::finishBoot(

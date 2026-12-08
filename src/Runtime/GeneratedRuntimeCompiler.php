@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Runtime;
 
 use Infocyph\Foundation\Application\RuntimeMode;
+use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\Foundation\Container\FoundationGraph;
 use Infocyph\InterMix\Exceptions\ContainerException;
 
@@ -40,7 +41,7 @@ final class GeneratedRuntimeCompiler
         $graph = new NonWebGraphFactory()->compose($config, $runtime, $capabilities);
         $builder = FoundationGraph::compose($graph->context);
         $graph->bootstrapper->contribute($builder, $graph->context, $graph->providers);
-        new NonWebProductionGraph()->prepare($builder);
+        DevelopmentRuntimeBindings::remove($builder);
 
         $artifactPath = GeneratedRuntimeMetadata::resolvePath($graph->application, $artifactPath);
         $directory = dirname($artifactPath);
