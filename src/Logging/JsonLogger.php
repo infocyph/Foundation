@@ -79,7 +79,7 @@ final class JsonLogger extends AbstractLogger
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Unable to create log directory "%s".', $directory));
         }
-        if (file_put_contents($path, $line, FILE_APPEND | LOCK_EX) === false) {
+        if (file_put_contents($path, $line, FILE_APPEND | LOCK_EX) !== strlen($line)) {
             throw new \RuntimeException(sprintf('Unable to append log file "%s".', $path));
         }
     }

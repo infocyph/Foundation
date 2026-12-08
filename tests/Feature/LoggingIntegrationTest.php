@@ -76,6 +76,36 @@ it('writes structured records at the configured level and redacts nested secrets
     }
 });
 
+it('preserves JSONL framing for multiline and control-character log input', function (): void {
+    $path = sys_get_temp_dir() . '/foundation-jsonl-' . bin2hex(random_bytes(6)) . '.log';
+    $logger = new JsonLogger('file', 'info', $path, ['cookie']);
+
+    try {
+        $message = "first\nsecond\rthird\t\0";
+        $logger->info($message, ['cookie' => 'synthetic-private-cookie', 'detail' => "line\nbreak"]);
+        $logger->info('next', ['id' => 2]);
+        $raw = file_get_contents($path);
+        \PHPUnit\Framework\Assert::assertIsString($raw);
+        expect(substr_count($raw, "\n"))->toBe(2)
+            ->and($raw)->not->toContain("\0")
+            ->not->toContain('synthetic-private-cookie');
+        $rows = explode("\n", rtrim($raw, "\n"));
+        expect($rows)->toHaveCount(2)
+            ->and(json_decode($rows[0], true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
+                'message' => $message,
+                'context' => ['cookie' => '[REDACTED]', 'detail' => "line\nbreak"],
+            ])
+            ->and(json_decode($rows[1], true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
+                'message' => 'next',
+                'context' => ['id' => 2],
+            ]);
+    } finally {
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+});
+
 it('uses an application supplied PSR logger at the HTTP reporting boundary', function (): void {
     $logger = new FoundationCollectingLogger();
     $provider = new class($logger) extends ServiceProvider {

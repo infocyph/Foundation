@@ -312,6 +312,25 @@ jobs:
           php -l qa/workloads/Transfer.php
           git diff --check -- qa/workloads/Transfer.php
           git diff -- qa/workloads/Transfer.php > "$EVIDENCE/producer-pacing-migration.diff"
+      - name: Read a lock-consistent telemetry snapshot
+        if: matrix.scenario == 'browser-policy-trace' || matrix.scenario == 'browser-policy-errors'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("qa/workloads/browser-telemetry-client.php")
+          original = path.read_text()
+          old = "$raw = (string) file_get_contents($logPath);"
+          new = "$stream = fopen($logPath, 'rb');\nensure(is_resource($stream), 'Unable to open telemetry log.');\ntry {\n    ensure(flock($stream, LOCK_SH), 'Unable to acquire telemetry snapshot lock.');\n    $raw = stream_get_contents($stream);\n    ensure(is_string($raw), 'Unable to read telemetry snapshot.');\n} finally {\n    fclose($stream);\n}"
+          if original.count(old) != 1:
+              raise SystemExit("Frozen telemetry read context changed.")
+          path.write_text(original.replace(old, new, 1))
+          PY
+          php -l qa/workloads/browser-telemetry-client.php
+          git diff --check -- qa/workloads/browser-telemetry-client.php
+          git diff -- qa/workloads/browser-telemetry-client.php > "$EVIDENCE/telemetry-snapshot-migration.diff"
       - name: Execute application HTTP workload with reviewed assertion migration
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}
