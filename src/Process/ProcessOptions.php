@@ -40,7 +40,7 @@ final readonly class ProcessOptions
         ?callable $onStdout = null,
         ?callable $onStderr = null,
         public float $terminationGraceSeconds = 2.0,
-        public bool $handleSignals = true,
+        public ?bool $handleSignals = null,
     ) {
         $this->validateDurations();
         $this->validateOutputLimit();

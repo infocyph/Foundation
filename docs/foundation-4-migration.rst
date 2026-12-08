@@ -137,8 +137,10 @@ string. The trusted CLI boundary snapshots the parent environment and
 explicit overlays; executable basename lookup uses absolute PATH directories
 only. Runwire validates the executable, working directory and resource
 ceilings. Use streaming for unlimited output; captured output must have a
-finite limit. Runwire may throw on I/O failure and refuses signal ownership
-when another custom handler already owns the signal. Direct inherited
+finite limit. Runwire may throw on I/O failure. Foundation automatically acquires parent
+signal ownership only when both handlers are unclaimed; an existing host
+owner retains responsibility for cancellation. Explicit signal handling
+still fails closed if a custom handler already owns the signal. Direct inherited
 terminal streams cannot provide an observable idle timeout. On Windows,
 use a supported executable (not an implicit batch-file shell) and native
 platform stream constraints.

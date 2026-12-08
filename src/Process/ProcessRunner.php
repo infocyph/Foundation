@@ -23,7 +23,7 @@ use Infocyph\Runwire\Process\ProcessRunner as NativeRunner;
 final readonly class ProcessRunner
 {
     /**
-     * @param list<string> $command
+     * @param array<array-key,string> $command
      * @throws \Throwable
      */
     public function run(array $command, ?ProcessOptions $options = null): ProcessResult
@@ -58,12 +58,26 @@ final readonly class ProcessRunner
             heartbeat: $options->heartbeat,
             heartbeatIntervalSeconds: 0.05,
             idleTimeoutSeconds: $options->idleTimeoutSeconds,
-            handleSignals: $options->handleSignals,
+            handleSignals: $options->handleSignals ?? $this->canOwnSignals(),
             unlimitedTimeout: $options->timeoutSeconds === null,
             unlimitedStreaming: !$options->interactive && !$options->captureOutput && $options->maxOutputBytes === null,
         );
 
         return $this->result(new NativeRunner($this->policy($options, $environment))->run($native, $stdout, $stderr, $control));
+    }
+
+    /**
+     * Automatic mode never displaces a host-owned signal handler.
+     * Explicit true remains subject to Runwire's exclusive ownership check.
+     */
+    private function canOwnSignals(): bool
+    {
+        if (!function_exists('pcntl_signal_get_handler')) {
+            return false;
+        }
+
+        return in_array(pcntl_signal_get_handler(SIGINT), [SIG_DFL, SIG_IGN], true)
+            && in_array(pcntl_signal_get_handler(SIGTERM), [SIG_DFL, SIG_IGN], true);
     }
 
     /** @return (Closure(string):void)|null */
@@ -137,7 +151,7 @@ final readonly class ProcessRunner
         };
         $signal = $native->interruptionSignal ?? $native->terminationSignal;
         $exit = match ($reason) {
-            ProcessTerminationReason::Exited => $native->successful() ? 0 : ($native->exitCode ?: 1),
+            ProcessTerminationReason::Exited => $native->successful() ? 0 : (($native->exitCode === null || $native->exitCode === 0) ? 1 : $native->exitCode),
             ProcessTerminationReason::TimedOut, ProcessTerminationReason::IdleTimedOut => 124,
             ProcessTerminationReason::Interrupted => 128 + ($signal ?? 2),
             default => 1,
@@ -150,7 +164,7 @@ final readonly class ProcessRunner
             timedOut: $native->timedOut(),
             reason: $reason,
             signal: $signal,
-            durationNanoseconds: (int) round($native->durationSeconds * 1_000_000_000),
+            durationNanoseconds: (int) round($native->durationSeconds * 1_000_000_000.0),
         );
     }
 }

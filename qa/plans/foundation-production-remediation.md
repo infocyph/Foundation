@@ -870,6 +870,10 @@ Native ProcessResult::outputLimitExceeded also reports truncated output when an 
 
 Omnibus 4.1 retains NativeWorkerPoolBackend for standalone package-free users and exposes RunwireWorkerPoolBackend requiring Runwire 4.1.1. Foundation already requires Runwire, so explicitly select the managed backend for the existing opt-in pooled WorkerManager path. No new pool config or automatic fallback; default single-worker path remains unchanged. Preserve parent lifecycle, pre-fork resource checks, shared receiving transport requirement, child-only application construction, worker settings and native settlement. Correct stale Omnibus 3 minimum diagnostic and test names; extend existing pre-spawn stop contract to both native backends with no worker factory side effects. Document policy. Runwire-managed real-child, restart and drain behavior must still be verified in hosted CI; no claim of complete parity from the pre-spawn test alone. COMPAT, RUNTIME, STRUCT.
 
+### B16R01d — preserve host-owned signals and correct native adapter typing
+
+Run 48120802854 PHP 8.5 lowest reported 34 failed, 1063 passed; most regressions are a shared signal ownership conflict in the hosted test process. Do not remove Runwire's exclusive signal guard or globally reset test-runner signals. Foundation's default is now automatic ownership (null): acquire only if both handlers are default/ignored; explicit true still rejects a competing host, explicit false delegates. Add both unclaimed restoration and existing-owner regressions. Host-owned cancellation remains the host's responsibility. Address array-list docblock contradiction (validate actual input shape), nullable exit code truthiness and strict float arithmetic from PHPStan/Psalm. No analyzer suppression. Remaining dependency documentation and fixture failures are a separate batch. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

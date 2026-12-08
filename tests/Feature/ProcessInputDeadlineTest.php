@@ -260,6 +260,8 @@ it('restores caller signal handlers and async mode after normal and failed proce
     $terminate = foundationSignalHandler($terminate);
 
     try {
+        pcntl_signal(SIGINT, SIG_DFL);
+        pcntl_signal(SIGTERM, SIG_DFL);
         $runner = new ProcessRunner();
         $result = $runner->run(
             [PHP_BINARY, '-r', 'echo "normal";'],
@@ -280,12 +282,35 @@ it('restores caller signal handlers and async mode after normal and failed proce
         ))->toThrow(LogicException::class, 'Signal restoration probe.');
 
         expect(pcntl_async_signals())->toBe($async)
-            ->and(pcntl_signal_get_handler(SIGINT))->toBe($interrupt)
-            ->and(pcntl_signal_get_handler(SIGTERM))->toBe($terminate);
+            ->and(pcntl_signal_get_handler(SIGINT))->toBe(SIG_DFL)
+            ->and(pcntl_signal_get_handler(SIGTERM))->toBe(SIG_DFL);
     } finally {
         pcntl_signal(SIGINT, $interrupt);
         pcntl_signal(SIGTERM, $terminate);
         pcntl_async_signals($async);
+    }
+});
+
+it('preserves an existing signal owner in automatic mode and rejects explicit takeover', function (): void {
+    if (!function_exists('pcntl_signal_get_handler') || !function_exists('pcntl_signal')) {
+        return;
+    }
+
+    $previous = foundationSignalHandler(pcntl_signal_get_handler(SIGINT));
+    $owner = static function (): void {};
+    pcntl_signal(SIGINT, $owner);
+
+    try {
+        $runner = new ProcessRunner();
+        expect($runner->run([PHP_BINARY, '-r', 'echo "owned";'])->stdout)->toBe('owned')
+            ->and(pcntl_signal_get_handler(SIGINT))->toBe($owner);
+        expect(fn() => $runner->run(
+            [PHP_BINARY, '-r', 'exit(0);'],
+            new ProcessOptions(handleSignals: true),
+        ))->toThrow(\Infocyph\Runwire\Exception\ProcessStartException::class, 'existing signal owner');
+        expect(pcntl_signal_get_handler(SIGINT))->toBe($owner);
+    } finally {
+        pcntl_signal(SIGINT, $previous);
     }
 });
 
