@@ -312,6 +312,13 @@ jobs:
           php -l qa/workloads/Transfer.php
           git diff --check -- qa/workloads/Transfer.php
           git diff -- qa/workloads/Transfer.php > "$EVIDENCE/producer-pacing-migration.diff"
+          # The preparation action already copied the frozen fixture into the consumer.
+          # Install the reviewed fixture delta into the actual PSR-4 source before boot.
+          git show HEAD:qa/workloads/Transfer.php | cmp - "$PROJECT/lab/Transfer.php"
+          cp qa/workloads/Transfer.php "$PROJECT/lab/Transfer.php"
+          cmp qa/workloads/Transfer.php "$PROJECT/lab/Transfer.php"
+          php -l "$PROJECT/lab/Transfer.php"
+          sha256sum qa/workloads/Transfer.php "$PROJECT/lab/Transfer.php" > "$EVIDENCE/producer-pacing-source.sha256"
       - name: Read a lock-consistent telemetry snapshot
         if: matrix.scenario == 'browser-policy-trace' || matrix.scenario == 'browser-policy-errors'
         shell: bash
