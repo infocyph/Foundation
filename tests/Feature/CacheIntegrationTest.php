@@ -8,9 +8,11 @@ use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\CacheLayer\Cache\CacheInterface;
 use Infocyph\CacheLayer\Cache\Lock\FileLockProvider;
 use Infocyph\CacheLayer\Cache\Lock\LockProviderInterface;
+use Infocyph\CacheLayer\Cache\Metrics\InMemoryCacheMetricsCollector;
 use Infocyph\CacheLayer\Memoize\Memoizer;
 use Infocyph\CacheLayer\Memoize\OnceMemoizer;
 use Infocyph\DBLayer\DB;
+use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Cache\CacheSchemaManager;
 use Infocyph\Foundation\Foundation;
 use Psr\Cache\CacheItemPoolInterface;
@@ -273,4 +275,33 @@ it('keeps CacheLayer database schema lifecycle under the core cache subsystem', 
             rmdir($basePath);
         }
     }
+});
+
+it('preserves native tag invalidation and metrics on isolated named application stores', function (): void {
+    $app = Foundation::web([
+        'cache' => [
+            'default' => 'catalog',
+            'stores' => [
+                'catalog' => ['driver' => 'memory'],
+                'reports' => ['driver' => 'memory'],
+            ],
+        ],
+    ]);
+    $manager = $app->make(CacheManager::class);
+    $catalog = $manager->store();
+    $reports = $manager->store('reports');
+    $metrics = new InMemoryCacheMetricsCollector();
+    $catalog->setMetricsCollector($metrics);
+
+    expect($catalog)->toBe($app->make(CacheInterface::class))
+        ->and($reports)->not->toBe($catalog)
+        ->and($catalog->setTagged('summary', 'catalog', ['daily'], 300))->toBeTrue()
+        ->and($reports->setTagged('summary', 'reports', ['daily'], 300))->toBeTrue()
+        ->and($catalog->get('summary'))->toBe('catalog')
+        ->and($reports->get('summary'))->toBe('reports')
+        ->and($catalog->invalidateTag('daily'))->toBeTrue()
+        ->and($catalog->get('summary'))->toBeNull()
+        ->and($reports->get('summary'))->toBe('reports')
+        ->and($metrics->export())->not->toBeEmpty()
+        ->and($catalog->exportMetrics())->not->toBeEmpty();
 });

@@ -654,6 +654,10 @@ Fold AuthMfaGraphFactory's native OTP state-cache, recovery-code CAS, secret-pro
 
 Move CacheGraphFactory's static recipes into CacheServiceProvider, the only recipe consumer. Preserve two distinct DBLayer connection ownership paths: infrastructure connection for ordinary cache and execution connection for transactional invalidation. Retain lazy database access, disabled-capability failure, default store/lock aliases and optional Redis counter resource registration. Update owner comment, remove one production file/type (666 → 665); generated artifacts must be rebuilt. Hosted QA pending. STRUCT-02/05, DB, RESOURCE, COMPAT.
 
+### B16R03b — confirm direct native CacheLayer capabilities
+
+CacheLayer 4.2 CacheInterface already exposes tag invalidation, native metrics collector/export hooks, and remember operations through Foundation's named store manager. Add integration regression for native tagged values, independent named store tag domains and native metrics collection; document direct use and configure-once policy. Existing memoizer tests verify intentional process-local utility ownership. No additional wrapper or production file. Local auth TTL/counter migration still requires clock/expiry/atomic semantics reconciliation; no premature replacement. Hosted QA pending. STRUCT-05, RESOURCE, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

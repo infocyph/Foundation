@@ -120,6 +120,27 @@ normalization and tenancy separation. Avoid storing
 credentials or full authentication tokens as ordinary
 non-expiring cache values.
 
+Native tag invalidation and metrics
+-----------------------------------
+
+Named stores expose CacheLayer's native tagging and metrics APIs directly.
+For example, cache a report with a tag and invalidate that tag after the
+underlying report data changes:
+
+.. code-block:: php
+
+   $cache->setTagged('reports:daily', ['ready' => true], ['daily'], 300);
+   $cache->invalidateTag('daily');
+   $metrics = $cache->exportMetrics();
+
+Tag generations and metrics are owned by the selected CacheLayer store.
+Where a backend supports tagging, use the native invalidation contract;
+check operation results and backend failure policy. Separate named stores
+are not a single global tag domain. Applications may attach a native
+``CacheMetricsCollectorInterface`` implementation via ``setMetricsCollector()``
+when they need custom collection. Configure it once at the application
+composition boundary, not during every request. No Foundation wrapper is needed.
+
 Step 4 — choose a production backend
 -------------------------------------
 
