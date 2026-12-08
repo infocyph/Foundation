@@ -217,7 +217,7 @@ it('checks conditional prerequisite readiness when enabling durable messaging', 
     $context = f4FeatureFixture();
     $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
     $context['enabled'] = ['data.database'];
-    $context['root_requirements']['infocyph/omnibus'] = '^4.0';
+    $context['root_requirements']['infocyph/omnibus'] = '^4.1';
     $context['installed']['infocyph/omnibus'] = '4.1';
 
     $missing = $planner->plan('enable', ['execution.messaging'], $context);

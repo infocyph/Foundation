@@ -37,7 +37,7 @@ Foundation 4 has **prebuilt Core**, engineering-only **PHPForge QA**, and exactl
      - none
    * - execution
      - ``execution.messaging``
-     - Omnibus ^4.0
+     - Omnibus ^4.1
      - messaging.php
    * - execution
      - ``execution.communication``
@@ -101,7 +101,7 @@ Ordinary PHP/FPM and Runwire-bound selected features
 The same explicit ``modules.features`` selection works in an ordinary PHP/CLI/FPM
 process and a Runwire-managed worker or HTTP host. Foundation 4 requires
 **64-bit PHP 8.4+**, Composer 2 and its Core dependencies, including Runwire
-3.0. Installing Runwire does not start a listener or require PCNTL, POSIX,
+4.1.1. Installing Runwire does not start a listener or require PCNTL, POSIX,
 Swoole or OpenSwoole. A selected optional feature requires its Composer package
 *before compilation*; a missing package fails with the selected feature ID,
 package and minimum supported constraint instead of silently disabling it.
@@ -138,7 +138,7 @@ package and minimum supported constraint instead of silently disabling it.
      - Native RP/origin checks, ceremony verification and credential CAS
      - Bind each challenge and begin/finish operation; retain the same credential identity and single-use semantics
    * - ``execution.messaging``
-     - Omnibus ``^4.0``; explicitly select ``data.database`` for durable messaging
+     - Omnibus ``^4.1``; explicitly select ``data.database`` for durable messaging
      - Native synchronous dispatch and configured queue transport
      - Forward the current borrowed bus/consumer/worker scope; no implicit listener or second process pool
    * - ``execution.communication``

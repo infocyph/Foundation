@@ -874,6 +874,10 @@ Omnibus 4.1 retains NativeWorkerPoolBackend for standalone package-free users an
 
 Run 48120802854 PHP 8.5 lowest reported 34 failed, 1063 passed; most regressions are a shared signal ownership conflict in the hosted test process. Do not remove Runwire's exclusive signal guard or globally reset test-runner signals. Foundation's default is now automatic ownership (null): acquire only if both handlers are default/ignored; explicit true still rejects a competing host, explicit false delegates. Add both unclaimed restoration and existing-owner regressions. Host-owned cancellation remains the host's responsibility. Address array-list docblock contradiction (validate actual input shape), nullable exit code truthiness and strict float arithmetic from PHPStan/Psalm. No analyzer suppression. Remaining dependency documentation and fixture failures are a separate batch. Hosted verification pending.
 
+### B16R01e — align remaining live dependency floor contracts
+
+Run 48120802854 exposed four documentation/Composer role assertions and a durable planner readiness fixture still using the superseded floor. Update canonical modules.rst (including stale Runwire 3.0 prose), both Composer role/parity test expectations, and the fixture's direct Omnibus requirement. Installed 4.1 with a root ^4.0 is intentionally rejected by the existing conservative supported-range contract; do not relax it to make the fixture pass. Preserve historical evidence and older-version rejection cases. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
