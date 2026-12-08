@@ -630,6 +630,10 @@ Remove DatabaseRepository, a forwarding subclass with a default connection hook.
 
 TalkingBytes EmailMessage is already the native immutable application message. Remove MailMessage and duplicate Mailer::sendEmail entry point; Mailer::send accepts native EmailMessage and optional profile, retaining default From policy. Notification mail channel accepts native message or explicit message/profile map with validation, retaining recipient routing. Scaffold plain native message builders; update config comments, migration guide and profile/direct-send regression. 674 → 673 source files. Native sender transport selection and scoped context unchanged. Hosted QA pending. STRUCT-02/05, COMPAT, RESOURCE.
 
+### B16R07b — correct hosted QA fixture typing
+
+[48003640482](https://github.com/infocyph/Foundation/actions/runs/48003640482) reported three analysis failures (one MissingClosureReturnType) and QA PHPCS warnings (three intentionally unused interface parameters), all in the new TalkingBytes notification regression. Pest passed in examined stable 8.5 lane. Declare mixed closure result and explicitly unset unused test fixture parameters. No production behavior change or assertion weakening. Retest pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

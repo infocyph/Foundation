@@ -214,12 +214,16 @@ it('uses native email messages for direct and profile-selected application notif
         #[\Override]
         public function channels(NotificationRecipient $recipient): array
         {
+            unset($recipient);
+
             return [];
         }
 
         #[\Override]
         public function routeNotificationFor(string $channel, Notification $notification): string
         {
+            unset($channel, $notification);
+
             return 'recipient@example.test';
         }
     };
@@ -227,7 +231,7 @@ it('uses native email messages for direct and profile-selected application notif
     $result = $channel->send($notification, $notification, ['message' => $message, 'profile' => 'selected']);
     \PHPUnit\Framework\Assert::assertInstanceOf(CommunicationResult::class, $result);
     expect($result->successful)->toBeTrue()
-        ->and(fn() => $channel->send($notification, $notification, ['message' => $message, 'profile' => 1]))
+        ->and(fn(): mixed => $channel->send($notification, $notification, ['message' => $message, 'profile' => 1]))
         ->toThrow(InvalidArgumentException::class);
 });
 
