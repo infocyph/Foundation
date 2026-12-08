@@ -23,7 +23,9 @@ final readonly class ConfigurationRedactor
 
         $redacted = [];
         foreach ($value as $itemKey => $item) {
-            $redacted[$itemKey] = $this->redact($item, is_string($itemKey) ? $itemKey : null);
+            $redacted[$itemKey] = $key === 'auth' && $itemKey === 'value'
+                ? '[REDACTED]'
+                : $this->redact($item, is_string($itemKey) ? $itemKey : null);
         }
 
         return $redacted;
@@ -31,6 +33,10 @@ final readonly class ConfigurationRedactor
 
     private function sensitive(string $key): bool
     {
+        if (in_array(strtolower($key), ['defaultheaders', 'default_headers'], true)) {
+            return true;
+        }
+
         $normalized = preg_replace('/(?<=[a-z0-9])[A-Z]|(?<=[A-Z])[A-Z](?=[a-z])/', '_$0', $key) ?? $key;
         $segments = preg_split('/[^a-z0-9]+/', strtolower($normalized), flags: PREG_SPLIT_NO_EMPTY);
         if ($segments === false) {

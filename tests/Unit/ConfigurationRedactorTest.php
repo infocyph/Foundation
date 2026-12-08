@@ -24,3 +24,17 @@ it('redacts acronym camel case and plural secret fields without exposing nested 
         'nested' => ['clientSecret' => '[REDACTED]', 'publicName' => 'visible'],
     ]);
 });
+
+it('hides native HTTP API key values and arbitrary default header credentials', function (): void {
+    expect(new ConfigurationRedactor()->redact([
+        'auth' => ['driver' => 'api_key', 'value' => 'credential'],
+        'defaultHeaders' => ['X-Custom-Credential' => 'credential'],
+        'default_headers' => ['X-Private' => 'credential'],
+        'ordinary' => ['value' => 'visible'],
+    ]))->toBe([
+        'auth' => ['driver' => 'api_key', 'value' => '[REDACTED]'],
+        'defaultHeaders' => '[REDACTED]',
+        'default_headers' => '[REDACTED]',
+        'ordinary' => ['value' => 'visible'],
+    ]);
+});

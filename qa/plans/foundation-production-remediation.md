@@ -790,6 +790,10 @@ TalkingBytes 2.4 owns typed HTTP config and decorators; Foundation owns producti
 
 Default DI receiver already enforces replay, but direct CommunicationProfiles::webhookReceiver (including named profiles) could construct an unprotected production receiver. Require explicit native replay store at that boundary; default provider still supplies lazy CacheLayer atomic store, custom caller owns selected store topology. Align provider environment case with ConfigRepository::isProduction and mark secret arguments sensitive. Add default/named direct profile rejection regression. No signature/hash or persisted identity change. Hosted verification pending. SEC.
 
+### B16R08k — context-aware native HTTP credential redaction
+
+TalkingBytes HTTP auth uses auth.value for API keys; arbitrary custom default headers can also carry secrets regardless of header name. Redact auth.value and entire defaultHeaders/default_headers maps conservatively in configuration display, while leaving ordinary value fields visible. No change to runtime configuration or credentials supplied to native clients. Regression covers both native spelling variants. Hosted verification pending. SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
