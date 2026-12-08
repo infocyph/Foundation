@@ -218,6 +218,7 @@ it('preserves bounded capture and streaming through the native process owner', f
 
     expect($result->stdout)->toBe(str_repeat('A', 4096))
         ->and($streamed)->toBe($result->stdout)
+        ->and($result->reason)->toBe(ProcessTerminationReason::OutputLimit)
         ->and($result->successful())->toBeFalse();
 });
 

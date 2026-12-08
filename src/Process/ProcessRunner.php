@@ -126,7 +126,9 @@ final readonly class ProcessRunner
     {
         $reason = match ($native->terminationReason) {
             TerminationReason::CANCELLED => ProcessTerminationReason::Cancelled,
-            TerminationReason::EXITED => ProcessTerminationReason::Exited,
+            TerminationReason::EXITED => $native->outputLimitExceeded()
+                ? ProcessTerminationReason::OutputLimit
+                : ProcessTerminationReason::Exited,
             TerminationReason::HEARTBEAT_LOST => ProcessTerminationReason::HeartbeatLost,
             TerminationReason::IDLE_TIMEOUT => ProcessTerminationReason::IdleTimedOut,
             TerminationReason::INTERRUPTED => ProcessTerminationReason::Interrupted,
