@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Filesystem;
 
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Pathwise\StreamHandler\DownloadProcessor;
 use Infocyph\Pathwise\StreamHandler\UploadProcessor;
 use Infocyph\Pathwise\StreamHandler\UploadTrustProfile;
@@ -20,7 +21,7 @@ final readonly class FilesystemTransferFactory
     public function __construct(
         private ConfigRepository $config,
         private PathManager $paths,
-        private StorageRegistry $storage,
+        private StorageContext $storage,
         private FilesystemMalwareScannerResolver $malware,
     ) {}
 
@@ -42,7 +43,7 @@ final readonly class FilesystemTransferFactory
                 continue;
             }
             if (PathHelper::hasScheme($root)) {
-                $allowedRoots[] = $this->storage->context()->path($root);
+                $allowedRoots[] = $this->storage->path($root);
 
                 continue;
             }
@@ -56,7 +57,7 @@ final readonly class FilesystemTransferFactory
         }
 
         $processor = new DownloadProcessor();
-        $processor->setStorageContext($this->storage->context());
+        $processor->setStorageContext($this->storage);
         $processor->setAllowedRoots(array_values(array_unique($allowedRoots)));
         $processor->setBlockHiddenFiles($this->bool($config, 'block_hidden_files', true));
         $processor->setChunkSize($this->int($config, 'chunk_size', 8192));
@@ -86,7 +87,7 @@ final readonly class FilesystemTransferFactory
         $disk = $this->targetDisk($disk, $this->string($config, 'disk', 'uploads'));
 
         $processor = new UploadProcessor();
-        $processor->setStorageContext($this->storage->context());
+        $processor->setStorageContext($this->storage);
         $processor->setDirectorySettings(
             $this->storage->path($directory ?? $this->string($config, 'directory'), $disk),
             $this->bool($config, 'use_date_directories', false),
@@ -166,13 +167,11 @@ final readonly class FilesystemTransferFactory
      */
     private function targetDisk(?string $disk, string $configured): string
     {
-        if (is_string($disk) && trim($disk) !== '') {
-            return $this->storage->resolveDisk($disk);
-        }
-        if (trim($configured) !== '') {
-            return $this->storage->resolveDisk($configured);
-        }
+        $name = is_string($disk) && trim($disk) !== ''
+            ? strtolower(trim($disk))
+            : (trim($configured) !== '' ? strtolower(trim($configured)) : $this->storage->defaultFilesystem());
+        $this->storage->configuration($name);
 
-        return $this->storage->defaultDisk();
+        return $name;
     }
 }

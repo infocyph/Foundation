@@ -144,7 +144,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
         }
         foreach ([
             \Infocyph\Foundation\Notifications\MailNotificationChannel::class => 'mail',
-            \Infocyph\Foundation\Filesystem\StorageRegistry::class => 'filesystem',
+            \Infocyph\Pathwise\Storage\StorageContext::class => 'filesystem',
             \Infocyph\TalkingBytes\Http\HttpClient::class => 'http',
         ] as $id => $method) {
             $builder->unbind($id);

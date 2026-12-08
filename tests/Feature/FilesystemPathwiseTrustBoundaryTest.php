@@ -9,10 +9,10 @@ use Infocyph\Foundation\Filesystem\FilesystemTransferFactory;
 use Infocyph\Foundation\Filesystem\FilesystemUploadRequestHandler;
 use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Filesystem\StorageLinkManager;
-use Infocyph\Foundation\Filesystem\StorageRegistry;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Pathwise\Exceptions\DownloadException;
 use Infocyph\Pathwise\Exceptions\PolicyViolationException;
+use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Pathwise\StreamHandler\UploadTrustProfile;
 use Infocyph\Webrick\Request\Request;
 use Infocyph\Webrick\Response\Body\FileBody;
@@ -57,8 +57,7 @@ it('applies the Pathwise 4.2.1 untrusted upload profile to Webrick-facing transf
 
         $stored = $app->make(FilesystemUploadRequestHandler::class)
             ->processUploadRequest($request, directory: 'tests/strict', disk: 'uploads');
-        [$disk, $location] = $app->make(StorageRegistry::class)
-            ->context()
+        [$disk, $location] = $app->make(StorageContext::class)
             ->resolve($stored, 'uploads');
 
         expect($stored)->toStartWith('uploads://tests/strict/upload_')

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Filesystem\FilesystemResponseFactory;
-use Infocyph\Foundation\Filesystem\StorageRegistry;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Webrick\Request\Request;
 
 
@@ -52,9 +52,9 @@ it('preserves explicit X-Sendfile and X-Accel policy without Foundation body emi
         'x_accel_redirect' => ['enabled' => true],
     ]);
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/offload-' . bin2hex(random_bytes(8));
     $relativePath = $directory . '/payload.txt';
     $contents = 'Foundation native offload policy';

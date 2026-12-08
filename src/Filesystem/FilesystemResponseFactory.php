@@ -9,6 +9,7 @@ use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Pathwise\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Pathwise\Results\DownloadPreparation;
+use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Pathwise\StreamHandler\DownloadProcessor;
 use Infocyph\Pathwise\Utils\PathHelper;
 use Infocyph\Webrick\Constants\HttpMethodEnum;
@@ -24,7 +25,7 @@ final readonly class FilesystemResponseFactory
     public function __construct(
         private ConfigRepository $config,
         private FilesystemTransferFactory $transfers,
-        private StorageRegistry $storage,
+        private StorageContext $storage,
         private FilesystemPublicFileResolver $publicFiles,
     ) {}
 

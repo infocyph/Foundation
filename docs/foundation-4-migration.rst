@@ -81,6 +81,15 @@ into a Foundation configuration exception. Remove unknown legacy keys and use
 the native documented profile options. Named schemas and lazy database rule
 resolution remain unchanged.
 
+Filesystem consumers now inject native Pathwise ``StorageContext`` instead of
+``StorageRegistry``. Use ``filesystem()`` instead of ``disk()``,
+``filesystemNames()`` instead of ``disks()``, and ``defaultFilesystem()``
+instead of ``defaultDisk()``. The native ``path()``, ``localPath()``,
+``configuration()`` and ``resolve()`` contracts are unchanged; the former
+``context()`` accessor is no longer needed. Application-relative roots,
+custom driver factories and named storage isolation remain Foundation
+composition responsibilities. Rebuild generated runtime artifacts.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

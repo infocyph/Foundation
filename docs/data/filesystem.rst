@@ -85,17 +85,17 @@ configured Foundation ``Application $app``:
 
 .. code-block:: php
 
-   use Infocyph\Foundation\Filesystem\StorageRegistry;
+   use Infocyph\Pathwise\Storage\StorageContext;
 
-   $storage = $app->make(StorageRegistry::class);
+   $storage = $app->make(StorageContext::class);
 
-   $disk = $storage->disk('public');
+   $disk = $storage->filesystem('public');
    $disk->write('reports/today.txt', 'Ready');
 
    $contents = $disk->read('reports/today.txt');
    $logicalPath = $storage->path('reports/today.txt', 'public');
 
-``StorageRegistry::disk()`` returns a native
+``StorageContext::filesystem()`` returns a native
 Flysystem ``FilesystemOperator``. ``write()``
 and ``read()`` are native filesystem operations,
 not custom Foundation wrappers.
@@ -113,7 +113,7 @@ native normalized path and authorization policy.
 Step 4 — choose between logical and local paths
 -----------------------------------------------
 
-``StorageRegistry::path('reports/today.txt', 'public')``
+``StorageContext::path('reports/today.txt', 'public')``
 produces the logical disk-qualified identity.
 ``localPath()`` is for an eligible local disk
 when an actual on-disk path is needed.
@@ -276,7 +276,7 @@ Troubleshooting
      - ``module:plan data.filesystem``
    * - Disk not found
      - Wrong disk name or disabled feature
-     - Selected config and ``StorageRegistry::disks()``
+     - Selected config and ``StorageContext::filesystemNames()``
    * - Writes fail locally
      - Root ownership/permission or invalid path
      - Check actual Infbyte storage directories
