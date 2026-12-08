@@ -594,6 +594,10 @@ Maintainer requests mandatory QA/analysis/security only during structural revisi
 
 Source-confirmed both EpicryptPasswordHasher and EpicryptPasswordVerifier construct from the same native Epicrypt PasswordHasher. Extend the existing EpicryptPasswordHasher to implement both Foundation contracts and bind a single singleton by its concrete ID with both interface aliases. Remove the redundant internal concrete verifier file; direct construction migration documented, contracts and native verification/rehash logic unchanged. Update direct integration test and benchmark consumer; assert identical instance for both interfaces. Keep native PHP fallback unchanged (custom hash-provider contract and Core-only isolation). One production file/type/constructor removed (682 → 681 source files). No measured throughput claim. Hosted QA pending. B16R01 review: Runwire 4.0.2 Process Command has no idle timeout, heartbeat/cancellation probe, nullable execution/output ceiling or inherited-interactive terminal semantics equivalent to Foundation; ProcessHandle/ProcessTermination are internal and cannot safely be substituted. Preserve existing runner pending native parity and caller-specific contract review, not a completed migration. STRUCT-02/03/05, COMPAT, SEC, FLOW-02.
 
+### B16R00b — workflow guard type correction and breaking-change authorization
+
+Maintainer explicitly authorizes breaking Foundation API changes 2026-12-08. Prefer smallest native contract, remove redundant public aliases/wrappers rather than retaining compatibility shims, update all internal consumers/tests/docs and record migration. This does not authorize weakening security, silently corrupting persisted state, removing useful behavior, modifying upstream without scope, or releasing. Run 47999748092: three analysis lanes failed on the single PHPStan offsetAccess.nonOffsetAccessible in ReleaseWorkflowGuardTest line 185; PHP 8.5 Composer audit/Psalm passed. Normalize nested PHPForge inputs with existing foundationStringMap before indexing, preserve all workflow assertions. No suppressions. Hosted retest pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

@@ -182,7 +182,7 @@ it('defers extended integration jobs without bypassing mandatory security or tag
     $gate = "github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))";
 
     expect($workflow['on'])->toHaveKey('workflow_dispatch')
-        ->and($jobs['phpforge']['with']['run_benchmark'] ?? null)->toBeFalse();
+        ->and(foundationStringMap($jobs['phpforge']['with'] ?? null)['run_benchmark'] ?? null)->toBeFalse();
     foreach (['infbyte-module-lifecycle', 'runtime-hosts', 'talkingbytes-mailpit', 'talkingbytes-grpc', 'redis-cluster', 'documentation'] as $job) {
         expect($jobs[$job]['if'] ?? null)->toBe($gate)
             ->and($jobs['release']['needs'])->toContain($job);
