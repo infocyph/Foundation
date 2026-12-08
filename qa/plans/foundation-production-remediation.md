@@ -646,6 +646,10 @@ Move two PAT policy/key recipes into AuthPersonalAccessTokenRegistrar and passke
 
 Move SessionGraphFactory recipes into their sole provider, preserving scoped BrowserSession identity, lazy store/lock factories and topology validation. Move AuthHttpGraphFactory's resolver assembly into RequestPrincipalResolver::fromResolvers; retain web-only registration, order, optional OAuth resolver and compiled recipe. Update named cache boundary test. Remove two classes/files (669 → 667); rebuild generated artifacts. Hosted QA pending. STRUCT-02/05, SEC, COMPAT.
 
+### B16R02i — unify MFA recipe ownership
+
+Fold AuthMfaGraphFactory's native OTP state-cache, recovery-code CAS, secret-protection and verifier recipes into AuthMfaRegistrar. The separate store registrar references the same static secret-protection recipe by the owning registrar, without instantiating it or making OTP required on other paths. Preserve native OTP construction, key derivation, named CacheManager selection, optional package gates and all security checks. Update named-cache ownership regression. Remove one production class/file (667 → 666); compiled artifacts must be rebuilt. Hosted QA pending. STRUCT-02/05, SEC, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

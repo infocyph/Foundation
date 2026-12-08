@@ -122,7 +122,7 @@ it('removes superseded native counters and OAuth refresh implementations', funct
 it('keeps application-owned named cache consumers on the CacheManager registry', function (): void {
     $root = dirname(__DIR__, 2);
     $paths = [
-        'src/Auth/Internal/AuthMfaGraphFactory.php',
+        'src/Auth/Internal/AuthMfaRegistrar.php',
         'src/Auth/Internal/AuthPasskeyRegistrar.php',
         'src/Communication/CommunicationGraphFactory.php',
         'src/Database/DBLayerFactory.php',

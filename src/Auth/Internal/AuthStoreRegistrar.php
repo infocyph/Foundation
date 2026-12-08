@@ -143,7 +143,7 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
             $this->requirePackage(StringProtector::class, 'infocyph/epicrypt', 'security.crypto');
             $this->staticRecipe(
                 MfaSecretProtector::class,
-                AuthMfaGraphFactory::class,
+                AuthMfaRegistrar::class,
                 'secretProtector',
                 [$this->ref(ConfigRepository::class)],
             );
