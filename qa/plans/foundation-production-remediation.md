@@ -886,6 +886,10 @@ CommandExecutionCoordinator and ScheduleManager had identical process-result-to-
 
 Run the existing mandatory real-child fork/initialization/parent SIGTERM/reaping/signal-restoration test against both standalone native and Runwire-managed Omnibus 4.1 backends. Preserve the required PCNTL/POSIX assertions, distinct parent/child PID checks and no-skip coverage. This directly exercises the newly selected managed backend rather than only its pre-spawn stop branch. Hosted result pending; full application-level managed delivery and restart qualification still required.
 
+### B16R08o — propagate native subprocess callback contracts
+
+Five new analyzer review threads from the previous process migration are visible; the three scalar/list findings were addressed in B16R01d. The remaining two MixedArgumentTypeCoercion reports concern ProcessOptions' untyped Closure properties passed into native ProcessControl. Preserve constructor-declared callback signatures at the stored properties, including output observers. No suppressions or callback conversion changes. Leave review threads open until hosted analysis confirms clearance. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
