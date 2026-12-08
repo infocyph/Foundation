@@ -29,6 +29,13 @@ stateless links have no redemption marker and must be reissued. See the
 behavior. Low-level token adapters still verify cryptography; they do not grant
 login redemption independently of the manager.
 
+The Epicrypt password driver now binds both ``PasswordHasherInterface`` and
+``PasswordVerifierInterface`` to one shared adapter backed by the native
+Epicrypt ``PasswordHasher``. Consumers constructing the former internal
+``EpicryptPasswordVerifier`` directly should use ``EpicryptPasswordHasher``
+with the same native constructor argument, or inject the verifier interface.
+Password hashes, verification and rehash signals are unchanged.
+
 Published DBLayer 6.2 and Omnibus 4.0 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these

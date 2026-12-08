@@ -33,7 +33,7 @@ use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Payload\PurposeToken;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
-use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordVerifier;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordHasher;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPurposeTokenFactory;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\OAuth\EpicryptOAuthJwkSetProvider;
@@ -192,7 +192,7 @@ $foundationPurposeToken = new EpicryptPurposeTokenFactory(
 $password = 'correct horse battery staple';
 $passwordHasher = new PasswordHasher();
 $passwordHash = $passwordHasher->hashPassword($password);
-$foundationPasswordVerifier = new EpicryptPasswordVerifier($passwordHasher);
+$foundationPasswordVerifier = new EpicryptPasswordHasher($passwordHasher);
 
 $signingPair = KeyPairGenerator::ec()->generate();
 $signingAlgorithm = AsymmetricJwtAlgorithm::ES256;

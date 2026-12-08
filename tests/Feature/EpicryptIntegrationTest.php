@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Infocyph\Epicrypt\Password\PasswordHasher;
-use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordVerifier;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordHasher;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\AccessTokenClaims;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\TokenAuthManager;
 use Infocyph\Foundation\Auth\AuthServices;
@@ -26,6 +26,7 @@ it('uses Epicrypt for configured Foundation password security', function (): voi
 
     expect($hash)->not->toBe('')
         ->and($services->passwordHasher())->toBe($app->make(PasswordHasherInterface::class))
+        ->and($app->make(PasswordVerifierInterface::class))->toBe($services->passwordHasher())
         ->and($verification->verified)->toBeTrue();
 });
 
@@ -72,7 +73,7 @@ it('uses Epicrypt for configured Foundation token security', function (): void {
 
 
 it('preserves legacy password verification and rehash signals through the Foundation adapter', function (): void {
-    $verifier = new EpicryptPasswordVerifier(new PasswordHasher());
+    $verifier = new EpicryptPasswordHasher(new PasswordHasher());
     $password = 'correct horse battery staple';
 
     $bcrypt = password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]);

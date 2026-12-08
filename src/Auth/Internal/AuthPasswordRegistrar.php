@@ -6,7 +6,6 @@ namespace Infocyph\Foundation\Auth\Internal;
 
 use Infocyph\Epicrypt\Password\PasswordHasher as EpicryptPasswordEngine;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordHasher;
-use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordVerifier;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordHasherInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
@@ -19,18 +18,18 @@ final readonly class AuthPasswordRegistrar extends AbstractAuthRegistrar
     /**
      * @throws \LogicException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {
         if ($drivers->passwords() === AuthPasswordDriver::SECURITY) {
             $this->requirePackage(EpicryptPasswordEngine::class, 'infocyph/epicrypt', 'security.crypto');
-            $this->recipe(PasswordHasherInterface::class, EpicryptPasswordHasher::class, [
+            $this->recipe(EpicryptPasswordHasher::class, EpicryptPasswordHasher::class, [
                 $this->ref(EpicryptPasswordEngine::class),
             ]);
-            $this->recipe(PasswordVerifierInterface::class, EpicryptPasswordVerifier::class, [
-                $this->ref(EpicryptPasswordEngine::class),
-            ]);
+            $this->alias(PasswordHasherInterface::class, EpicryptPasswordHasher::class);
+            $this->alias(PasswordVerifierInterface::class, EpicryptPasswordHasher::class);
 
             return;
         }
