@@ -47,7 +47,7 @@ final readonly class MessagingRuntimeResolver
      */
     public function handlerMiddleware(mixed $configured): array
     {
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new \InvalidArgumentException('messaging.handler_middleware must be an ordered middleware list.');
         }
 
@@ -58,7 +58,7 @@ final readonly class MessagingRuntimeResolver
 
                 continue;
             }
-            if (!is_string($definition) || $definition === '') {
+            if (!is_string($definition) || trim($definition) === '') {
                 throw new \InvalidArgumentException(
                     'Messaging handler middleware must be service class names or HandlerMiddleware instances.',
                 );
@@ -98,6 +98,7 @@ final readonly class MessagingRuntimeResolver
             if (!is_string($event)
                 || (!class_exists($event) && !interface_exists($event))
                 || !is_array($definitions)
+                || !array_is_list($definitions)
             ) {
                 throw new \InvalidArgumentException('Messaging listeners must map event classes to listener lists.');
             }

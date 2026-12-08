@@ -766,6 +766,10 @@ PasswordResetRequest and EmailVerificationRequest already share AbstractConsumab
 
 Native Omnibus registries own codecs; Foundation only resolves explicit ordered application descriptors. Previously both factory branches advertised ordered lists but accepted associative maps. Reject non-list configuration before resolving any service, preserving codec alias/serialization behavior and lazy DB initialization. Regression verifies message and stamp descriptor rejection without database access. Intentional stricter malformed configuration behavior. Hosted verification pending. TYPE, SEC, CONFIG.
 
+### B16R05e — align runtime messaging lists with declared configuration
+
+Reject associative middleware and listener lists in the actual native composition path, not only during optional config validation. Reject whitespace-only middleware service IDs; align listener config validator and simplify double-negative callable-map predicate. Preserve lazy per-execution service lookup, configured order and valid definitions. Add focused malformed-input and empty-list regression. Hosted verification pending. TYPE, FLOW, CONFIG.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

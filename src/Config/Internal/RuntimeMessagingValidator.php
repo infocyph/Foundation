@@ -272,7 +272,7 @@ final readonly class RuntimeMessagingValidator
     /** @param array<int|string,mixed> $value */
     private function validCallableMap(array $value): bool
     {
-        return array_all($value, fn(mixed $definition, int|string $name): bool => !(!is_string($name) || $name === '' || !$this->callableDefinition($definition)));
+        return array_all($value, fn(mixed $definition, int|string $name): bool => is_string($name) && $name !== '' && $this->callableDefinition($definition));
     }
 
     /**
@@ -282,7 +282,7 @@ final readonly class RuntimeMessagingValidator
      */
     private function validListenerEntry(mixed $event, mixed $definitions): bool
     {
-        if (!is_string($event) || trim($event) === '' || !is_array($definitions)) {
+        if (!is_string($event) || trim($event) === '' || !is_array($definitions) || !array_is_list($definitions)) {
             return false;
         }
 
