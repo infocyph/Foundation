@@ -195,6 +195,22 @@ transaction guarantee.
 See :doc:`queues-workers` and
 :doc:`../tutorials/durable-queue`.
 
+Native durable workflows
+------------------------
+
+Enable ``messaging.durable.workflows_enabled`` (default false) with durable
+DBLayer messaging and a database failure store to inject Omnibus's native
+``WorkflowCoordinator``. Use its ``chain()`` and ``batch()`` methods with the
+selected database queue, and inspect state through native ``WorkflowStore``.
+Foundation composes native workflow transport, execution-scope and failure
+store decorators for database consumers; ordinary messages still use the same
+handler scope. Use the configured database consumer/worker for workflow queues,
+not a raw transport consumer or sync route. Provision messaging schema and
+explicit message codecs first. Workflow dispatch recovery is a native
+``dispatchPending()`` operation; failed workflow recovery requires deliberate
+application policy, not an ordinary failed-message retry. Mixed old/new worker
+configurations must not consume workflow queues.
+
 Step 8 — test and troubleshoot
 ------------------------------
 

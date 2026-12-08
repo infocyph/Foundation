@@ -71,7 +71,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Durable messaging is opt-in. When enabled, Foundation composes Omnibus
-    | 2.6's DBLayerTransport, DBLayerFailureStore, DBLayerWorkflowStore and
+    | 4.0's DBLayerTransport, DBLayerFailureStore, DBLayerWorkflowStore and
     | QueueSchema using one process-owned DBLayer infrastructure connection.
     |
     | Message/stamp codecs are an explicit allow-list used by Omnibus's safe
@@ -87,6 +87,7 @@ return [
         'enabled' => env_bool('MESSAGING_DURABLE_ENABLED', false),
         'connection' => env_string('MESSAGING_DURABLE_CONNECTION', ''),
         'failure_store' => env_string('MESSAGING_DURABLE_FAILURE_STORE', ''),
+        'workflows_enabled' => env_bool('MESSAGING_DURABLE_WORKFLOWS_ENABLED', false),
         'tables' => [
             'messages' => env_string('MESSAGING_DURABLE_MESSAGES_TABLE', 'omnibus_messages'),
             'failures' => env_string('MESSAGING_DURABLE_FAILURES_TABLE', 'omnibus_failures'),

@@ -11,10 +11,16 @@ use Infocyph\Omnibus\Consumer\Consumer;
 use Infocyph\Omnibus\Consumer\ExecutionScope;
 use Infocyph\Omnibus\Failure\FailureStore;
 use Infocyph\Omnibus\Handler\HandlerInvoker;
+use Infocyph\Omnibus\Integration\DBLayer\DBLayerTransport;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\Retry\ExponentialRetryStrategy;
 use Infocyph\Omnibus\Transport\Receiver;
 use Infocyph\Omnibus\Transport\TransportRegistry;
+use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
+use Infocyph\Omnibus\Workflow\WorkflowExecutionScope;
+use Infocyph\Omnibus\Workflow\WorkflowFailureStore;
+use Infocyph\Omnibus\Workflow\WorkflowStore;
+use Infocyph\Omnibus\Workflow\WorkflowTransport;
 use Psr\Container\ContainerInterface;
 
 final readonly class ConsumerFactory
@@ -31,6 +37,8 @@ final readonly class ConsumerFactory
 
     /**
      * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function make(?string $transport = null): Consumer
     {
@@ -44,6 +52,21 @@ final readonly class ConsumerFactory
                 'Messaging consumer transport "%s" cannot receive messages.',
                 $name,
             ));
+        }
+
+        $scope = $this->scope;
+        $failureResolver = $this->failureStore(...);
+        if ($name === 'database' && ValueNormalizer::bool($this->config->get('messaging.durable.workflows_enabled'), false)) {
+            $workflows = $this->services->get(WorkflowCoordinator::class);
+            $store = $this->services->get(WorkflowStore::class);
+            if (!$workflows instanceof WorkflowCoordinator || !$store instanceof WorkflowStore
+                || !$receiver instanceof DBLayerTransport || !$receiver->supportsWorkflowStore($store)
+            ) {
+                throw new \LogicException('Durable workflow services must share the native DBLayer transport and workflow store.');
+            }
+            $receiver = new WorkflowTransport($receiver, $workflows);
+            $scope = new WorkflowExecutionScope($scope, $store);
+            $failureResolver = fn(): FailureStore => new WorkflowFailureStore($this->failureStore(), $workflows);
         }
 
         return new Consumer(
@@ -73,9 +96,9 @@ final readonly class ConsumerFactory
             ),
             failures: null,
             clock: $this->clock,
-            scope: $this->scope,
+            scope: $scope,
             runwire: $this->runwire,
-            failureStoreResolver: $this->failureStore(...),
+            failureStoreResolver: $failureResolver,
         );
     }
 

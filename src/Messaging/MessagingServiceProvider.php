@@ -41,6 +41,7 @@ use Infocyph\Omnibus\Serialization\JsonEnvelopeSerializer;
 use Infocyph\Omnibus\Transport\InMemoryTransport;
 use Infocyph\Omnibus\Transport\SyncTransport;
 use Infocyph\Omnibus\Transport\TransportRegistry;
+use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
 use Infocyph\Omnibus\Workflow\WorkflowStore;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -67,7 +68,11 @@ final class MessagingServiceProvider extends ServiceProvider
 
         $this->registerExecutionInputs($builder, $messaging);
         $this->registerRuntimeServices($builder);
-        $this->registerDurableServices($builder, $durable['enabled']);
+        $workflows = ValueNormalizer::bool($this->arrayValue($messaging, 'durable')['workflows_enabled'] ?? null, false);
+        if ($workflows && (!$durable['enabled'] || $durable['failure_driver'] !== 'database')) {
+            throw new ConfigurationException('Durable workflows require durable messaging and a database failure store.');
+        }
+        $this->registerDurableServices($builder, $durable['enabled'], $workflows);
         $this->registerHandlerServices($builder, $messaging);
         $this->registerEventServices($builder, $messaging);
         $this->registerTransportServices($builder, $messaging, $durable['enabled']);
@@ -225,7 +230,7 @@ final class MessagingServiceProvider extends ServiceProvider
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
-    private function registerDurableServices(ContainerBuilder $builder, bool $enabled): void
+    private function registerDurableServices(ContainerBuilder $builder, bool $enabled, bool $workflows): void
     {
         if (!$enabled) {
             return;
@@ -272,6 +277,16 @@ final class MessagingServiceProvider extends ServiceProvider
             ],
         ));
         $builder->alias(WorkflowStore::class, DBLayerWorkflowStore::class);
+        if ($workflows) {
+            $builder->factory(WorkflowCoordinator::class, FactoryDefinition::construct(
+                WorkflowCoordinator::class,
+                [
+                    new ServiceReference(WorkflowStore::class),
+                    new ServiceReference(DBLayerTransport::class),
+                    new ServiceReference(EventDispatcherInterface::class),
+                ],
+            ));
+        }
         $builder->factory(MessagingDatabaseSchema::class, FactoryDefinition::construct(
             MessagingDatabaseSchema::class,
             [

@@ -21,6 +21,9 @@ use Infocyph\Omnibus\Serialization\EnvelopeSerializer;
 use Infocyph\Omnibus\Serialization\MessageCodec;
 use Infocyph\Omnibus\Transport\InvalidReservation;
 use Infocyph\Omnibus\Transport\ReservationReceipt;
+use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
+use Infocyph\Omnibus\Workflow\WorkflowStatus;
+use Infocyph\Omnibus\Workflow\WorkflowStore;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -662,6 +665,7 @@ function foundationOmnibusDurableApp(
     ?array $workers = null,
     ?array $databaseConfig = null,
     ?array $durableTables = null,
+    bool $workflows = false,
 ): array {
     $database = foundationOmnibusDatabasePath();
     $config = [
@@ -671,6 +675,7 @@ function foundationOmnibusDurableApp(
                 'enabled' => true,
                 'connection' => 'main',
                 'failure_store' => 'database',
+                'workflows_enabled' => $workflows,
                 'tables' => $durableTables ?? [],
             ],
             'serialization' => [
@@ -866,3 +871,37 @@ function foundationOmnibusDurableScalarInt(\Infocyph\DBLayer\Connection\Connecti
 
     return (int) $value;
 }
+
+it('composes native durable workflow dispatch and settlement without a Foundation workflow engine', function (): void {
+    [$app, $database] = foundationOmnibusDurableApp(workflows: true);
+
+    try {
+        $app->make(MessagingDatabaseSchema::class)->install();
+        $workflows = $app->make(WorkflowCoordinator::class);
+        $store = $app->make(WorkflowStore::class);
+        $consumer = $app->make(ConsumerFactory::class)->make('database');
+
+        $id = $workflows->chain([
+            new FoundationOmnibusDurableMessage('first'),
+            new FoundationOmnibusDurableMessage('second'),
+        ], 'work');
+        expect($consumer->run('work')->succeeded)->toBe(1)
+            ->and($store->find($id)?->succeeded)->toBe(1)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toBe(['first']);
+        expect($consumer->run('work')->succeeded)->toBe(1)
+            ->and($store->find($id)?->status)->toBe(WorkflowStatus::Completed)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toBe(['first', 'second']);
+
+        $failed = $workflows->chain([
+            new FoundationOmnibusDurableMessage('fail'),
+            new FoundationOmnibusDurableMessage('not-dispatched'),
+        ], 'work');
+        expect($consumer->run('work')->failed)->toBe(1)
+            ->and($store->find($failed)?->status)->toBe(WorkflowStatus::Failed)
+            ->and($store->find($failed)?->cancelled)->toBe(1)
+            ->and($consumer->run('work')->received)->toBe(0);
+    } finally {
+        unset($app);
+        foundationOmnibusRemoveDatabase($database);
+    }
+});

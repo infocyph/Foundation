@@ -670,6 +670,10 @@ Omnibus 4.0 HandlerInvoker builds its native middleware chain once and HandlerCo
 
 [48005873457](https://github.com/infocyph/Foundation/actions/runs/48005873457): all three analyzers passed; six QA failures, inspected stable 8.5 lane 1069 tests passed and one failed because synchronous native middleware was resolved outside an active execution scope. Run the synchronous test in Foundation's existing ExecutionScope; preserve scoped middleware and both sync/async assertions. Reorder eight relocated recipe owners to PHPForge's public-static/public/private-static/private alphabetical class ordering and one blank line separation. Correct two mixed configuration review findings in messaging validation. No skips or suppressions. Hosted verification pending.
 
+### B16R05b — integrate native Omnibus durable workflows
+
+Confirmed real coverage gap: WorkflowStore existed but no coordinator or settlement-aware transport, execution-scope and failure decorators. Add explicit durable.workflows_enabled (default false), require durable messaging with database failure store, inject native WorkflowCoordinator with same DBLayerTransport/WorkflowStore and event dispatcher. Database ConsumerFactory composes native WorkflowTransport, WorkflowExecutionScope and WorkflowFailureStore only when enabled and verifies atomic store/transport compatibility. No Foundation workflow engine, no change to disabled/default consumers. Add chain progression and terminal failure regression against SQLite durable application; document dedicated database consumers, schema, codecs, recovery and deployment constraints. Correct remaining session import ordering. Hosted QA pending; wider multi-process recovery qualification still open. No production file count change.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
