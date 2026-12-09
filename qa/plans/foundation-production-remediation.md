@@ -1007,6 +1007,10 @@ AuthMfaKeyResolver previously rejected missing production locators but accepted 
 
 CacheLayer 4.2 Cache::delete returns a boolean native backend result. CacheSessionStore ignored false, allowing browser session regeneration/invalidation to proceed despite a failed old-record deletion. Raise a visible failure before changing application session identity/data. Add actual BrowserSession regression covering both mutation paths and unchanged old state on failure. Consolidate duplicate associative session data normalization through ValueNormalizer; no key, format, TTL or lock contract changes. Hosted verification pending. SEC, COMPAT, STRUCT.
 
+### B16R06g — bounded browser session pruning
+
+DBLayer-native session pruning previously selected expired identities and deleted them without rechecking expiry, so a concurrent renewal could be removed. Repeat the expiry predicate in the native DELETE. Treat a nonpositive mutation budget as a no-op consistently for array, file and database stores; add boundary regressions and keep existing bounded mutation coverage. This is not a claim of atomic file pruning or a full concurrency proof. No schema or persisted-format changes. Hosted verification pending. DB, SEC, COMPAT.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.

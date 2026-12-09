@@ -393,7 +393,9 @@ it('bounds file-session prune mutations and removes corrupt records on read', fu
             new \Infocyph\Foundation\Session\SessionPayload(['valid' => true], [], $now + 60),
         );
 
-        expect($store->prune($now, 5))->toBe(5)
+        expect($store->prune($now, 0))->toBe(0)
+            ->and($store->prune($now, -1))->toBe(0)
+            ->and($store->prune($now, 5))->toBe(5)
             ->and($store->prune($now, 5))->toBe(5)
             ->and($store->prune($now, 5))->toBe(2)
             ->and($store->load($validId, $now)?->data)->toBe(['valid' => true]);
@@ -439,7 +441,10 @@ it('creates and uses the portable DBLayer session schema on SQLite', function ()
             expect($schema->readiness()['installed'])->toBeTrue()
                 ->and($store->load($id, time())?->data)->toBe(['role' => 'admin']);
             $store->save(str_repeat('e', 64), new \Infocyph\Foundation\Session\SessionPayload([], [], time() - 1));
-            expect($store->prune(time(), 1))->toBe(1);
+            expect($store->prune(time(), 0))->toBe(0)
+                ->and($store->prune(time(), -1))->toBe(0)
+                ->and($store->prune(time(), 1))->toBe(1)
+                ->and($store->load($id, time())?->data)->toBe(['role' => 'admin']);
         });
     } finally {
         \Infocyph\DBLayer\DB::purge();
@@ -928,3 +933,13 @@ function browserSessionRemoveDirectory(string $directory): void
     }
     rmdir($directory);
 }
+
+it('does not mutate local session records with a nonpositive prune budget', function (): void {
+    $store = new ArraySessionStore();
+    $now = time();
+    $store->save('old', new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1));
+
+    expect($store->prune($now, 0))->toBe(0)
+        ->and($store->prune($now, -1))->toBe(0)
+        ->and($store->prune($now, 1))->toBe(1);
+});

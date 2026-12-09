@@ -51,7 +51,7 @@ final readonly class FileSessionStore implements SessionStoreInterface
     #[\Override]
     public function prune(int $now, int $limit = 1_000): int
     {
-        if (!is_dir($this->directory)) {
+        if ($limit <= 0 || !is_dir($this->directory)) {
             return 0;
         }
 

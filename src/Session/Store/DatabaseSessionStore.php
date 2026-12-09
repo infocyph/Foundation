@@ -81,9 +81,13 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
     #[\Override]
     public function prune(int $now, int $limit = 1_000): int
     {
+        if ($limit <= 0) {
+            return 0;
+        }
+
         $ids = $this->connection->table($this->table)
             ->where('expires_at', '<=', $now)
-            ->limit(max(1, $limit))
+            ->limit($limit)
             ->pluck('id');
         $normalized = [];
         foreach ($ids as $id) {
@@ -94,7 +98,10 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
 
         return $normalized === []
             ? 0
-            : $this->connection->table($this->table)->whereIn('id', $normalized)->delete();
+            : $this->connection->table($this->table)
+                ->whereIn('id', $normalized)
+                ->where('expires_at', '<=', $now)
+                ->delete();
     }
 
     /**
