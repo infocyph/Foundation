@@ -49,7 +49,6 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
                 $pipes,
                 dirname(__DIR__, 2),
             );
-            expect($process)->toBeResource();
             if (!is_resource($process)) {
                 throw new RuntimeException('Unable to start PAT concurrency worker.');
             }

@@ -939,6 +939,10 @@ The local clock-injectable ArrayTtlStore has the same unguarded expiry addition 
 
 Remove repeated string-key filtering in SharedStateTopology, CacheTierDescriptorResolver and ConfigRepository; use existing ValueNormalizer::associativeArray. Remove duplicate nullable-string and absolute-path implementations from cache descriptor resolution/validation, using ValueNormalizer and PathManager directly. Retain strict empty-string/default semantics, mixed-key filtering, path recognition, native cache descriptors, topology decisions and compiled configuration behavior. Five private duplicate methods removed; existing public contracts unchanged. Hosted verification pending. STRUCT, FLOW, COMPAT.
 
+### B16R08r — remove duplicate resource assertion after analyzer narrowing
+
+Run [48222973440](https://github.com/infocyph/Foundation/actions/runs/48222973440) at 623cdf2 reports PHPStan pass and one Psalm finding per version: Pest toBeResource narrows the local process before the explicit resource guard. Retain the explicit throwing guard (same mandatory process-start assertion), remove the redundant preceding Pest assertion. The prior six errors no longer appear. No suppression or relaxed process/concurrency requirement. Hosted revalidation pending.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
