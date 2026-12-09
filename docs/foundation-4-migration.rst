@@ -622,3 +622,19 @@ hashes continue to verify and upgrade their cost on successful login.
 The default policy is also driver-aware: native bcrypt rejects incompatible
 byte lengths before hashing, while the generic policy retains its configured
 character limits.
+
+DBLayer 6.3 atomic claims
+-------------------------
+
+Database-backed OAuth access status, replay, authorization and authorization-code
+state use native single-row atomic claims on PostgreSQL, SQLite and MySQL-family
+engines. The underlying schema must satisfy DBLayer's claim eligibility rules:
+SQLite 3.37+, enabled constraints, ordinary trigger-free tables and, on
+MySQL/MariaDB, strict InnoDB tables with a sole matching unique key and provable
+TRIGGER metadata visibility. Unsupported schemas fail explicitly; do not disable
+constraints or retry an uncertain claim. SQL Server string keys are not eligible
+for the new API and retain the existing insert path with native uniqueness-error
+classification. Refresh-token state has an additional unique hash and is handled
+separately. Native claims include metadata preflight round trips; performance
+qualification remains necessary. DBLayer 6.3 also rotates query-result cache
+identities; quiesce older workers and invalidate obsolete result caches at cutover.

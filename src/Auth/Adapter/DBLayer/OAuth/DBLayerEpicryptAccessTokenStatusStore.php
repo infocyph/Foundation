@@ -30,15 +30,19 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
             'revoked_at' => $record->revokedAt,
         ];
         $connection = $this->connection();
-        if ($connection->getDriverName() === 'pgsql') {
-            return $connection->table($this->table('oauthAccessStatuses'))->upsertReturning($values, ['id'], [], ['id']) !== [];
+        if (in_array($connection->getDriverName(), ['pgsql', 'sqlite', 'mysql', 'mariadb'], true)) {
+            return $connection->table($this->table('oauthAccessStatuses'))->insertIfAbsent($values, ['id']);
         }
 
         try {
             $this->insertRecord('oauthAccessStatuses', $values);
 
             return true;
-        } catch (\Throwable $exception) {
+        } catch (\Infocyph\DBLayer\Exceptions\DBException $exception) {
+            if (!$exception->isNativeUniqueViolation($connection->getDriverName())) {
+                throw $exception;
+            }
+
             if ($this->find($record->issuer, $record->tokenId) instanceof OAuthAccessTokenStatusRecord) {
                 return false;
             }

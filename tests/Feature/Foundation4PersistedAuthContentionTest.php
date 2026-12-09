@@ -824,12 +824,12 @@ it('upgrades legacy MFA identity width and retains recovery records across repea
 })->with(['sqlite', 'mysql', 'pgsql']);
 
 
-it('keeps PostgreSQL OAuth replay and status duplicate claims inside the owning transaction', function (): void {
+it('keeps native OAuth replay and status duplicate claims inside the owning transaction', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-oauth-claims-' . bin2hex(random_bytes(6));
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the OAuth claims fixture.');
     }
-    $fixture = new AuthContentionFixture(persistedAuthConnection('pgsql', $directory));
+    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
     $database = $fixture->factory->connection();
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
@@ -864,6 +864,12 @@ it('keeps PostgreSQL OAuth replay and status duplicate claims inside the owning 
             $schema->dropIfExists('foundation_oauth_claim_migrations');
         }
         $database->disconnect();
+        foreach (new FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \UnexpectedValueException('Unexpected OAuth claim fixture entry.');
+            }
+            unlink($file->getPathname());
+        }
         rmdir($directory);
     }
-});
+})->with(['sqlite', 'mysql', 'pgsql']);
