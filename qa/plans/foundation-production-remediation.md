@@ -1249,3 +1249,7 @@ Foundation HttpKernel contained only a constructor and a direct handle forwardin
 ### EP12c — resolve principal cookie mixed-assignment review
 
 New PR review thread PRRT_kwDOS1n2gs7BlwLU (code-scanning 24639) identifies mixed assignment of Request::cookie in AbstractPrincipalResolver. Pass the mixed cookie value directly through the existing nullableString normalizer instead of assigning it to the previously narrowed header variable. Preserve header priority, reject non-string/empty values, no analyzer suppression or auth behavior change. Hosted clearance and review thread resolution pending.
+
+### EP12d — correct the mandatory logger standards finding
+
+Exact-head [run 48242394910](https://github.com/infocyph/Foundation/actions/runs/48242394910) at e0e6852: 18 passed, six failed, six skipped. All six QA failures are the same Rector ForeachToArrayAnyRector diagnostic at JsonLogger.php:111; Pest and all three analysis lanes passed. All 109 PR review threads resolved at inspection. Use native PHP 8.4 array_any with a static typed predicate, preserve pre-normalized fragments, empty-policy short circuit and case-insensitive substring matching; no suppression. Existing redaction regressions retained. Latest first-party releases checked: all 13 floors aligned. Current tree has 650 production PHP files after EP03d. Exact new head verification pending. Extended qualification remains deferred.

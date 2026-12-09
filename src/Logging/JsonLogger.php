@@ -111,13 +111,7 @@ final class JsonLogger extends AbstractLogger
         }
 
         $key = strtolower($key);
-        foreach ($this->redactedKeys as $sensitive) {
-            if (str_contains($key, $sensitive)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->redactedKeys, static fn(string $sensitive): bool => str_contains($key, $sensitive));
     }
 
     private function normalize(mixed $value, int $depth = 0, ?string $key = null): mixed
