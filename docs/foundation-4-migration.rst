@@ -619,3 +619,6 @@ Previously truncated legacy bcrypt passwords may need a password reset;
 do not silently truncate them. Prefer the Epicrypt memory-hard password
 policy for deployments requiring longer passwords. Existing valid bcrypt
 hashes continue to verify and upgrade their cost on successful login.
+The default policy is also driver-aware: native bcrypt rejects incompatible
+byte lengths before hashing, while the generic policy retains its configured
+character limits.

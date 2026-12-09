@@ -61,3 +61,18 @@ it('rejects bcrypt truncation and pins the native password cost', function (): v
         ->and(fn() => $hasher->hash($password . 'suffix'))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $hasher->hash("a\0b"))->toThrow(InvalidArgumentException::class);
 });
+
+it('validates native bcrypt byte limits before the password hashing boundary', function (): void {
+    $app = Foundation::cli([
+        'app' => ['capabilities' => ['auth']],
+        'auth' => ['drivers' => ['passwords' => 'native']],
+    ]);
+    $policy = $app->make(PasswordPolicyInterface::class);
+
+    expect($policy->validate(str_repeat('a', 72))->valid)->toBeTrue()
+        ->and($policy->validate(str_repeat('a', 73))->valid)->toBeFalse()
+        ->and($policy->validate(str_repeat('é', 37))->valid)->toBeFalse()
+        ->and($policy->validate("abcdefghijkl\0")->valid)->toBeFalse()
+        ->and(new BaselinePasswordPolicy()->validate(str_repeat('a', 73))->valid)->toBeTrue()
+        ->and(fn() => new BaselinePasswordPolicy(73, 1024, true))->toThrow(InvalidArgumentException::class);
+});
