@@ -61,18 +61,6 @@ final readonly class ConfigValidator
         return is_string($first) && $first !== '' ? $first : null;
     }
 
-    private function isNonNegativeInteger(mixed $value): bool
-    {
-        return (is_int($value) && $value >= 0)
-            || (is_string($value) && preg_match('/^(?:0|[1-9]\d*)$/D', $value) === 1);
-    }
-
-    private function isPositiveInteger(mixed $value): bool
-    {
-        return (is_int($value) && $value > 0)
-            || (is_string($value) && preg_match('/^[1-9]\d*$/D', $value) === 1);
-    }
-
     /** @return array<string,mixed>|null */
     private function notificationSenderProfile(): ?array
     {
@@ -349,7 +337,7 @@ final readonly class ConfigValidator
         }
 
         $maximumLifetime = $this->config->get('security.jwt.maximum_lifetime_seconds', 1209600);
-        if (!$this->isPositiveInteger($maximumLifetime)) {
+        if ((ValueNormalizer::unsignedInt($maximumLifetime) ?? 0) === 0) {
             $issues[] = new ConfigIssue(
                 'security.jwt.maximum_lifetime_seconds must be a positive integer.',
                 'security.jwt.maximum_lifetime_seconds',
@@ -357,7 +345,7 @@ final readonly class ConfigValidator
         }
 
         $leeway = $this->config->get('security.jwt.leeway_seconds', 0);
-        if (!$this->isNonNegativeInteger($leeway)) {
+        if (ValueNormalizer::unsignedInt($leeway) === null) {
             $issues[] = new ConfigIssue(
                 'security.jwt.leeway_seconds must be a non-negative integer.',
                 'security.jwt.leeway_seconds',

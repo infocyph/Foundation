@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Auth\Internal;
 use Infocyph\Epicrypt\Token\Jwt\Enum\SymmetricJwtAlgorithm;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class EpicryptTokenPolicyResolver
 {
@@ -49,7 +50,7 @@ final readonly class EpicryptTokenPolicyResolver
      */
     public function leewaySeconds(): int
     {
-        return $this->nonNegativeInt('leeway_seconds', 0);
+        return $this->integer('leeway_seconds', 0, false);
     }
 
     /**
@@ -57,7 +58,7 @@ final readonly class EpicryptTokenPolicyResolver
      */
     public function maximumLifetimeSeconds(): int
     {
-        return $this->positiveInt('maximum_lifetime_seconds', 1209600);
+        return $this->integer('maximum_lifetime_seconds', 1209600, true);
     }
 
     /**
@@ -75,33 +76,18 @@ final readonly class EpicryptTokenPolicyResolver
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
-    private function nonNegativeInt(string $key, int $default): int
+    private function integer(string $key, int $default, bool $positive): int
     {
-        $value = $this->config->get('security.jwt.' . $key, $default);
-        if (is_int($value) && $value >= 0) {
+        $value = ValueNormalizer::unsignedInt($this->config->get('security.jwt.' . $key, $default));
+        if ($value !== null && (!$positive || $value > 0)) {
             return $value;
         }
-        if (is_string($value) && preg_match('/^(?:0|[1-9]\d*)$/D', $value) === 1) {
-            return (int) $value;
-        }
 
-        throw new ConfigurationException(sprintf('security.jwt.%s must be a non-negative integer.', $key));
-    }
-
-    /**
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    private function positiveInt(string $key, int $default): int
-    {
-        $value = $this->config->get('security.jwt.' . $key, $default);
-        if (is_int($value) && $value > 0) {
-            return $value;
-        }
-        if (is_string($value) && preg_match('/^[1-9]\d*$/D', $value) === 1) {
-            return (int) $value;
-        }
-
-        throw new ConfigurationException(sprintf('security.jwt.%s must be a positive integer.', $key));
+        throw new ConfigurationException(sprintf(
+            'security.jwt.%s must be a %s integer.',
+            $key,
+            $positive ? 'positive' : 'non-negative',
+        ));
     }
 
     /**

@@ -100,4 +100,22 @@ final class ValueNormalizer
 
         return $items;
     }
+
+    /**
+     * Accept only non-negative integers or their canonical decimal strings,
+     * without truncation, saturation, whitespace or scientific notation.
+     */
+    public static function unsignedInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value >= 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^(?:0|[1-9]\\d*)$/D', $value) !== 1) {
+            return null;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($parsed) ? $parsed : null;
+    }
 }
