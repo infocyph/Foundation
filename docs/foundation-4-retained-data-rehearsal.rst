@@ -23,6 +23,28 @@ Verify current selected capabilities
 4. Snapshot the **4.0-created** database and selected durable state with writes stopped. Restore in an isolated process, preserving keys and external storage when applicable. Verify record digests, permissions, state isolation and no duplicate event replay.
 5. Capture CI source SHA, service matrix, backup/restore checksums, per-domain counts and any gaps. Do not promote unit or synthetic SQLite evidence to claims about unexercised production service backends.
 
+Foundation 4.0.1 MFA identity migration
+-------------------------------------
+
+For an existing 4.0.1 database, record the current auth migration
+ledger and take a verified snapshot before applying the registered
+20261207000000_foundation_auth_mfa_identity_width migration.
+Use the selected module schema lifecycle, not a second hand-written
+migration. Verify that the MFA identity column accepts the original
+77-character recovery factor identifiers and that existing IDs,
+revisions and recovery digests are unchanged. The migration widens
+the column to 128 characters on non-SQLite drivers; SQLite does not
+enforce the previous VARCHAR width.
+
+Rehearse enrollment, rotation, successful single consumption,
+replay denial and cross-account isolation with existing and new
+records. The migration's down operation intentionally does not
+narrow the column. A rollback to code that cannot represent the
+wider identity is not a coherent rollback; restore the compatible
+source/dependency/configuration and data checkpoint instead.
+Validate the actual deployed SQL dialect, indexes and lock budget
+before applying the migration in production.
+
 Acceptance boundary
 -------------------
 

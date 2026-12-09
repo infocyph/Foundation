@@ -126,6 +126,37 @@ supplies the authoritative argument. Production direct TalkingBytes
 HTTP config and webhook receiver selection now enforce TLS and replay
 policy; duplicate normalized gRPC handler identities are rejected.
 
+Additional 4.x remediation contracts
+-----------------------------------
+
+For existing Foundation 4.0.1 applications, apply the registered
+auth migration before enabling the OTP recovery service on the new
+generation. The migration widens the MFA factor ID to 128 characters
+on SQL drivers that enforce column lengths; SQLite already accepts
+the full identity. Existing deterministic recovery IDs and stored OTP
+digests are not rewritten. Do not narrow the column on rollback.
+
+Production OTP secret locators must not contain the built-in
+development key values, even if explicitly configured. Review JWT
+lifetime/leeway and OTP key-validity settings for integer-range
+validity. Malformed persisted recovery-code digest lists now report
+an error rather than appearing exhausted. Preserve the original
+state and use the authorized recovery-code replacement workflow
+after investigation.
+
+Mixed legacy capability lists/maps use the graph's last-occurrence
+precedence in readiness as well as composition. Prefer explicit
+boolean maps with unique names. Production configured webhook
+replay stores must have the required shared atomic scope and must
+be fail-closed. An explicitly supplied application replay-store
+implementation remains the application's responsibility.
+
+Browser session rotation and invalidation now report failed
+CacheLayer deletion rather than returning success while the old
+record remains. Do not report logout or rotation success after
+that failure. Nonpositive session prune budgets are no-ops, and
+database pruning rechecks expiration at deletion.
+
 Native subprocess execution
 ---------------------------
 

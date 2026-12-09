@@ -1011,6 +1011,10 @@ CacheLayer 4.2 Cache::delete returns a boolean native backend result. CacheSessi
 
 DBLayer-native session pruning previously selected expired identities and deleted them without rechecking expiry, so a concurrent renewal could be removed. Repeat the expiry predicate in the native DELETE. Treat a nonpositive mutation budget as a no-op consistently for array, file and database stores; add boundary regressions and keep existing bounded mutation coverage. This is not a claim of atomic file pruning or a full concurrency proof. No schema or persisted-format changes. Hosted verification pending. DB, SEC, COMPAT.
 
+### B19a — update current 4.x upgrade and retained-data instructions
+
+Document the specific 4.0.1 forward MFA width migration, no-narrowing rollback policy, unchanged identifiers/digests, key-placeholder rejection, numeric boundaries, capability precedence, replay-store authority and browser-session failure/prune contracts. Existing historical Foundation 3-to-4 evidence remains historical; do not claim the actual production backup or published consumer retest has been performed. Documentation qualification remains required. COMPAT, SEC, DATA, OPS.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
