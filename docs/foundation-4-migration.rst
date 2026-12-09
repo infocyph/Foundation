@@ -608,3 +608,14 @@ respectively. Access their shared application enrollment result through
 ``recoveryCodes()`` and ``successful()`` have been removed. Use
 ``$result->enrollment->factor``, ``$result->enrollment->recoveryCodes``
 and ``$result->enrollment->successful()``.
+
+Native password hashing
+-----------------------
+
+The explicitly selected native password driver pins bcrypt cost 12 instead
+of relying on changing PHP defaults. It rejects passwords longer than
+72 bytes or containing a NUL byte when hashing or verifying bcrypt.
+Previously truncated legacy bcrypt passwords may need a password reset;
+do not silently truncate them. Prefer the Epicrypt memory-hard password
+policy for deployments requiring longer passwords. Existing valid bcrypt
+hashes continue to verify and upgrade their cost on successful login.

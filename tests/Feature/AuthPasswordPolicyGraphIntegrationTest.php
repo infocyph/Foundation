@@ -6,6 +6,7 @@ use Infocyph\Foundation\Auth\Contract\Security\PasswordHasherInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordPolicyInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Support\BaselinePasswordPolicy;
+use Infocyph\Foundation\Auth\Support\NativePasswordHasher;
 use Infocyph\Foundation\Foundation;
 
 it('registers configured password policy without resolving a development container during contribution', function (): void {
@@ -45,4 +46,18 @@ it('shares the native password adapter and preserves verification and rehash beh
         ->and($verified->needsRehash)->toBeTrue()
         ->and($verified->rehash)->toBeString();
     expect(password_verify($password, $verified->rehash ?? ''))->toBeTrue();
+});
+
+it('rejects bcrypt truncation and pins the native password cost', function (): void {
+    $hasher = new NativePasswordHasher();
+    $password = str_repeat('a', 72);
+    $hash = $hasher->hash($password);
+
+    expect(password_get_info($hash)['algoName'])->toBe('bcrypt')
+        ->and(password_get_info($hash)['options']['cost'] ?? null)->toBe(12)
+        ->and($hasher->verify($password, $hash)->verified)->toBeTrue()
+        ->and($hasher->verify($password . 'suffix', $hash)->verified)->toBeFalse()
+        ->and($hasher->verify("a\0b", $hash)->verified)->toBeFalse()
+        ->and(fn() => $hasher->hash($password . 'suffix'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $hasher->hash("a\0b"))->toThrow(InvalidArgumentException::class);
 });
