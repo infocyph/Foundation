@@ -213,6 +213,34 @@ it('rejects an empty schedule timezone and keeps explicit DateTimeZone objects',
     expect($scheduled->toManifest()['timezone'])->toBe('UTC');
 });
 
+it('rejects duplicate schedule identities before running or publishing any entry', function (): void {
+    $project = foundationSchedulerProject();
+    $marker = $project . '/storage/scheduler-duplicate.log';
+
+    try {
+        foundationSchedulerRoutes($project, [
+            ['key' => 'duplicate', 'command' => 'sched:ok', 'arguments' => [$marker, 'first']],
+            ['key' => 'duplicate', 'command' => 'sched:ok', 'arguments' => [$marker, 'second']],
+        ]);
+        $manager = new ScheduleManager(Foundation::scheduler(foundationSchedulerConfig($project)));
+
+        expect(fn() => $manager->entries())->toThrow(UnexpectedValueException::class, 'Duplicate scheduled entry identity')
+            ->and(fn() => $manager->runDue())->toThrow(UnexpectedValueException::class)
+            ->and(fn() => $manager->write())->toThrow(UnexpectedValueException::class)
+            ->and(is_file($marker))->toBeFalse();
+
+        $entry = new ScheduledCommand('sched:ok')->key('compiled-duplicate')->toManifest();
+        $manifest = ['version' => 1, 'entries' => [$entry, $entry]];
+        $manifestPath = $project . '/duplicate-schedule.php';
+        file_put_contents($manifestPath, '<?php return ' . var_export($manifest, true) . ';');
+
+        expect(fn() => $manager->entries(manifest: $manifestPath))
+            ->toThrow(UnexpectedValueException::class, 'compiled-duplicate');
+    } finally {
+        foundationSchedulerRemove($project);
+    }
+});
+
 it('runs Scheduler execution units in fresh InterMix scopes', function (): void {
     $project = foundationSchedulerProject();
 

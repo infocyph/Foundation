@@ -201,7 +201,7 @@ final readonly class ScheduleManager
 
         try {
             $contents = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
-            if (file_put_contents($temporary, $contents, LOCK_EX) === false || !rename($temporary, $path)) {
+            if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents) || !rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to publish schedule manifest "%s".', $path));
             }
         } finally {
@@ -294,14 +294,21 @@ final readonly class ScheduleManager
      */
     private function load(string $routes, string $manifest): Schedule
     {
-        if ($manifest !== '') {
-            $cached = $this->loadManifest($this->path($manifest));
-            if ($cached !== null) {
-                return $cached;
+        $schedule = $manifest === '' ? null : $this->loadManifest($this->path($manifest));
+        $schedule ??= $this->loadRoutes($this->path($routes));
+        $identities = [];
+        foreach ($schedule->entries() as $entry) {
+            $identity = $entry->identity();
+            if (isset($identities[$identity])) {
+                throw new \UnexpectedValueException(sprintf(
+                    'Duplicate scheduled entry identity "%s"; assign distinct schedule keys.',
+                    $identity,
+                ));
             }
+            $identities[$identity] = true;
         }
 
-        return $this->loadRoutes($this->path($routes));
+        return $schedule;
     }
 
     private function loadManifest(string $manifestPath): ?Schedule

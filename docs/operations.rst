@@ -244,6 +244,11 @@ Scheduler operations
    php infbyte schedule:interrupt
 
 
+Each schedule entry must have a unique identity within the loaded schedule.
+Duplicate explicit keys or derived identities fail validation before a command
+runs or a manifest is published. Assign distinct keys to intentional repeated
+commands. Existing unique identities and lock-key formats are preserved.
+
 Commands that prevent overlap or run on one server use CacheLayer ownership.
 During a long child execution Foundation refreshes the lease through
 ``ProcessRunner`` heartbeat callbacks. If ownership refresh fails, the child is
