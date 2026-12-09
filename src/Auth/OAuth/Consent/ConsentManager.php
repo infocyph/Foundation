@@ -97,9 +97,16 @@ final readonly class ConsentManager
     /**
      * @param list<string> $scopes
      * @param list<string> $audiences
+     * @throws \InvalidArgumentException
      */
     private function fingerprint(array $scopes, array $audiences): string
     {
+        foreach ([$scopes, $audiences] as $values) {
+            if (array_any($values, static fn(string $value): bool => $value === '' || str_contains($value, "\0"))) {
+                throw new \InvalidArgumentException('OAuth consent scopes and audiences must be non-empty and cannot contain NUL bytes.');
+            }
+        }
+
         sort($scopes, SORT_STRING);
         sort($audiences, SORT_STRING);
 

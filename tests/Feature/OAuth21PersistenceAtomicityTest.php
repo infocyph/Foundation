@@ -109,6 +109,20 @@ it('regrants revoked consent and rolls back partial client registration atomical
             ->and($regranted->metadata)->toBe(['source' => 'existing'])
             ->and($consents->findActive('account-1', $client->clientId, $fingerprint)?->id)->toBe('consent-existing-id');
 
+        $principal = new Principal('account-1', accountId: 'account-1');
+        foreach ([['profile.read', ''], ["profile.read\0extra"]] as $invalidScopes) {
+            $invalid = new AuthorizationRequest(
+                client: $client,
+                redirectUri: 'https://client.example.test/callback',
+                codeChallenge: str_repeat('A', 43),
+                scopes: $invalidScopes,
+                audiences: $audiences,
+            );
+            expect(fn() => $manager->grant($principal, $invalid))->toThrow(\InvalidArgumentException::class)
+                ->and(fn() => $manager->hasConsent($principal, $invalid))->toThrow(\InvalidArgumentException::class);
+        }
+        expect($manager->hasConsent($principal, $request))->toBeTrue();
+
         $atomicClient = new OAuthClient(
             id: 'client-atomic-id',
             clientId: 'oc_atomic',
