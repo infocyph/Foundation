@@ -133,20 +133,21 @@ final readonly class LogTailer
     /** @param resource $stream */
     private function readTailBuffer($stream, int $position, int $lines): string
     {
-        $buffer = '';
-        $chunkSize = 8192;
-        while ($position > 0 && substr_count($buffer, "\n") <= $lines) {
-            $read = min($chunkSize, $position);
+        $chunks = [];
+        $newlines = 0;
+        while ($position > 0 && $newlines <= $lines) {
+            $read = min(8192, $position);
             $position -= $read;
             fseek($stream, $position);
             $chunk = fread($stream, $read);
             if (!is_string($chunk)) {
                 break;
             }
-            $buffer = $chunk . $buffer;
+            $chunks[] = $chunk;
+            $newlines += substr_count($chunk, "\n");
         }
 
-        return $buffer;
+        return implode('', array_reverse($chunks));
     }
 
     /**

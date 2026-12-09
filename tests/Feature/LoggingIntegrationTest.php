@@ -266,3 +266,18 @@ it('reopens a rotated log before relinquishing the original descriptor', functio
         rmdir($directory);
     }
 });
+
+it('tails long log lines across chunk boundaries without changing ordering or framing', function (): void {
+    $path = sys_get_temp_dir() . '/foundation-log-tail-' . bin2hex(random_bytes(6)) . '.log';
+    $long = str_repeat('x', 32769);
+    file_put_contents($path, "old\r\n" . $long . "\r\nlast\n");
+
+    try {
+        $tailer = new LogTailer();
+        expect($tailer->tail($path, 2))->toBe([$long, 'last'])
+            ->and($tailer->tail($path, 1))->toBe(['last'])
+            ->and($tailer->tail($path, 10))->toBe(['old', $long, 'last']);
+    } finally {
+        unlink($path);
+    }
+});
