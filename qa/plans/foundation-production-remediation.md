@@ -56,7 +56,7 @@ Resolve stable and prefer-lowest for PHP 8.4–8.6, core no-dev and all features
 
 ## Ordered implementation tracker
 
-One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: B00 in progress; B05a, B07a and B08a implemented, hosted verification pending; remaining work open. Do not close candidates without ownership evidence.
+One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: exact baseline 548ba35 passed 24 mandatory jobs, six deferred, zero failures (run 48122733673). Runwire 4.1.1 and Omnibus 4.1 are integrated. Subsequent native result consolidation, managed delivery qualification and monitoring updates await exact-head hosted verification. The final-revision tracker below records current dispositions; historical evidence entries are retained. Do not close candidates without ownership evidence.
 
 | Batch | Status | Work and exit evidence |
 | --- | --- | --- |
@@ -902,19 +902,23 @@ Return Runwire 4.1.1 ProcessResult directly from the trusted CLI adapter and rem
 
 Add a dedicated isolated-process SQLite durable queue probe, with separate seed and managed run phases to ensure the supervisor parent never inherits seeded database resources. Run through actual Foundation WorkerManager and its Omnibus Runwire backend, one message per child, verify two ordered deliveries across distinct child PIDs, named file runtime-control stop, empty persisted message/failure tables and removed process registry. Each probe is bounded by native process timeout and output budget; failure diagnostics are retained. Existing standalone and managed fork/reap tests are verified at baseline 548ba35. New test does not assert exactly-once semantics, general broker behavior or performance. Hosted verification pending. RUNTIME, COMPAT.
 
+### B16R06e — use native DBLayer monitoring entrypoint
+
+DBLayer 6.2 Connection::monitor already constructs the native DatabaseMonitor for the connection's driver. Remove redundant explicit construction in DatabaseSystemCommand, preserving selected scoped connection, existing CLI sections and opt-in maintenance policy. Add SQLite scoped monitor/explain regression with table metrics, snapshot errors, maintenance selection and cleanup, document native diagnostics and credential/output boundaries. No new monitoring wrapper or request hot-path work. Other drivers retain native monitoring ownership; uncertain COMMIT recovery and Pathwise capability disposition remain separate. Hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
 | --- | --- | --- |
 | B16R00 | Exact baseline symbol/use inventory + per-library native feature ledger (integrated/direct/partial/gap/not applicable/upstream) + public/persisted compatibility map. | Started: source trees and targeted source inspected; full semantic audit pending. |
-| B16R01 | Runwire process parity and direct native delegation; migrate published 4.1.1 APIs. | Active: upstream released; dependency floor update and caller migration pending hosted verification. |
+| B16R01 | Runwire process parity and direct native delegation; migrate published 4.1.1 APIs. | Native engine and worker dependency verified at 548ba35; six of eight duplicate process files now removed, native result migration pending hosted verification. Two application policy types retained pending final review. |
 | B16R02 | Epicrypt auth token/OAuth/password/policy consolidation and persisted migration coverage; OTP development/test fallback hardening and native factor coverage. | Open |
 | B16R03 | CacheLayer state, lock, atomic and counter simplification; native metrics, cache lifecycle, UID identities. | Open |
 | B16R04 | InterMix/ArrayKit composition/config simplification, trivial methods and single-use internal helpers, native scope/compiled graph preservation. | Open |
-| B16R05 | Omnibus messaging/workers/scheduling, native middleware/workflow/policy/observability integration. | Open |
-| B16R06 | DBLayer native repositories, lifecycle/monitoring/pagination; Pathwise storage/retention/queue/audit/sync capability gaps. | Open |
+| B16R05 | Omnibus messaging/workers/scheduling, native middleware/workflow/policy/observability integration. | Native telemetry, managed pool integration and both backend fork/reap tests verified at 548ba35; actual durable application delivery/recycling/drain probe pending. |
+| B16R06 | DBLayer native repositories, lifecycle/monitoring/pagination; Pathwise storage/retention/queue/audit/sync capability gaps. | Native repositories/pagination/storage context and upload validation integrated; scoped monitoring regression pending; remaining recovery and direct-capability review open. |
 | B16R07 | ReqShield profile/schema/sanitizer/validated input; TalkingBytes native profiles and Webrick native middleware integration. | Open |
-| B16R08 | Cross-cutting remaining STRUCT/FLOW/PERF/TYPE/SEC/COMPAT rules; prune redundant public types only with migration, orphan bindings/tests and documentation. | Open |
+| B16R08 | Cross-cutting remaining STRUCT/FLOW/PERF/TYPE/SEC/COMPAT rules; prune redundant public types only with migration, orphan bindings/tests and documentation. | Prior mandatory QA and analysis green at 548ba35; remaining PCNTL review finding addressed; new commits await verification and final rule audit. |
 | B16R09 | All 13 PHPForge sections rule evidence, before/after counts, capability ledger, full QA/analyzers/consumer matrices and exact-head HTTP qualification; B19/B20 release cleanup. | Open |
 
 Each candidate records source owner, native version/API and contract, current Foundation consumers, decision (remove/delegate/merge/retain/integrate/upstream), compatibility and test evidence. No feature loss, no public API deletion just for size, no replacement of cryptographic/protocol/persistence identities. Native feature exposure does not mean adding wrappers for every method. Keep optional services cold; new integration must earn its cost. No arbitrary file-count target. Do not claim method/class totals, performance gain or uncovered feature completeness before hosted measurement and full ledger. 

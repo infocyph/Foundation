@@ -193,6 +193,34 @@ it('keeps fresh and infrastructure database connections outside the pooled execu
     $state->cleanup();
 });
 
+it('uses native scoped database diagnostics and keeps expensive maintenance opt-in', function (): void {
+    [$factory, $state] = foundationDbLayerRuntimeFactory([
+        'default' => 'default',
+        'connections' => [
+            'default' => ['driver' => 'sqlite', 'database' => ':memory:'],
+        ],
+    ]);
+
+    try {
+        $connection = $factory->connection();
+        $connection->statement('CREATE TABLE monitoring_probe (id INTEGER PRIMARY KEY, value TEXT)');
+        $connection->statement('INSERT INTO monitoring_probe (id, value) VALUES (?, ?)', [1, 'visible']);
+        $monitor = $connection->monitor();
+        $snapshot = $monitor->snapshot();
+
+        expect($snapshot['driver'] ?? null)->toBe('sqlite')
+            ->and($snapshot['errors'] ?? null)->toBe([])
+            ->and($snapshot)->not->toHaveKey('maintenance')
+            ->and(array_column($monitor->tableMetrics(), 'table_name'))->toContain('monitoring_probe')
+            ->and($monitor->snapshot(includeMaintenance: true))->toHaveKey('maintenance')
+            ->and($connection->explain('SELECT value FROM monitoring_probe WHERE id = ?', [1]))->not->toBeEmpty()
+            ->and($connection->scalar('SELECT COUNT(*) FROM monitoring_probe'))->toBe(1);
+    } finally {
+        $state->cleanup();
+    }
+    expect($state->hasDatabaseConnections())->toBeFalse();
+});
+
 it('rejects stale MFA and passkey credential replacements through DBLayer single-statement revision checks', function (): void {
     [$factory, $state] = foundationDbLayerRuntimeFactory([
         'default' => 'default',

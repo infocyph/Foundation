@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Command\System;
 
-use Infocyph\DBLayer\Monitoring\DatabaseMonitor;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Command\ExitCode;
@@ -198,7 +197,7 @@ final class DatabaseSystemCommand extends SystemCommand
     private function monitor(): int
     {
         $connection = $this->database->connection($this->connectionName());
-        $monitor = new DatabaseMonitor($connection);
+        $monitor = $connection->monitor();
         $section = strtolower($this->option('section', 'snapshot') ?? 'snapshot');
         $seconds = $this->positiveIntOption('seconds', 10);
         $data = match ($section) {

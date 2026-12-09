@@ -119,8 +119,13 @@ available when those contracts better fit the application.
 
 Native ``Connection::explain()`` and ``Connection::monitor()`` are explicit
 on-demand diagnostics, not work to perform on every request. Foundation's
-CLI already composes these operations. Use scoped native connections rather
-than retaining a connection in a singleton repository.
+CLI already composes these operations through the scoped connection's
+native monitor. A snapshot omits maintenance diagnostics unless explicitly
+requested (``snapshot(includeMaintenance: true)`` or ``db:monitor --maintenance``).
+Individual diagnostic sections can be unavailable under database permissions;
+inspect the native snapshot's ``errors`` field. Do not expose raw monitoring
+results or query text to untrusted clients. Use scoped native connections
+rather than retaining a connection in a singleton repository.
 
 Step 4 — create and register migrations
 ---------------------------------------
