@@ -87,7 +87,6 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
             : $this->principalForAccount($verified->account, $metadata);
     }
 
-
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface

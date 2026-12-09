@@ -1217,3 +1217,7 @@ Session and remember resolvers duplicate header-first/cookie-fallback parsing; o
 ### EP12a — correct new mandatory style diagnostic
 
 At 384597f3 run [48238396160](https://github.com/infocyph/Foundation/actions/runs/48238396160), all three PHPStan/Psalm analysis lanes passed; QA logs from 148079315754 identify one Pint style issue in ConfigValidator, braces_position/single_line_empty_body, with PHPCS and Rector passing. Correct the multiline validateProductionDrivers signature to the repository PER/Pint brace placement. No behavior or detector change. New credential parsing batch and style correction require fresh exact-head QA. FLOW-02, COMPAT-03.
+
+### EP12b — correct credential resolver formatting
+
+Mandatory run 48239203324 at b5ba4b7: all three analysis lanes green; six QA lanes failed on one Pint class-attribute separation issue in OAuthBearerTokenPrincipalResolver. Pest, Rector, PHPCS and reference integrity passed in inspected PHP 8.5 stable lane. Remove extra blank line left by extraction, no behavior or detector change. Fresh hosted verification required.
