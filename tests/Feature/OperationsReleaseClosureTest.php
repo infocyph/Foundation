@@ -259,6 +259,34 @@ it('closes maintenance runtime control and process registry operations through r
     }
 });
 
+it('confines registry record identifiers to canonical native UUIDs and ignores mismatched filenames', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-runtime-registry-' . bin2hex(random_bytes(6));
+    $directory = $basePath . '/storage/framework/runtime';
+    mkdir($directory, 0775, true);
+    $registry = new RuntimeProcessRegistry(Foundation::cli([
+        'app' => ['base_path' => $basePath, 'env' => 'testing'],
+        'operations' => ['runtime_registry' => ['path' => $directory]],
+    ]));
+    $outside = dirname($directory) . '/outside.json';
+    file_put_contents($outside, 'unchanged');
+
+    try {
+        $record = $registry->register('worker', 'jobs');
+        $invalid = ['id' => '../outside'] + $record;
+        expect(fn() => $registry->heartbeat($invalid))->toThrow(InvalidArgumentException::class)
+            ->and(fn() => $registry->unregister($invalid))->toThrow(InvalidArgumentException::class)
+            ->and(file_get_contents($outside))->toBe('unchanged');
+
+        $duplicate = $directory . '/' . \Infocyph\UID\Id::uuid7() . '.json';
+        file_put_contents($duplicate, json_encode($record, JSON_THROW_ON_ERROR));
+        expect($registry->all('worker', 'jobs'))->toHaveCount(1);
+        $registry->unregister($record);
+        expect($registry->all('worker', 'jobs'))->toBe([]);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+});
+
 /**
  * @param array{id:string,kind:string,name:string,pid:int,started_at:string,heartbeat_at:string,host:string,running:true} $record
  * @throws \RuntimeException

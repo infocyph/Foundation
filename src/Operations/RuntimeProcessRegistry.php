@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Operations;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\UID\Id;
+use Infocyph\UID\UUID;
 
 /**
  * Application-facing runtime process registry and heartbeat lifecycle.
@@ -96,6 +97,7 @@ final readonly class RuntimeProcessRegistry
 
     /**
      * @param array<int|string, mixed> $record
+     * @throws \InvalidArgumentException
      * @throws \RuntimeException
      */
     public function unregister(array $record): void
@@ -103,6 +105,9 @@ final readonly class RuntimeProcessRegistry
         $id = $record['id'] ?? null;
         if (!is_string($id) || $id === '') {
             return;
+        }
+        if (!UUID::isValid($id) || $id[14] !== '7' || strtolower($id) !== $id) {
+            throw new \InvalidArgumentException('Runtime process record ID must be a canonical UUIDv7.');
         }
         $path = $this->directory() . DIRECTORY_SEPARATOR . $id . '.json';
         if (is_file($path) && !unlink($path)) {
@@ -202,9 +207,13 @@ final readonly class RuntimeProcessRegistry
         $heartbeatAt = $record['heartbeat_at'] ?? null;
         $host = $record['host'] ?? null;
         if (!is_string($id)
+            || !UUID::isValid($id)
+            || $id[14] !== '7'
+            || strtolower($id) !== $id
             || !is_string($kind)
             || !is_string($name)
             || !is_int($pid)
+            || $pid < 1
             || !is_string($startedAt)
             || !is_string($heartbeatAt)
             || !is_string($host)
@@ -226,6 +235,9 @@ final readonly class RuntimeProcessRegistry
     /** @return array{id:string,kind:string,name:string,pid:int,started_at:string,heartbeat_at:string,host:string}|null */
     private function read(string $path): ?array
     {
+        if (is_link($path) || !is_file($path)) {
+            return null;
+        }
         $contents = file_get_contents($path);
         if (!is_string($contents)) {
             return null;
@@ -237,7 +249,9 @@ final readonly class RuntimeProcessRegistry
             return null;
         }
 
-        return is_array($record) ? $this->normalizeRecord($record) : null;
+        $normalized = is_array($record) ? $this->normalizeRecord($record) : null;
+
+        return $normalized !== null && basename($path) === $normalized['id'] . '.json' ? $normalized : null;
     }
 
     /**
