@@ -49,6 +49,10 @@ final readonly class ConfigCacheManager
     public function write(string $path = 'bootstrap/cache/config', ?string $type = null): string
     {
         $directory = $this->path($path);
+        if (is_link($directory)) {
+            throw new \RuntimeException('Configuration cache publication root cannot be a symbolic link.');
+        }
+
         $loader = new ConfigLoader();
         $config = $loader->load([
             'base_path' => $this->application->basePath(),
@@ -141,6 +145,10 @@ final readonly class ConfigCacheManager
         $parent = dirname($directory);
         if (!is_dir($parent) && !mkdir($parent, 0775, true) && !is_dir($parent)) {
             throw new \RuntimeException(sprintf('Unable to create config cache parent "%s".', $parent));
+        }
+
+        if (is_link($directory)) {
+            throw new \RuntimeException('Configuration cache publication root cannot be a symbolic link.');
         }
 
         $hadCurrent = is_dir($directory);

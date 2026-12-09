@@ -407,6 +407,33 @@ it('publishes a replacement configuration cache and removes the previous generat
     }
 });
 
+it('rejects a linked configuration cache publication root without replacing the link', function (): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'source'];\n",
+        'outside/sentinel' => 'external data',
+    ]);
+    $cache = $project . '/bootstrap/cache/config';
+    mkdir(dirname($cache), 0700, true);
+    symlink($project . '/outside', $cache);
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+
+        expect(fn() => $manager->write('bootstrap/cache/config', ConfigLoader::TYPE_SHARDED))
+            ->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(is_link($cache))->toBeTrue()
+            ->and(file_get_contents($project . '/outside/sentinel'))->toBe('external data')
+            ->and(glob($cache . '.previous.*'))->toBe([])
+            ->and(glob($cache . '.building.*'))->toBe([]);
+    } finally {
+        if (is_link($cache)) {
+            unlink($cache);
+        }
+        configCacheRemoveDirectory($project);
+    }
+});
+
 it('keeps production requirements limited to the Foundation runtime core', function (): void {
     $composerSource = file_get_contents(dirname(__DIR__, 2) . '/composer.json');
     if (!is_string($composerSource)) {

@@ -1261,3 +1261,7 @@ Replace linear strict membership scans and filtered/reindexed copies in InMemory
 ### EP12e — final logger predicate formatting
 
 Hosted run [48245575038](https://github.com/infocyph/Foundation/actions/runs/48245575038) on c22c0d5: all three analysis lanes and completed production/security regressions passed; inspected PHP 8.4-lowest and both PHP 8.6 QA logs pass Pest and Rector but fail the identical Pint blank_line_before_statement diagnostic in JsonLogger. Add the required blank before return; no policy or test change. Exact new-head mandatory results pending.
+
+### EP08b / EP10f — enforce the cache publication root boundary
+
+ConfigLoader and ArrayKitConfigCache reject linked publication roots, but ConfigCacheManager built a separate staging tree and could replace a linked final root. Reject links before compilation and again immediately before publication; preserve the existing cache, no staging or backup artifacts for initial refusal. Add public write regression using an external sentinel and verify the original link survives. SEC-01, CONFIG-04/06, OPS-07 partial; not a defense against arbitrary concurrent mutation of an operator-owned directory. Dual-rename fault injection and concurrent publication remain open. Hosted verification pending.
