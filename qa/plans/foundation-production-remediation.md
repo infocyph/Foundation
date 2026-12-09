@@ -898,6 +898,10 @@ Exact head 548ba356e1d3678e78c4a94e84ddb1ddcb29e3e7 passed Security & Standards 
 
 Return Runwire 4.1.1 ProcessResult directly from the trusted CLI adapter and remove Foundation ProcessResult/ProcessTerminationReason. Use native termination reasons for lifecycle classification, native result fields for process observations, and retain application exit-code/history normalization in existing ProcessRunner. The native successful() contract does not reject all truncation when a child has already exited: all production command/scheduler/Composer apply paths explicitly use the application exit policy, so truncated output cannot become a successful application operation. Preserve history reason names timed_out/idle_timed_out/output_limit, signal and nanosecond duration, timeout 124 and interruption 128+signal; no persisted migration. Update no-op Composer result to native immutable result, real-process tests to native accessors and document public API change. Two more source files removed (six of original eight). ProcessOptions and trusted CLI policy adapter remain meaningful application boundaries, not duplicate execution engines; further simplification requires review of actual callers. Hosted verification pending. STRUCT, COMPAT, SEC.
 
+### B16R05j — bounded real application managed-pool delivery qualification
+
+Add a dedicated isolated-process SQLite durable queue probe, with separate seed and managed run phases to ensure the supervisor parent never inherits seeded database resources. Run through actual Foundation WorkerManager and its Omnibus Runwire backend, one message per child, verify two ordered deliveries across distinct child PIDs, named file runtime-control stop, empty persisted message/failure tables and removed process registry. Each probe is bounded by native process timeout and output budget; failure diagnostics are retained. Existing standalone and managed fork/reap tests are verified at baseline 548ba35. New test does not assert exactly-once semantics, general broker behavior or performance. Hosted verification pending. RUNTIME, COMPAT.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
