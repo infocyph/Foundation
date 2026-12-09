@@ -86,13 +86,11 @@ final class ArrayTtlStore implements TtlStoreInterface
         if (count($this->items) < 64) {
             return;
         }
-        if (key($this->items) === null) {
-            reset($this->items);
-        }
 
         for ($budget = 8; $budget > 0; --$budget) {
             $expiredKey = key($this->items);
             if ($expiredKey === null) {
+                reset($this->items);
                 break;
             }
 

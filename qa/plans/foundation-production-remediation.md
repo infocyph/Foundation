@@ -991,6 +991,10 @@ OTP 7.1 owns recovery-code generation, normalization, entropy bounds and HMAC-SH
 
 At bd853cd, the previous fully verified baseline remains fa387b1 (24 active jobs passed). Resolve three newly surfaced Psalm MixedAssignment annotations in Redis client selection, fork traversal and named-map normalization with explicit type narrowing or direct indexed reads. The latter two operate on configuration composition/validation, not request hot paths. Preserve input order, filtering, diagnostics and provider selection; no suppression or analyzer baseline additions. Hosted verification pending.
 
+### B16R08t — correct exact-head analyzer failures
+
+Run [48229548536](https://github.com/infocyph/Foundation/actions/runs/48229548536) at bd853cd reports two PHPStan identical.alwaysFalse and four Psalm errors per lane. Move array cursor end/reset into the bounded traversal, avoiding the analyzer's non-empty-array narrowing at the threshold check; each invocation still visits at most eight entries and never evicts live state. Replace the root-namespace use of the internal runtime fixture in the webhook regression with a PSR container sentinel that throws on unexpected resolution. No disabled checks or relaxed assertions. Hosted verification pending.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.

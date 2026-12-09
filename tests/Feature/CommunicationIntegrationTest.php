@@ -9,7 +9,6 @@ use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Config\ProductionSecurityValidator;
 use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Foundation;
-use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -30,6 +29,7 @@ use Infocyph\TalkingBytes\Integration\Runwire\RunwireBinding;
 use Infocyph\TalkingBytes\Webhook\Support\WebhookHeaders;
 use Infocyph\TalkingBytes\Webhook\Webhook;
 use Infocyph\TalkingBytes\Webhook\WebhookMessage;
+use Psr\Container\ContainerInterface;
 
 it('resolves configured TalkingBytes HTTP profiles', function (): void {
     $app = Foundation::web([
@@ -408,7 +408,19 @@ it('rejects unsafe configured production replay stores before lazy backend resol
     expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(
         new CommunicationProfiles($config),
         $config,
-        new RuntimeStateContainer([]),
+        new class implements ContainerInterface {
+            #[\Override]
+            public function get(string $id): never
+            {
+                throw new LogicException('Replay store resolution must not occur.');
+            }
+
+            #[\Override]
+            public function has(string $id): bool
+            {
+                return false;
+            }
+        },
     ))->toThrow(ConfigurationException::class, $diagnostic);
 
     $messages = array_map(

@@ -71,13 +71,11 @@ final class InMemoryCounterStore implements CounterStoreInterface
         if (count($this->values) < 64) {
             return;
         }
-        if (key($this->values) === null) {
-            reset($this->values);
-        }
 
         for ($budget = 8; $budget > 0; --$budget) {
             $expiredKey = key($this->values);
             if ($expiredKey === null) {
+                reset($this->values);
                 break;
             }
 
