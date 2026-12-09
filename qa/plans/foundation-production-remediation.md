@@ -1066,7 +1066,7 @@ No release version selected. No tag, merge or release without approval. Candidat
 
 Maintainer correction: finish the engineering sweep before extended functional qualification. Removed the existing foundation-http-qualification label from PR #24; retain label-gated workflows for explicit final activation, mandatory QA/analysis/security/regressions and concurrency cancellation. Do not re-enable extended qualification until individual source review is complete. Prior full run 48232850977 passed 42 jobs, three skipped; 48235988782 is incomplete and may be superseded. B20b remains an unverified frozen fixture correction. No weakening of release requirements or publication.
 
-PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scope: all 651 production PHP files plus affected tests/config/docs, including the 13 native package boundaries. Rule groups are not individual checklist bullets; dispositions must address all applicable conditions within each group. File counts are review signals, not reduction quotas. Existing B16R evidence is retained; do not mark rules verified merely because a family has evidence. Performance measurements remain explicitly deferred, not passed.
+PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scope: the complete production PHP tree (651 files at sweep start; 649 at latest inspected head) plus affected tests/config/docs, including the 13 native package boundaries. Rule groups are not individual checklist bullets; dispositions must address all applicable conditions within each group. File counts are review signals, not reduction quotas. Existing B16R evidence is retained; do not mark rules verified merely because a family has evidence. Performance measurements remain explicitly deferred, not passed.
 
 | Batch | Scope | Exit evidence |
 | --- | --- | --- |
@@ -1088,71 +1088,71 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 
 | Rule | Ruling area | Required review/evidence | Status |
 | --- | --- | --- | --- |
-| EXEC-01 | Before Implementation | Track each disposition, batch and exact-head verification | Pending individual disposition |
-| EXEC-02 | During Implementation And Context Recovery | Track each disposition, batch and exact-head verification | Pending individual disposition |
-| EXEC-03 | Before Reporting Completion | Track each disposition, batch and exact-head verification | Pending individual disposition |
-| CORE-01 | Core Policy And Change Discipline | Check boundaries and contract ownership | Pending individual disposition |
+| EXEC-01 | Before Implementation | Track each disposition, batch and exact-head verification | Partial: EP01 exact inventory, PHPForge blob pin and 101 rule-group register maintained before subsequent batches; remaining per-condition dispositions open |
+| EXEC-02 | During Implementation And Context Recovery | Track each disposition, batch and exact-head verification | Partial: each EP batch committed with synchronized evidence; exact-head diagnostics and native release source rechecked; final sweep not closed |
+| EXEC-03 | Before Reporting Completion | Track each disposition, batch and exact-head verification | Partial: EP01d exact hosted counts and run status distinguished from source changes; no premature completion or measured performance claim |
+| CORE-01 | Core Policy And Change Discipline | Check boundaries and contract ownership | Partial: EP03e–h remove forwarding and preserve explicit boundary ownership, EP07d–f correct trust and lifecycle issues; remaining source review open |
 | CORE-02 | Universal Applicability | Check boundaries and contract ownership | Pending individual disposition |
-| FLOW-01 | Tooling And Workflow | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-02 | Quality-Gate Issue Resolution | Inspect existing gates and review diagnostics | Applied to known diagnostics: EP12d/e source-only Rector/Pint fixes; no detector changes; new-head acceptance pending |
+| FLOW-01 | Tooling And Workflow | Inspect existing gates and review diagnostics | Partial: hosted PHPForge QA/analysis and focused regressions used; extended qualification explicitly deferred by maintainer |
+| FLOW-02 | Quality-Gate Issue Resolution | Inspect existing gates and review diagnostics | Applied to known diagnostics: EP12d–h correct reported source findings without changing detectors; 0071f15 analysis and two QA lanes passed, final head pending |
 | FLOW-03 | Agent Execution, Tool And Token Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-04 | PHPForge Command Preference | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-05 | Repository And System Command Preference | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-06 | Search And Inspection Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-07 | Command And Tool Output Discipline | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-08 | Implementation Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-04 | PHPForge Command Preference | Inspect existing gates and review diagnostics | Partial: existing PHPForge Pest/Pint/Rector/analysis in hosted jobs, no local/manual verification; remaining QA pending |
+| FLOW-05 | Repository And System Command Preference | Inspect existing gates and review diagnostics | Partial: exact GitHub tree/commit/log retrieval and existing hosted inventory used; broader semantic review remains |
+| FLOW-06 | Search And Inspection Efficiency | Inspect existing gates and review diagnostics | Partial: exact-branch targeted source reads and default-branch caller searches; current branch reference integrity remains hosted |
+| FLOW-07 | Command And Tool Output Discipline | Inspect existing gates and review diagnostics | Partial: compact job failure extraction and exact diagnostic comparisons; no broad logs stored in production |
+| FLOW-08 | Implementation Efficiency | Inspect existing gates and review diagnostics | Partial: coherent batches, existing owners and focused regressions instead of new workers or generic abstractions |
 | FLOW-09 | Reasoning And Context Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-10 | Verification Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-10 | Verification Efficiency | Inspect existing gates and review diagnostics | Partial: mandatory hosted matrix remains authoritative; superseded jobs cancelled rather than treated as successes |
 | FLOW-11 | Response Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-12 | Efficiency Safety Rule | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-12 | Efficiency Safety Rule | Inspect existing gates and review diagnostics | Partial: result/clock/provider boundaries retained where reduction changes guarantees; no detector weakening or performance claim |
 | PERF-01 | Sustained Throughput Objective | Review source cost; measured acceptance deferred | Pending individual disposition |
 | PERF-02 | Application And Library Throughput | Review source cost; measured acceptance deferred | Pending individual disposition |
 | PERF-03 | Performance Measurement | Review source cost; measured acceptance deferred | Deferred by maintainer: source-level review continues, no measured RPM acceptance |
 | PERF-04 | Benchmark Diagnostics | Review source cost; measured acceptance deferred | Deferred by maintainer: benchmark diagnostics not executed |
 | PERF-05 | Required Benchmark Coverage | Review source cost; measured acceptance deferred | Deferred by maintainer: required benchmark coverage not executed |
-| PERF-06 | Optimization Rules | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-06 | Optimization Rules | Review source cost; measured acceptance deferred | Partial: EP05a–f/EP06b–f remove redundant scans, maps, forwarding and repeated work; measured cost acceptance deferred |
 | PERF-07 | Acceptance And Regression Budgets | Review source cost; measured acceptance deferred | Deferred by maintainer: regression budgets not measured |
-| COMPAT-01 | Runtime Support And Upgrade Policy | Inspect supported runtime, public callers and migration | Pending individual disposition |
-| COMPAT-02 | Public API And Language Compatibility | Inspect supported runtime, public callers and migration | Pending individual disposition |
-| COMPAT-03 | Coding Style And File Basics | Inspect supported runtime, public callers and migration | Partial: style issues fixed in EP12b, new source pending QA |
-| COMPAT-04 | Comments, PHPDoc And Documentation Examples | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| COMPAT-01 | Runtime Support And Upgrade Policy | Inspect supported runtime, public callers and migration | Partial: PHP ^8.4, hosted 8.4/8.5/8.6 stable/lowest lanes; 0071f15 analysis green, complete current-head acceptance pending |
+| COMPAT-02 | Public API And Language Compatibility | Inspect supported runtime, public callers and migration | Partial: EP03d/e/h intentional API changes documented, EP07d–f stricter input/lifecycle regressions; downstream current-head qualification deferred |
+| COMPAT-03 | Coding Style And File Basics | Inspect supported runtime, public callers and migration | Partial: EP12h correction passed two intermediate QA lanes; exact new-head gates pending |
+| COMPAT-04 | Comments, PHPDoc And Documentation Examples | Inspect supported runtime, public callers and migration | Partial: migration and OTP configuration documentation updated alongside affected code; Sphinx and downstream docs acceptance deferred |
 | COMPAT-05 | PHP-FIG Standards Selection And Status | Inspect supported runtime, public callers and migration | Pending individual disposition |
-| TYPE-01 | Type Safety And Data Boundaries | Inspect input boundaries and typed control paths | Pending individual disposition |
-| TYPE-02 | Control Flow, Branching And Exceptions | Inspect input boundaries and typed control paths | Pending individual disposition |
-| STRUCT-01 | Cohesion, Size And Complexity | Inventory declarations, callers, cohesion and redundant hops | Partial: PHPForge class 80 / function 12 limits verified in upstream config; last complete analysis green at b5ba4b7; cohesion review remains |
-| STRUCT-02 | Default Ownership Rule | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-03 | Source-File And Type-Count Review | Inventory declarations, callers, cohesion and redundant hops | Measured: EP01c declaration counts; semantic ownership review ongoing |
-| STRUCT-04 | New Type Justification | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-05 | Remove Unnecessary Abstractions | Inventory declarations, callers, cohesion and redundant hops | Partial: EP03a–c, EP05b, EP10e remove redundant wrappers; further class-level review pending |
-| STRUCT-06 | Keep Small Classes When They Represent | Inventory declarations, callers, cohesion and redundant hops | Partial: EP02a sampled adapter/protocol/result/middleware roles; all remaining small types not yet disposed |
-| STRUCT-07 | Private Method Preference | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-08 | Class Consolidation Rules | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-09 | Result-Type Consolidation | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-10 | Public Capability Budget | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-11 | Call-Hop Reduction | Inventory declarations, callers, cohesion and redundant hops | Partial: EP05a–e, EP03c/d and EP08d/e remove repeated work, forwarding and pre-insert queries; final callers and hosted checks pending |
+| TYPE-01 | Type Safety And Data Boundaries | Inspect input boundaries and typed control paths | Partial: EP07c/e preserve string identity, EP12g explicit closure/throws contracts; remaining mixed boundaries pending |
+| TYPE-02 | Control Flow, Branching And Exceptions | Inspect input boundaries and typed control paths | Partial: EP07d independent redirect checks, EP09c failed initialization refusal and EP08c primary-exception recovery; full control-flow review pending |
+| STRUCT-01 | Cohesion, Size And Complexity | Inventory declarations, callers, cohesion and redundant hops | Partial: PHPForge class 80/function 12 limits active; 0071f15 three analysis lanes green, cohesion review ongoing |
+| STRUCT-02 | Default Ownership Rule | Inventory declarations, callers, cohesion and redundant hops | Partial: EP03d/e/g/h consolidate existing Webrick/Ability/normalizer/enrollment ownership; retain meaningful provider contracts |
+| STRUCT-03 | Source-File And Type-Count Review | Inventory declarations, callers, cohesion and redundant hops | Measured: EP01d hosted 0071f15 inventory 649 files/545 classes/3716 methods; latest exact-head counts and semantic review pending |
+| STRUCT-04 | New Type Justification | Inventory declarations, callers, cohesion and redundant hops | Partial: recent EP03/07/09 changes add no production type and remove matcher; existing-type review continues |
+| STRUCT-05 | Remove Unnecessary Abstractions | Inventory declarations, callers, cohesion and redundant hops | Partial: EP03a–h remove redundant wrappers and methods; residual class-level review open |
+| STRUCT-06 | Keep Small Classes When They Represent | Inventory declarations, callers, cohesion and redundant hops | Partial: EP02a/b reviewed small adapter/protocol roles and all 36 Auth result/outcome sources; retain distinct security/payload contracts; other domains pending |
+| STRUCT-07 | Private Method Preference | Inventory declarations, callers, cohesion and redundant hops | Partial: EP03f/g remove trivial forwarding, preserve default-bearing and strict validator methods; remaining private-method review open |
+| STRUCT-08 | Class Consolidation Rules | Inventory declarations, callers, cohesion and redundant hops | Partial: B16R02 native password/clock/lifecycle and EP03e/g/h cohesive owners; review unrelated lifecycles separately |
+| STRUCT-09 | Result-Type Consolidation | Inventory declarations, callers, cohesion and redundant hops | Partial: EP02b reviewed 36 Auth result/outcome types; retain distinct values, remove six OTP forwarding methods; other domains remain |
+| STRUCT-10 | Public Capability Budget | Inventory declarations, callers, cohesion and redundant hops | Partial: EP03d/e/h remove duplicate HTTP/ability/OTP entrypoints, document BC; public capability review ongoing |
+| STRUCT-11 | Call-Hop Reduction | Inventory declarations, callers, cohesion and redundant hops | Partial: EP05a–f, EP03c–h and EP08d/e reduce redundant work/forwarding and pre-insert queries; final exact-head validation pending |
 | STRUCT-12 | Structural Review Triggers | Inventory declarations, callers, cohesion and redundant hops | Partial: hosted declaration inventory and additional candidate ranking, manual classification pending |
 | STRUCT-13 | Non-Blocking Structural Review Thresholds | Inventory declarations, callers, cohesion and redundant hops | Partial: nonblocking candidate list; physical spans and named class method count are not executable-LOC density metrics |
-| STRUCT-14 | Interfaces, Containers And Extension Contracts | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-15 | Dependency Containers And Composition Roots | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-16 | Enums, Constants And Value Types | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-17 | Autoloadable Symbol And File Behavior | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| REQUEST-01 | Request-Path Execution | Trace compiled and runtime HTTP paths | Pending individual disposition |
-| REQUEST-02 | Lazy, Eager And Prefetched Loading | Trace compiled and runtime HTTP paths | Pending individual disposition |
-| REQUEST-03 | HTTP Messages, Handlers And Middleware | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| STRUCT-14 | Interfaces, Containers And Extension Contracts | Inventory declarations, callers, cohesion and redundant hops | Partial: stateless final matcher removed, native provider interfaces and credential-free protocol projection retained; remaining substitution audit open |
+| STRUCT-15 | Dependency Containers And Composition Roots | Inventory declarations, callers, cohesion and redundant hops | Partial: B16R registrar consolidation and EP03f remove trivial adapters; DBLayer factory scope-dependent container access retained pending safe narrow-resolver review |
+| STRUCT-16 | Enums, Constants And Value Types | Inventory declarations, callers, cohesion and redundant hops | Partial: typed status/result distinctions reviewed in EP02b; no enum collapse across incompatible security/lifecycle stages |
+| STRUCT-17 | Autoloadable Symbol And File Behavior | Inventory declarations, callers, cohesion and redundant hops | Partial: native symbol ownership architecture test and exact hosted declaration inventory; final file-side-effect review open |
+| REQUEST-01 | Request-Path Execution | Trace compiled and runtime HTTP paths | Partial: EP03d native RouterKernel and EP09c failed initialization refusal; frozen HTTP host qualification deferred |
+| REQUEST-02 | Lazy, Eager And Prefetched Loading | Trace compiled and runtime HTTP paths | Partial: EP05b avoids repeated scoped lookups and EP09c preserves lazy untouched routes; current host coverage pending |
+| REQUEST-03 | HTTP Messages, Handlers And Middleware | Trace compiled and runtime HTTP paths | Partial: native Webrick kernel/middleware and browser session ownership preserved; complete transport qualification deferred |
 | REQUEST-04 | JSON And Request Bodies | Trace compiled and runtime HTTP paths | Pending individual disposition |
-| REQUEST-05 | Serialization And Output | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| REQUEST-05 | Serialization And Output | Trace compiled and runtime HTTP paths | Partial: SessionPayload caches encoded JSON and EP09c refuses uninitialized persistence; remaining serialization paths pending |
 | MEM-01 | Arrays, Strings And Membership | Inspect loops, allocations, retained state and cleanup | Partial: EP05e/EP06c ordered string-ID indexes remove linear assignment membership scans; remaining collection paths pending |
-| MEM-02 | Native Array And String Operations | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-02 | Native Array And String Operations | Inspect loops, allocations, retained state and cleanup | Partial: EP12d uses native array_any, EP03f direct key/value iteration; remaining native operation sweep open |
 | MEM-03 | Selection And Performance Rules | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
-| MEM-04 | Select By Access Pattern | Inspect loops, allocations, retained state and cleanup | Partial: EP05e/EP06c choose indexed assignment maps for membership and revocation; all other access patterns pending |
-| MEM-05 | Ordering, Lifetime And Correctness Constraints | Inspect loops, allocations, retained state and cleanup | Partial: EP05e/EP06c preserve assignment order, numeric-looking IDs and reassign order in focused regressions; hosted acceptance pending |
+| MEM-04 | Select By Access Pattern | Inspect loops, allocations, retained state and cleanup | Partial: EP05e indexed assignments, EP06e scalar first-resolved identity; remaining access patterns pending |
+| MEM-05 | Ordering, Lifetime And Correctness Constraints | Inspect loops, allocations, retained state and cleanup | Partial: EP05e/EP07c/e preserve assignment, OAuth and session string identities; exact hosted acceptance pending |
 | MEM-06 | Adoption And Verification | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
-| MEM-07 | Iteration And Algorithmic Work | Inspect loops, allocations, retained state and cleanup | Partial: EP06b/EP03c/EP05d/e remove redundant traversal, normalization and assignment copies; other paths pending |
+| MEM-07 | Iteration And Algorithmic Work | Inspect loops, allocations, retained state and cleanup | Partial: EP03c/f/g/h, EP05d/e/f eliminate redundant scans, key copies and dispatch; remaining paths pending |
 | MEM-08 | By-Reference `foreach` Cleanup | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
-| MEM-09 | Data Movement, Memory And Variable Lifetime | Inspect loops, allocations, retained state and cleanup | Partial: EP06b detached cleanup and EP06c empty assignment buckets; memory qualification deferred |
-| SEC-01 | Security And Operational Safety | Audit trust boundaries, algorithms, identity and clock contracts | Partial: EP08b/c publication root and recovery checks, EP08d/e fixed assignment identifiers and bound data; remaining trust boundaries pending |
-| SEC-02 | Security-Critical Libraries And Time | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
-| SEC-03 | Time And Clock Boundaries | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| MEM-09 | Data Movement, Memory And Variable Lifetime | Inspect loops, allocations, retained state and cleanup | Partial: EP06b/c/e detached cleanup, empty buckets and first-ID state; memory qualification deferred |
+| SEC-01 | Security And Operational Safety | Audit trust boundaries, algorithms, identity and clock contracts | Partial: EP08b–f cache/assignment trust boundaries and EP07c–f string identities/redirect/session failure checks; remaining trust review open |
+| SEC-02 | Security-Critical Libraries And Time | Audit trust boundaries, algorithms, identity and clock contracts | Partial: B16R native Epicrypt/OTP/UID adapters; EP04c Redis counter contract checked; remaining crypto policy review open |
+| SEC-03 | Time And Clock Boundaries | Audit trust boundaries, algorithms, identity and clock contracts | Partial: B16R03 fixed-window deadline and overflow tests, EP04c local/native parity; deployment timing evidence pending |
 | SEC-04 | Hashing And Identifier Selection | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
 | SEC-05 | Non-Cryptographic Hashing | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
 | SEC-06 | Cryptographic Digests | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
@@ -1162,28 +1162,28 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 | SEC-10 | Cryptographic Benchmarking | Audit trust boundaries, algorithms, identity and clock contracts | Deferred by maintainer: cryptographic benchmark measurements not executed |
 | DATA-01 | Database Access And Storage | Trace transactions, queries, cache and remote ownership | Partial: EP08d/e remove assignment pre-read using existing unique constraints and add contention cases; exact-head results and query-plan acceptance pending |
 | DATA-02 | PDO And Database-Extension Compatibility | Trace transactions, queries, cache and remote ownership | Partial: EP08d/e isolate MySQL-family no-op conflict handling from other native dialects; all driver evidence and benchmarks remain pending |
-| DATA-03 | External I/O And Concurrency | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
-| DATA-04 | Attached Resources And Service Boundaries | Trace transactions, queries, cache and remote ownership | Partial: EP06b lease ownership, EP08d/e explicit native connection and dialect semantics; external resource acceptance pending |
+| DATA-03 | External I/O And Concurrency | Trace transactions, queries, cache and remote ownership | Partial: EP08e two-process assignment contention fixture and EP08f fail-fast local lock; remaining external timeout/retry audit open |
+| DATA-04 | Attached Resources And Service Boundaries | Trace transactions, queries, cache and remote ownership | Partial: EP06b lease ownership, EP08d/f native dialect and local lock boundaries, EP04c local/native separation; external-resource acceptance pending |
 | DATA-05 | HTTP Client Interoperability | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
-| DATA-06 | Caching | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-06 | Caching | Trace transactions, queries, cache and remote ownership | Partial: EP04c and EP08b/c/f native counter semantics and config generation safety; full cache/provider review remains |
 | DATA-07 | Cache Interoperability | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
 | OBS-01 | Events And Extension Points | Trace event/log delivery and diagnostic costs | Pending individual disposition |
 | OBS-02 | Logging And Diagnostic Cost | Trace event/log delivery and diagnostic costs | Partial: EP05d and EP12d/e pre-normalize redaction and use native predicate; new-head and measured cost acceptance pending |
 | OBS-03 | Logs As Event Streams | Trace event/log delivery and diagnostic costs | Pending individual disposition |
 | OBS-04 | Logging Interoperability | Trace event/log delivery and diagnostic costs | Partial: PSR-3 application logger boundary retained, LoggingIntegrationTest covers substitution |
-| CONFIG-01 | Composer, Dependencies And Autoloading | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
-| CONFIG-02 | Dependency Declaration And Isolation | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-01 | Composer, Dependencies And Autoloading | Inspect dependency and generated metadata lifecycle | Partial: all 13 first-party floors aligned at last release check; core/optional isolation guarded by production-consumer lanes; latest release recheck pending |
+| CONFIG-02 | Dependency Declaration And Isolation | Inspect dependency and generated metadata lifecycle | Partial: six core dependencies/eight opt-in groups and hosted no-dev consumer gates; final optional matrix deferred |
 | CONFIG-03 | Interoperability Package Dependencies | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
-| CONFIG-04 | Configuration And Generated Metadata | Inspect dependency and generated metadata lifecycle | Partial: EP08a–c backup retention, linked-root rejection and deterministic rename fault regressions added; hosted acceptance and full publication concurrency pending |
+| CONFIG-04 | Configuration And Generated Metadata | Inspect dependency and generated metadata lifecycle | Partial: EP08a–c/f rollback and stable sibling lock, EP03g shared path policy; no distributed or reader-atomic claim |
 | CONFIG-05 | Deploy Configuration And Secrets | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
-| CONFIG-06 | OPcache-Friendly Loading And Filesystem Resolution | Inspect dependency and generated metadata lifecycle | Partial: shared PathManager classifier, EP08b root checks and compiled metadata; deployment checks pending |
-| OPS-01 | Runtime Model And Process Management | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| CONFIG-06 | OPcache-Friendly Loading And Filesystem Resolution | Inspect dependency and generated metadata lifecycle | Partial: EP03g and EP08b shared local path classification and symlink refusal; deployment OPcache checks pending |
+| OPS-01 | Runtime Model And Process Management | Trace process, deployment and shutdown ownership | Partial: B16R native Runwire process/Omnibus worker pools and EP06e fork safety state; host qualification deferred |
 | OPS-02 | Stateless And Share-Nothing Processes | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-03 | Service Endpoints And Port Binding | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-04 | Process Types And Concurrency | Trace process, deployment and shutdown ownership | Pending individual disposition |
-| OPS-05 | Disposability And Graceful Shutdown | Trace process, deployment and shutdown ownership | Partial: EP06b preserves cleanup and first failure; scope regressions pending exact head |
+| OPS-05 | Disposability And Graceful Shutdown | Trace process, deployment and shutdown ownership | Partial: EP06b primary failure preservation and EP09c interrupted session refusal; cleanup tests retained |
 | OPS-06 | Runtime Limits And Diagnostics | Trace process, deployment and shutdown ownership | Pending individual disposition |
-| OPS-07 | Build, Release And Deployment | Trace process, deployment and shutdown ownership | Partial: EP08a–c rollback/recovery paths and tests, EP03c short-write checks; standalone writer concurrency and immutable release gates remain pending |
+| OPS-07 | Build, Release And Deployment | Trace process, deployment and shutdown ownership | Partial: EP08a–c/f rollback and local writer/clear serialization; reader-atomic immutable production release acceptance remains separate |
 | OPS-08 | Codebase And Release Identity | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-09 | Build, Release And Run Separation | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-10 | OPcache Capacity, Warm-Up And Observability | Trace process, deployment and shutdown ownership | Pending individual disposition |
@@ -1333,3 +1333,7 @@ SessionConfig repeated the same absolute-path grammar as PathManager and nullabl
 ### EP03h / EP02b — remove OTP enrollment result forwarding and retain meaningful typed boundaries
 
 Inspected all 36 Auth result/outcome source types, including their differing success values, security guarantees and stage-specific statuses. OtpEnrollmentResult carries native EnrollmentPayload/metadata; GridOtpEnrollmentResult carries a deliberately redacted sensitive provisioning secret. Keep both types but remove their six pass-through factor/recoveryCodes/successful methods; callers access the existing MfaEnrollmentResult directly. Update all identified current OTP test consumers and migration/reference docs. Default-branch searches in Foundation, Infbyte and experiment found no external direct result construction. Preserve GridOTP __debugInfo and all enrollment/activation logic. Native Epicrypt OpenIdAuthorizationResult includes an OAuthClient with credential-hash access, so retain Foundation AuthorizationProtocolResult as the credential-free projection; native OAuthIntrospectionResponse has arbitrary metadata while Foundation returns a narrower typed protocol contract. Other result types retain distinct account/session/verification/protocol/OTP/consent success contracts; no generic result union or arbitrary count quota. STRUCT-05/06/09/10/11, COMPAT-02 partial; exact branch reference integrity and hosted checks pending.
+
+### EP01d / EP12i — reconcile exact hosted inventory and individual dispositions
+
+Run [48251573758](https://github.com/infocyph/Foundation/actions/runs/48251573758) on 0071f15 completed 20 jobs successfully, six intentionally skipped, four superseded/cancelled, zero failures. All three analysis lanes and PHP 8.4 stable / PHP 8.5 lowest QA passed. [Hosted inventory job 148123147291](https://github.com/infocyph/Foundation/actions/runs/48251573758/job/148123147291) measured merge 8e5c35f with parents 250456f4 and 0071f15 and exact same tree 032a311d: 649 files, 545 classes, 61 interfaces, 1 trait, 41 enums, 3 anonymous classes, 3716 methods (2172 public, 109 protected, 1435 private), 4 named functions, 76203 physical lines. Versus published baseline: -31 files, -27 classes, -115 methods, +83 physical lines. Subsequent EP03g/h remove eight more methods; exact latest hosted count pending. No LOC reduction or throughput claim. Reconciled 57 rule-group entries with source/hosted evidence, including the full 36-type Auth result/outcome classification and explicit retained native protocol projection. Partial dispositions do not close remaining applicable conditions; no broad rule-group certification or extended worker activation.
