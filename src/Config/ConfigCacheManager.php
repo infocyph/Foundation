@@ -28,9 +28,20 @@ final readonly class ConfigCacheManager
             return false;
         }
 
-        $this->removeDirectory($directory);
+        $lock = $this->lock($directory);
 
-        return true;
+        try {
+            clearstatcache(true, $directory);
+            if (!is_dir($directory) && !is_link($directory)) {
+                return false;
+            }
+
+            $this->removeDirectory($directory);
+
+            return true;
+        } finally {
+            fclose($lock);
+        }
     }
 
     public function path(string $path = 'bootstrap/cache/config'): string
@@ -75,8 +86,15 @@ final readonly class ConfigCacheManager
                 $type,
                 $this->application->basePath(),
             );
-            $this->publish($directory, $staging, $backup);
-            $this->removeDirectory($backup);
+            $lock = $this->lock($directory);
+
+            try {
+                clearstatcache(true, $directory);
+                $this->publish($directory, $staging, $backup);
+                $this->removeDirectory($backup);
+            } finally {
+                fclose($lock);
+            }
 
             return $cacheType;
         } finally {
@@ -137,6 +155,40 @@ final readonly class ConfigCacheManager
 
         /** @var class-string<ServiceProviderInterface> $provider */
         return $provider;
+    }
+
+    /**
+     * Serialize cooperating cache writers and clear operations using a stable sibling inode.
+     *
+     * @return resource
+     * @throws \RuntimeException
+     */
+    private function lock(string $directory)
+    {
+        $path = $directory . '.lock';
+        if (is_link($path)) {
+            throw new \RuntimeException('Configuration cache lock cannot be a symbolic link.');
+        }
+
+        $handle = fopen($path, 'c+');
+        if (!is_resource($handle)) {
+            throw new \RuntimeException('Unable to open the configuration cache lock.');
+        }
+
+        $locked = false;
+
+        try {
+            $locked = flock($handle, LOCK_EX | LOCK_NB);
+            if (!$locked) {
+                throw new \RuntimeException('Another configuration cache operation is in progress.');
+            }
+
+            return $handle;
+        } finally {
+            if (!$locked) {
+                fclose($handle);
+            }
+        }
     }
 
     /**

@@ -251,6 +251,11 @@ then create an immutable generation:
 ArrayKit configuration caches under ``bootstrap/cache/``.
 They are **not** equivalent to Foundation's verified
 four-runtime production generation under ``storage/releases/``.
+Concurrent cache publication and clearing use a persistent sibling ``.lock``
+file (do not remove it while cache commands may be running). A competing
+operation fails rather than replacing or clearing a generation mid-publication.
+This is a cooperative local filesystem lock, not a distributed deployment lock
+or a guarantee of uninterrupted reads during standalone cache replacement.
 
 A source/config change only reaches a production process
 after a reviewed generation rebuild and host activation.

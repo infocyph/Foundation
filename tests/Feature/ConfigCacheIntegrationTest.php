@@ -476,6 +476,40 @@ it('recovers or retains the previous cache when publication warnings become exce
     }
 })->with([false, true]);
 
+it('serializes configuration publication and clearing against a stable sibling lock', function (): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'first'];\n",
+    ]);
+    $directory = $project . '/bootstrap/cache/config';
+
+    try {
+        $manager = new ConfigCacheManager(Foundation::cli(['base_path' => $project, '_config_cache' => false]));
+        $manager->write();
+        $handle = fopen($directory . '.lock', 'c+');
+        if (!is_resource($handle)) {
+            throw new RuntimeException('Unable to open the test cache lock.');
+        }
+
+        try {
+            expect(flock($handle, LOCK_EX | LOCK_NB))->toBeTrue();
+            file_put_contents($project . '/config/app.php', "<?php\n\nreturn ['name' => 'second'];\n");
+            expect(fn() => $manager->write())->toThrow(RuntimeException::class, 'in progress')
+                ->and(fn() => $manager->clear())->toThrow(RuntimeException::class, 'in progress');
+            expect((new ConfigLoader())->load(['base_path' => $project])->get('app.name'))->toBe('first')
+                ->and(glob($directory . '.building.*'))->toBe([]);
+        } finally {
+            fclose($handle);
+        }
+
+        $manager->write();
+        expect((new ConfigLoader())->load(['base_path' => $project])->get('app.name'))->toBe('second')
+            ->and($manager->clear())->toBeTrue()
+            ->and($directory . '.lock')->toBeFile();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
 it('keeps production requirements limited to the Foundation runtime core', function (): void {
     $composerSource = file_get_contents(dirname(__DIR__, 2) . '/composer.json');
     if (!is_string($composerSource)) {
