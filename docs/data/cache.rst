@@ -92,6 +92,15 @@ PSR SimpleCache-compatible ``CacheInterface``.
 The 300-second TTL is an example, not an arbitrary
 guarantee of permanent freshness.
 
+Distinct store names can normalize to the same physical namespace (for
+example, ``auth:state`` and ``auth.state``). Foundation rejects an ambiguous
+derived namespace when resolving a named store. Set distinct explicit
+``namespace`` values, or explicitly configure both stores with the same
+namespace if sharing is intentional. Across independent applications and
+tier descriptors, operators must still assign unique namespace ownership
+for state that must remain isolated. Existing unambiguous derived namespaces
+are not renamed.
+
 ``CacheManager::store()`` constructs the configured
 named store lazily. For a route that never uses
 CacheLayer, don't resolve all stores eagerly.

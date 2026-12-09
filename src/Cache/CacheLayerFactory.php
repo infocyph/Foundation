@@ -461,11 +461,34 @@ final readonly class CacheLayerFactory
         return ValueNormalizer::namedArrays($this->config->get($key, []));
     }
 
-    /** @param array<string,mixed> $store */
+    /**
+     * @param array<string,mixed> $store
+     * @throws ConfigurationException
+     */
     private function namespace(string $name, array $store): string
     {
-        return ValueNormalizer::nullableString($store['namespace'] ?? null)
-            ?? CacheNamespace::derive($this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:', $name);
+        $prefix = $this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:';
+        $explicit = ValueNormalizer::nullableString($store['namespace'] ?? null);
+        $namespace = $explicit ?? CacheNamespace::derive($prefix, $name);
+
+        foreach ($this->stores() as $otherName => $otherStore) {
+            if ($otherName === $name) {
+                continue;
+            }
+            $otherExplicit = ValueNormalizer::nullableString($otherStore['namespace'] ?? null);
+            if ($explicit !== null && $otherExplicit !== null) {
+                continue;
+            }
+            if ($namespace === ($otherExplicit ?? CacheNamespace::derive($prefix, $otherName))) {
+                throw new ConfigurationException(sprintf(
+                    'Cache stores "%s" and "%s" resolve to the same namespace; configure explicit namespaces.',
+                    $name,
+                    $otherName,
+                ));
+            }
+        }
+
+        return $namespace;
     }
 
     /**

@@ -131,3 +131,35 @@ it('does not instantiate the cache backend for a separately configured native lo
 
     expect($manager->lock('pdo-store'))->toBe($provider);
 });
+
+it('rejects ambiguous derived cache namespaces without changing explicitly selected namespaces', function (): void {
+    $config = new ConfigRepository([
+        'cache' => [
+            'default' => 'auth:state',
+            'prefix' => 'foundation:',
+            'stores' => [
+                'auth:state' => ['driver' => 'memory'],
+                'auth.state' => ['driver' => 'memory'],
+            ],
+        ],
+    ]);
+    $factory = new CacheLayerFactory(
+        $config,
+        new PathManager(sys_get_temp_dir()),
+        static fn(?string $name = null): never => throw new LogicException('Unexpected database: ' . ($name ?? 'default')),
+    );
+
+    expect(fn() => $factory->make('auth:state'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'same namespace')
+        ->and(fn() => $factory->make('auth.state'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'same namespace');
+
+    $config->set('cache.stores', [
+        'auth:state' => ['driver' => 'memory', 'namespace' => 'foundation.auth.state.first'],
+        'auth.state' => ['driver' => 'memory', 'namespace' => 'foundation.auth.state.second'],
+    ]);
+    $first = $factory->make('auth:state');
+    $second = $factory->make('auth.state');
+    $first->set('marker', 'first');
+    expect($second->get('marker'))->toBeNull();
+});
