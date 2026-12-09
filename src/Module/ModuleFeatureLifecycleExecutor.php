@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Module;
 
 use Closure;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Process\ProcessRunner;
 
 /**
  * B3 internal plan/apply boundary. Never interprets installation as activation,
@@ -93,8 +94,8 @@ final readonly class ModuleFeatureLifecycleExecutor
                 throw new \RuntimeException('Selected feature ownership is unknown; cannot safely remove packages.');
             }
             $result = $this->composer->applyPackages('remove', $features, $context);
-            if (!$result->successful()) {
-                return $this->failed($operation, $plan['requested'], 'composer', $result->exitCode);
+            if (ProcessRunner::exitCode($result) !== 0) {
+                return $this->failed($operation, $plan['requested'], 'composer', ProcessRunner::exitCode($result));
             }
 
             return $this->outcome(
@@ -133,8 +134,8 @@ final readonly class ModuleFeatureLifecycleExecutor
         }
 
         $result = $this->composer->applyPackages($operation, $features, $context);
-        if (!$result->successful()) {
-            return $this->failed($operation, $requested, 'composer', $result->exitCode);
+        if (ProcessRunner::exitCode($result) !== 0) {
+            return $this->failed($operation, $requested, 'composer', ProcessRunner::exitCode($result));
         }
 
         $phases = [$this->phase('composer', 'complete', 'Reconcile packages; no automatic rollback.')];

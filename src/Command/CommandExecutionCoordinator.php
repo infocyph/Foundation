@@ -11,10 +11,10 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Cache\CacheLayerFactory;
 use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Process\ProcessOptions;
-use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Runwire\Process\ProcessResult;
 
 final class CommandExecutionCoordinator
 {
@@ -85,15 +85,11 @@ final class CommandExecutionCoordinator
                 $executionId,
                 $name,
                 CommandStatus::fromProcess($result),
-                $result->exitCode,
-                [
-                    'reason' => $result->reason->value,
-                    'signal' => $result->signal,
-                    'duration_ns' => $result->durationNanoseconds,
-                ],
+                ProcessRunner::exitCode($result),
+                ProcessRunner::historyMetadata($result),
             );
 
-            return $result->exitCode;
+            return ProcessRunner::exitCode($result);
         } catch (\Throwable $exception) {
             $primaryFailure = $exception;
             CleanupGuard::run(

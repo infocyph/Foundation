@@ -894,6 +894,10 @@ Five new analyzer review threads from the previous process migration are visible
 
 Exact head 548ba356e1d3678e78c4a94e84ddb1ddcb29e3e7 passed Security & Standards run 48122733673: 24 successful jobs, six explicitly deferred, zero failed. All six QA lanes and three analysis lanes passed PHP 8.4/8.5/8.6; managed and standalone real-child lifecycle regressions passed. One informational Psalm review thread remains on test-only restoration of opaque PCNTL callbacks; document precisely the callable shapes accepted by the native API after the existing int/callable guard. Do not invoke or replace the original handler. New exact-head hosted verification pending.
 
+### B16R01g — remove duplicate process result and termination reason types
+
+Return Runwire 4.1.1 ProcessResult directly from the trusted CLI adapter and remove Foundation ProcessResult/ProcessTerminationReason. Use native termination reasons for lifecycle classification, native result fields for process observations, and retain application exit-code/history normalization in existing ProcessRunner. The native successful() contract does not reject all truncation when a child has already exited: all production command/scheduler/Composer apply paths explicitly use the application exit policy, so truncated output cannot become a successful application operation. Preserve history reason names timed_out/idle_timed_out/output_limit, signal and nanosecond duration, timeout 124 and interruption 128+signal; no persisted migration. Update no-op Composer result to native immutable result, real-process tests to native accessors and document public API change. Two more source files removed (six of original eight). ProcessOptions and trusted CLI policy adapter remain meaningful application boundaries, not duplicate execution engines; further simplification requires review of actual callers. Hosted verification pending. STRUCT, COMPAT, SEC.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |

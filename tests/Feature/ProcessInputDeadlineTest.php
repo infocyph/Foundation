@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Process\ProcessOptions;
 use Infocyph\Foundation\Process\ProcessRunner;
-use Infocyph\Foundation\Process\ProcessTerminationReason;
+use Infocyph\Runwire\Process\Enum\TerminationReason;
 
 it('enforces wall-clock timeout while a child refuses to read stdin', function (): void {
     $started = hrtime(true);
@@ -19,10 +19,10 @@ it('enforces wall-clock timeout while a child refuses to read stdin', function (
     );
     $wallSeconds = (hrtime(true) - $started) / 1_000_000_000;
 
-    expect($result->timedOut)->toBeTrue()
-        ->and($result->reason)->toBe(ProcessTerminationReason::TimedOut)
+    expect($result->timedOut())->toBeTrue()
+        ->and($result->terminationReason)->toBe(TerminationReason::TIMEOUT)
         ->and($wallSeconds)->toBeLessThan(0.5)
-        ->and($result->durationNanoseconds)->toBeGreaterThan(40_000_000);
+        ->and($result->durationSeconds)->toBeGreaterThan(0.04);
 });
 
 it('simultaneously drains child output and supplies stdin without deadlock', function (): void {
@@ -35,7 +35,7 @@ it('simultaneously drains child output and supplies stdin without deadlock', fun
         ),
     );
 
-    expect($result->timedOut)->toBeFalse()
+    expect($result->timedOut())->toBeFalse()
         ->and($result->exitCode)->toBe(0)
         ->and($result->stdout)->toEndWith('131072');
 });
@@ -57,8 +57,8 @@ it('observes cancellation while a child blocks stdin consumption', function (): 
     );
     $wallSeconds = (hrtime(true) - $started) / 1_000_000_000;
 
-    expect($result->reason)->toBe(ProcessTerminationReason::Cancelled)
-        ->and($result->timedOut)->toBeFalse()
+    expect($result->terminationReason)->toBe(TerminationReason::CANCELLED)
+        ->and($result->timedOut())->toBeFalse()
         ->and($wallSeconds)->toBeLessThan(0.5);
 });
 
@@ -74,7 +74,7 @@ it('cleans up when a child exits before consuming all standard input', function 
         ),
     );
 
-    expect($result->timedOut)->toBeFalse()
+    expect($result->timedOut())->toBeFalse()
         ->and($result->stdout)->toContain('done')
         ->and((hrtime(true) - $started) / 1_000_000_000)->toBeLessThan(1.0);
 });
@@ -99,9 +99,9 @@ PHP;
         new ProcessOptions(timeoutSeconds: 3.0, input: $input, handleSignals: false),
     );
 
-    expect($result->reason)->toBe(ProcessTerminationReason::Exited)
+    expect($result->terminationReason)->toBe(TerminationReason::EXITED)
         ->and($result->exitCode)->toBe(0)
-        ->and($result->timedOut)->toBeFalse()
+        ->and($result->timedOut())->toBeFalse()
         ->and($result->stdout)->toBe(hash('sha256', $input));
 });
 
@@ -118,7 +118,7 @@ it('terminates a chatty child at the output limit while stdin is pending', funct
         ),
     );
 
-    expect($result->reason)->toBe(ProcessTerminationReason::OutputLimit)
+    expect($result->outputLimitExceeded())->toBeTrue()
         ->and(strlen($result->stdout))->toBeLessThanOrEqual(4096)
         ->and((hrtime(true) - $started) / 1_000_000_000)->toBeLessThan(1.5);
 });
@@ -218,8 +218,8 @@ it('preserves bounded capture and streaming through the native process owner', f
 
     expect($result->stdout)->toBe(str_repeat('A', 4096))
         ->and($streamed)->toBe($result->stdout)
-        ->and($result->reason)->toBe(ProcessTerminationReason::OutputLimit)
-        ->and($result->successful())->toBeFalse();
+        ->and($result->outputLimitExceeded())->toBeTrue()
+        ->and(ProcessRunner::exitCode($result))->toBe(1);
 });
 
 it('rejects unbounded capture and supports unbounded streaming without retaining output', function (): void {

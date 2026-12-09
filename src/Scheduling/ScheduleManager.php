@@ -15,10 +15,10 @@ use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Operations\RuntimeControl;
 use Infocyph\Foundation\Operations\RuntimeProcessRegistry;
 use Infocyph\Foundation\Process\ProcessOptions;
-use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Runwire\Process\ProcessResult;
 
 /**
  * Application-facing scheduling and coordination manager.
@@ -502,15 +502,11 @@ final readonly class ScheduleManager
                 $executionId,
                 $name,
                 CommandStatus::fromProcess($result),
-                $result->exitCode,
-                $identity + [
-                    'reason' => $result->reason->value,
-                    'signal' => $result->signal,
-                    'duration_ns' => $result->durationNanoseconds,
-                ],
+                ProcessRunner::exitCode($result),
+                $identity + ProcessRunner::historyMetadata($result),
             );
 
-            return new ScheduleRun($entry, $result->exitCode);
+            return new ScheduleRun($entry, ProcessRunner::exitCode($result));
         } catch (\Throwable $exception) {
             $primaryFailure = $exception;
             CleanupGuard::run(

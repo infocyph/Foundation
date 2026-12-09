@@ -130,9 +130,15 @@ Native subprocess execution
 ---------------------------
 
 Runwire 4.1.1 owns subprocess execution, pipe I/O, heartbeat, cancellation,
-idle deadlines and process-tree cleanup. Foundation's transitional
-``ProcessRunner`` maps existing application exit statuses onto the native
-result. Supply an executable argument list rather than an implicit shell
+idle deadlines and process-tree cleanup. Foundation's ``ProcessRunner``
+retains trusted CLI policy and returns Runwire's native ``ProcessResult``.
+The Foundation ``ProcessResult`` and ``ProcessTerminationReason`` types
+are removed; use Runwire's result and ``Enum\\TerminationReason``.
+Use ``timedOut()`` rather than the old property and ``durationSeconds``
+rather than nanoseconds. Native exit codes may be null; for application CLI
+status use ``ProcessRunner::exitCode($result)`` (including truncated output
+from an exited child). ``historyMetadata($result)`` retains Foundation's
+persisted reason names, signal field and nanosecond duration. Supply an executable argument list rather than an implicit shell
 string. The trusted CLI boundary snapshots the parent environment and
 explicit overlays; executable basename lookup uses absolute PATH directories
 only. Runwire validates the executable, working directory and resource

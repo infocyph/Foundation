@@ -6,8 +6,9 @@ namespace Infocyph\Foundation\Module;
 
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Process\ProcessOptions;
-use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
+use Infocyph\Runwire\Process\Enum\TerminationReason;
+use Infocyph\Runwire\Process\ProcessResult;
 
 /**
  * Composer phase of the Foundation 4 feature lifecycle. Does not activate,
@@ -64,7 +65,7 @@ final readonly class ModuleFeatureComposerExecutor
             $this->assertRootRequirements($context);
 
             return $packages === []
-                ? new ProcessResult(0)
+                ? new ProcessResult(0, '', '', 0, 0, false, false, TerminationReason::EXITED, null, 0.0)
                 : $this->runComposer($operation, $packages, true);
         }
 

@@ -11,7 +11,7 @@ use Infocyph\Runwire\Process\Enum\IoMode;
 use Infocyph\Runwire\Process\Enum\TerminationReason;
 use Infocyph\Runwire\Process\ProcessControl;
 use Infocyph\Runwire\Process\ProcessPolicy;
-use Infocyph\Runwire\Process\ProcessResult as NativeResult;
+use Infocyph\Runwire\Process\ProcessResult;
 use Infocyph\Runwire\Process\ProcessRunner as NativeRunner;
 
 /**
@@ -22,6 +22,40 @@ use Infocyph\Runwire\Process\ProcessRunner as NativeRunner;
  */
 final readonly class ProcessRunner
 {
+    /**
+     * Application CLI exit policy, including truncated output from an already-exited child.
+     */
+    public static function exitCode(ProcessResult $result): int
+    {
+        return match ($result->terminationReason) {
+            TerminationReason::EXITED => $result->outputLimitExceeded() ? 1 : self::normalExitCode($result),
+            TerminationReason::TIMEOUT, TerminationReason::IDLE_TIMEOUT => 124,
+            TerminationReason::INTERRUPTED => 128 + ($result->interruptionSignal ?? $result->terminationSignal ?? 2),
+            default => 1,
+        };
+    }
+
+    /**
+     * Preserve persisted Foundation execution history fields and reason names.
+     *
+     * @return array{reason:string,signal:?int,duration_ns:int}
+     */
+    public static function historyMetadata(ProcessResult $result): array
+    {
+        $reason = match ($result->terminationReason) {
+            TerminationReason::TIMEOUT => 'timed_out',
+            TerminationReason::IDLE_TIMEOUT => 'idle_timed_out',
+            TerminationReason::EXITED => $result->outputLimitExceeded() ? 'output_limit' : 'exited',
+            default => $result->terminationReason->value,
+        };
+
+        return [
+            'reason' => $reason,
+            'signal' => $result->interruptionSignal ?? $result->terminationSignal,
+            'duration_ns' => (int) round($result->durationSeconds * 1_000_000_000.0),
+        ];
+    }
+
     /**
      * @param array<array-key,string> $command
      * @throws \Throwable
@@ -63,7 +97,7 @@ final readonly class ProcessRunner
             unlimitedStreaming: !$options->interactive && !$options->captureOutput && $options->maxOutputBytes === null,
         );
 
-        return $this->result(new NativeRunner($this->policy($options, $environment))->run($native, $stdout, $stderr, $control));
+        return new NativeRunner($this->policy($options, $environment))->run($native, $stdout, $stderr, $control);
     }
 
     /**
@@ -107,6 +141,15 @@ final readonly class ProcessRunner
             : IoMode::STREAM;
     }
 
+    private static function normalExitCode(ProcessResult $result): int
+    {
+        if ($result->successful()) {
+            return 0;
+        }
+
+        return ($result->exitCode === null || $result->exitCode === 0) ? 1 : $result->exitCode;
+    }
+
     /**
      * The parent CLI environment is application/operator configuration,
      * not HTTP input. Snapshot its keys explicitly instead of granting an
@@ -133,38 +176,6 @@ final readonly class ProcessRunner
             allowUnlimitedTimeout: $options->timeoutSeconds === null,
             allowUnlimitedStreaming: !$options->interactive && !$options->captureOutput && $options->maxOutputBytes === null,
             executableSearchDirectories: $directories,
-        );
-    }
-
-    private function result(NativeResult $native): ProcessResult
-    {
-        $reason = match ($native->terminationReason) {
-            TerminationReason::CANCELLED => ProcessTerminationReason::Cancelled,
-            TerminationReason::EXITED => $native->outputLimitExceeded()
-                ? ProcessTerminationReason::OutputLimit
-                : ProcessTerminationReason::Exited,
-            TerminationReason::HEARTBEAT_LOST => ProcessTerminationReason::HeartbeatLost,
-            TerminationReason::IDLE_TIMEOUT => ProcessTerminationReason::IdleTimedOut,
-            TerminationReason::INTERRUPTED => ProcessTerminationReason::Interrupted,
-            TerminationReason::OUTPUT_LIMIT => ProcessTerminationReason::OutputLimit,
-            TerminationReason::TIMEOUT => ProcessTerminationReason::TimedOut,
-        };
-        $signal = $native->interruptionSignal ?? $native->terminationSignal;
-        $exit = match ($reason) {
-            ProcessTerminationReason::Exited => $native->successful() ? 0 : (($native->exitCode === null || $native->exitCode === 0) ? 1 : $native->exitCode),
-            ProcessTerminationReason::TimedOut, ProcessTerminationReason::IdleTimedOut => 124,
-            ProcessTerminationReason::Interrupted => 128 + ($signal ?? 2),
-            default => 1,
-        };
-
-        return new ProcessResult(
-            exitCode: $exit,
-            stdout: $native->stdout,
-            stderr: $native->stderr,
-            timedOut: $native->timedOut(),
-            reason: $reason,
-            signal: $signal,
-            durationNanoseconds: (int) round($native->durationSeconds * 1_000_000_000.0),
         );
     }
 }

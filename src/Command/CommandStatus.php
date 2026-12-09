@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Command;
 
-use Infocyph\Foundation\Process\ProcessResult;
-use Infocyph\Foundation\Process\ProcessTerminationReason;
+use Infocyph\Foundation\Process\ProcessRunner;
+use Infocyph\Runwire\Process\Enum\TerminationReason;
+use Infocyph\Runwire\Process\ProcessResult;
 
 /**
  * Public command lifecycle status values.
@@ -30,12 +31,12 @@ enum CommandStatus: string
 
     public static function fromProcess(ProcessResult $result): self
     {
-        return match ($result->reason) {
-            ProcessTerminationReason::TimedOut,
-            ProcessTerminationReason::IdleTimedOut => self::TimedOut,
-            ProcessTerminationReason::Cancelled,
-            ProcessTerminationReason::Interrupted => self::Cancelled,
-            default => $result->successful() ? self::Succeeded : self::Failed,
+        return match ($result->terminationReason) {
+            TerminationReason::TIMEOUT,
+            TerminationReason::IDLE_TIMEOUT => self::TimedOut,
+            TerminationReason::CANCELLED,
+            TerminationReason::INTERRUPTED => self::Cancelled,
+            default => ProcessRunner::exitCode($result) === 0 ? self::Succeeded : self::Failed,
         };
     }
 }
