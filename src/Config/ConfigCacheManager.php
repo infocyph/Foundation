@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Config;
 
 use Infocyph\Foundation\Application\Application;
-use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Application\ProviderFileLoader;
 use Infocyph\Foundation\Application\ServiceProviderInterface;
+use Infocyph\Foundation\Filesystem\PathManager;
 
 /**
  * Application-owned configuration cache publication and cleanup.
@@ -70,11 +70,11 @@ final readonly class ConfigCacheManager
                 $this->application->basePath(),
             );
             $this->publish($directory, $staging, $backup);
+            $this->removeDirectory($backup);
 
             return $cacheType;
         } finally {
             $this->removeDirectory($staging);
-            $this->removeDirectory($backup);
         }
     }
 
@@ -150,8 +150,12 @@ final readonly class ConfigCacheManager
         if (rename($staging, $directory)) {
             return;
         }
-        if ($hadCurrent) {
-            rename($backup, $directory);
+        if ($hadCurrent && !rename($backup, $directory)) {
+            throw new \RuntimeException(sprintf(
+                'Unable to publish or restore config cache "%s"; previous cache retained at "%s".',
+                $directory,
+                $backup,
+            ));
         }
 
         throw new \RuntimeException(sprintf('Unable to publish config cache "%s".', $directory));

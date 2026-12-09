@@ -385,6 +385,28 @@ it('compiles provider discovery into the configuration cache', function (): void
     }
 });
 
+it('publishes a replacement configuration cache and removes the previous generation only after success', function (): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'first'];\n",
+    ]);
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+        $manager->write('bootstrap/cache/config', ConfigLoader::TYPE_SHARDED);
+        file_put_contents($project . '/config/app.php', "<?php\n\nreturn ['name' => 'second'];\n");
+        $manager->write('bootstrap/cache/config', ConfigLoader::TYPE_SHARDED);
+
+        $cached = new ConfigLoader()->load(['base_path' => $project]);
+
+        expect($cached->get('app.name'))->toBe('second')
+            ->and(glob($project . '/bootstrap/cache/config.previous.*'))->toBe([])
+            ->and(glob($project . '/bootstrap/cache/config.building.*'))->toBe([]);
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
 it('keeps production requirements limited to the Foundation runtime core', function (): void {
     $composerSource = file_get_contents(dirname(__DIR__, 2) . '/composer.json');
     if (!is_string($composerSource)) {
