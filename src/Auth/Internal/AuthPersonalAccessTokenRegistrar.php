@@ -18,6 +18,7 @@ use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Psr\Container\ContainerInterface;
 
 final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegistrar
@@ -82,7 +83,7 @@ final readonly class AuthPersonalAccessTokenRegistrar extends AbstractAuthRegist
         $this->requirePackage(Connection::class, 'infocyph/dblayer', 'data.database');
         $this->requirePackage(PersonalAccessTokenManager::class, 'infocyph/epicrypt', 'security.crypto');
 
-        $connection = $this->nullableString($this->config->get('database.default'));
+        $connection = ValueNormalizer::nullableString($this->config->get('database.default'));
         $store = DBLayerEpicryptPersonalAccessTokenStore::class;
 
         $this->recipe($store, $store, [

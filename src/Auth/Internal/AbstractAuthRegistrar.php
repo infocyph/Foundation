@@ -37,11 +37,6 @@ abstract readonly class AbstractAuthRegistrar
         return ValueNormalizer::int($this->config->get($key, $default), $default);
     }
 
-    protected function nullableString(mixed $value): ?string
-    {
-        return ValueNormalizer::nullableString($value);
-    }
-
     /**
      * @param class-string $class
      * @param list<scalar|array<array-key, mixed>|ServiceReference|null> $arguments
@@ -111,11 +106,5 @@ abstract readonly class AbstractAuthRegistrar
     protected function stringConfig(string $key, string $default): string
     {
         return ValueNormalizer::string($this->config->get($key, $default), $default);
-    }
-
-    /** @return list<string> */
-    protected function stringList(mixed $value): array
-    {
-        return ValueNormalizer::stringList($value);
     }
 }
