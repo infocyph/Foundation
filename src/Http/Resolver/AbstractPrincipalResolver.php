@@ -10,6 +10,7 @@ use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Webrick\Request\Request;
 use Psr\Container\ContainerInterface;
 
@@ -28,9 +29,7 @@ abstract class AbstractPrincipalResolver implements PrincipalResolverInterface
             return $value;
         }
 
-        $value = $request->cookie($cookie);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return ValueNormalizer::nullableString($request->cookie($cookie));
     }
 
     /** @throws \InvalidArgumentException */
