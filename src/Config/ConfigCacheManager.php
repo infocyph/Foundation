@@ -16,9 +16,7 @@ use Infocyph\Foundation\Filesystem\PathManager;
  */
 final readonly class ConfigCacheManager
 {
-    public function __construct(
-        private Application $application,
-    ) {}
+    public function __construct(private Application $application) {}
 
     /** @throws \RuntimeException */
     public function clear(string $path = 'bootstrap/cache/config'): bool
@@ -132,32 +130,6 @@ final readonly class ConfigCacheManager
     }
 
     /**
-     * @return class-string<ServiceProviderInterface>
-     * @throws \RuntimeException
-     */
-    private function providerClass(string $group, int|string $index, mixed $provider): string
-    {
-        $path = sprintf('providers.%s.%s', $group, (string) $index);
-        if (!is_string($provider) || trim($provider) === '') {
-            throw new \RuntimeException(sprintf(
-                'Configuration value "%s" must be a non-empty service-provider class string.',
-                $path,
-            ));
-        }
-        if (!class_exists($provider) || !is_subclass_of($provider, ServiceProviderInterface::class)) {
-            throw new \RuntimeException(sprintf(
-                'Configuration value "%s" must reference a loadable %s implementation; "%s" is invalid.',
-                $path,
-                ServiceProviderInterface::class,
-                $provider,
-            ));
-        }
-
-        /** @var class-string<ServiceProviderInterface> $provider */
-        return $provider;
-    }
-
-    /**
      * Serialize cooperating cache writers and clear operations using a stable sibling inode.
      *
      * @return resource
@@ -189,6 +161,32 @@ final readonly class ConfigCacheManager
                 fclose($handle);
             }
         }
+    }
+
+    /**
+     * @return class-string<ServiceProviderInterface>
+     * @throws \RuntimeException
+     */
+    private function providerClass(string $group, int|string $index, mixed $provider): string
+    {
+        $path = sprintf('providers.%s.%s', $group, (string) $index);
+        if (!is_string($provider) || trim($provider) === '') {
+            throw new \RuntimeException(sprintf(
+                'Configuration value "%s" must be a non-empty service-provider class string.',
+                $path,
+            ));
+        }
+        if (!class_exists($provider) || !is_subclass_of($provider, ServiceProviderInterface::class)) {
+            throw new \RuntimeException(sprintf(
+                'Configuration value "%s" must reference a loadable %s implementation; "%s" is invalid.',
+                $path,
+                ServiceProviderInterface::class,
+                $provider,
+            ));
+        }
+
+        /** @var class-string<ServiceProviderInterface> $provider */
+        return $provider;
     }
 
     /**
