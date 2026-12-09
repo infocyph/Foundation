@@ -16,6 +16,7 @@ use Infocyph\Foundation\Config\Internal\CacheTopologyValidator;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 use Infocyph\Foundation\Config\Internal\TokenSecretConfigValidator;
 use Infocyph\Foundation\Config\Internal\WebAuthnConfigValidator;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class ConfigValidator
 {
@@ -88,14 +89,7 @@ final readonly class ConfigValidator
             return null;
         }
 
-        $normalized = [];
-        foreach ($profile as $key => $value) {
-            if (is_string($key)) {
-                $normalized[$key] = $value;
-            }
-        }
-
-        return $normalized;
+        return ValueNormalizer::associativeArray($profile);
     }
 
     /**

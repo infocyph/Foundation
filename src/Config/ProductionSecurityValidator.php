@@ -8,6 +8,7 @@ use Infocyph\Foundation\Auth\Driver\AuthCacheDriver;
 use Infocyph\Foundation\Auth\Driver\AuthStorageDriver;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class ProductionSecurityValidator
 {
@@ -42,23 +43,6 @@ final readonly class ProductionSecurityValidator
         $this->validateLockTopology($issues);
 
         return $issues;
-    }
-
-    /** @return array<string, mixed> */
-    private function array(mixed $value): array
-    {
-        if (!is_array($value)) {
-            return [];
-        }
-
-        $result = [];
-        foreach ($value as $key => $item) {
-            if (is_string($key)) {
-                $result[$key] = $item;
-            }
-        }
-
-        return $result;
     }
 
     private function integer(mixed $value): ?int
@@ -154,7 +138,7 @@ final readonly class ProductionSecurityValidator
             $issues[] = new ConfigIssue($exception->getMessage(), 'cache.stores.' . $default);
         }
 
-        $store = $this->array($this->config->get('cache.stores.' . $default, []));
+        $store = ValueNormalizer::associativeArray($this->config->get('cache.stores.' . $default, []));
         if (($store['fail_open'] ?? true) !== false) {
             $issues[] = new ConfigIssue(
                 sprintf('cache.stores.%s.fail_open must be false for production authentication state.', $default),
@@ -163,8 +147,8 @@ final readonly class ProductionSecurityValidator
         }
 
         $security = array_replace(
-            $this->array($this->config->get('cache.security', [])),
-            $this->array($store['security'] ?? []),
+            ValueNormalizer::associativeArray($this->config->get('cache.security', [])),
+            ValueNormalizer::associativeArray($store['security'] ?? []),
         );
         if ($this->string($security['integrity_key'] ?? null) === null) {
             $issues[] = new ConfigIssue(
@@ -174,8 +158,8 @@ final readonly class ProductionSecurityValidator
         }
 
         $serialization = array_replace(
-            $this->array($this->config->get('cache.serialization', [])),
-            $this->array($store['serialization'] ?? []),
+            ValueNormalizer::associativeArray($this->config->get('cache.serialization', [])),
+            ValueNormalizer::associativeArray($store['serialization'] ?? []),
         );
         if (($serialization['allow_object_payloads'] ?? true) !== false) {
             $issues[] = new ConfigIssue(
@@ -274,12 +258,12 @@ final readonly class ProductionSecurityValidator
     /** @param list<ConfigIssue> $issues */
     private function validateWebhookReplay(array &$issues): void
     {
-        $profiles = $this->array($this->config->get('communication.webhooks.inbound', []));
+        $profiles = ValueNormalizer::associativeArray($this->config->get('communication.webhooks.inbound', []));
         foreach ($profiles as $profile => $definition) {
             if (!is_array($definition)) {
                 continue;
             }
-            $replay = $this->array($definition['replay'] ?? []);
+            $replay = ValueNormalizer::associativeArray($definition['replay'] ?? []);
             if (($replay['enabled'] ?? false) !== true) {
                 continue;
             }
@@ -309,7 +293,7 @@ final readonly class ProductionSecurityValidator
                 );
             }
 
-            $storeDefinition = $this->array($this->config->get('cache.stores.' . $store, []));
+            $storeDefinition = ValueNormalizer::associativeArray($this->config->get('cache.stores.' . $store, []));
             if (($storeDefinition['fail_open'] ?? true) !== false) {
                 $issues[] = new ConfigIssue(
                     sprintf('Webhook replay store "%s" must be fail-closed in production.', $store),
