@@ -36,7 +36,7 @@ it('writes structured records at the configured level and redacts nested secrets
         driver: 'file',
         minimumLevel: 'warning',
         path: $path,
-        redactedKeys: ['password', 'token'],
+        redactedKeys: ['PASSWORD', '', 'ToKeN'],
     );
 
     try {
@@ -44,7 +44,8 @@ it('writes structured records at the configured level and redacts nested secrets
         $logger->error('request failed', [
             'credentials' => [
                 'password' => 'do-not-write',
-                'access_token' => 'also-secret',
+                'access_TOKEN' => 'also-secret',
+                'label' => 'public',
             ],
             'exception' => new RuntimeException('exception-secret'),
         ]);
@@ -59,7 +60,8 @@ it('writes structured records at the configured level and redacts nested secrets
             ->and($record['level'])->toBe('error')
             ->and($record['context']['credentials'])->toBe([
                 'password' => '[REDACTED]',
-                'access_token' => '[REDACTED]',
+                'access_TOKEN' => '[REDACTED]',
+                'label' => 'public',
             ])
             ->and($record['context']['exception']['class'])->toBe(RuntimeException::class)
             ->and(json_encode($record, JSON_THROW_ON_ERROR))->not->toContain('do-not-write')
