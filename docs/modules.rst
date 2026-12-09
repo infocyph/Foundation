@@ -241,3 +241,15 @@ Foundation 4 breaking application changes
 The former 11-entry public catalog is removed: names such as ``auth``, ``database``, ``filesystem``, ``validation``, ``messaging``, ``communication``, ``logging``, ``operations``, ``resources`` and ``session`` are **not** installable aliases. This is a major-version contract change without an older-major shim. Replace ``module:install database`` with ``module:install data.database``, ``module:install auth --feature=otp`` with ``module:install security.mfa`` (and ``security.crypto`` when OTP is selected), and ``module:config:publish messaging`` with ``module:config:publish execution.messaging``.
 
 Upgrade by declaring current Composer package majors in the application's root manifest, selecting only the required ``modules.features`` and their conditional dependencies, validating plans/extension constraints, publishing missing owner configuration, and compiling a new immutable release generation. Migrate automated scripts and JSON parsers from v1 to **v2**. See :doc:`Configuration </reference/configuration>` and :doc:`Architecture </architecture/application-lifecycle>`. See the `release QA workflow <https://github.com/infocyph/Foundation/blob/main/.github/workflows/security-standards.yml>`__ for mandatory source/dependency, security and consumer verification. Sustained performance certification was discontinued without a passing verdict; production throughput requirements remain the deploying application's responsibility.
+
+Interoperability contracts
+--------------------------
+
+Foundation declares the PSR interfaces referenced directly in its source:
+PSR-3 logging, PSR-6 cache pools, PSR-11 containers, PSR-14 events,
+PSR-16 simple caches and PSR-20 clocks. CacheLayer deliberately supports both
+cache contracts through one native store. InterMix owns container behavior;
+Omnibus supplies the optional event implementation. Installing the small PSR
+interface packages does not enable optional modules or install their concrete
+implementations. PHP-FIG interface dependencies use compatible major versions;
+Foundation uses PSR-4 autoloading and PHPForge's PER Coding Style checks.
