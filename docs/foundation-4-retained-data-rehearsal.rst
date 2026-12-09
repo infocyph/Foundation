@@ -24,7 +24,7 @@ Verify current selected capabilities
 5. Capture CI source SHA, service matrix, backup/restore checksums, per-domain counts and any gaps. Do not promote unit or synthetic SQLite evidence to claims about unexercised production service backends.
 
 Foundation 4.0.1 MFA identity migration
--------------------------------------
+---------------------------------------
 
 For an existing 4.0.1 database, record the current auth migration
 ledger and take a verified snapshot before applying the registered

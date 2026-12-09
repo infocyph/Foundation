@@ -127,7 +127,7 @@ HTTP config and webhook receiver selection now enforce TLS and replay
 policy; duplicate normalized gRPC handler identities are rejected.
 
 Additional 4.x remediation contracts
------------------------------------
+------------------------------------
 
 For existing Foundation 4.0.1 applications, apply the registered
 auth migration before enabling the OTP recovery service on the new

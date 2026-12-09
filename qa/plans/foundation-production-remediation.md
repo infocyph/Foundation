@@ -1041,6 +1041,10 @@ Tree comparison against published 4.0.1 at 250456f4: 680 production PHP files to
 
 This is family-level review and traceability, not a certification of every individual subrule. The last complete passing mandatory suite is fa387b1; later runs cancelled during rolling work are not green evidence. New auth/session/migration documentation and review corrections are committed; no version, merge or tag selected. Keep the tracker until final evidence is captured and all applicable release gates are addressed.
 
+### B19b — preflight strict RST headings
+
+Review all five documentation files modified in the final rounds for heading adornment width. Correct two short new RST underlines before strict Sphinx qualification; the other reviewed headings have sufficient width. No claim of a Sphinx build pass. Rechecked all 13 latest first-party GitHub releases on 2026-12-09; current Composer floors remain aligned. Hosted QA pending.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
