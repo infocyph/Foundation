@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Config;
 
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
- * Validate only Foundation's application policy around OTP 6.1.
+ * Validate only Foundation's application policy around OTP 7.1.
  *
  * Algorithm parsing, secret decoding, OCRA suite parsing and verification
  * semantics remain OTP package responsibilities.
@@ -64,26 +65,9 @@ final readonly class OtpConfigValidator
             && preg_match('/\A[A-Z][A-Z0-9_]{1,127}\z/D', $value) === 1;
     }
 
-    private function integer(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-        if (!is_string($value) || preg_match('/^-?(?:0|[1-9]\d*)$/D', $value) !== 1) {
-            return null;
-        }
-
-        $validated = filter_var($value, FILTER_VALIDATE_INT);
-
-        return is_int($validated) ? $validated : null;
-    }
-
     private function positiveTimestamp(mixed $value): ?int
     {
-        if ($value === null) {
-            return null;
-        }
-        $resolved = $this->integer($value);
+        $resolved = ValueNormalizer::unsignedInt($value);
 
         return $resolved !== null && $resolved > 0 ? $resolved : null;
     }
@@ -92,7 +76,7 @@ final readonly class OtpConfigValidator
     private function range(array &$issues, string $key, int $minimum, int $maximum, int $default): void
     {
         $value = $this->config->get($key, $default);
-        $resolved = $this->integer($value);
+        $resolved = ValueNormalizer::unsignedInt($value);
         if ($resolved === null || $resolved < $minimum || $resolved > $maximum) {
             $issues[] = new ConfigIssue(
                 sprintf('%s must be an integer between %d and %d.', $key, $minimum, $maximum),

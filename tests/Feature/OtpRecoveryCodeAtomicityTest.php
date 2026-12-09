@@ -172,3 +172,22 @@ it('preserves single-use recovery-code semantics through the selected Foundation
             ->and($mfa->verifyRecoveryCode('recovery-owner', $regenerated->recoveryCodes[0])->successful())->toBeTrue();
     });
 });
+
+it('distinguishes malformed persisted OTP digests from a legitimately exhausted generation', function (): void {
+    $factors = new InMemoryMfaFactorStore();
+    $codes = new OtpRecoveryCodeStore($factors);
+    $issued = new DateTimeImmutable('@1700000000');
+    $digest = hash('sha256', 'recovery-code');
+    $codes->replace('account:owner', [$digest], $issued);
+    $factor = $factors->findForAccount('owner')[0];
+    $factors->save($factor->withMetadata([
+        'otp_recovery' => ['hashes' => null, 'total' => 1, 'issued_at' => $issued->getTimestamp()],
+    ]));
+
+    expect(fn() => $codes->metadata('account:owner'))->toThrow(RuntimeException::class, 'digests are malformed')
+        ->and(fn() => $codes->consume('account:owner', $digest, $issued))->toThrow(RuntimeException::class, 'digests are malformed');
+
+    $codes->replace('account:owner', [$digest], $issued);
+    expect($codes->consume('account:owner', $digest, $issued)['consumed'])->toBeTrue()
+        ->and($codes->metadata('account:owner'))->toMatchArray(['total' => 1, 'remaining' => 0]);
+});

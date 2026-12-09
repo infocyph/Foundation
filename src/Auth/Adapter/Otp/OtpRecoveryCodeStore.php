@@ -224,7 +224,12 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
             throw new RuntimeException('Stored OTP recovery state is malformed.');
         }
 
-        $hashes = $this->hashes(is_array($stored['hashes'] ?? null) ? $stored['hashes'] : []);
+        $storedHashes = $stored['hashes'] ?? null;
+        if (!is_array($storedHashes) || !array_is_list($storedHashes)) {
+            throw new RuntimeException('Stored OTP recovery digests are malformed.');
+        }
+
+        $hashes = $this->hashes($storedHashes);
         $total = $stored['total'] ?? null;
         $issuedAt = $stored['issued_at'] ?? null;
         $lastUsedAt = $stored['last_used_at'] ?? null;
