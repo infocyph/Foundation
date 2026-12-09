@@ -957,8 +957,9 @@ it('does not persist or reinitialize a browser session after a failed initial re
 
         /** @throws RuntimeException */
         #[\Override]
-        public function load(string $id, int $now): ?\Infocyph\Foundation\Session\SessionPayload
+        public function load(string $id, int $now): never
         {
+            unset($id, $now);
             ++$this->reads;
 
             throw new RuntimeException('Session backend read failed.');
@@ -967,12 +968,15 @@ it('does not persist or reinitialize a browser session after a failed initial re
         #[\Override]
         public function prune(int $now, int $limit = 1_000): int
         {
+            unset($now, $limit);
+
             return 0;
         }
 
         #[\Override]
         public function save(string $id, \Infocyph\Foundation\Session\SessionPayload $payload): void
         {
+            unset($id, $payload);
             ++$this->writes;
         }
     };
