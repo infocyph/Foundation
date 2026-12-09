@@ -86,7 +86,7 @@ final readonly class WebrickMiddlewareFactory
      */
     private function aliasMiddleware(array $definition, string ...$parameters): object|string
     {
-        $driver = $this->driverName($definition['driver'] ?? null);
+        $driver = ValueNormalizer::nullableString($definition['driver'] ?? null);
 
         if ($driver === 'throttle') {
             if (isset($parameters[0]) && is_numeric($parameters[0])) {
@@ -220,13 +220,6 @@ final readonly class WebrickMiddlewareFactory
         );
     }
 
-    private function driverName(mixed $value): ?string
-    {
-        return is_string($value) && $value !== ''
-            ? $value
-            : null;
-    }
-
     /**
      * @param array<string, mixed> $definition
      */
@@ -313,7 +306,7 @@ final readonly class WebrickMiddlewareFactory
             return null;
         }
 
-        $driver = $this->driverName($definition['driver'] ?? null);
+        $driver = ValueNormalizer::nullableString($definition['driver'] ?? null);
         if ($driver === null) {
             return null;
         }
@@ -430,7 +423,7 @@ final readonly class WebrickMiddlewareFactory
     private function normalizeDefinition(mixed $definition): ?array
     {
         if (is_string($definition) && $definition !== '') {
-            $driver = $this->driverName($definition);
+            $driver = ValueNormalizer::nullableString($definition);
 
             if ($driver === null) {
                 return null;
@@ -444,7 +437,7 @@ final readonly class WebrickMiddlewareFactory
         }
 
         $normalized = ValueNormalizer::associativeArray($definition);
-        $driver = $this->driverName($normalized['driver'] ?? null);
+        $driver = ValueNormalizer::nullableString($normalized['driver'] ?? null);
 
         if ($driver === null && isset($normalized['class']) && is_string($normalized['class'])) {
             $driver = $normalized['class'];

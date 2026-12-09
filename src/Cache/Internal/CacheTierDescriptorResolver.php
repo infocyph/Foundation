@@ -43,6 +43,19 @@ final readonly class CacheTierDescriptorResolver
         ];
     }
 
+    public static function resolvePath(ConfigRepository $config, string $path): string
+    {
+        if ($path === '' || PathManager::isAbsolute($path)) {
+            return $path;
+        }
+
+        $default = getcwd() ?: '.';
+
+        return ($config->getString('app.base_path', $default) ?? $default)
+            . DIRECTORY_SEPARATOR
+            . ltrim($path, DIRECTORY_SEPARATOR);
+    }
+
     /**
      * @param array<string,mixed> $store
      * @return list<array<string,mixed>>
@@ -75,7 +88,7 @@ final readonly class CacheTierDescriptorResolver
         foreach (['dir', 'base_dir'] as $key) {
             $path = $descriptor[$key] ?? null;
             if (is_string($path)) {
-                $descriptor[$key] = $this->resolvePath($path);
+                $descriptor[$key] = self::resolvePath($this->config, $path);
             }
         }
 
@@ -117,17 +130,6 @@ final readonly class CacheTierDescriptorResolver
         return $descriptor;
     }
 
-    private function resolvePath(string $path): string
-    {
-        if ($path === '' || PathManager::isAbsolute($path)) {
-            return $path;
-        }
-
-        return $this->stringConfig('app.base_path', getcwd() ?: '.')
-            . DIRECTORY_SEPARATOR
-            . ltrim($path, DIRECTORY_SEPARATOR);
-    }
-
     /**
      * @return array<string,mixed>
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
@@ -153,7 +155,7 @@ final readonly class CacheTierDescriptorResolver
         }
 
         $descriptor['namespace'] ??= CacheNamespace::derive(
-            $this->stringConfig('cache.prefix', 'foundation:'),
+            $this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:',
             $name . '.tier.' . $index,
         );
 
@@ -174,16 +176,9 @@ final readonly class CacheTierDescriptorResolver
     {
         $file = $descriptor['file'] ?? null;
         if (is_string($file)) {
-            $descriptor['file'] = $this->resolvePath($file);
+            $descriptor['file'] = self::resolvePath($this->config, $file);
         }
 
         return $descriptor;
-    }
-
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
     }
 }

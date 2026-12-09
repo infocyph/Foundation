@@ -223,7 +223,7 @@ final readonly class CacheLayerFactory
 
     public function storeName(?string $name = null): string
     {
-        return $name ?? $this->stringConfig('cache.default', 'memory');
+        return $name ?? ($this->config->getString('cache.default', 'memory') ?? 'memory');
     }
 
     /**
@@ -260,11 +260,6 @@ final readonly class CacheLayerFactory
                 $name,
             ));
         }
-    }
-
-    private function basePath(): string
-    {
-        return $this->stringConfig('app.base_path', getcwd() ?: '.');
     }
 
     /**
@@ -384,7 +379,7 @@ final readonly class CacheLayerFactory
         foreach ($keys as $key) {
             $path = ValueNormalizer::nullableString($config[$key] ?? null);
             if ($path !== null) {
-                return $this->resolvePath($path);
+                return CacheTierDescriptorResolver::resolvePath($this->config, $path);
             }
         }
 
@@ -470,7 +465,7 @@ final readonly class CacheLayerFactory
     private function namespace(string $name, array $store): string
     {
         return ValueNormalizer::nullableString($store['namespace'] ?? null)
-            ?? CacheNamespace::derive($this->stringConfig('cache.prefix', 'foundation:'), $name);
+            ?? CacheNamespace::derive($this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:', $name);
     }
 
     /**
@@ -671,15 +666,6 @@ final readonly class CacheLayerFactory
         return [$store, $this->driver($name, $store)];
     }
 
-    private function resolvePath(string $path): string
-    {
-        if ($path === '' || preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
-            return $path;
-        }
-
-        return $this->basePath() . DIRECTORY_SEPARATOR . ltrim($path, DIRECTORY_SEPARATOR);
-    }
-
     /** @return list<string> */
     private function seeds(mixed $value): array
     {
@@ -695,20 +681,13 @@ final readonly class CacheLayerFactory
             $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null,
         );
 
-        return $path === null ? null : $this->resolvePath($path);
+        return $path === null ? null : CacheTierDescriptorResolver::resolvePath($this->config, $path);
     }
 
     /** @return array<string,array<string,mixed>> */
     private function stores(): array
     {
         return $this->named('cache.stores');
-    }
-
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
     }
 
     /**

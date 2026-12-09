@@ -1189,3 +1189,7 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 | OPS-10 | OPcache Capacity, Warm-Up And Observability | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-11 | Development And Production Parity | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-12 | Administrative And One-Off Processes | Trace process, deployment and shutdown ownership | Pending individual disposition |
+
+### EP03a / EP04a — remove residual typed configuration and path forwarding
+
+Read ArrayKit 5.4.0 BaseConfigTrait::getString: it preserves empty strings and returns the supplied fallback for nonstrings, identical to the two CacheLayer factory stringConfig methods. Delegate directly. Share the cache-relative path policy in existing internal CacheTierDescriptorResolver; use PathManager::isAbsolute, preserve empty path, relative root, configured empty string and platform path behavior. Remove redundant basePath and duplicate resolvePath forwarding. WebrickMiddlewareFactory::driverName is identical to ValueNormalizer::nullableString; delegate directly. Five private methods removed, one existing resolver method promoted within the internal composition boundary; no new class, public application API or cache namespace change. STRUCT-05/11, CONFIG-04/06, TYPE-01; partial evidence only, mandatory hosted QA pending. Retain other normalization helpers where semantics differ (e.g. strict numeric float versus numeric strings). No benchmark claim.
