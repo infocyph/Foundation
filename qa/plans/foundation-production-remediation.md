@@ -1431,3 +1431,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08j — PostgreSQL OAuth identity conflict handling
 
 - DBLayer 6.2 PostgreSQL supports conflict-targeted UPSERT RETURNING; a duplicate primary ID yields no returned rows. Use this native path for replay, access status, authorization code and authorization creation. No exception-driven lookup after failed PostgreSQL inserts, no pre-read race, no update on duplicate. Other dialect paths unchanged pending separate classification; SQLite lacks advertised native RETURNING in DBLayer 6.2, and MySQL no-op update row counts depend on FOUND_ROWS. Refresh-token creation has a separate shared rotation insert path and is outstanding. Add hosted PostgreSQL transaction regression for replay/status duplicate claims and subsequent writes. DATA-01/02, SEC-01/07, TYPE-02 partial; exact-head QA pending. No gate changes.
+
+### EP12p / EP04h — DBLayer 6.3 published dependency floor and validation order
+
+- Published DBLayer 6.3 release (2026-12-09) introduces schema-eligible atomic single-row claims, version-aware native RETURNING and cache identity rotation. Align optional dependency floor and installed feature constraints, hosted fixture manifests and current documentation; retain DBLayer as opt-in. Rebuild/invalidate old query result caches with old workers quiesced at cutover.
+- Exact-head 6ffa655 Security & Standards run 48268659730 failed all six QA lanes: malformed access-status revoke input was wrapped in a TransactionException because ID validation occurred inside the transaction. Move validation ahead of transaction acquisition, preserving the explicit invalid-input contract. Extended qualification stays deferred.
+- Native claim adoption remains separate: SQL Server string keys and MySQL-family multiple unique keys are ineligible in 6.3. Do not silently catch eligibility errors or weaken schemas. Hosted verification pending.

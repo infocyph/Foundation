@@ -111,7 +111,7 @@ it('pins the complete seven-specialist module contract', function (): void {
     ))->toBe([
         'auth' => [],
         'communication' => ['infocyph/talkingbytes' => '^2.4'],
-        'database' => ['infocyph/dblayer' => '^6.2'],
+        'database' => ['infocyph/dblayer' => '^6.3'],
         'filesystem' => ['infocyph/pathwise' => '^4.3'],
         'messaging' => ['infocyph/omnibus' => '^4.1'],
         'security' => ['infocyph/epicrypt' => '^3.4'],

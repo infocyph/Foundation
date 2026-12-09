@@ -87,8 +87,8 @@ it('rejects incompatible root constraints and installed specialist versions', fu
     expect($plan['applicable'])->toBeFalse()
         ->and(count($plan['blockers']))->toBeGreaterThanOrEqual(2);
 
-    $context['root_requirements']['infocyph/dblayer'] = '^6.2';
-    $context['installed']['infocyph/dblayer'] = '6.2';
+    $context['root_requirements']['infocyph/dblayer'] = '^6.3';
+    $context['installed']['infocyph/dblayer'] = '6.3';
     expect($planner->plan('install', ['data.database'], $context)['applicable'])->toBeTrue();
 });
 
@@ -100,7 +100,7 @@ it('evaluates real conditional cross-module dependencies without enabling siblin
     $plan = $planner->plan('install', ['execution.messaging'], $ctx);
     expect($plan['required'])->toBe(['data.database', 'execution.messaging'])
         ->and($plan['effects']['require'])->toBe([
-            'infocyph/dblayer' => '^6.2',
+            'infocyph/dblayer' => '^6.3',
             'infocyph/omnibus' => '^4.1',
         ])
         ->and($plan['effects']['activate'])->toBe([]);
@@ -118,8 +118,8 @@ it('requires native packages and platform before enabling an explicitly allowed 
         ->and(implode(' ', $denied['blockers']))->toContain('Production capability policy');
 
     $ctx['allowlist'] = ['data.database'];
-    $ctx['installed']['infocyph/dblayer'] = '6.2';
-    $ctx['root_requirements']['infocyph/dblayer'] = '^6.2';
+    $ctx['installed']['infocyph/dblayer'] = '6.3';
+    $ctx['root_requirements']['infocyph/dblayer'] = '^6.3';
     expect($planner->plan('enable', ['data.database'], $ctx)['applicable'])->toBeTrue();
 
     $ctx['extensions'] = [];
@@ -224,8 +224,8 @@ it('checks conditional prerequisite readiness when enabling durable messaging', 
     expect($missing['applicable'])->toBeFalse()
         ->and(implode(' ', $missing['blockers']))->toContain('infocyph/dblayer');
 
-    $context['root_requirements']['infocyph/dblayer'] = '^6.2';
-    $context['installed']['infocyph/dblayer'] = '6.2';
+    $context['root_requirements']['infocyph/dblayer'] = '^6.3';
+    $context['installed']['infocyph/dblayer'] = '6.3';
     expect($planner->plan('enable', ['execution.messaging'], $context)['applicable'])->toBeTrue();
 });
 

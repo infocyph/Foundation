@@ -80,8 +80,8 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     #[\Override]
     public function revoke(string $issuer, string $tokenId, int $revokedAt): ?OAuthAccessTokenStatusRecord
     {
-        $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt): ?OAuthAccessTokenStatusRecord {
-            $id = $this->id($issuer, $tokenId);
+        $id = $this->id($issuer, $tokenId);
+        $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt, $id): ?OAuthAccessTokenStatusRecord {
             $transaction->execute(
                 sprintf(
                     'UPDATE %s SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',

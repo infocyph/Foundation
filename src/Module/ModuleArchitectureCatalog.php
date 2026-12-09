@@ -57,7 +57,7 @@ final class ModuleArchitectureCatalog
     private const array FEATURE_CRYPTO_PACKAGES = ['infocyph/epicrypt' => '^3.4'];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_DATABASE_PACKAGES = ['infocyph/dblayer' => '^6.2'];
+    private const array FEATURE_DATABASE_PACKAGES = ['infocyph/dblayer' => '^6.3'];
 
     /** @var non-empty-array<string,string> */
     private const array FEATURE_FILESYSTEM_PACKAGES = ['infocyph/pathwise' => '^4.3'];
