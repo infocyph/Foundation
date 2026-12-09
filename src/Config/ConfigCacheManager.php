@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Config;
 
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Application\ProviderFileLoader;
 use Infocyph\Foundation\Application\ServiceProviderInterface;
 
@@ -34,7 +35,7 @@ final readonly class ConfigCacheManager
     {
         $path = $path !== '' ? $path : 'bootstrap/cache/config';
 
-        return $this->absolute($path)
+        return PathManager::isAbsolute($path)
             ? rtrim($path, DIRECTORY_SEPARATOR)
             : $this->application->basePath(trim($path, DIRECTORY_SEPARATOR));
     }
@@ -75,11 +76,6 @@ final readonly class ConfigCacheManager
             $this->removeDirectory($staging);
             $this->removeDirectory($backup);
         }
-    }
-
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     /**
