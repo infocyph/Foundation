@@ -259,12 +259,13 @@ final readonly class ProductionSecurityValidator
     private function validateWebhookReplay(array &$issues): void
     {
         $profiles = ValueNormalizer::associativeArray($this->config->get('communication.webhooks.inbound', []));
+        $default = $this->string($this->config->get('communication.webhooks.default_inbound')) ?? 'default';
         foreach ($profiles as $profile => $definition) {
             if (!is_array($definition)) {
                 continue;
             }
             $replay = ValueNormalizer::associativeArray($definition['replay'] ?? []);
-            if (($replay['enabled'] ?? false) !== true) {
+            if (!ValueNormalizer::bool($replay['enabled'] ?? null, $profile === $default)) {
                 continue;
             }
 

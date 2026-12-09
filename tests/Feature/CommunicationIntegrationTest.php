@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Communication\CommunicationProfiles;
+use Infocyph\Foundation\Communication\CommunicationServiceProvider;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Config\ProductionSecurityValidator;
+use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -387,3 +391,32 @@ it('requires replay protection for direct production webhook profile composition
     expect(fn() => $profiles->webhookReceiver())->toThrow(LogicException::class, 'replay protection')
         ->and(fn() => $profiles->webhookReceiver('partner'))->toThrow(LogicException::class, 'replay protection');
 });
+
+it('rejects unsafe configured production replay stores before lazy backend resolution', function (string $driver, bool $failOpen, string $diagnostic): void {
+    $config = new ConfigRepository([
+        'app' => ['env' => 'production', 'capabilities' => ['communication']],
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'partner',
+            'inbound' => ['partner' => [
+                'secret' => 'test-production-webhook-key',
+                'replay' => ['store' => 'replay'],
+            ]],
+        ]],
+        'cache' => ['stores' => ['replay' => ['driver' => $driver, 'fail_open' => $failOpen]]],
+    ]);
+
+    expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(
+        new CommunicationProfiles($config),
+        $config,
+        new RuntimeStateContainer([]),
+    ))->toThrow(ConfigurationException::class, $diagnostic);
+
+    $messages = array_map(
+        static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->message,
+        new ProductionSecurityValidator($config)->validate(),
+    );
+    expect(implode('; ', $messages))->toContain($diagnostic);
+})->with([
+    'process-local' => ['memory', false, 'host-visible'],
+    'fail-open' => ['redis', true, 'fail-closed'],
+]);

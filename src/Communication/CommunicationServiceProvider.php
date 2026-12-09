@@ -9,6 +9,8 @@ use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Config\SharedStateTopology;
+use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
@@ -85,6 +87,7 @@ final class CommunicationServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
     public static function protectedWebhookReceiver(
         CommunicationProfiles $profiles,
@@ -93,11 +96,16 @@ final class CommunicationServiceProvider extends ServiceProvider
     ): WebhookReceiver {
         $profile = trim(ValueNormalizer::string($config->get('communication.webhooks.default_inbound'), 'default'));
         $profile = $profile !== '' ? $profile : 'default';
-        $configured = ValueNormalizer::associativeArray($config->get('communication.webhooks.inbound.' . $profile, []));
+        $inbound = ValueNormalizer::associativeArray($config->get('communication.webhooks.inbound', []));
+        $configured = ValueNormalizer::associativeArray($inbound[$profile] ?? null);
         $replay = ValueNormalizer::associativeArray($configured['replay'] ?? []);
         $store = trim(ValueNormalizer::string($replay['store'] ?? $config->get('cache.default')));
         if ($store === '') {
             throw new \LogicException('Webhook replay protection requires a configured CacheLayer store.');
+        }
+
+        if ($config->isProduction()) {
+            self::assertProductionReplayStore($config, $store);
         }
 
         $ttl = max(1, ValueNormalizer::int($replay['ttl_seconds'] ?? null, 86_400));
@@ -200,6 +208,21 @@ final class CommunicationServiceProvider extends ServiceProvider
         ));
 
         $builder->alias('foundation.communication', CommunicationProfiles::class);
+    }
+
+    /** @throws \Infocyph\Foundation\Exception\ConfigurationException */
+    private static function assertProductionReplayStore(ConfigRepository $config, string $store): void
+    {
+        $stores = ValueNormalizer::associativeArray($config->get('cache.stores', []));
+        $definition = $stores[$store] ?? null;
+        if (!is_array($definition)) {
+            throw new ConfigurationException('Production webhook replay protection requires a configured CacheLayer store.');
+        }
+
+        new SharedStateTopology($config)->assertCacheStore($store, 'Production webhook replay protection', requireAtomic: true);
+        if (($definition['fail_open'] ?? true) !== false) {
+            throw new ConfigurationException('Production webhook replay store must be fail-closed.');
+        }
     }
 
     /** @throws \UnexpectedValueException */
