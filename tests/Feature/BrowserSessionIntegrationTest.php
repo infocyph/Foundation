@@ -943,3 +943,53 @@ it('does not mutate local session records with a nonpositive prune budget', func
         ->and($store->prune($now, -1))->toBe(0)
         ->and($store->prune($now, 1))->toBe(1);
 });
+
+it('does not persist or reinitialize a browser session after a failed initial read', function (): void {
+    $config = SessionConfig::fromRepository(new ConfigRepository([
+        'session' => ['driver' => 'array'],
+    ]), sys_get_temp_dir() . '/foundation-browser-sessions');
+    $store = new class implements SessionStoreInterface {
+        public int $reads = 0;
+        public int $writes = 0;
+
+        #[\Override]
+        public function delete(string $id): void {}
+
+        /** @throws RuntimeException */
+        #[\Override]
+        public function load(string $id, int $now): ?\Infocyph\Foundation\Session\SessionPayload
+        {
+            ++$this->reads;
+
+            throw new RuntimeException('Session backend read failed.');
+        }
+
+        #[\Override]
+        public function prune(int $now, int $limit = 1_000): int
+        {
+            return 0;
+        }
+
+        #[\Override]
+        public function save(string $id, \Infocyph\Foundation\Session\SessionPayload $payload): void
+        {
+            ++$this->writes;
+        }
+    };
+    $session = new BrowserSession(
+        str_repeat('a', 64),
+        static fn(): SessionStoreInterface => $store,
+        static fn(): null => null,
+        $config,
+    );
+
+    try {
+        expect(fn(): mixed => $session->get('value'))->toThrow(RuntimeException::class, 'backend read failed')
+            ->and(fn() => $session->put('value', 'replacement'))->toThrow(LogicException::class, 'initialization did not complete')
+            ->and(fn() => $session->commit(time()))->toThrow(LogicException::class, 'initialization did not complete')
+            ->and($store->reads)->toBe(1)
+            ->and($store->writes)->toBe(0);
+    } finally {
+        $session->release();
+    }
+});

@@ -403,12 +403,14 @@ final class BrowserSession
     private function load(): void
     {
         $this->assertOpen();
-        $this->accessed = true;
         if ($this->loaded) {
             return;
         }
+        if ($this->accessed) {
+            throw new \LogicException('Browser session initialization did not complete.');
+        }
 
-        $this->loaded = true;
+        $this->accessed = true;
         if ($this->candidateId !== null) {
             $this->acquireLock($this->candidateId);
             $payload = ($this->store)()->load($this->candidateId, time());
@@ -416,11 +418,13 @@ final class BrowserSession
                 $this->id = $this->candidateId;
                 $this->data = $payload->data;
                 $this->flashCurrent = array_fill_keys($payload->flashKeys, true);
+                $this->loaded = true;
 
                 return;
             }
         }
 
         $this->id = self::generateId();
+        $this->loaded = true;
     }
 }
