@@ -12,6 +12,7 @@ use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\AccessTokenClaims;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord;
 use Infocyph\Foundation\Auth\Authorization\Decision\AuthorizationDecision;
+use Infocyph\Foundation\Auth\Authorization\Gate\Ability;
 use Infocyph\Foundation\Auth\Authorization\Gate\PermissionAuthorizer;
 use Infocyph\Foundation\Auth\Authorization\Grant\GrantResolver;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
@@ -643,4 +644,17 @@ it('keeps account session revocation isolated and never retrusts a revoked devic
     expect($stored)->toHaveCount(1)
         ->and($stored[0]->isRevoked())->toBeTrue()
         ->and($stored[0]->trusted)->toBeFalse();
+});
+
+it('matches exact and colon-delimited wildcard abilities without widening other patterns', function (): void {
+    $ability = new Ability('reports:read');
+
+    expect($ability->accepts('*'))->toBeTrue()
+        ->and($ability->accepts('reports:read'))->toBeTrue()
+        ->and($ability->accepts('reports:*'))->toBeTrue()
+        ->and($ability->accepts('report:*'))->toBeFalse()
+        ->and($ability->accepts('reports*'))->toBeFalse()
+        ->and($ability->accepts('reports:write'))->toBeFalse()
+        ->and($ability->accepts('Reports:*'))->toBeFalse()
+        ->and(new Ability('reports')->accepts('reports:*'))->toBeFalse();
 });

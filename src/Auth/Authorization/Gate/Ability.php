@@ -38,4 +38,14 @@ final readonly class Ability
 
         return new self($name, $resourceType, $resourceId, $context);
     }
+
+    public function accepts(string $grantedAbility): bool
+    {
+        if ($grantedAbility === '*' || $grantedAbility === $this->name) {
+            return true;
+        }
+
+        return str_ends_with($grantedAbility, ':*')
+            && str_starts_with($this->name, substr($grantedAbility, 0, -1));
+    }
 }

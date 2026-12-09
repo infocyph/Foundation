@@ -586,3 +586,14 @@ Retained application and data contracts
    * - Ordinary PHP/CLI/FPM without live Runwire context
      - Yes
      - Required synchronous operation of the current Core runtime, not a compatibility path
+
+Authorization ability matching
+------------------------------
+
+The stateless, final ``AbilityMatcher`` service has been removed. Use
+``Ability::from($requested)->accepts($granted)`` (or construct an
+``Ability`` directly). Exact matching, the global wildcard and
+colon-delimited prefix wildcards retain their existing semantics.
+Remove the matcher constructor argument from direct constructions of
+``GrantResolver`` and ``PermissionAuthorizer``; the clock and guest policy
+remain configurable. Rebuild generated service graphs after upgrading.

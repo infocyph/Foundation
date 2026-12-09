@@ -19,7 +19,6 @@ final readonly class PermissionAuthorizer implements AuthorizerInterface
         private PermissionStoreInterface $permissions,
         private RoleStoreInterface $roles,
         private GrantResolver $grants,
-        private AbilityMatcher $matcher = new AbilityMatcher(),
         private bool $allowGuests = false,
     ) {}
 
@@ -57,7 +56,7 @@ final readonly class PermissionAuthorizer implements AuthorizerInterface
         $requestedAbility = Ability::from($ability, $resource, $context);
 
         foreach ($this->directAndRolePermissions($accountId) as $permission) {
-            if ($this->matcher->matches($permission->name, $requestedAbility->name)) {
+            if ($requestedAbility->accepts($permission->name)) {
                 return AuthorizationDecision::allow('permission_granted', context: ['permission' => $permission->name] + $context);
             }
         }
