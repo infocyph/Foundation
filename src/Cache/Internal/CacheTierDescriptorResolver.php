@@ -31,11 +31,11 @@ final readonly class CacheTierDescriptorResolver
             ? []
             : ValueNormalizer::associativeArray($config->get('cache.connections.' . $name, []));
         $resolved = array_replace($configured, $definition);
-        $client = $resolved['client'] ?? null;
+        $client = ($resolved['client'] ?? null) instanceof \Redis ? $resolved['client'] : null;
         $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
 
         return [
-            'client' => $client instanceof \Redis ? $client : null,
+            'client' => $client,
             'dsn' => ValueNormalizer::string(
                 $resolved['dsn'] ?? null,
                 $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',

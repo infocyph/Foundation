@@ -45,8 +45,8 @@ final class ConfigExportValidator
             return ['path' => $path, 'type' => get_debug_type($value)];
         }
 
-        foreach ($value as $key => $child) {
-            $unsafe = self::forkUnsafe($child, $path . '.' . $key, $depth + 1);
+        foreach (array_keys($value) as $key) {
+            $unsafe = self::forkUnsafe($value[$key], $path . '.' . $key, $depth + 1);
             if ($unsafe !== null) {
                 return $unsafe;
             }
