@@ -82,8 +82,9 @@ final class MaintenanceRuntimeState implements MaintenanceStateInterface
             return $this->cached;
         }
 
+        $this->cached = $this->manager->status();
         $this->nextRefreshNs = $now + ($this->refreshMilliseconds * 1_000_000);
 
-        return $this->cached = $this->manager->status();
+        return $this->cached;
     }
 }

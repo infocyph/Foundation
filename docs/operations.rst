@@ -434,3 +434,9 @@ commands are quiesced. For example, from the application root:
 Uncoordinated external edits are detected at publication checkpoints; they cannot
 be serialized by a lock that the external writer does not acquire. Keep deployment
 activation and manual dependency maintenance within this coordinated boundary.
+
+Cache-backed maintenance accepts existing valid physical keys unchanged.
+The default logical key and other keys outside CacheLayer's public grammar
+are encoded into a domain-separated SHA3-256 physical key. Use distinct
+operator-owned cache namespaces for unrelated applications and reserve
+Foundation's maintenance key space for this control plane.
