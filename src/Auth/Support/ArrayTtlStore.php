@@ -62,9 +62,14 @@ final class ArrayTtlStore implements TtlStoreInterface
             throw new \InvalidArgumentException('Foundation auth TTL must be at least one second.');
         }
 
+        $now = $this->clock->now();
+        if ($now > PHP_INT_MAX - $ttlSeconds) {
+            throw new \InvalidArgumentException('Foundation auth TTL deadline exceeds the integer range.');
+        }
+
         $this->items[$key] = [
             'value' => $value,
-            'expires_at' => $this->clock->now() + $ttlSeconds,
+            'expires_at' => $now + $ttlSeconds,
         ];
     }
 }

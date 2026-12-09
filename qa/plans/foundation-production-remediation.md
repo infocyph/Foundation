@@ -931,6 +931,10 @@ Run [48220416679](https://github.com/infocyph/Foundation/actions/runs/4822041667
 
 CacheLayer 4.2 AtomicCounters exposes Redis/Valkey providers, not a clock-injectable local counter. Retain the existing development/test local implementation and fixed-window contract. Guard initial expiration arithmetic against integer overflow before storing a value; preserve existing deadlines (even when a subsequent TTL would overflow) and permanent counters. Add deterministic maximum-integer and expiry/reinitialization tests. No change to production distributed keys, algorithms or fallback policy. Expired inactive local-key reclamation remains a separate lifecycle review; no live-entry eviction or full scan introduced on the authentication path. Hosted verification pending.
 
+### B16R03 — local TTL deadline boundary
+
+The local clock-injectable ArrayTtlStore has the same unguarded expiry addition as the local counter. Validate the initial deadline before replacing state; preserve a live value on rejected TTL input, normal expiration and single consumption. Add deterministic maximum-integer regression. CacheLayerTtlStore remains the native atomic provider adapter; no production provider or persisted key changes. Hosted verification pending.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
