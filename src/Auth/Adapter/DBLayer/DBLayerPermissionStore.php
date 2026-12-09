@@ -20,17 +20,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
     #[\Override]
     public function assignPermissionToAccount(string $accountId, string $permissionId): void
     {
-        if ($this->exists(
-            sprintf('SELECT account_id FROM %s WHERE account_id = ? AND permission_id = ?', $this->table('accountPermissions')),
-            [$accountId, $permissionId],
-        )) {
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (account_id, permission_id, created_at) VALUES (?, ?, ?)', $this->table('accountPermissions')),
-            [$accountId, $permissionId, $this->now()],
-        );
+        $this->insertAssignment('accountPermissions', ['account_id' => $accountId, 'permission_id' => $permissionId]);
     }
 
     /**
@@ -43,17 +33,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
     #[\Override]
     public function assignPermissionToRole(string $roleId, string $permissionId): void
     {
-        if ($this->exists(
-            sprintf('SELECT role_id FROM %s WHERE role_id = ? AND permission_id = ?', $this->table('rolePermissions')),
-            [$roleId, $permissionId],
-        )) {
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (role_id, permission_id, created_at) VALUES (?, ?, ?)', $this->table('rolePermissions')),
-            [$roleId, $permissionId, $this->now()],
-        );
+        $this->insertAssignment('rolePermissions', ['role_id' => $roleId, 'permission_id' => $permissionId]);
     }
 
     /**

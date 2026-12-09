@@ -604,6 +604,31 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $permissions->assignPermissionToRole('editor', 'read');
         $permissions->assignPermissionToRole('unrelated', 'admin');
 
+        // Repeated assignments from a second real connection preserve the original row.
+        $roles->assignRole('owner', 'reader');
+        $permissions->assignPermissionToAccount('owner', 'read');
+        foreach ([$tables->accountRoles(), $tables->accountPermissions(), $tables->rolePermissions()] as $assignmentTable) {
+            $database->table($assignmentTable)->update(['created_at' => 123]);
+        }
+        $other = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+        try {
+            $otherServices = new RuntimeStateContainer([DBLayerFactory::class => $other->factory]);
+            $otherRoles = new DBLayerRoleStore($otherServices, $tables, $clock);
+            $otherPermissions = new DBLayerPermissionStore($otherServices, $tables, $clock);
+            $otherRoles->assignRole('owner', 'reader');
+            $otherPermissions->assignPermissionToAccount('owner', 'read');
+            $otherPermissions->assignPermissionToRole('reader', 'read');
+
+            expect($database->table($tables->accountRoles())->count())->toBe(1)
+                ->and($database->table($tables->accountPermissions())->count())->toBe(1)
+                ->and($database->table($tables->rolePermissions())->count())->toBe(3);
+            foreach ([$tables->accountRoles(), $tables->accountPermissions(), $tables->rolePermissions()] as $assignmentTable) {
+                expect($database->table($assignmentTable)->where('created_at', '!=', 123)->count())->toBe(0);
+            }
+        } finally {
+            $other->factory->connection()->disconnect();
+        }
+
         expect($permissions->permissionsForRoles([]))->toBe([]);
         $resolved = $permissions->permissionsForRoles(['reader', 'editor', 'reader']);
         expect($resolved)->toHaveCount(1)

@@ -20,17 +20,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
     #[\Override]
     public function assignRole(string $accountId, string $roleId): void
     {
-        if ($this->exists(
-            sprintf('SELECT account_id FROM %s WHERE account_id = ? AND role_id = ?', $this->table('accountRoles')),
-            [$accountId, $roleId],
-        )) {
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (account_id, role_id, created_at) VALUES (?, ?, ?)', $this->table('accountRoles')),
-            [$accountId, $roleId, $this->now()],
-        );
+        $this->insertAssignment('accountRoles', ['account_id' => $accountId, 'role_id' => $roleId]);
     }
 
     /**
