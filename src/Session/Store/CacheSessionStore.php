@@ -20,17 +20,21 @@ final readonly class CacheSessionStore implements SessionStoreInterface
      * @throws \Psr\SimpleCache\InvalidArgumentException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     #[\Override]
     public function delete(string $id): void
     {
-        $this->cache->delete($this->key($id));
+        if (!$this->cache->delete($this->key($id))) {
+            throw new \RuntimeException('Unable to delete the browser session from the configured cache store.');
+        }
     }
 
     /**
      * @throws \Psr\SimpleCache\InvalidArgumentException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     #[\Override]
     public function load(string $id, int $now): ?SessionPayload

@@ -8,6 +8,7 @@ use Closure;
 use Infocyph\CacheLayer\Cache\Lock\LockHandle;
 use Infocyph\CacheLayer\Cache\Lock\LockProviderInterface;
 use Infocyph\Foundation\Cache\FoundationCacheKey;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Webrick\Request\Request;
 
 /** @api */
@@ -237,19 +238,7 @@ final class BrowserSession
      */
     public function oldInput(): array
     {
-        $input = $this->get('_old_input', []);
-        if (!is_array($input)) {
-            return [];
-        }
-
-        $normalized = [];
-        foreach ($input as $key => $value) {
-            if (is_string($key)) {
-                $normalized[$key] = $value;
-            }
-        }
-
-        return $normalized;
+        return ValueNormalizer::associativeArray($this->get('_old_input', []));
     }
 
     /**

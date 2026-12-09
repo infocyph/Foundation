@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Session;
 
+use Infocyph\Foundation\Support\ValueNormalizer;
+
 final class SessionPayload
 {
     private ?string $encoded = null;
@@ -38,14 +40,7 @@ final class SessionPayload
             }
         }
 
-        $normalizedData = [];
-        foreach ($data as $key => $value) {
-            if (is_string($key)) {
-                $normalizedData[$key] = $value;
-            }
-        }
-
-        return new self($normalizedData, array_values(array_unique($normalizedFlash)), $expiresAt);
+        return new self(ValueNormalizer::associativeArray($data), array_values(array_unique($normalizedFlash)), $expiresAt);
     }
 
     public static function fromJson(string $payload): ?self

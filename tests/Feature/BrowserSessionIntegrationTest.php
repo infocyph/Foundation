@@ -473,6 +473,31 @@ it('reports cache session persistence failures', function (): void {
         ->toThrow(RuntimeException::class, 'Unable to persist the browser session');
 });
 
+it('fails browser session invalidation and rotation when native cache deletion fails', function (): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new LogicException('The PHPUnit stub requires PHP CLI.');
+    }
+    $id = str_repeat('b', 64);
+    $payload = new \Infocyph\Foundation\Session\SessionPayload(['account' => 7], [], time() + 60);
+    $cache = $this->createStub(CacheInterface::class);
+    $cache->method('get')->willReturn($payload->toArray());
+    $cache->method('delete')->willReturn(false);
+    $store = new CacheSessionStore($cache);
+    $config = SessionConfig::fromRepository(new ConfigRepository([
+        'session' => ['driver' => 'cache', 'lock' => ['enabled' => false]],
+    ]), sys_get_temp_dir() . '/foundation-browser-sessions');
+    $session = new BrowserSession($id, static fn(): SessionStoreInterface => $store, static fn(): null => null, $config);
+
+    try {
+        expect(fn() => $session->regenerate())->toThrow(RuntimeException::class, 'Unable to delete the browser session')
+            ->and($session->id())->toBe($id)
+            ->and(fn() => $session->invalidate())->toThrow(RuntimeException::class, 'Unable to delete the browser session')
+            ->and($session->get('account'))->toBe(7);
+    } finally {
+        $session->release();
+    }
+});
+
 it('reports database session failures after a connection is lost', function (): void {
     $payload = new \Infocyph\Foundation\Session\SessionPayload(['account' => 7], [], time() + 60);
     $connection = new Connection(new ConnectionConfig(['driver' => 'sqlite', 'database' => ':memory:']));
