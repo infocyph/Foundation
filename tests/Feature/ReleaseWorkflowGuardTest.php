@@ -196,6 +196,15 @@ it('gates extended integration on explicit same-repository qualification without
         ->and($http['jobs']['plan']['if'] ?? null)->toBe("github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))")
         ->and(foundationStringMap($http['on']['pull_request'] ?? null)['types'] ?? null)->toBe(['opened', 'synchronize', 'reopened', 'labeled'])
         ->and($http['jobs'])->toHaveKeys(['plan', 'native-transport-control', 'qualify']);
+
+    $steps = json_encode($http['jobs']['qualify']['steps'] ?? [], JSON_THROW_ON_ERROR);
+    expect($steps)->toContain(
+        'Migrate frozen order workload to native Pathwise storage context',
+        'Orders.php HttpOrders.php',
+        'make(StorageContext::class)->filesystem',
+        'order-storage-api-migration.diff',
+        'order-storage-source.sha256',
+    );
 });
 
 /**

@@ -234,6 +234,39 @@ jobs:
           cmp "$candidate/composer.json" vendor/infocyph/foundation/composer.json
           test ! -L vendor/infocyph/foundation
           test ! -d vendor/infocyph/phpforge
+      - name: Migrate frozen order workload to native Pathwise storage context
+        if: matrix.scenario == 'http'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in Orders.php HttpOrders.php; do
+            git show "HEAD:qa/workloads/$file" | cmp - "$PROJECT/lab/$file"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for name in ("Orders.php", "HttpOrders.php"):
+              path = Path("qa/workloads") / name
+              original = path.read_text()
+              replacements = [
+                  (r"use Infocyph\Foundation\Filesystem\StorageRegistry;", r"use Infocyph\Pathwise\Storage\StorageContext;"),
+                  ("->make(StorageRegistry::class)->disk('local')", "->make(StorageContext::class)->filesystem('local')"),
+              ]
+              for old, new in replacements:
+                  if original.count(old) != 1:
+                      raise SystemExit(f"Frozen storage migration context changed: {name}")
+                  original = original.replace(old, new, 1)
+              path.write_text(original)
+          PY
+          git diff --check -- qa/workloads/Orders.php qa/workloads/HttpOrders.php
+          git diff -- qa/workloads/Orders.php qa/workloads/HttpOrders.php > "$EVIDENCE/order-storage-api-migration.diff"
+          for file in Orders.php HttpOrders.php; do
+            php -l "qa/workloads/$file"
+            cp "qa/workloads/$file" "$PROJECT/lab/$file"
+            cmp "qa/workloads/$file" "$PROJECT/lab/$file"
+            php -l "$PROJECT/lab/$file"
+          done
+          sha256sum qa/workloads/Orders.php qa/workloads/HttpOrders.php "$PROJECT/lab/Orders.php" "$PROJECT/lab/HttpOrders.php" > "$EVIDENCE/order-storage-source.sha256"
       - name: Apply reviewed OAuth public-key assertion migration
         if: matrix.scenario == 'oauth-http'
         shell: bash
