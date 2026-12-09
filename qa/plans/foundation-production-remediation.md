@@ -1221,3 +1221,7 @@ At 384597f3 run [48238396160](https://github.com/infocyph/Foundation/actions/run
 ### EP12b — correct credential resolver formatting
 
 Mandatory run 48239203324 at b5ba4b7: all three analysis lanes green; six QA lanes failed on one Pint class-attribute separation issue in OAuthBearerTokenPrincipalResolver. Pest, Rector, PHPCS and reference integrity passed in inspected PHP 8.5 stable lane. Remove extra blank line left by extraction, no behavior or detector change. Fresh hosted verification required.
+
+### EP06b / EP11a — avoid cleanup snapshot materialization
+
+RuntimeExecutionState cleanup previously reversed callbacks, reindexed lease and both connection maps, then allocated a merged connection array; SessionExecutionState reversed the active session list. Snapshot the existing arrays by value, detach scope-owned state before invoking external cleanup, traverse the already-list callbacks/sessions by reverse index, and clean the named and fresh connection maps in their original separate acquisition order. Preserve LIFO callback/session cleanup, lease-before-connection release, first failure precedence, cleanup after exceptions, idempotency and no cross-request retained resource. No manual reference/unset strategy or new type. Existing scope/transaction and browser-session regressions remain mandatory. MEM-07/09, DATA-04, OPS-05; hosted verification pending; no benchmark claim.
