@@ -111,6 +111,7 @@ final class JsonLogger extends AbstractLogger
         }
 
         $key = strtolower($key);
+
         return array_any($this->redactedKeys, static fn(string $sensitive): bool => str_contains($key, $sensitive));
     }
 

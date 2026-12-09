@@ -1257,3 +1257,7 @@ Exact-head [run 48242394910](https://github.com/infocyph/Foundation/actions/runs
 ### EP05e / EP06c — index local authorization assignments
 
 Replace linear strict membership scans and filtered/reindexed copies in InMemoryPermissionStore and InMemoryRoleStore with ordered ID-to-string-ID maps. PHP numeric-string array keys may be integers, so retain the original string as the value and deduplicate roles by ID without array_keys conversion. Preserve first-assignment order, revoke/reassign ordering, unknown IDs, isolation and idempotent operations; remove empty owner buckets. Add focused tests including distinct numeric-looking string IDs. No database schema or distributed authorization change. STRUCT-11, MEM-01/04/05/07/09 partial; hosted verification pending, no measured throughput claim.
+
+### EP12e — final logger predicate formatting
+
+Hosted run [48245575038](https://github.com/infocyph/Foundation/actions/runs/48245575038) on c22c0d5: all three analysis lanes and completed production/security regressions passed; inspected PHP 8.4-lowest and both PHP 8.6 QA logs pass Pest and Rector but fail the identical Pint blank_line_before_statement diagnostic in JsonLogger. Add the required blank before return; no policy or test change. Exact new-head mandatory results pending.
