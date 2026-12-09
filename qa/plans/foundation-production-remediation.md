@@ -1045,6 +1045,12 @@ This is family-level review and traceability, not a certification of every indiv
 
 Review all five documentation files modified in the final rounds for heading adornment width. Correct two short new RST underlines before strict Sphinx qualification; the other reviewed headings have sufficient width. No claim of a Sphinx build pass. Rechecked all 13 latest first-party GitHub releases on 2026-12-09; current Composer floors remain aligned. Hosted QA pending.
 
+### B20a — restore explicit functional qualification
+
+Exact head 5416820 completed [48231904619](https://github.com/infocyph/Foundation/actions/runs/48231904619): 24 passed, zero failed, six intentionally deferred. All PHPStan/Psalm, stable/lowest QA, core and selected consumer, risk isolation and release/storage/transaction lanes passed. Previous HTTP qualification 47990052421 at a758312 passed 161/161 jobs; it is historical, not proof of this candidate.
+
+PR #24 already carries the foundation-http-qualification label. Restore opt-in same-repository labeled pull-request qualification for the frozen 158 HTTP tuples and two native controls, and the six extended functional jobs in Security & Standards. Ordinary unlabeled PRs retain the reduced mandatory suite. Manual dispatch and existing tagged-release conditions remain; benchmark input stays false and no sustained performance suite is enabled. Existing assertions, scenario matrix, failure propagation, permissions and candidate source checks unchanged. No release tag or merge. Updated workflow guard tests and recorded the gate restoration. Exact-head extended evidence pending.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.

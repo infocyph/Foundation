@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   infbyte-module-lifecycle:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Published Infbyte / candidate Foundation lifecycle / PHP ${{ matrix.php }} / ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -115,7 +115,7 @@ jobs:
     secrets:
       COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
   runtime-hosts:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native Runwire serving / PHP ${{ matrix.php }} / ${{ matrix.extension }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -237,7 +237,7 @@ jobs:
 
 
   talkingbytes-mailpit:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native SMTP / Mailpit - Foundation / TalkingBytes
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -263,7 +263,7 @@ jobs:
         run: php tests/Fixtures/talkingbytes_mailpit_probe.php
 
   talkingbytes-grpc:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native gRPC wire - Foundation / TalkingBytes / PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -583,7 +583,7 @@ jobs:
 
 
   redis-cluster:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native Redis Cluster - Foundation / CacheLayer
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -916,7 +916,7 @@ jobs:
           retention-days: 30
 
   documentation:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Infbyte documentation / Sphinx
     runs-on: ubuntu-latest
     timeout-minutes: 10
