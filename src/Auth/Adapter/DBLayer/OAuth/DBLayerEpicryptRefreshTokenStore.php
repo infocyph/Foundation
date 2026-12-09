@@ -23,12 +23,18 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
-        try {
-            $this->insert($this->connection(), $record);
+        $connection = $this->connection();
+        $query = $connection->table($this->table('oauthRefreshTokens'));
+        $values = $this->values($record);
+        if (in_array($connection->getDriverName(), ['pgsql', 'sqlite'], true)) {
+            return $query->insertIfAbsent($values, ['id']);
+        }
 
-            return true;
-        } catch (\Throwable $exception) {
-            if ($this->findRow($this->connection(), $record->tokenId) !== null) {
+        try {
+            return $query->insert($values);
+        } catch (\Infocyph\DBLayer\Exceptions\DBException $exception) {
+            if ($exception->isNativeUniqueViolation($connection->getDriverName())
+                && $this->findRow($connection, $record->tokenId) !== null) {
                 return false;
             }
 
@@ -183,34 +189,6 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     }
 
     /**
-     * @throws \RuntimeException
-     * @throws \LogicException
-     * @throws \Throwable
-     */
-    private function insert(Connection $connection, RefreshTokenRecord $record): void
-    {
-        $grant = $record->grant;
-        $connection->table($this->table('oauthRefreshTokens'))->insert([
-            'id' => $record->tokenId,
-            'token_hash' => hash('sha256', "epicrypt-refresh\0" . $record->tokenId),
-            'family_id' => $record->familyId,
-            'client_id' => $grant->clientId,
-            'account_id' => $grant->subject,
-            'device_id' => null,
-            'authorization_id' => $grant->authorizationId,
-            'scopes' => DBLayerJson::encodeList($grant->scopes),
-            'audiences' => DBLayerJson::encodeList($grant->audiences),
-            'issued_at' => $record->issuedAt,
-            'expires_at' => $grant->expiresAt,
-            'idle_expires_at' => $record->idleExpiresAt,
-            'dpop_jkt' => $grant->dpopKeyThumbprint,
-            'rotated_at' => null,
-            'revoked_at' => null,
-            'metadata' => null,
-        ]);
-    }
-
-    /**
      * @param array<string,mixed> $row
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
@@ -307,8 +285,36 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             return RefreshTokenRotationStatus::CONFLICT;
         }
 
-        $this->insert($transaction, $replacement);
+        $transaction->table($this->table('oauthRefreshTokens'))->insert($this->values($replacement));
 
         return RefreshTokenRotationStatus::ROTATED;
+    }
+
+    /**
+     * @return array<string,mixed>
+     * @throws \Throwable
+     */
+    private function values(RefreshTokenRecord $record): array
+    {
+        $grant = $record->grant;
+
+        return [
+            'id' => $record->tokenId,
+            'token_hash' => hash('sha256', "epicrypt-refresh\0" . $record->tokenId),
+            'family_id' => $record->familyId,
+            'client_id' => $grant->clientId,
+            'account_id' => $grant->subject,
+            'device_id' => null,
+            'authorization_id' => $grant->authorizationId,
+            'scopes' => DBLayerJson::encodeList($grant->scopes),
+            'audiences' => DBLayerJson::encodeList($grant->audiences),
+            'issued_at' => $record->issuedAt,
+            'expires_at' => $grant->expiresAt,
+            'idle_expires_at' => $record->idleExpiresAt,
+            'dpop_jkt' => $grant->dpopKeyThumbprint,
+            'rotated_at' => null,
+            'revoked_at' => null,
+            'metadata' => null,
+        ];
     }
 }

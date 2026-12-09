@@ -77,7 +77,11 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
 
     try {
         $runner->run();
-        expect($store->create($current))->toBeTrue();
+        $factory->connection()->transaction(function () use ($store, $current): void {
+            expect($store->create($current))->toBeTrue()
+                ->and($store->create($current))->toBeFalse()
+                ->and($store->inspect($current, 101))->toBe(RefreshTokenInspectionStatus::ACTIVE);
+        });
 
         $first = $store->rotate($current, $replacement, 'client-1', null, 200);
         $second = $store->rotate($current, $replayReplacement, 'client-1', null, 201);
