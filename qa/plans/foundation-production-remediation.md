@@ -943,6 +943,10 @@ Remove repeated string-key filtering in SharedStateTopology, CacheTierDescriptor
 
 Run [48222973440](https://github.com/infocyph/Foundation/actions/runs/48222973440) at 623cdf2 reports PHPStan pass and one Psalm finding per version: Pest toBeResource narrows the local process before the explicit resource guard. Retain the explicit throwing guard (same mandatory process-start assertion), remove the redundant preceding Pest assertion. The prior six errors no longer appear. No suppression or relaxed process/concurrency requirement. Hosted revalidation pending.
 
+### B16R02 — share native JWT verification mapping
+
+Access and refresh adapters duplicate the complete Epicrypt JWT verification/failure/purpose/result mapping. Consolidate in the existing EpicryptTokenFactory; retain explicit independent type and purpose at each caller, native issuer/audience/lifetime/algorithm policy, nullable claims mapping and expired/invalid distinction. Reuse the stateless EpicryptClockAdapter for all JWT and signed-payload instances from the same factory; its clock remains live and secrets are still resolved per operation. No key caching, token-format or persisted-hash change. Existing token tests remain authoritative; hosted verification pending. STRUCT, PERF, SEC, COMPAT.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
