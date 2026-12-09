@@ -203,10 +203,10 @@ final readonly class OAuthClientManager
             if ($audience === '' || strlen($audience) > 2048 || isset($normalized[$audience])) {
                 throw new \InvalidArgumentException('OAuth client audience policy is invalid.');
             }
-            $normalized[$audience] = true;
+            $normalized[$audience] = $audience;
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 
     /**
@@ -299,10 +299,10 @@ final readonly class OAuthClientManager
             if (!is_string($uri) || !$this->validRedirectUri($uri, $metadata) || isset($normalized[$uri])) {
                 throw new \InvalidArgumentException('OAuth redirect URI policy is invalid.');
             }
-            $normalized[$uri] = true;
+            $normalized[$uri] = $uri;
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 
     /**
@@ -321,10 +321,10 @@ final readonly class OAuthClientManager
             if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9:._-]{0,190}\z/D', $scope) !== 1 || isset($normalized[$scope])) {
                 throw new \InvalidArgumentException('OAuth scope policy is invalid.');
             }
-            $normalized[$scope] = true;
+            $normalized[$scope] = $scope;
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 
     /**

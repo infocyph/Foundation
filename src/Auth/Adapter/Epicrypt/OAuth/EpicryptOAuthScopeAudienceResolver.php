@@ -36,14 +36,13 @@ final readonly class EpicryptOAuthScopeAudienceResolver implements OAuthScopeAud
         }
 
         try {
-            /** @var list<string> $audiences */
             return $this->scopes->resolve($foundation, $scopes, $audiences)->audiences;
         } catch (\InvalidArgumentException) {
             return [];
         }
     }
 
-    /** @param array<string,true> $selected */
+    /** @param array<array-key,string> $selected */
     private function collectMappedAudiences(array &$selected, mixed $configured): void
     {
         $values = is_string($configured) ? [$configured] : $configured;
@@ -53,7 +52,7 @@ final readonly class EpicryptOAuthScopeAudienceResolver implements OAuthScopeAud
 
         foreach ($values as $audience) {
             if (is_string($audience) && $audience !== '') {
-                $selected[$audience] = true;
+                $selected[$audience] = $audience;
             }
         }
     }
@@ -69,12 +68,12 @@ final readonly class EpicryptOAuthScopeAudienceResolver implements OAuthScopeAud
             return [];
         }
 
-        /** @var array<string, true> $selected */
+        /** @var array<array-key, string> $selected */
         $selected = [];
         foreach ($scopes as $scope) {
             $this->collectMappedAudiences($selected, $mapping[$scope] ?? null);
         }
 
-        return array_keys($selected);
+        return array_values($selected);
     }
 }
