@@ -178,8 +178,8 @@ PHP, var_export($autoload, true), $response);
     );
     if (!$result->successful() || $result->stderr !== '') {
         throw new RuntimeException(sprintf(
-            'SAPI emission probe failed with exit %d: %s',
-            $result->exitCode,
+            'SAPI emission probe failed with exit %s: %s',
+            (string) ($result->exitCode ?? 'unavailable'),
             $result->stderr,
         ));
     }

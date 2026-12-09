@@ -4,85 +4,19 @@ declare(strict_types=1);
 
 namespace Infocyph;
 
-use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Messaging\MessagingDatabaseSchema;
-use Infocyph\Foundation\Operations\RuntimeControl;
+use Infocyph\Foundation\Tests\Fixtures\ManagedPoolProbeCodec;
+use Infocyph\Foundation\Tests\Fixtures\ManagedPoolProbeHandler;
+use Infocyph\Foundation\Tests\Fixtures\ManagedPoolProbeMessage;
 use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\Foundation\Worker\WorkerManager;
 use Infocyph\Omnibus\MessageBus;
-use Infocyph\Omnibus\Serialization\MessageCodec;
 use InvalidArgumentException;
 use RuntimeException;
-use UnexpectedValueException;
 
 require_once __DIR__ . '/ProbeInput.php';
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
-
-final readonly class ManagedPoolProbeMessage
-{
-    public function __construct(public string $value) {}
-}
-
-final readonly class ManagedPoolProbeCodec implements MessageCodec
-{
-    #[\Override]
-    public function alias(): string
-    {
-        return 'foundation.managed-pool-probe.v1';
-    }
-
-    /** @throws UnexpectedValueException */
-    #[\Override]
-    public function decode(array $payload): object
-    {
-        $value = $payload['value'] ?? null;
-        if (!is_string($value)) {
-            throw new UnexpectedValueException('Invalid managed pool message.');
-        }
-
-        return new ManagedPoolProbeMessage($value);
-    }
-
-    /** @throws InvalidArgumentException */
-    #[\Override]
-    public function encode(object $message): array
-    {
-        if (!$message instanceof ManagedPoolProbeMessage) {
-            throw new InvalidArgumentException('Invalid managed pool message type.');
-        }
-
-        return ['value' => $message->value];
-    }
-
-    #[\Override]
-    public function type(): string
-    {
-        return ManagedPoolProbeMessage::class;
-    }
-}
-
-final readonly class ManagedPoolProbeHandler
-{
-    public function __construct(private Application $application) {}
-
-    /** @throws \Throwable */
-    public function __invoke(ManagedPoolProbeMessage $message): void
-    {
-        $pid = getmypid();
-        if (!is_int($pid)) {
-            throw new RuntimeException('Unable to identify managed child.');
-        }
-        $line = json_encode(['pid' => $pid, 'value' => $message->value], JSON_THROW_ON_ERROR) . "\n";
-        if (file_put_contents($this->application->basePath('deliveries.jsonl'), $line, FILE_APPEND | LOCK_EX) === false) {
-            throw new RuntimeException('Unable to record managed delivery.');
-        }
-
-        if ($message->value === 'second') {
-            new RuntimeControl($this->application)->signal('worker', 'probe');
-        }
-    }
-}
 
 $arguments = ProbeInput::fromServer($_SERVER);
 $root = ProbeInput::project(ProbeInput::argument($arguments, 1));

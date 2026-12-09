@@ -32,7 +32,7 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
         $commands = [];
         foreach (['issue', 'revoke'] as $operation) {
             $pipes = [];
-            $commands[$operation] = proc_open(
+            $process = proc_open(
                 [
                     PHP_BINARY,
                     '-r',
@@ -49,11 +49,11 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
                 $pipes,
                 dirname(__DIR__, 2),
             );
-            expect($commands[$operation])->toBeResource();
-            if (!is_resource($commands[$operation])) {
+            expect($process)->toBeResource();
+            if (!is_resource($process)) {
                 throw new RuntimeException('Unable to start PAT concurrency worker.');
             }
-            $commands[$operation] = [$commands[$operation], $pipes];
+            $commands[$operation] = [$process, $pipes];
         }
 
         touch($start);

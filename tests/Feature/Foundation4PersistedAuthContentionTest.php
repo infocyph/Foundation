@@ -107,7 +107,8 @@ it('commits one persisted auth transition across independent competing processes
             $record = match ($kind) {
                 'reset' => new PasswordResetRequest('source', 'owner', $now, $now + 300),
                 'email' => new EmailVerificationRequest('source', 'owner', 'owner@example.test', $now, $now + 300),
-                'refresh', 'remember' => AuthContentionFixture::token($kind, 'source', $now),
+                'refresh' => AuthContentionFixture::token('refresh', 'source', $now),
+                'remember' => AuthContentionFixture::token('remember', 'source', $now),
                 'session' => new AuthSession('source', 'owner', null, $now, $now, $now + 300),
                 'passkey' => new PasskeyCredential('source', 'owner', 'credential', null, 'key', 0, [], $now),
             };

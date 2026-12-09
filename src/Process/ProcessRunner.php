@@ -100,6 +100,15 @@ final readonly class ProcessRunner
         return new NativeRunner($this->policy($options, $environment))->run($native, $stdout, $stderr, $control);
     }
 
+    private static function normalExitCode(ProcessResult $result): int
+    {
+        if ($result->successful()) {
+            return 0;
+        }
+
+        return ($result->exitCode === null || $result->exitCode === 0) ? 1 : $result->exitCode;
+    }
+
     /**
      * Automatic mode never displaces a host-owned signal handler.
      * Explicit true remains subject to Runwire's exclusive ownership check.
@@ -139,15 +148,6 @@ final readonly class ProcessRunner
         return $options->captureOutput
             ? ($consumer === null ? IoMode::CAPTURE : IoMode::CAPTURE_AND_STREAM)
             : IoMode::STREAM;
-    }
-
-    private static function normalExitCode(ProcessResult $result): int
-    {
-        if ($result->successful()) {
-            return 0;
-        }
-
-        return ($result->exitCode === null || $result->exitCode === 0) ? 1 : $result->exitCode;
     }
 
     /**
