@@ -331,3 +331,17 @@ function foundationRuntimeCapabilityDefinitions(ConfigRepository $config, Runtim
 
     return $builder->definitionGraph()->definitions();
 }
+
+it('keeps mixed capability list-map precedence identical in readiness and graph composition', function (): void {
+    foreach ([
+        ['auth', 'auth' => false],
+        ['auth' => false, 'auth'],
+    ] as $capabilities) {
+        $config = new ConfigRepository(['app' => ['capabilities' => $capabilities]]);
+        $context = FoundationBuildContext::fromConfig($config, RuntimeMode::Cli);
+        $readiness = new ConfiguredCapabilities($config);
+
+        expect($readiness->enabled('auth'))->toBe($context->permitsCapability('auth'))
+            ->and($readiness->enabled('runwire'))->toBeTrue();
+    }
+});

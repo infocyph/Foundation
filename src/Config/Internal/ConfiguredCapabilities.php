@@ -70,20 +70,6 @@ final readonly class ConfiguredCapabilities
             return false;
         }
 
-        foreach ($configured as $name => $enabled) {
-            if (is_int($name)) {
-                if (is_string($enabled) && $enabled === $capability) {
-                    return true;
-                }
-
-                continue;
-            }
-
-            if ($name === $capability) {
-                return ValueNormalizer::bool($enabled, false);
-            }
-        }
-
-        return false;
+        return ModuleFeatureCapabilityPolicy::normalizeCapabilities($configured)[$capability] ?? false;
     }
 }

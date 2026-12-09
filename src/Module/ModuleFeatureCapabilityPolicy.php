@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Module;
 
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
  * Compile-time-only policy for the staged 3-module/8-feature topology.
@@ -61,6 +62,32 @@ final class ModuleFeatureCapabilityPolicy
         self::assertSelectedDependencies($selected, $config, $catalog);
 
         return $selected;
+    }
+
+    /**
+     * @param array<int|string, mixed> $capabilities
+     * @return array<string, bool>
+     */
+    public static function normalizeCapabilities(array $capabilities): array
+    {
+        $normalized = [];
+        foreach ($capabilities as $name => $enabled) {
+            if (is_int($name)) {
+                if (is_string($enabled) && $enabled !== '') {
+                    $normalized[$enabled] = true;
+                }
+
+                continue;
+            }
+
+            if ($name !== '') {
+                $normalized[$name] = ValueNormalizer::bool($enabled, false);
+            }
+        }
+
+        ksort($normalized);
+
+        return $normalized;
     }
 
     public static function owner(string $capability): ?string

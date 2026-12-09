@@ -61,7 +61,7 @@ final readonly class FoundationBuildContext
                 ?? ValueNormalizer::nullableString($config->get('app.env')),
             config: self::normalizedSourceConfig($config, $features),
             compiledConfig: $config->isCompiled(),
-            capabilities: self::normalizeCapabilities($capabilities ?? []),
+            capabilities: ModuleFeatureCapabilityPolicy::normalizeCapabilities($capabilities ?? []),
             capabilityOverrides: self::moduleCapabilityOverrides($config),
             lazyLoading: ValueNormalizer::bool($config->get('app.container.lazy_loading'), true),
             debugTracing: ValueNormalizer::bool(
@@ -144,32 +144,6 @@ final readonly class FoundationBuildContext
                 $normalized[$name] = ValueNormalizer::bool($enabled, false);
             }
         }
-        ksort($normalized);
-
-        return $normalized;
-    }
-
-    /**
-     * @param array<int|string, mixed> $capabilities
-     * @return array<string, bool>
-     */
-    private static function normalizeCapabilities(array $capabilities): array
-    {
-        $normalized = [];
-        foreach ($capabilities as $name => $enabled) {
-            if (is_int($name)) {
-                if (is_string($enabled) && $enabled !== '') {
-                    $normalized[$enabled] = true;
-                }
-
-                continue;
-            }
-
-            if ($name !== '') {
-                $normalized[$name] = ValueNormalizer::bool($enabled, false);
-            }
-        }
-
         ksort($normalized);
 
         return $normalized;
