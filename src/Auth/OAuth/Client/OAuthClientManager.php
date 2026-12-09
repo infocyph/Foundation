@@ -332,11 +332,11 @@ final readonly class OAuthClientManager
      */
     private function validRedirectUri(string $uri, array $metadata): bool
     {
-        if ($uri === '' || strlen($uri) > 2048 || str_contains($uri, '*')) {
+        if ($uri === '' || strlen($uri) > 2048 || str_contains($uri, '*') || preg_match('/[\\x00-\\x20\\x7f]/', $uri) === 1) {
             return false;
         }
         $parts = parse_url($uri);
-        if (!is_array($parts) || isset($parts['fragment'], $parts['user'], $parts['pass'])) {
+        if (!is_array($parts) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
             return false;
         }
 

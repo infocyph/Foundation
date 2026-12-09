@@ -1309,3 +1309,7 @@ DevelopmentRuntimeBindings only marks process-bound services; WorkerManager read
 ### EP12h — correct remaining configuration manager standards issues
 
 Run [48250273612](https://github.com/infocyph/Foundation/actions/runs/48250273612) on 5c38c02: all three PHP 8.4/8.5/8.6 analysis lanes green, all 15 other mandatory jobs green; four completed QA lanes report the identical Pint issue (ordered_class_elements, braces_position) in ConfigCacheManager and two QA lanes still running at inspection. Restore the original single-argument constructor format and move the new lock method into alphabetical private-method order; no semantic change. No unresolved review threads. Exact-head verification pending, deferred worker policy unchanged.
+
+### EP07d — reject forbidden redirect URI components independently
+
+OAuth client registration tested fragment, user and password presence using one multi-argument isset (logical AND), accepting a fragment-only or userinfo-only URI. Reject each independently, including empty fragments; reject literal ASCII controls/space before parse_url can normalize them. Preserve encoded query octets, exact registered URI matching and the existing production HTTP/HTTPS policy. Add six invalid-registration cases plus an encoded-query positive regression. This is an application-owned registration boundary, not a new OAuth engine. Existing persisted invalid redirect registrations need operator review; no silent rewrite or migration. SEC-01, TYPE-01/02, COMPAT-02 partial, hosted verification pending.
