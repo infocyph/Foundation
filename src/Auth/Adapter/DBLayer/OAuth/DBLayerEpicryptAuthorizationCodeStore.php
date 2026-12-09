@@ -88,14 +88,20 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
     #[\Override]
     public function create(#[\SensitiveParameter] AuthorizationCodeRecord $record): bool
     {
+        $values = [
+            'id' => $record->codeId,
+            'authorization_id' => $record->authorizationId,
+            'expires_at' => $record->expiresAt,
+            'state_digest' => $record->stateDigest,
+            'consumed_at' => null,
+        ];
+        $connection = $this->connection();
+        if ($connection->getDriverName() === 'pgsql') {
+            return $connection->table($this->table('oauthAuthorizationCodeStates'))->upsertReturning($values, ['id'], [], ['id']) !== [];
+        }
+
         try {
-            $this->insertRecord('oauthAuthorizationCodeStates', [
-                'id' => $record->codeId,
-                'authorization_id' => $record->authorizationId,
-                'expires_at' => $record->expiresAt,
-                'state_digest' => $record->stateDigest,
-                'consumed_at' => null,
-            ]);
+            $this->insertRecord('oauthAuthorizationCodeStates', $values);
 
             return true;
         } catch (\Throwable $exception) {

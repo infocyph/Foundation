@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Tests\Feature;
 use FilesystemIterator;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Foundation\Auth\Account\Account;
 
@@ -15,6 +16,8 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
@@ -23,6 +26,7 @@ use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -818,3 +822,48 @@ it('upgrades legacy MFA identity width and retains recovery records across repea
         rmdir($directory);
     }
 })->with(['sqlite', 'mysql', 'pgsql']);
+
+
+it('keeps PostgreSQL OAuth replay and status duplicate claims inside the owning transaction', function (): void {
+    $directory = sys_get_temp_dir() . '/foundation-oauth-claims-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0700)) {
+        throw new RuntimeException('Unable to allocate the OAuth claims fixture.');
+    }
+    $fixture = new AuthContentionFixture(persistedAuthConnection('pgsql', $directory));
+    $database = $fixture->factory->connection();
+    $schema = new SchemaManager($database);
+    $tables = $fixture->tables;
+    $created = false;
+
+    try {
+        expect($schema->hasTable($tables->oauthReplayStates()))->toBeFalse()
+            ->and($schema->hasTable($tables->oauthAccessStatuses()))->toBeFalse();
+        $created = true;
+        new MigrationRunner($database, [new AuthOAuthEpicryptProtocolSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
+        $replay = new DBLayerEpicryptJwtReplayStore($services, $tables);
+        $status = new DBLayerEpicryptAccessTokenStatusStore($services, $tables);
+        $record = new OAuthAccessTokenStatusRecord('issuer', 'first', 'subject', 'client', 1_700_000_100);
+
+        $database->transaction(function () use ($replay, $status, $record): void {
+            expect($replay->consume('issuer', 'first', $record->expiresAt))->toBeTrue()
+                ->and($replay->consume('issuer', 'first', $record->expiresAt))->toBeFalse()
+                ->and($status->create($record))->toBeTrue()
+                ->and($status->create($record))->toBeFalse()
+                ->and($replay->consume('issuer', 'second', $record->expiresAt))->toBeTrue()
+                ->and($status->find('issuer', 'first')?->subject)->toBe('subject');
+        });
+
+        expect($replay->isRevoked('issuer', 'second', $record->expiresAt))->toBeTrue()
+            ->and($status->find('issuer', 'first')?->revokedAt)->toBeNull()
+            ->and($database->transactionLevel())->toBe(0);
+    } finally {
+        if ($created) {
+            $schema->dropIfExists($tables->oauthReplayStates());
+            $schema->dropIfExists($tables->oauthAccessStatuses());
+            $schema->dropIfExists('foundation_oauth_claim_migrations');
+        }
+        $database->disconnect();
+        rmdir($directory);
+    }
+});

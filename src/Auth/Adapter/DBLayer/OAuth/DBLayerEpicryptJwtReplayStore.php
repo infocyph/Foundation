@@ -17,13 +17,19 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
     {
         $id = $this->id($namespace, $tokenId);
 
+        $values = [
+            'id' => $id,
+            'namespace_hash' => hash('sha256', $namespace),
+            'token_id' => $tokenId,
+            'expires_at' => $expiresAt,
+        ];
+        $connection = $this->connection();
+        if ($connection->getDriverName() === 'pgsql') {
+            return $connection->table($this->table('oauthReplayStates'))->upsertReturning($values, ['id'], [], ['id']) !== [];
+        }
+
         try {
-            $this->insertRecord('oauthReplayStates', [
-                'id' => $id,
-                'namespace_hash' => hash('sha256', $namespace),
-                'token_id' => $tokenId,
-                'expires_at' => $expiresAt,
-            ]);
+            $this->insertRecord('oauthReplayStates', $values);
 
             return true;
         } catch (\Throwable $exception) {

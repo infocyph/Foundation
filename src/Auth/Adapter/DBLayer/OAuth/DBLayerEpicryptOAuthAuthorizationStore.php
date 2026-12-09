@@ -18,18 +18,24 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     #[\Override]
     public function create(OAuthAuthorizationRecord $record): bool
     {
+        $values = [
+            'id' => $record->authorizationId,
+            'client_id' => $record->clientId,
+            'account_id' => $record->subject,
+            'scopes' => DBLayerJson::encodeList($record->scopes),
+            'audiences' => DBLayerJson::encodeList($record->audiences),
+            'created_at' => $record->authorizedAt,
+            'expires_at' => $record->expiresAt,
+            'revoked_at' => $record->revokedAt,
+            'metadata' => null,
+        ];
+        $connection = $this->connection();
+        if ($connection->getDriverName() === 'pgsql') {
+            return $connection->table($this->table('oauthAuthorizations'))->upsertReturning($values, ['id'], [], ['id']) !== [];
+        }
+
         try {
-            $this->insertRecord('oauthAuthorizations', [
-                'id' => $record->authorizationId,
-                'client_id' => $record->clientId,
-                'account_id' => $record->subject,
-                'scopes' => DBLayerJson::encodeList($record->scopes),
-                'audiences' => DBLayerJson::encodeList($record->audiences),
-                'created_at' => $record->authorizedAt,
-                'expires_at' => $record->expiresAt,
-                'revoked_at' => $record->revokedAt,
-                'metadata' => null,
-            ]);
+            $this->insertRecord('oauthAuthorizations', $values);
 
             return true;
         } catch (\Throwable $exception) {

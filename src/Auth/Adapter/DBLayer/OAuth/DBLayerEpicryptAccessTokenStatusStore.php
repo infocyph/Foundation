@@ -19,17 +19,23 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     {
         $id = $this->id($record->issuer, $record->tokenId);
 
+        $values = [
+            'id' => $id,
+            'issuer' => $record->issuer,
+            'token_id' => $record->tokenId,
+            'subject' => $record->subject,
+            'client_id' => $record->clientId,
+            'authorization_id' => $record->authorizationId,
+            'expires_at' => $record->expiresAt,
+            'revoked_at' => $record->revokedAt,
+        ];
+        $connection = $this->connection();
+        if ($connection->getDriverName() === 'pgsql') {
+            return $connection->table($this->table('oauthAccessStatuses'))->upsertReturning($values, ['id'], [], ['id']) !== [];
+        }
+
         try {
-            $this->insertRecord('oauthAccessStatuses', [
-                'id' => $id,
-                'issuer' => $record->issuer,
-                'token_id' => $record->tokenId,
-                'subject' => $record->subject,
-                'client_id' => $record->clientId,
-                'authorization_id' => $record->authorizationId,
-                'expires_at' => $record->expiresAt,
-                'revoked_at' => $record->revokedAt,
-            ]);
+            $this->insertRecord('oauthAccessStatuses', $values);
 
             return true;
         } catch (\Throwable $exception) {
