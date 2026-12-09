@@ -1281,3 +1281,7 @@ Restrict the shared assignment writer to the three known AuthTables selectors an
 ### EP12f — reconcile individual rule evidence and preserve worker diagnostics
 
 Update 15 rule-group entries with precise partial/applied evidence from EP05e/EP06c, EP08b–e and EP12d/e; no group promoted to verified. Separate failed stream-read diagnostics from nonzero child exit so the failure message never concatenates a false value. Latest observed ac5dc4a mandatory run [48247329472](https://github.com/infocyph/Foundation/actions/runs/48247329472) pending; no unresolved review threads at inspection. New-head QA pending; all deferred workers remain unchanged.
+
+### EP12g — clear exact-head QA and analyzer diagnostics
+
+Run [48247509020](https://github.com/infocyph/Foundation/actions/runs/48247509020) at 6342eb6: 15 passed, 9 failed, 6 deferred. All six QA logs fail only Pint on ConfigCacheManager (Pest and Rector passed); all three analysis logs report the same 13 Psalm diagnostics (one closure return type, twelve missing throws declarations in the contention fixture). Apply constructor/exception formatting and required statement spacing, explicitly type the reflection expectation and document propagated fixture exceptions. No checks suppressed. New-head verification pending; open code-scanning thread 24642 is addressed in source but not yet verified closed.

@@ -458,7 +458,7 @@ it('recovers or retains the previous cache when publication warnings become exce
             throw new ErrorException($message, 0, $severity);
         }, E_WARNING);
         try {
-            expect(fn() => $publish->invoke($manager, $directory, $staging, $backup))
+            expect(fn(): mixed => $publish->invoke($manager, $directory, $staging, $backup))
                 ->toThrow(RuntimeException::class, $blockRestore ? 'previous cache retained at' : 'Unable to publish config cache');
         } finally {
             restore_error_handler();

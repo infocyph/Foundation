@@ -16,7 +16,9 @@ use Infocyph\Foundation\Filesystem\PathManager;
  */
 final readonly class ConfigCacheManager
 {
-    public function __construct(private Application $application) {}
+    public function __construct(
+        private Application $application,
+    ) {}
 
     /** @throws \RuntimeException */
     public function clear(string $path = 'bootstrap/cache/config'): bool
@@ -156,6 +158,7 @@ final readonly class ConfigCacheManager
             throw new \RuntimeException(sprintf('Unable to stage current config cache "%s".', $directory));
         }
         $failure = null;
+
         try {
             if (rename($staging, $directory)) {
                 return;
@@ -173,11 +176,14 @@ final readonly class ConfigCacheManager
                 $failure ??= $exception;
             }
             if (!$restored) {
-                throw new \RuntimeException(sprintf(
-                    'Unable to publish or restore config cache "%s"; previous cache retained at "%s".',
-                    $directory,
-                    $backup,
-                ), previous: $failure);
+                throw new \RuntimeException(
+                    sprintf(
+                        'Unable to publish or restore config cache "%s"; previous cache retained at "%s".',
+                        $directory,
+                        $backup,
+                    ),
+                    previous: $failure,
+                );
             }
         }
 

@@ -76,6 +76,10 @@ final readonly class AuthContentionFixture
 
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function compete(string $kind, string $directory, string $worker, int $now): bool
     {
