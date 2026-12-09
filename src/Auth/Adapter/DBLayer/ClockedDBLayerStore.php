@@ -31,6 +31,16 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
      */
     protected function insertAssignment(string $table, array $identity): void
     {
+        $columns = match ($table) {
+            'accountRoles' => ['account_id', 'role_id'],
+            'accountPermissions' => ['account_id', 'permission_id'],
+            'rolePermissions' => ['role_id', 'permission_id'],
+            default => throw new \LogicException('Unknown authorization assignment table.'),
+        };
+        if (array_keys($identity) !== $columns) {
+            throw new \LogicException('Invalid authorization assignment columns.');
+        }
+
         $connection = $this->connection();
         $tableName = $this->table($table);
         $record = $identity + ['created_at' => $this->now()];
@@ -42,13 +52,13 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
             $connection->statement(sprintf(
                 'INSERT INTO %s (%s, created_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE created_at = created_at',
                 $tableName,
-                implode(', ', array_keys($identity)),
+                implode(', ', $columns),
             ), array_values($record));
 
             return;
         }
 
-        $connection->table($tableName)->upsert($record, array_keys($identity), []);
+        $connection->table($tableName)->upsert($record, $columns, []);
     }
 
     protected function now(): int

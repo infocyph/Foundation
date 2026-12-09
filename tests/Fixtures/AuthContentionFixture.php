@@ -6,9 +6,11 @@ namespace Infocyph\Foundation\Tests\Fixtures;
 
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEmailVerificationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasswordResetStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRefreshTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRememberTokenStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerSessionStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
@@ -77,6 +79,20 @@ final readonly class AuthContentionFixture
      */
     public function compete(string $kind, string $directory, string $worker, int $now): bool
     {
+        if ($kind === 'assignments') {
+            $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+            $clock = new SystemClock();
+            $roles = new DBLayerRoleStore($services, $this->tables, $clock);
+            $permissions = new DBLayerPermissionStore($services, $this->tables, $clock);
+            touch($directory . '/ready-' . $worker);
+            self::waitFor($directory . '/start');
+            $roles->assignRole('race-owner', 'reader');
+            $permissions->assignPermissionToAccount('race-owner', 'read');
+            $permissions->assignPermissionToRole('reader', 'admin');
+
+            return true;
+        }
+
         $current = match ($kind) {
             'reset' => $this->store('reset')->find('source'),
             'email' => $this->store('email')->find('source'),

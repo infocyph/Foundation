@@ -583,6 +583,7 @@ it('resolves native JSON permissions once across overlapping roles and honors re
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
     $created = false;
+    $processes = [];
 
     try {
         expect($schema->hasTable($tables->accounts()))->toBeFalse();
@@ -608,7 +609,7 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $roles->assignRole('owner', 'reader');
         $permissions->assignPermissionToAccount('owner', 'read');
         foreach ([$tables->accountRoles(), $tables->accountPermissions(), $tables->rolePermissions()] as $assignmentTable) {
-            $database->table($assignmentTable)->update(['created_at' => 123]);
+            $database->table($assignmentTable)->where('created_at', '>', 0)->update(['created_at' => 123]);
         }
         $other = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
         try {
@@ -642,7 +643,38 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $permissions->revokePermissionFromRole('editor', 'read');
         expect($permissions->permissionsForRoles(['reader', 'editor']))->toBe([])
             ->and($permissions->permissionsForRoles(['unrelated']))->toHaveCount(1);
+        file_put_contents($directory . '/connection.json', json_encode(persistedAuthConnection($driver, $directory), JSON_THROW_ON_ERROR));
+        foreach (['first', 'second'] as $worker) {
+            $processes[] = startPersistedAuthWorker($directory, 'assignments', $worker, time());
+        }
+        AuthContentionFixture::waitFor($directory . '/ready-first');
+        AuthContentionFixture::waitFor($directory . '/ready-second');
+        touch($directory . '/start');
+
+        foreach ($processes as $index => [$process, $stdout, $stderr]) {
+            $output = stream_get_contents($stdout);
+            $error = stream_get_contents($stderr);
+            fclose($stdout);
+            fclose($stderr);
+            $exit = proc_close($process);
+            unset($processes[$index]);
+            if ($output === false || $error === false || $exit !== 0) {
+                throw new RuntimeException('Assignment contention worker failed: ' . $error . $output);
+            }
+        }
+
+        expect($database->table($tables->accountRoles())->where('account_id', '=', 'race-owner')->count())->toBe(1)
+            ->and($database->table($tables->accountPermissions())->where('account_id', '=', 'race-owner')->count())->toBe(1)
+            ->and($database->table($tables->rolePermissions())->where('role_id', '=', 'reader')->where('permission_id', '=', 'admin')->count())->toBe(1)
+            ->and($roles->rolesForAccount('race-owner'))->toHaveCount(1)
+            ->and($permissions->permissionsForAccount('race-owner'))->toHaveCount(1);
     } finally {
+        foreach ($processes as [$process, $stdout, $stderr]) {
+            proc_terminate($process);
+            fclose($stdout);
+            fclose($stderr);
+            proc_close($process);
+        }
         if ($created) {
             foreach (array_reverse($tables->all()) as $table) {
                 $schema->dropIfExists($table);
