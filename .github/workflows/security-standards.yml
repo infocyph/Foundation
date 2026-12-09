@@ -307,6 +307,42 @@ jobs:
               $report[$label] = ['totals' => $totals, 'files' => $files];
           }
           $report['revision'] = ['baseline' => '250456f49339331b9115e8e1874066f70b967bef', 'candidate' => getenv('ENGINEERING_HEAD')];
+          // Review signals only: never classify these as defects automatically.
+          $review = ['small_named_classes' => [], 'large_files' => [], 'long_methods' => []];
+          foreach ($report['candidate']['files'] as $path => $file) {
+              $review['large_files'][$path] = $file['counts']['physical_lines'];
+              foreach ($file['types'] as $type) {
+                  $methods = array_values(array_filter(
+                      $type['methods'],
+                      static fn(array $method): bool => $method['name'] !== '__construct',
+                  ));
+                  if ($type['kind'] === 'classes' && count($methods) <= 1) {
+                      $review['small_named_classes'][] = [
+                          'path' => $path,
+                          'name' => $type['name'],
+                          'method' => $methods[0]['name'] ?? null,
+                      ];
+                  }
+                  foreach ($methods as $method) {
+                      $review['long_methods'][] = [
+                          'path' => $path,
+                          'type' => $type['name'],
+                          'method' => $method['name'],
+                          'physical_span' => $method['physical_span'],
+                      ];
+                  }
+              }
+          }
+          arsort($review['large_files'], SORT_NUMERIC);
+          usort($review['long_methods'], static fn(array $a, array $b): int => $b['physical_span'] <=> $a['physical_span']);
+          $report['structural_review'] = $review;
+          echo 'Structural review candidates (not defects):', PHP_EOL;
+          echo json_encode([
+              'small_named_class_count' => count($review['small_named_classes']),
+              'small_named_classes' => $review['small_named_classes'],
+              'largest_files' => array_slice($review['large_files'], 0, 20, true),
+              'longest_methods' => array_slice($review['long_methods'], 0, 20),
+          ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
           $report['delta'] = [];
           foreach ($report['candidate']['totals'] as $key => $count) {
               $report['delta'][$key] = $count - $report['baseline']['totals'][$key];

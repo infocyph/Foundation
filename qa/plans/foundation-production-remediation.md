@@ -1094,7 +1094,7 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 | CORE-01 | Core Policy And Change Discipline | Check boundaries and contract ownership | Pending individual disposition |
 | CORE-02 | Universal Applicability | Check boundaries and contract ownership | Pending individual disposition |
 | FLOW-01 | Tooling And Workflow | Inspect existing gates and review diagnostics | Pending individual disposition |
-| FLOW-02 | Quality-Gate Issue Resolution | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-02 | Quality-Gate Issue Resolution | Inspect existing gates and review diagnostics | Applied to known diagnostics: EP12a/b source-only fixes, no detector changes; final CI pending |
 | FLOW-03 | Agent Execution, Tool And Token Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
 | FLOW-04 | PHPForge Command Preference | Inspect existing gates and review diagnostics | Pending individual disposition |
 | FLOW-05 | Repository And System Command Preference | Inspect existing gates and review diagnostics | Pending individual disposition |
@@ -1107,31 +1107,31 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 | FLOW-12 | Efficiency Safety Rule | Inspect existing gates and review diagnostics | Pending individual disposition |
 | PERF-01 | Sustained Throughput Objective | Review source cost; measured acceptance deferred | Pending individual disposition |
 | PERF-02 | Application And Library Throughput | Review source cost; measured acceptance deferred | Pending individual disposition |
-| PERF-03 | Performance Measurement | Review source cost; measured acceptance deferred | Pending individual disposition |
-| PERF-04 | Benchmark Diagnostics | Review source cost; measured acceptance deferred | Pending individual disposition |
-| PERF-05 | Required Benchmark Coverage | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-03 | Performance Measurement | Review source cost; measured acceptance deferred | Deferred by maintainer: source-level review continues, no measured RPM acceptance |
+| PERF-04 | Benchmark Diagnostics | Review source cost; measured acceptance deferred | Deferred by maintainer: benchmark diagnostics not executed |
+| PERF-05 | Required Benchmark Coverage | Review source cost; measured acceptance deferred | Deferred by maintainer: required benchmark coverage not executed |
 | PERF-06 | Optimization Rules | Review source cost; measured acceptance deferred | Pending individual disposition |
-| PERF-07 | Acceptance And Regression Budgets | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-07 | Acceptance And Regression Budgets | Review source cost; measured acceptance deferred | Deferred by maintainer: regression budgets not measured |
 | COMPAT-01 | Runtime Support And Upgrade Policy | Inspect supported runtime, public callers and migration | Pending individual disposition |
 | COMPAT-02 | Public API And Language Compatibility | Inspect supported runtime, public callers and migration | Pending individual disposition |
-| COMPAT-03 | Coding Style And File Basics | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| COMPAT-03 | Coding Style And File Basics | Inspect supported runtime, public callers and migration | Partial: style issues fixed in EP12b, new source pending QA |
 | COMPAT-04 | Comments, PHPDoc And Documentation Examples | Inspect supported runtime, public callers and migration | Pending individual disposition |
 | COMPAT-05 | PHP-FIG Standards Selection And Status | Inspect supported runtime, public callers and migration | Pending individual disposition |
 | TYPE-01 | Type Safety And Data Boundaries | Inspect input boundaries and typed control paths | Pending individual disposition |
 | TYPE-02 | Control Flow, Branching And Exceptions | Inspect input boundaries and typed control paths | Pending individual disposition |
-| STRUCT-01 | Cohesion, Size And Complexity | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-01 | Cohesion, Size And Complexity | Inventory declarations, callers, cohesion and redundant hops | Partial: PHPForge class 80 / function 12 limits verified in upstream config; last complete analysis green at b5ba4b7; cohesion review remains |
 | STRUCT-02 | Default Ownership Rule | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-03 | Source-File And Type-Count Review | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-03 | Source-File And Type-Count Review | Inventory declarations, callers, cohesion and redundant hops | Measured: EP01c declaration counts; semantic ownership review ongoing |
 | STRUCT-04 | New Type Justification | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-05 | Remove Unnecessary Abstractions | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-06 | Keep Small Classes When They Represent | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-05 | Remove Unnecessary Abstractions | Inventory declarations, callers, cohesion and redundant hops | Partial: EP03a–c, EP05b, EP10e remove redundant wrappers; further class-level review pending |
+| STRUCT-06 | Keep Small Classes When They Represent | Inventory declarations, callers, cohesion and redundant hops | Partial: EP02a sampled adapter/protocol/result/middleware roles; all remaining small types not yet disposed |
 | STRUCT-07 | Private Method Preference | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
 | STRUCT-08 | Class Consolidation Rules | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
 | STRUCT-09 | Result-Type Consolidation | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
 | STRUCT-10 | Public Capability Budget | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-11 | Call-Hop Reduction | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-12 | Structural Review Triggers | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
-| STRUCT-13 | Non-Blocking Structural Review Thresholds | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-11 | Call-Hop Reduction | Inventory declarations, callers, cohesion and redundant hops | Partial: EP05a–d and EP03c reduce repeated work and forwarding; final callers and hosted checks pending |
+| STRUCT-12 | Structural Review Triggers | Inventory declarations, callers, cohesion and redundant hops | Partial: hosted declaration inventory and additional candidate ranking, manual classification pending |
+| STRUCT-13 | Non-Blocking Structural Review Thresholds | Inventory declarations, callers, cohesion and redundant hops | Partial: nonblocking candidate list; physical spans and named class method count are not executable-LOC density metrics |
 | STRUCT-14 | Interfaces, Containers And Extension Contracts | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
 | STRUCT-15 | Dependency Containers And Composition Roots | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
 | STRUCT-16 | Enums, Constants And Value Types | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
@@ -1147,9 +1147,9 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 | MEM-04 | Select By Access Pattern | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
 | MEM-05 | Ordering, Lifetime And Correctness Constraints | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
 | MEM-06 | Adoption And Verification | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
-| MEM-07 | Iteration And Algorithmic Work | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-07 | Iteration And Algorithmic Work | Inspect loops, allocations, retained state and cleanup | Partial: EP06b/EP03c/EP05d remove redundant traversal and copies; other paths pending |
 | MEM-08 | By-Reference `foreach` Cleanup | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
-| MEM-09 | Data Movement, Memory And Variable Lifetime | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-09 | Data Movement, Memory And Variable Lifetime | Inspect loops, allocations, retained state and cleanup | Partial: EP06b explicit detached cleanup and native lifecycle retained; memory qualification deferred |
 | SEC-01 | Security And Operational Safety | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
 | SEC-02 | Security-Critical Libraries And Time | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
 | SEC-03 | Time And Clock Boundaries | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
@@ -1159,31 +1159,31 @@ PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scop
 | SEC-07 | Unique And Opaque Identifiers | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
 | SEC-08 | HMAC Selection And Usage | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
 | SEC-09 | OTP, Passwords And Randomness | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
-| SEC-10 | Cryptographic Benchmarking | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-10 | Cryptographic Benchmarking | Audit trust boundaries, algorithms, identity and clock contracts | Deferred by maintainer: cryptographic benchmark measurements not executed |
 | DATA-01 | Database Access And Storage | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
 | DATA-02 | PDO And Database-Extension Compatibility | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
 | DATA-03 | External I/O And Concurrency | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
-| DATA-04 | Attached Resources And Service Boundaries | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-04 | Attached Resources And Service Boundaries | Trace transactions, queries, cache and remote ownership | Partial: EP06b preserves DBLayer lease ownership; external attached-resource acceptance pending |
 | DATA-05 | HTTP Client Interoperability | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
 | DATA-06 | Caching | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
 | DATA-07 | Cache Interoperability | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
 | OBS-01 | Events And Extension Points | Trace event/log delivery and diagnostic costs | Pending individual disposition |
-| OBS-02 | Logging And Diagnostic Cost | Trace event/log delivery and diagnostic costs | Pending individual disposition |
+| OBS-02 | Logging And Diagnostic Cost | Trace event/log delivery and diagnostic costs | Partial: EP05d normalizes redaction policy once and preserves log filtering; exact-head QA pending |
 | OBS-03 | Logs As Event Streams | Trace event/log delivery and diagnostic costs | Pending individual disposition |
-| OBS-04 | Logging Interoperability | Trace event/log delivery and diagnostic costs | Pending individual disposition |
+| OBS-04 | Logging Interoperability | Trace event/log delivery and diagnostic costs | Partial: PSR-3 application logger boundary retained, LoggingIntegrationTest covers substitution |
 | CONFIG-01 | Composer, Dependencies And Autoloading | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
 | CONFIG-02 | Dependency Declaration And Isolation | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
 | CONFIG-03 | Interoperability Package Dependencies | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
-| CONFIG-04 | Configuration And Generated Metadata | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-04 | Configuration And Generated Metadata | Inspect dependency and generated metadata lifecycle | Partial: EP08a backup retention and EP03c short-write checks; dual-rename fault injection missing |
 | CONFIG-05 | Deploy Configuration And Secrets | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
-| CONFIG-06 | OPcache-Friendly Loading And Filesystem Resolution | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-06 | OPcache-Friendly Loading And Filesystem Resolution | Inspect dependency and generated metadata lifecycle | Partial: shared PathManager classifier and existing compiled metadata; deployment checks pending |
 | OPS-01 | Runtime Model And Process Management | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-02 | Stateless And Share-Nothing Processes | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-03 | Service Endpoints And Port Binding | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-04 | Process Types And Concurrency | Trace process, deployment and shutdown ownership | Pending individual disposition |
-| OPS-05 | Disposability And Graceful Shutdown | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-05 | Disposability And Graceful Shutdown | Trace process, deployment and shutdown ownership | Partial: EP06b preserves cleanup and first failure; scope regressions pending exact head |
 | OPS-06 | Runtime Limits And Diagnostics | Trace process, deployment and shutdown ownership | Pending individual disposition |
-| OPS-07 | Build, Release And Deployment | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-07 | Build, Release And Deployment | Trace process, deployment and shutdown ownership | Partial: EP08a recovery and EP03c write checks; immutable release gates retained |
 | OPS-08 | Codebase And Release Identity | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-09 | Build, Release And Run Separation | Trace process, deployment and shutdown ownership | Pending individual disposition |
 | OPS-10 | OPcache Capacity, Warm-Up And Observability | Trace process, deployment and shutdown ownership | Pending individual disposition |
@@ -1237,3 +1237,7 @@ ConfigCacheManager::write unconditionally removed the previous generation in fin
 ### EP05d / EP07a / EP10e — normalize logging policy once at construction
 
 JsonLogger repeatedly lowercased every configured redaction fragment and constructed a callback for every context key. Normalize non-empty fragments once at construction and short-circuit an empty policy; keep exact case-insensitive substring matching and original nested output. Expand existing regression for mixed-case fragments, mixed-case keys, empty fragments and unaffected values. Preserve minimum-level early return, depth cap, JSONL framing, exception detail defaults and PSR-3 boundaries. LoggingServiceProvider now reuses the same PathManager absolute classifier rather than its duplicate private regex. OBS-02/04, MEM-07, SEC-01, CONFIG-06; mandatory hosted verification pending, no benchmark claim.
+
+### EP01c / EP02a — measured review candidates and retained boundaries
+
+Hosted [inventory job 148089133140](https://github.com/infocyph/Foundation/actions/runs/48241366736/job/148089133140) measured candidate 228ad5a (merge 302b53e, identical tree 431d1ef): 651 files, 547 classes, 61 interfaces, 1 trait, 41 enums, 3718 methods (2174 public, 110 protected, 1434 private), 76185 physical lines. Versus published baseline: -29 files, -25 classes, -113 methods, +65 physical lines. Extend existing inventory evidence (same mandatory worker) to list all named classes with zero or one nonconstructor method, and rank actual physical file and method spans. These are triage signals, not calibrated STRUCT-13 ratios or a substitute for PHPForge's actual 80/12 cognitive limits. No new blocking threshold or detector change. Sampled SystemClock and EpicryptClockAdapter are distinct clock contracts; JsonResource is a JSON serialization extension boundary; AuthMiddleware/GuestMiddleware and MFA/recent-auth are distinct configured security policies; ResolvingHandlerMiddleware resolves within the active scope; SessionCommit and token claim records carry different protocol/lifecycle contracts. Retain those meaningful boundaries, not blindly merge by size. HttpKernel's pass-through remains a candidate until current caller and migration review. An attempted memory authorization assignment optimization was not applied; review remains open. Update individual register with specific partial/deferred evidence without certifying full semantic coverage. No extended workers enabled.
