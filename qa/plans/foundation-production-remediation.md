@@ -1369,3 +1369,7 @@ LogTailer read backwards in chunks but repeatedly counted newlines across the en
 ### EP08h / EP11d — require complete operational JSON staging
 
 MaintenanceManager, RuntimeControl and RuntimeProcessRegistry had identical incomplete-write acceptance: any non-false byte count was considered successful, and exceptions/failures during staging were outside the cleanup finally. Require the full byte count inside the existing cleanup scope for all three, before publication by rename. Keep independent application policy owners, persisted formats, existing locks and runtime registration semantics. Existing OperationsReleaseClosureTest/WebMaintenanceRuntimeTest cover real success paths; deterministic short-write fault injection and exact-head hosted verification remain outstanding. DATA-04, OPS-06/07/08/12 partial; no new abstraction or worker.
+
+### EP03i / EP05h / EP11e — reuse release path classification and remove no-op worker allocations
+
+FoundationReleaseBootstrap's absolute path grammar is identical to PathManager::isAbsolute; remove the private copy and retain ReleasePath::assertLocal and root authorization before canonical resolution. WorkerRuntime allocated fallback closures on heartbeat/stop checks even when no callback was configured; directly invoke optional closures and keep the same default false and restart-first behavior. No public API or process ownership change. Existing release-boundary and worker execution regressions retained. STRUCT-07/11, CONFIG-06, OPS-04/09 partial; exact-head validation pending.

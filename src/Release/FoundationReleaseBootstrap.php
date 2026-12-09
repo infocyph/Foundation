@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Release;
 
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Routing\WebReleaseRuntime;
 use Infocyph\Runwire\Runtime\RuntimeApplicationFactoryInterface;
 use Infocyph\Runwire\Runtime\RuntimeApplicationInterface;
@@ -120,11 +121,6 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         );
     }
 
-    private static function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /** @param array<string,mixed> $config */
     private static function basePath(array $config): string
     {
@@ -171,7 +167,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
     private static function resolvePath(string $path, string $basePath): string
     {
         ReleasePath::assertLocal($path);
-        if (!self::absolute($path)) {
+        if (!PathManager::isAbsolute($path)) {
             $path = $basePath . DIRECTORY_SEPARATOR . trim($path, DIRECTORY_SEPARATOR);
         }
 
