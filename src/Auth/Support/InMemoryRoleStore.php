@@ -11,7 +11,7 @@ use Infocyph\Foundation\Auth\Authorization\Role\RoleStoreInterface;
 final class InMemoryRoleStore implements RoleAssignmentStoreInterface, RoleStoreInterface
 {
     /**
-     * @var array<string, list<string>>
+     * @var array<string, array<array-key, string>>
      */
     private array $accountRoles = [];
 
@@ -23,20 +23,16 @@ final class InMemoryRoleStore implements RoleAssignmentStoreInterface, RoleStore
     #[\Override]
     public function assignRole(string $accountId, string $roleId): void
     {
-        $this->accountRoles[$accountId] ??= [];
-
-        if (!in_array($roleId, $this->accountRoles[$accountId], true)) {
-            $this->accountRoles[$accountId][] = $roleId;
-        }
+        $this->accountRoles[$accountId][$roleId] = $roleId;
     }
 
     #[\Override]
     public function revokeRole(string $accountId, string $roleId): void
     {
-        $this->accountRoles[$accountId] = array_values(array_filter(
-            $this->accountRoles[$accountId] ?? [],
-            static fn(string $assignedRoleId): bool => $assignedRoleId !== $roleId,
-        ));
+        unset($this->accountRoles[$accountId][$roleId]);
+        if (($this->accountRoles[$accountId] ?? []) === []) {
+            unset($this->accountRoles[$accountId]);
+        }
     }
 
     #[\Override]
