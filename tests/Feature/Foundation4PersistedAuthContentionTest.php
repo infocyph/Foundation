@@ -658,7 +658,10 @@ it('resolves native JSON permissions once across overlapping roles and honors re
             fclose($stderr);
             $exit = proc_close($process);
             unset($processes[$index]);
-            if ($output === false || $error === false || $exit !== 0) {
+            if ($output === false || $error === false) {
+                throw new RuntimeException('Unable to read assignment contention worker diagnostics.');
+            }
+            if ($exit !== 0) {
                 throw new RuntimeException('Assignment contention worker failed: ' . $error . $output);
             }
         }
