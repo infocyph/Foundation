@@ -98,23 +98,25 @@ final readonly class ConfigValidator
             return new ConfigValidationResult($issues);
         }
 
-        $this->validateDriver($issues, 'auth.drivers.cache', $this->stringConfig('auth.drivers.cache', 'array'), AuthCacheDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.mfa', $this->stringConfig('auth.drivers.mfa', 'simple'), AuthMfaDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.notifications', $this->stringConfig('auth.drivers.notifications', 'collect'), AuthNotificationDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.passkey', $this->stringConfig('auth.drivers.passkey', 'memory'), AuthPasskeyDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.passwords', $this->stringConfig('auth.drivers.passwords', 'native'), AuthPasswordDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.storage', $this->stringConfig('auth.drivers.storage', 'memory'), AuthStorageDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.tokens', $this->stringConfig('auth.drivers.tokens', 'simple'), AuthTokenDriver::class);
+        $cacheDriver = $this->config->getString('auth.drivers.cache', 'array') ?? 'array';
+        $mfaDriver = $this->config->getString('auth.drivers.mfa', 'simple') ?? 'simple';
+        $notificationDriver = $this->config->getString('auth.drivers.notifications', 'collect') ?? 'collect';
+        $passkeyDriver = $this->config->getString('auth.drivers.passkey', 'memory') ?? 'memory';
+        $passwordDriver = $this->config->getString('auth.drivers.passwords', 'native') ?? 'native';
+        $storageDriver = $this->config->getString('auth.drivers.storage', 'memory') ?? 'memory';
+        $tokenDriver = $this->config->getString('auth.drivers.tokens', 'simple') ?? 'simple';
+
+        $this->validateDriver($issues, 'auth.drivers.cache', $cacheDriver, AuthCacheDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.mfa', $mfaDriver, AuthMfaDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.notifications', $notificationDriver, AuthNotificationDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.passkey', $passkeyDriver, AuthPasskeyDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.passwords', $passwordDriver, AuthPasswordDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.storage', $storageDriver, AuthStorageDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.tokens', $tokenDriver, AuthTokenDriver::class);
         $issues = [...$issues, ...new OAuthConfigValidator($this->config)->validate($assumeProduction)];
 
-        $storageDriver = $this->stringConfig('auth.drivers.storage', 'memory');
-        $cacheDriver = $this->stringConfig('auth.drivers.cache', 'array');
-        $notificationDriver = $this->stringConfig('auth.drivers.notifications', 'collect');
-        $passkeyDriver = $this->stringConfig('auth.drivers.passkey', 'memory');
-        $tokenDriver = $this->stringConfig('auth.drivers.tokens', 'simple');
-
         if ($assumeProduction) {
-            $this->validateProductionDrivers($issues, $storageDriver);
+            $this->validateProductionDrivers($issues, $storageDriver, $tokenDriver, $mfaDriver, $notificationDriver, $passkeyDriver);
         }
 
         if ($tokenDriver === AuthTokenDriver::SECURITY->value) {
@@ -142,17 +144,10 @@ final readonly class ConfigValidator
         return new ConfigValidationResult($issues);
     }
 
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
-    }
-
     /** @param list<ConfigIssue> $issues */
     private function validateCacheStore(array &$issues): void
     {
-        $store = $this->stringConfig('cache.default', '');
+        $store = $this->config->getString('cache.default', '') ?? '';
 
         if ($store === '') {
             $issues[] = new ConfigIssue(
@@ -177,7 +172,7 @@ final readonly class ConfigValidator
             return;
         }
 
-        $counter = $this->stringConfig('cache.default_counter', '');
+        $counter = $this->config->getString('cache.default_counter', '') ?? '';
         if ($counter === '') {
             $issues[] = new ConfigIssue(
                 'cache.default_counter must select an atomic counter when auth.drivers.cache uses shared state.',
@@ -285,9 +280,16 @@ final readonly class ConfigValidator
     }
 
     /** @param list<ConfigIssue> $issues */
-    private function validateProductionDrivers(array &$issues, string $storageDriver): void
+    private function validateProductionDrivers(
+        array &$issues,
+        string $storageDriver,
+        string $tokenDriver,
+        string $mfaDriver,
+        string $notificationDriver,
+        string $passkeyDriver,
+    ): void
     {
-        if ($this->stringConfig('auth.drivers.tokens', 'simple') === AuthTokenDriver::SIMPLE->value) {
+        if ($tokenDriver === AuthTokenDriver::SIMPLE->value) {
             $issues[] = new ConfigIssue('auth.drivers.tokens uses simple.', 'auth.drivers.tokens');
         }
 
@@ -295,15 +297,15 @@ final readonly class ConfigValidator
             $issues[] = new ConfigIssue('auth.drivers.storage uses memory.', 'auth.drivers.storage');
         }
 
-        if ($this->stringConfig('auth.drivers.mfa', 'simple') === AuthMfaDriver::SIMPLE->value) {
+        if ($mfaDriver === AuthMfaDriver::SIMPLE->value) {
             $issues[] = new ConfigIssue('auth.drivers.mfa uses simple.', 'auth.drivers.mfa');
         }
 
-        if ($this->stringConfig('auth.drivers.notifications', 'collect') === AuthNotificationDriver::COLLECT->value) {
+        if ($notificationDriver === AuthNotificationDriver::COLLECT->value) {
             $issues[] = new ConfigIssue('auth.drivers.notifications uses collect.', 'auth.drivers.notifications');
         }
 
-        if ($this->stringConfig('auth.drivers.passkey', 'memory') === AuthPasskeyDriver::MEMORY->value) {
+        if ($passkeyDriver === AuthPasskeyDriver::MEMORY->value) {
             $issues[] = new ConfigIssue('auth.drivers.passkey uses memory.', 'auth.drivers.passkey');
         }
     }
