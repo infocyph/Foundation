@@ -287,8 +287,7 @@ final readonly class ConfigValidator
         string $mfaDriver,
         string $notificationDriver,
         string $passkeyDriver,
-    ): void
-    {
+    ): void {
         if ($tokenDriver === AuthTokenDriver::SIMPLE->value) {
             $issues[] = new ConfigIssue('auth.drivers.tokens uses simple.', 'auth.drivers.tokens');
         }
