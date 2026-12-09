@@ -1060,3 +1060,132 @@ Exact candidate bb57a06 completed [Security & Standards 48232850977](https://git
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
 
 No release version selected. No tag, merge or release without approval. Candidate readiness and published-package qualification are separate. Keep plan during work; remove only on release cleanup once evidence is retained.
+
+
+## Final engineering sweep — EP01–EP13
+
+Maintainer correction: finish the engineering sweep before extended functional qualification. Removed the existing foundation-http-qualification label from PR #24; retain label-gated workflows for explicit final activation, mandatory QA/analysis/security/regressions and concurrency cancellation. Do not re-enable extended qualification until individual source review is complete. Prior full run 48232850977 passed 42 jobs, three skipped; 48235988782 is incomplete and may be superseded. B20b remains an unverified frozen fixture correction. No weakening of release requirements or publication.
+
+PHPForge rule source blob: c1f68be02b22a4d3377b7be91f563b12e7f68955. Review scope: all 651 production PHP files plus affected tests/config/docs, including the 13 native package boundaries. Rule groups are not individual checklist bullets; dispositions must address all applicable conditions within each group. File counts are review signals, not reduction quotas. Existing B16R evidence is retained; do not mark rules verified merely because a family has evidence. Performance measurements remain explicitly deferred, not passed.
+
+| Batch | Scope | Exit evidence |
+| --- | --- | --- |
+| EP01 | Full symbol and method inventory | Hosted exact counts and per-file inventory; baseline comparison |
+| EP02 | Cohesion and complexity | Review actual large/complex owners and findings |
+| EP03 | Redundant types and call hops | Callers traced, safe removals and regression coverage |
+| EP04 | Native integration | 13-library capability dispositions and residual wrappers |
+| EP05 | Hot paths | Source-level allocation and repeated-work review |
+| EP06 | Collections and memory | Iteration, data movement and lifecycle review |
+| EP07 | Security and identity | Algorithm/persisted contract and trust-boundary review |
+| EP08 | Database/cache/external I/O | Transaction, retry, resource and cache ownership |
+| EP09 | HTTP and serialization | Request/response and middleware contracts |
+| EP10 | Configuration/loading | Generated graph and dependency ownership |
+| EP11 | Operations/runtime | Worker/shutdown/resource scope review |
+| EP12 | Individual rule disposition | All applicable rule conditions accounted for, green mandatory CI; deferred evidence explicit |
+| EP13 | Documentation and cleanup | Migration, review and final qualification scheduling |
+
+### Individual PHPForge rule-group register
+
+| Rule | Ruling area | Required review/evidence | Status |
+| --- | --- | --- | --- |
+| EXEC-01 | Before Implementation | Track each disposition, batch and exact-head verification | Pending individual disposition |
+| EXEC-02 | During Implementation And Context Recovery | Track each disposition, batch and exact-head verification | Pending individual disposition |
+| EXEC-03 | Before Reporting Completion | Track each disposition, batch and exact-head verification | Pending individual disposition |
+| CORE-01 | Core Policy And Change Discipline | Check boundaries and contract ownership | Pending individual disposition |
+| CORE-02 | Universal Applicability | Check boundaries and contract ownership | Pending individual disposition |
+| FLOW-01 | Tooling And Workflow | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-02 | Quality-Gate Issue Resolution | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-03 | Agent Execution, Tool And Token Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-04 | PHPForge Command Preference | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-05 | Repository And System Command Preference | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-06 | Search And Inspection Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-07 | Command And Tool Output Discipline | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-08 | Implementation Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-09 | Reasoning And Context Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-10 | Verification Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-11 | Response Efficiency | Inspect existing gates and review diagnostics | Pending individual disposition |
+| FLOW-12 | Efficiency Safety Rule | Inspect existing gates and review diagnostics | Pending individual disposition |
+| PERF-01 | Sustained Throughput Objective | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-02 | Application And Library Throughput | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-03 | Performance Measurement | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-04 | Benchmark Diagnostics | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-05 | Required Benchmark Coverage | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-06 | Optimization Rules | Review source cost; measured acceptance deferred | Pending individual disposition |
+| PERF-07 | Acceptance And Regression Budgets | Review source cost; measured acceptance deferred | Pending individual disposition |
+| COMPAT-01 | Runtime Support And Upgrade Policy | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| COMPAT-02 | Public API And Language Compatibility | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| COMPAT-03 | Coding Style And File Basics | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| COMPAT-04 | Comments, PHPDoc And Documentation Examples | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| COMPAT-05 | PHP-FIG Standards Selection And Status | Inspect supported runtime, public callers and migration | Pending individual disposition |
+| TYPE-01 | Type Safety And Data Boundaries | Inspect input boundaries and typed control paths | Pending individual disposition |
+| TYPE-02 | Control Flow, Branching And Exceptions | Inspect input boundaries and typed control paths | Pending individual disposition |
+| STRUCT-01 | Cohesion, Size And Complexity | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-02 | Default Ownership Rule | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-03 | Source-File And Type-Count Review | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-04 | New Type Justification | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-05 | Remove Unnecessary Abstractions | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-06 | Keep Small Classes When They Represent | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-07 | Private Method Preference | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-08 | Class Consolidation Rules | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-09 | Result-Type Consolidation | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-10 | Public Capability Budget | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-11 | Call-Hop Reduction | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-12 | Structural Review Triggers | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-13 | Non-Blocking Structural Review Thresholds | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-14 | Interfaces, Containers And Extension Contracts | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-15 | Dependency Containers And Composition Roots | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-16 | Enums, Constants And Value Types | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| STRUCT-17 | Autoloadable Symbol And File Behavior | Inventory declarations, callers, cohesion and redundant hops | Pending individual disposition |
+| REQUEST-01 | Request-Path Execution | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| REQUEST-02 | Lazy, Eager And Prefetched Loading | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| REQUEST-03 | HTTP Messages, Handlers And Middleware | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| REQUEST-04 | JSON And Request Bodies | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| REQUEST-05 | Serialization And Output | Trace compiled and runtime HTTP paths | Pending individual disposition |
+| MEM-01 | Arrays, Strings And Membership | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-02 | Native Array And String Operations | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-03 | Selection And Performance Rules | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-04 | Select By Access Pattern | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-05 | Ordering, Lifetime And Correctness Constraints | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-06 | Adoption And Verification | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-07 | Iteration And Algorithmic Work | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-08 | By-Reference `foreach` Cleanup | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| MEM-09 | Data Movement, Memory And Variable Lifetime | Inspect loops, allocations, retained state and cleanup | Pending individual disposition |
+| SEC-01 | Security And Operational Safety | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-02 | Security-Critical Libraries And Time | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-03 | Time And Clock Boundaries | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-04 | Hashing And Identifier Selection | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-05 | Non-Cryptographic Hashing | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-06 | Cryptographic Digests | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-07 | Unique And Opaque Identifiers | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-08 | HMAC Selection And Usage | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-09 | OTP, Passwords And Randomness | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| SEC-10 | Cryptographic Benchmarking | Audit trust boundaries, algorithms, identity and clock contracts | Pending individual disposition |
+| DATA-01 | Database Access And Storage | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-02 | PDO And Database-Extension Compatibility | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-03 | External I/O And Concurrency | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-04 | Attached Resources And Service Boundaries | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-05 | HTTP Client Interoperability | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-06 | Caching | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| DATA-07 | Cache Interoperability | Trace transactions, queries, cache and remote ownership | Pending individual disposition |
+| OBS-01 | Events And Extension Points | Trace event/log delivery and diagnostic costs | Pending individual disposition |
+| OBS-02 | Logging And Diagnostic Cost | Trace event/log delivery and diagnostic costs | Pending individual disposition |
+| OBS-03 | Logs As Event Streams | Trace event/log delivery and diagnostic costs | Pending individual disposition |
+| OBS-04 | Logging Interoperability | Trace event/log delivery and diagnostic costs | Pending individual disposition |
+| CONFIG-01 | Composer, Dependencies And Autoloading | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-02 | Dependency Declaration And Isolation | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-03 | Interoperability Package Dependencies | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-04 | Configuration And Generated Metadata | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-05 | Deploy Configuration And Secrets | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| CONFIG-06 | OPcache-Friendly Loading And Filesystem Resolution | Inspect dependency and generated metadata lifecycle | Pending individual disposition |
+| OPS-01 | Runtime Model And Process Management | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-02 | Stateless And Share-Nothing Processes | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-03 | Service Endpoints And Port Binding | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-04 | Process Types And Concurrency | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-05 | Disposability And Graceful Shutdown | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-06 | Runtime Limits And Diagnostics | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-07 | Build, Release And Deployment | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-08 | Codebase And Release Identity | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-09 | Build, Release And Run Separation | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-10 | OPcache Capacity, Warm-Up And Observability | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-11 | Development And Production Parity | Trace process, deployment and shutdown ownership | Pending individual disposition |
+| OPS-12 | Administrative And One-Off Processes | Trace process, deployment and shutdown ownership | Pending individual disposition |
