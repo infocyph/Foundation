@@ -248,6 +248,17 @@ handler throws or is cancelled. A transaction
 from one user must not remain visible to
 the next request or queue message.
 
+DBLayer 6.2 distinguishes an ambiguous top-level COMMIT from
+a retryable pre-commit transaction failure. The native transaction
+engine discards uncertain connection state and does not retry the
+callback after entering commit. An exception at that boundary is not
+proof that the business write rolled back. Reconcile using a durable
+operation identity and authoritative committed state before retrying;
+do not blindly replay the transaction or publish a second message.
+An after-commit callback failure likewise does not undo committed SQL.
+Use a transaction-owned outbox and idempotent consumers where
+durable delivery is required.
+
 Database pooling is **opt-in** through the
 selected application's ``database.pool`` policy.
 Enable it only after representative throughput,

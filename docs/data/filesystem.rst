@@ -157,7 +157,7 @@ file types. File extension and client MIME type
 alone cannot prove file safety. Validate actual
 content and size with the selected trust profile.
 
-Pathwise 4.2's strict untrusted-data profile
+Pathwise 4.3's strict untrusted-data profile
 requires bounded staging; it is not safe to
 read an arbitrary upload fully into process memory
 just to inspect it.
@@ -243,12 +243,35 @@ remote object-store authentication, network
 failure semantics or durability. Keep real
 backend acceptance separate from unit tests.
 
+Native storage maintenance capabilities
+---------------------------------------
+
+Use the application's injected ``StorageContext`` and its named
+``FilesystemOperator`` directly for listing, copying, moving and
+deleting authorized objects. These native operations keep identical
+disk names isolated between application generations. For local-only
+maintenance, resolve a trusted, application-owned local directory
+with ``StorageContext::localPath()`` first; never pass an arbitrary
+request parameter or an unchecked disk root to destructive operations.
+
+Pathwise 4.3 also supplies native retention preview/apply, directory
+sync, audit sinks and a file-backed job queue. These are explicit
+application/maintenance choices, not automatically enabled Foundation
+services. In particular, the native static retention helpers use
+Pathwise's static filesystem registry for logical adapter paths.
+Do not register application disks globally to make those helpers work
+inside a persistent multi-application host. Use context-owned
+operations instead, or an isolated maintenance process with an
+explicitly configured native registry. Preview and review retention
+decisions before deletion. The file-backed queue is not a substitute
+for Foundation's configured Omnibus durable messaging transport.
+
 Persistent workers and performance
 ----------------------------------
 
 Don't retain a Webrick upload object, temporary
 file path or mutable request across persistent
-Runwire executions. Pathwise/Foundations's
+Runwire executions. Pathwise/Foundation's
 execution boundary should clean operation
 resources after each request/job.
 
