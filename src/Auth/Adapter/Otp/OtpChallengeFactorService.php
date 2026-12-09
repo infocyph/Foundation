@@ -76,18 +76,19 @@ final readonly class OtpChallengeFactorService
             return $this->invalid($factor, 'mfa_factor_invalid_configuration');
         }
 
-        $response = ValueNormalizer::associativeArray(
-            json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR),
-        );
-        if ($response === []) {
+        if (strlen($responseJson) > 1024) {
             return $this->invalid($factor, 'mfa_code_invalid');
         }
 
-        return $this->verifyAotpResponse(
-            $factor,
-            AotpChallenge::fromArray($payload),
-            AotpResponse::fromArray($response),
-        );
+        try {
+            $response = AotpResponse::fromArray(ValueNormalizer::associativeArray(
+                json_decode($responseJson, true, 4, JSON_THROW_ON_ERROR),
+            ));
+        } catch (\JsonException|\InvalidArgumentException) {
+            return $this->invalid($factor, 'mfa_code_invalid');
+        }
+
+        return $this->verifyAotpResponse($factor, AotpChallenge::fromArray($payload), $response);
     }
 
     /**

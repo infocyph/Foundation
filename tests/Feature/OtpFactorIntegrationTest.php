@@ -120,6 +120,12 @@ it('keeps AOTP private keys device-owned and composes native challenges', functi
             throw new RuntimeException('AOTP challenge metadata was not emitted.');
         }
         $nativeChallenge = foundationFixtureObject($challenge->challenge, MfaChallenge::class);
+        $service = $app->make(OtpChallengeFactorService::class);
+        foreach (['{', '[]', '{"v":1,"challengeId":"bad","signature":"bad"}', str_repeat(' ', 1025)] as $invalid) {
+            $failure = $service->verifyAotp($factor, $nativeChallenge, $invalid);
+            expect($failure->verified)->toBeFalse()
+                ->and($failure->reason)->toBe('mfa_code_invalid');
+        }
         $native = AotpChallenge::fromArray(foundationStringMap($payload));
         $response = AOTP::respond($keys->privateKey, $native, $native->audience, $native->context);
         $verified = $app->make(\Infocyph\Foundation\Auth\AuthServices::class)
