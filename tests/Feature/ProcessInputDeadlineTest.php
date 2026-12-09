@@ -315,6 +315,7 @@ it('preserves an existing signal owner in automatic mode and rejects explicit ta
 });
 
 /**
+ * @return int|callable():void|callable(int):void|callable(int, array<array-key, mixed>):void
  * @throws RuntimeException
  */
 function foundationSignalHandler(mixed $handler): int|callable
@@ -323,5 +324,6 @@ function foundationSignalHandler(mixed $handler): int|callable
         throw new RuntimeException('Unable to capture the original process signal handler.');
     }
 
+    /** @var int|callable():void|callable(int):void|callable(int, array<array-key, mixed>):void $handler */
     return $handler;
 }

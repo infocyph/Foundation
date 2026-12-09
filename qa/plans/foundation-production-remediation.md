@@ -890,6 +890,10 @@ Run the existing mandatory real-child fork/initialization/parent SIGTERM/reaping
 
 Five new analyzer review threads from the previous process migration are visible; the three scalar/list findings were addressed in B16R01d. The remaining two MixedArgumentTypeCoercion reports concern ProcessOptions' untyped Closure properties passed into native ProcessControl. Preserve constructor-declared callback signatures at the stored properties, including output observers. No suppressions or callback conversion changes. Leave review threads open until hosted analysis confirms clearance. Hosted verification pending.
 
+### B16R08p — record green native integration baseline and narrow opaque signal callback contract
+
+Exact head 548ba356e1d3678e78c4a94e84ddb1ddcb29e3e7 passed Security & Standards run 48122733673: 24 successful jobs, six explicitly deferred, zero failed. All six QA lanes and three analysis lanes passed PHP 8.4/8.5/8.6; managed and standalone real-child lifecycle regressions passed. One informational Psalm review thread remains on test-only restoration of opaque PCNTL callbacks; document precisely the callable shapes accepted by the native API after the existing int/callable guard. Do not invoke or replace the original handler. New exact-head hosted verification pending.
+
 ### Ordered final revision batches
 
 | Batch | Scope | State |
