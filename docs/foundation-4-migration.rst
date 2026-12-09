@@ -597,3 +597,14 @@ colon-delimited prefix wildcards retain their existing semantics.
 Remove the matcher constructor argument from direct constructions of
 ``GrantResolver`` and ``PermissionAuthorizer``; the clock and guest policy
 remain configurable. Rebuild generated service graphs after upgrading.
+
+OTP enrollment result access
+----------------------------
+
+``OtpEnrollmentResult`` and ``GridOtpEnrollmentResult`` retain their
+distinct native provisioning payload and sensitive GridOTP secret,
+respectively. Access their shared application enrollment result through
+``$result->enrollment``; the forwarding methods ``factor()``,
+``recoveryCodes()`` and ``successful()`` have been removed. Use
+``$result->enrollment->factor``, ``$result->enrollment->recoveryCodes``
+and ``$result->enrollment->successful()``.

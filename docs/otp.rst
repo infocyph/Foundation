@@ -345,3 +345,8 @@ Use:
 These validate Foundation application/deployment policy around OTP and passkey
 state. OTP remains responsible for specialist input, algorithm, ceremony, and
 cryptographic correctness.
+
+Both provisioning result types expose the authoritative application
+enrollment through ``$result->enrollment``. Read its factor, recovery
+codes and success status there, while retaining the native provisioning
+payload or GridOTP secret on the outer result.

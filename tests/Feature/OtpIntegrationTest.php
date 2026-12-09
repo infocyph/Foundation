@@ -66,7 +66,7 @@ it('exposes the otp enrollment lifecycle through foundation', function (): void 
             recoveryCodeCount: 8,
         );
 
-        $factor = $enrollment->factor();
+        $factor = $enrollment->enrollment->factor;
         if (!$factor instanceof MfaFactor) {
             throw new \RuntimeException('OTP enrollment did not create a factor.');
         }
@@ -74,12 +74,12 @@ it('exposes the otp enrollment lifecycle through foundation', function (): void 
         if (!is_array($enrollment->factorMetadata['otp'] ?? null)) {
             throw new \UnexpectedValueException('OTP enrollment must provide structured factor metadata.');
         }
-        expect($enrollment->successful())->toBeTrue()
+        expect($enrollment->enrollment->successful())->toBeTrue()
             ->and($factor->enabled)->toBeFalse()
             ->and($enrollment->payload->issuer)->toBe('Infbyte Test')
             ->and($enrollment->payload->label)->toBe('ada@example.com')
             ->and($enrollment->payload->qrSvg)->not->toBeNull()
-            ->and($enrollment->recoveryCodes())->toHaveCount(8)
+            ->and($enrollment->enrollment->recoveryCodes)->toHaveCount(8)
             ->and($enrollment->factorMetadata['otp']['secret'] ?? null)->toBe($enrollment->payload->secret);
 
         $code = new TOTP($enrollment->payload->secret, 6, 30, 'sha256')->generate();

@@ -138,7 +138,7 @@ it('enrolls GridOTP without exposing its secret through generic enrollment conte
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
         $enrollment = $otp->enrollGridOtp('acct-grid-1');
-        $factor = $enrollment->factor();
+        $factor = $enrollment->enrollment->factor;
 
         \PHPUnit\Framework\Assert::assertInstanceOf(MfaFactor::class, $factor);
         \PHPUnit\Framework\Assert::assertIsArray(($enrollment->enrollment->context['otp'] ?? null));
@@ -204,7 +204,7 @@ it('preserves GridOTP state after cancellation of a borrowed Runwire operation',
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
         $enrollment = $otp->enrollGridOtp('acct-grid-cancelled');
-        $factor = $enrollment->factor();
+        $factor = $enrollment->enrollment->factor;
         \PHPUnit\Framework\Assert::assertInstanceOf(MfaFactor::class, $factor);
 
         $challenge = $otp->issueGridEnrollmentChallenge('acct-grid-cancelled', $factor->id);
