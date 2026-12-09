@@ -530,7 +530,12 @@ it('keeps production requirements limited to the Foundation runtime core', funct
         'infocyph/runwire' => '^4.1.1',
         'infocyph/uid' => '^6.0.2',
         'infocyph/webrick' => '^6.2',
+        'psr/cache' => '^3.0',
+        'psr/clock' => '^1.0',
+        'psr/container' => '^2.0',
+        'psr/event-dispatcher' => '^1.0',
         'psr/log' => '^3.0.2',
+        'psr/simple-cache' => '^3.0',
     ]);
     if (!is_array($composer['require-dev'] ?? null) || !is_array($composer['suggest'] ?? null)) {
         throw new \UnexpectedValueException('Foundation Composer dev requirements and suggestions must be arrays.');
