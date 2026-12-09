@@ -71,17 +71,17 @@ final class ModuleFeatureCapabilityPolicy
     public static function normalizeCapabilities(array $capabilities): array
     {
         $normalized = [];
-        foreach ($capabilities as $name => $enabled) {
+        foreach (array_keys($capabilities) as $name) {
             if (is_int($name)) {
-                if (is_string($enabled) && $enabled !== '') {
-                    $normalized[$enabled] = true;
+                if (is_string($capabilities[$name]) && $capabilities[$name] !== '') {
+                    $normalized[$capabilities[$name]] = true;
                 }
 
                 continue;
             }
 
             if ($name !== '') {
-                $normalized[$name] = ValueNormalizer::bool($enabled, false);
+                $normalized[$name] = ValueNormalizer::bool($capabilities[$name], false);
             }
         }
 

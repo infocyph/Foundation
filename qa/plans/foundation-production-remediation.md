@@ -1015,6 +1015,10 @@ DBLayer-native session pruning previously selected expired identities and delete
 
 Document the specific 4.0.1 forward MFA width migration, no-narrowing rollback policy, unchanged identifiers/digests, key-placeholder rejection, numeric boundaries, capability precedence, replay-store authority and browser-session failure/prune contracts. Existing historical Foundation 3-to-4 evidence remains historical; do not claim the actual production backup or published consumer retest has been performed. Documentation qualification remains required. COMPAT, SEC, DATA, OPS.
 
+### B16R08v — remaining capability-map review annotation
+
+PR review reported one remaining Psalm MixedAssignment annotation in ModuleFeatureCapabilityPolicy. Read the mixed capability values directly by key and preserve original insertion order and normalization semantics. No suppression or change to graph/readiness precedence. Hosted verification pending.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
