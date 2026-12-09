@@ -29,6 +29,33 @@ final class ConfigExportValidator
     }
 
     /**
+     * Locate the first configuration value that cannot safely cross a fork.
+     *
+     * @return array{path:string,type:string}|null
+     */
+    public static function forkUnsafe(mixed $value, string $path = 'config', int $depth = 0): ?array
+    {
+        if ($depth > self::MAX_DEPTH) {
+            return ['path' => $path, 'type' => 'excessive nesting'];
+        }
+        if (self::allowedLeaf($value, false)) {
+            return null;
+        }
+        if (!is_array($value)) {
+            return ['path' => $path, 'type' => get_debug_type($value)];
+        }
+
+        foreach ($value as $key => $child) {
+            $unsafe = self::forkUnsafe($child, $path . '.' . $key, $depth + 1);
+            if ($unsafe !== null) {
+                return $unsafe;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param array<string, mixed> $config
      */
     public static function isExportable(array $config): bool

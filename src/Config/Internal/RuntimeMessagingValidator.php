@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Config\Internal;
 
+use Infocyph\Foundation\Config\ConfigExportValidator;
 use Infocyph\Foundation\Config\ConfigIssue;
 use Infocyph\Foundation\Config\ConfigRepository;
 
@@ -85,25 +86,6 @@ final readonly class RuntimeMessagingValidator
         return is_finite($number) && $number >= $minimum && ($maximum === null || $number <= $maximum)
             ? []
             : [new ConfigIssue($key . ' is outside its supported range.', $key)];
-    }
-
-    private function forkUnsafePath(mixed $value, string $path): ?string
-    {
-        if ($value === null || is_scalar($value)) {
-            return null;
-        }
-        if (!is_array($value)) {
-            return $path . ' (' . get_debug_type($value) . ')';
-        }
-
-        foreach ($value as $key => $child) {
-            $unsafe = $this->forkUnsafePath($child, $path . '.' . $key);
-            if ($unsafe !== null) {
-                return $unsafe;
-            }
-        }
-
-        return null;
     }
 
     /** @return list<ConfigIssue> */
@@ -353,7 +335,7 @@ final readonly class RuntimeMessagingValidator
             return [];
         }
 
-        $unsafe = $this->forkUnsafePath($this->config->all(), 'config');
+        $unsafe = ConfigExportValidator::forkUnsafe($this->config->all());
         if ($unsafe === null) {
             return [];
         }
@@ -361,7 +343,7 @@ final readonly class RuntimeMessagingValidator
         return [new ConfigIssue(
             sprintf(
                 'Pooled messaging workers require scalar/array declarative configuration; %s contains runtime state.',
-                $unsafe,
+                $unsafe['path'] . ' (' . $unsafe['type'] . ')',
             ),
             $pooled[0] . '.pool',
         )];

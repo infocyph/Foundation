@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Worker;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Cache\CacheManager;
+use Infocyph\Foundation\Config\ConfigExportValidator;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Messaging\OmnibusWorkerFactory;
 use Infocyph\Foundation\Operations\RuntimeControl;
@@ -154,30 +155,14 @@ final readonly class WorkerManager
      */
     private function assertForkSafeConfig(array $config): void
     {
-        $this->assertForkSafeValue($config, 'config');
-    }
-
-    /**
-     * @throws \LogicException
-     */
-    private function assertForkSafeValue(mixed $value, string $path): void
-    {
-        if ($value === null || is_scalar($value)) {
-            return;
+        $unsafe = ConfigExportValidator::forkUnsafe($config);
+        if ($unsafe !== null) {
+            throw new \LogicException(sprintf(
+                'Pooled workers require scalar/array configuration; %s contains %s. Use class names and declarative configuration before forking.',
+                $unsafe['path'],
+                $unsafe['type'],
+            ));
         }
-        if (is_array($value)) {
-            foreach ($value as $key => $child) {
-                $this->assertForkSafeValue($child, $path . '.' . $key);
-            }
-
-            return;
-        }
-
-        throw new \LogicException(sprintf(
-            'Pooled workers require scalar/array configuration; %s contains %s. Use class names and declarative configuration before forking.',
-            $path,
-            get_debug_type($value),
-        ));
     }
 
     /**
