@@ -54,7 +54,7 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
             return null;
         }
 
-        $token = $this->bearerToken($request);
+        $token = $this->credentialFromPrefix($request, $this->header, $this->prefix, 8192);
         if ($token === null) {
             return null;
         }
@@ -87,23 +87,6 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
             : $this->principalForAccount($verified->account, $metadata);
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function bearerToken(Request $request): ?string
-    {
-        $header = $request->header($this->header);
-        if (!is_string($header) || $header === '') {
-            return null;
-        }
-        if ($this->prefix !== '' && strncasecmp($header, $this->prefix, strlen($this->prefix)) === 0) {
-            $token = trim(substr($header, strlen($this->prefix)));
-
-            return $token !== '' && strlen($token) <= 8192 ? $token : null;
-        }
-
-        return null;
-    }
 
     /**
      * @throws \LogicException
@@ -116,9 +99,10 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
      */
     private function verifyForAnyAudience(#[\SensitiveParameter] string $token): ?OAuthVerifiedAccessToken
     {
+        $validator = $this->service(OAuthAccessTokenValidator::class);
         foreach ($this->audiences as $audience) {
             try {
-                return $this->service(OAuthAccessTokenValidator::class)->verify($token, $audience);
+                return $validator->verify($token, $audience);
             } catch (OAuthTokenException) {
                 continue;
             }

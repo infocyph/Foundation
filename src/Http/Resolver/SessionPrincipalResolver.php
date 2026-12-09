@@ -39,19 +39,20 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
     #[\Override]
     public function resolve(Request $request): ?PrincipalInterface
     {
-        $sessionId = $this->sessionId($request);
+        $sessionId = $this->credentialFromHeaderOrCookie($request, $this->header, $this->cookie);
         if ($sessionId === null) {
             return null;
         }
 
-        $session = $this->service(SessionStoreInterface::class)->find($sessionId);
+        $store = $this->service(SessionStoreInterface::class);
+        $session = $store->find($sessionId);
         if ($session === null) {
             return null;
         }
 
         $now = $this->service(ClockInterface::class)->now();
         if ($session->expiresAt <= $now) {
-            $this->service(SessionStoreInterface::class)->revoke($sessionId);
+            $store->revoke($sessionId);
 
             return null;
         }
@@ -71,23 +72,8 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
             return null;
         }
 
-        $this->service(SessionStoreInterface::class)->touch($sessionId, $now);
+        $store->touch($sessionId, $now);
 
         return $principal;
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function sessionId(Request $request): ?string
-    {
-        $header = $request->header($this->header);
-        if (is_string($header) && $header !== '') {
-            return $header;
-        }
-
-        $cookie = $request->cookie($this->cookie);
-
-        return is_string($cookie) && $cookie !== '' ? $cookie : null;
     }
 }

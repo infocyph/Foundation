@@ -38,7 +38,7 @@ final class BearerTokenPrincipalResolver extends AbstractPrincipalResolver
     #[\Override]
     public function resolve(Request $request): ?PrincipalInterface
     {
-        $token = $this->bearerToken($request);
+        $token = $this->credentialFromPrefix($request, $this->header, $this->prefix);
         if ($token === null) {
             return null;
         }
@@ -58,26 +58,5 @@ final class BearerTokenPrincipalResolver extends AbstractPrincipalResolver
             'claims' => $verified->claims,
             'token_id' => $verified->tokenId,
         ]);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function bearerToken(Request $request): ?string
-    {
-        $header = $request->header($this->header);
-        $header = is_string($header) && $header !== '' ? $header : null;
-        if ($header === null) {
-            return null;
-        }
-
-        $prefix = $this->prefix;
-        if ($prefix !== '' && strncasecmp($header, $prefix, strlen($prefix)) === 0) {
-            $token = trim(substr($header, strlen($prefix)));
-
-            return $token !== '' ? $token : null;
-        }
-
-        return null;
     }
 }
