@@ -40,7 +40,7 @@ final class InMemorySessionStore implements SessionStoreInterface
                 continue;
             }
 
-            if ($exceptSessionId !== null && $sessionId === $exceptSessionId) {
+            if ($exceptSessionId !== null && $session->id === $exceptSessionId) {
                 continue;
             }
 

@@ -207,3 +207,24 @@ it('preserves OIDC authentication evidence through rotation and native session p
         $fixture->close();
     }
 });
+
+it('preserves the selected string session identity during account-wide revocation', function (string $backend): void {
+    $store = atomicAuthSessionStore($backend);
+    $now = time();
+    $selected = new AuthSession('1', 'owner', null, $now, $now, $now + 300);
+    $other = new AuthSession('01', 'owner', null, $now, $now, $now + 300);
+    $foreign = new AuthSession('2', 'other', null, $now, $now, $now + 300);
+
+    foreach ([$selected, $other, $foreign] as $session) {
+        $store->create($session);
+    }
+
+    $store->revokeAllForAccount('owner', '1');
+    expect($store->find('1'))->toEqual($selected)
+        ->and($store->find('01'))->toBeNull()
+        ->and($store->find('2'))->toEqual($foreign);
+
+    $store->revokeAllForAccount('owner');
+    expect($store->find('1'))->toBeNull()
+        ->and($store->find('2'))->toEqual($foreign);
+})->with(['memory', 'sqlite']);

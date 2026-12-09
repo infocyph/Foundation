@@ -1317,3 +1317,7 @@ OAuth client registration tested fragment, user and password presence using one 
 ### EP03f / EP06f — remove redundant registrar and named-map forwarding
 
 Inspected all 19 PHP files in Auth/Internal at a62aab0. AbstractAuthRegistrar nullableString and stringList methods are direct ValueNormalizer forwarding only, used by notification and PAT composition. Remove the two methods, call the owner directly and retain configuration-reading methods that encode defaults. ValueNormalizer::namedArrays previously built a separate array_keys list and re-read each element; use the existing key/value iteration, preserving mixed-key filtering, order and nested normalization. No public application API, configuration default or security policy changes. STRUCT-05/07/11, MEM-02/07 partial; existing configuration/notification/PAT regression coverage retained; new-head verification pending.
+
+### EP07e — preserve string session revocation exclusions
+
+The local auth session store compared the PHP array key directly with the requested string exclusion, so a canonical decimal string ID could be coerced to int and the supposedly retained session revoked. Compare the actual record ID instead; keep iteration/unset behavior and account isolation. Add the same regression for local and native SQLite stores, including distinct '1' and '01', a different account, and final unconditional revocation. No ID format migration or change to generated UID/session policy. SEC-01, TYPE-01, MEM-05 partial; hosted verification pending.
