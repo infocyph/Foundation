@@ -21,6 +21,29 @@ final readonly class CacheTierDescriptorResolver
     ) {}
 
     /**
+     * @param array<string,mixed> $definition
+     * @return array{client:?\Redis,dsn:string}
+     */
+    public static function redisConnection(ConfigRepository $config, array $definition, string $driver): array
+    {
+        $name = ValueNormalizer::nullableString($definition['connection'] ?? null);
+        $configured = $name === null
+            ? []
+            : ValueNormalizer::associativeArray($config->get('cache.connections.' . $name, []));
+        $resolved = array_replace($configured, $definition);
+        $client = $resolved['client'] ?? null;
+        $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
+
+        return [
+            'client' => $client instanceof \Redis ? $client : null,
+            'dsn' => ValueNormalizer::string(
+                $resolved['dsn'] ?? null,
+                $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',
+            ),
+        ];
+    }
+
+    /**
      * @param array<string,mixed> $store
      * @return list<array<string,mixed>>
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
@@ -79,35 +102,12 @@ final readonly class CacheTierDescriptorResolver
     }
 
     /**
-     * @param array<string,mixed> $definition
-     * @return array{client:?\Redis,dsn:string}
-     */
-    private function redisConnection(array $definition, string $driver): array
-    {
-        $name = ValueNormalizer::nullableString($definition['connection'] ?? null);
-        $configured = $name === null
-            ? []
-            : ValueNormalizer::associativeArray($this->config->get('cache.connections.' . $name, []));
-        $resolved = array_replace($configured, $definition);
-        $client = $resolved['client'] ?? null;
-        $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
-
-        return [
-            'client' => $client instanceof \Redis ? $client : null,
-            'dsn' => ValueNormalizer::string(
-                $resolved['dsn'] ?? null,
-                $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',
-            ),
-        ];
-    }
-
-    /**
      * @param array<string,mixed> $descriptor
      * @return array<string,mixed>
      */
     private function redisDescriptor(array $descriptor, string $driver): array
     {
-        $connection = $this->redisConnection($descriptor, $driver);
+        $connection = self::redisConnection($this->config, $descriptor, $driver);
         $descriptor['dsn'] = $connection['dsn'];
         if ($connection['client'] instanceof \Redis) {
             $descriptor['client'] = $connection['client'];

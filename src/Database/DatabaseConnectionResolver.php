@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Database;
 
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DatabaseConnectionResolver
@@ -60,22 +61,7 @@ final readonly class DatabaseConnectionResolver
     /** @return array<string, array<string, mixed>> */
     public function connections(): array
     {
-        $connections = $this->config->get('database.connections', []);
-
-        if (!is_array($connections)) {
-            return [];
-        }
-
-        $resolved = [];
-        foreach ($connections as $name => $connection) {
-            if (!is_string($name) || !is_array($connection)) {
-                continue;
-            }
-
-            $resolved[$name] = ValueNormalizer::associativeArray($connection);
-        }
-
-        return $resolved;
+        return ValueNormalizer::namedArrays($this->config->get('database.connections', []));
     }
 
     public function poolEnabled(): bool
@@ -124,11 +110,6 @@ final readonly class DatabaseConnectionResolver
         $this->assertQueryCacheIsolation($store);
 
         return $store;
-    }
-
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     /**
@@ -182,7 +163,7 @@ final readonly class DatabaseConnectionResolver
             && is_string($database)
             && $database !== ''
             && $database !== ':memory:'
-            && !$this->absolute($database)
+            && !PathManager::isAbsolute($database)
         ) {
             $config['database'] = $this->basePath() . DIRECTORY_SEPARATOR . ltrim($database, DIRECTORY_SEPARATOR);
         }
@@ -192,8 +173,6 @@ final readonly class DatabaseConnectionResolver
 
     private function poolInt(string $key, int $default): int
     {
-        $value = $this->config->get('database.pool.' . $key, $default);
-
-        return is_int($value) || is_numeric($value) ? (int) $value : $default;
+        return ValueNormalizer::int($this->config->get('database.pool.' . $key, $default), $default);
     }
 }

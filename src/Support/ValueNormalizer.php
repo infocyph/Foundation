@@ -47,6 +47,25 @@ final class ValueNormalizer
         return is_numeric($value) ? (int) $value : $default;
     }
 
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public static function namedArrays(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($value as $key => $item) {
+            if (is_string($key) && is_array($item)) {
+                $normalized[$key] = self::associativeArray($item);
+            }
+        }
+
+        return $normalized;
+    }
+
     public static function nullableString(mixed $value): ?string
     {
         return is_string($value) && $value !== ''

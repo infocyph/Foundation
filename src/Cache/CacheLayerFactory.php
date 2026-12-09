@@ -100,7 +100,7 @@ final readonly class CacheLayerFactory
         }
 
         $driver = strtolower($this->requiredString($counter, 'driver', 'cache.counters.' . $name));
-        $connection = $this->redisConnection($counter, $driver);
+        $connection = CacheTierDescriptorResolver::redisConnection($this->config, $counter, $driver);
         $namespace = ValueNormalizer::string($counter['namespace'] ?? null, $name);
 
         return match ($driver) {
@@ -127,7 +127,7 @@ final readonly class CacheLayerFactory
         $store = $this->stores()[$storeName] ?? ['driver' => $storeName];
         $driver = $this->driver($storeName, $store);
 
-        if ($this->stringOrNull($lock['driver'] ?? null) !== null) {
+        if (ValueNormalizer::nullableString($lock['driver'] ?? null) !== null) {
             return $this->lockProvider($store, $lock, $driver);
         }
 
@@ -155,7 +155,7 @@ final readonly class CacheLayerFactory
 
         $lock = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
 
-        return $this->stringOrNull($lock['store'] ?? null)
+        return ValueNormalizer::nullableString($lock['store'] ?? null)
             ?? $this->storeName();
     }
 
@@ -238,7 +238,7 @@ final readonly class CacheLayerFactory
         $local = ValueNormalizer::associativeArray($store['lock'] ?? []);
         $lock = array_replace($global, $local);
 
-        if ($this->stringOrNull($lock['driver'] ?? null) === null) {
+        if (ValueNormalizer::nullableString($lock['driver'] ?? null) === null) {
             return $cache;
         }
 
@@ -290,7 +290,7 @@ final readonly class CacheLayerFactory
         $maxPayload = $security['max_payload_bytes'] ?? null;
 
         return new CacheOptions(
-            integrityKey: $this->stringOrNull($security['integrity_key'] ?? null),
+            integrityKey: ValueNormalizer::nullableString($security['integrity_key'] ?? null),
             maxPayloadBytes: is_numeric($maxPayload) ? max(1, (int) $maxPayload) : 8_388_608,
             compressionThreshold: is_numeric($threshold) && (int) $threshold > 0 ? (int) $threshold : null,
             compressionLevel: max(1, min(9, ValueNormalizer::int($compression['level'] ?? null, 6))),
@@ -382,7 +382,7 @@ final readonly class CacheLayerFactory
     private function directoryFrom(array $config, string ...$keys): ?string
     {
         foreach ($keys as $key) {
-            $path = $this->stringOrNull($config[$key] ?? null);
+            $path = ValueNormalizer::nullableString($config[$key] ?? null);
             if ($path !== null) {
                 return $this->resolvePath($path);
             }
@@ -463,25 +463,13 @@ final readonly class CacheLayerFactory
     /** @return array<string,array<string,mixed>> */
     private function named(string $key): array
     {
-        $configured = $this->config->get($key, []);
-        if (!is_array($configured)) {
-            return [];
-        }
-
-        $resolved = [];
-        foreach ($configured as $name => $definition) {
-            if (is_string($name) && is_array($definition)) {
-                $resolved[$name] = ValueNormalizer::associativeArray($definition);
-            }
-        }
-
-        return $resolved;
+        return ValueNormalizer::namedArrays($this->config->get($key, []));
     }
 
     /** @param array<string,mixed> $store */
     private function namespace(string $name, array $store): string
     {
-        return $this->stringOrNull($store['namespace'] ?? null)
+        return ValueNormalizer::nullableString($store['namespace'] ?? null)
             ?? CacheNamespace::derive($this->stringConfig('cache.prefix', 'foundation:'), $name);
     }
 
@@ -524,7 +512,7 @@ final readonly class CacheLayerFactory
         $global = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
         $local = ValueNormalizer::associativeArray($store['lock'] ?? []);
         $lock = array_replace($global, $local);
-        if ($this->stringOrNull($lock['driver'] ?? null) === null) {
+        if (ValueNormalizer::nullableString($lock['driver'] ?? null) === null) {
             return null;
         }
 
@@ -600,7 +588,7 @@ final readonly class CacheLayerFactory
             return ['dsn' => null, 'username' => null, 'password' => null, 'client' => $store['client']];
         }
 
-        $connection = $this->stringOrNull($store['connection'] ?? null);
+        $connection = ValueNormalizer::nullableString($store['connection'] ?? null);
         if ($connection !== null) {
             return [
                 'dsn' => null,
@@ -611,9 +599,9 @@ final readonly class CacheLayerFactory
         }
 
         return [
-            'dsn' => $this->stringOrNull($store['dsn'] ?? null),
-            'username' => $this->stringOrNull($store['username'] ?? null),
-            'password' => $this->stringOrNull($store['password'] ?? null),
+            'dsn' => ValueNormalizer::nullableString($store['dsn'] ?? null),
+            'username' => ValueNormalizer::nullableString($store['username'] ?? null),
+            'password' => ValueNormalizer::nullableString($store['password'] ?? null),
             'client' => null,
         ];
     }
@@ -621,7 +609,7 @@ final readonly class CacheLayerFactory
     /** @param array<string,mixed> $store */
     private function redisCache(string $namespace, array $store, string $driver, CacheOptions $options): CacheInterface
     {
-        $connection = $this->redisConnection($store, $driver);
+        $connection = CacheTierDescriptorResolver::redisConnection($this->config, $store, $driver);
 
         return $driver === 'valkey'
             ? Cache::valkey($namespace, $connection['dsn'], $connection['client'], $options)
@@ -636,7 +624,7 @@ final readonly class CacheLayerFactory
      */
     private function redisClient(array $definition, string $driver): \Redis
     {
-        $connection = $this->redisConnection($definition, $driver);
+        $connection = CacheTierDescriptorResolver::redisConnection($this->config, $definition, $driver);
         if ($connection['client'] instanceof \Redis) {
             return $connection['client'];
         }
@@ -647,33 +635,10 @@ final readonly class CacheLayerFactory
         return RedisConnection::connect($connection['dsn']);
     }
 
-    /**
-     * @param array<string,mixed> $definition
-     * @return array{client:?\Redis,dsn:string}
-     */
-    private function redisConnection(array $definition, string $driver): array
-    {
-        $name = $this->stringOrNull($definition['connection'] ?? null);
-        $configured = $name === null
-            ? []
-            : ValueNormalizer::associativeArray($this->config->get('cache.connections.' . $name, []));
-        $resolved = array_replace($configured, $definition);
-        $client = $resolved['client'] ?? null;
-        $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
-
-        return [
-            'client' => $client instanceof \Redis ? $client : null,
-            'dsn' => ValueNormalizer::string(
-                $resolved['dsn'] ?? null,
-                $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',
-            ),
-        ];
-    }
-
     /** @param array<string,mixed> $definition */
     private function requiredString(array $definition, string $key, string $context): string
     {
-        return $this->stringOrNull($definition[$key] ?? null)
+        return ValueNormalizer::nullableString($definition[$key] ?? null)
             ?? throw new ConfigurationException(sprintf('%s.%s must be configured.', $context, $key));
     }
 
@@ -690,9 +655,9 @@ final readonly class CacheLayerFactory
         array $global,
         array $local,
     ): array {
-        $name = $this->stringOrNull($local['store'] ?? null);
+        $name = ValueNormalizer::nullableString($local['store'] ?? null);
         if ($name === null && $local === []) {
-            $name = $this->stringOrNull($global['store'] ?? null);
+            $name = ValueNormalizer::nullableString($global['store'] ?? null);
         }
         if ($name === null) {
             return [$fallbackStore, $fallbackDriver];
@@ -726,7 +691,7 @@ final readonly class CacheLayerFactory
     /** @param array<string,mixed> $store */
     private function sqliteFile(array $store): ?string
     {
-        $path = $this->stringOrNull(
+        $path = ValueNormalizer::nullableString(
             $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null,
         );
 
@@ -744,11 +709,6 @@ final readonly class CacheLayerFactory
         $value = $this->config->get($key, $default);
 
         return is_string($value) ? $value : $default;
-    }
-
-    private function stringOrNull(mixed $value): ?string
-    {
-        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**
