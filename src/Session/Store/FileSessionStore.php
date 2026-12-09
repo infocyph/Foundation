@@ -31,11 +31,16 @@ final readonly class FileSessionStore implements SessionStoreInterface
     public function load(string $id, int $now): ?SessionPayload
     {
         $path = $this->path($id);
-        $contents = is_file($path)
-            ? self::filesystem(static fn(): string|false => file_get_contents($path))
-            : false;
-        if (!is_string($contents)) {
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw new \RuntimeException('Invalid browser session file.');
+        }
+        if (!is_file($path)) {
             return null;
+        }
+
+        $contents = self::filesystem(static fn(): string|false => file_get_contents($path));
+        if (!is_string($contents)) {
+            throw new \RuntimeException('Unable to read the browser session file.');
         }
 
         $payload = SessionPayload::fromJson($contents);
@@ -84,17 +89,18 @@ final readonly class FileSessionStore implements SessionStoreInterface
         }
 
         try {
+            $contents = $payload->toJson();
             $written = self::filesystem(static fn(): int|false => file_put_contents(
                 $temporary,
-                $payload->toJson(),
+                $contents,
                 LOCK_EX,
             ));
-            $renamed = $written !== false
+            $renamed = $written === strlen($contents)
+                && self::filesystem(static fn(): bool => chmod($temporary, 0600))
                 && self::filesystem(static fn(): bool => rename($temporary, $path));
             if (!$renamed) {
                 throw new \RuntimeException(sprintf('Unable to write session file "%s".', $path));
             }
-            self::filesystem(static fn(): bool => chmod($path, 0600));
         } finally {
             if (is_file($temporary)) {
                 self::filesystem(static fn(): bool => unlink($temporary));
@@ -141,12 +147,16 @@ final readonly class FileSessionStore implements SessionStoreInterface
 
     private function isPrunable(\SplFileInfo $file, int $now): bool
     {
-        if (!$file->isFile() || !str_ends_with($file->getFilename(), '.json')) {
+        if ($file->isLink() || !$file->isFile() || !str_ends_with($file->getFilename(), '.json')) {
             return false;
         }
 
         $contents = self::filesystem(static fn(): string|false => file_get_contents($file->getPathname()));
-        $decoded = is_string($contents) ? json_decode($contents, true) : null;
+        if (!is_string($contents)) {
+            return false;
+        }
+
+        $decoded = json_decode($contents, true);
         $expiresAt = is_array($decoded) ? ($decoded['expires_at'] ?? null) : null;
 
         return !is_int($expiresAt) || $expiresAt <= $now;

@@ -467,6 +467,31 @@ it('reports file session persistence failures without leaking PHP warnings', fun
     }
 });
 
+it('refuses nonregular session read targets without changing external files', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-session-target-' . bin2hex(random_bytes(5));
+    $directory = $root . '/sessions';
+    mkdir($directory, 0700, true);
+    $id = str_repeat('d', 64);
+    $path = $directory . DIRECTORY_SEPARATOR . hash('sha3-256', "foundation.session.file\0" . $id) . '.json';
+    $external = $root . '/outside.json';
+    $payload = new \Infocyph\Foundation\Session\SessionPayload(['outside' => true], [], time() - 60);
+    file_put_contents($external, $payload->toJson());
+    $store = new FileSessionStore($directory);
+
+    try {
+        mkdir($path, 0700);
+        expect(fn() => $store->load($id, time()))->toThrow(RuntimeException::class, 'Invalid browser session file');
+        rmdir($path);
+        symlink($external, $path);
+        expect(fn() => $store->load($id, time()))->toThrow(RuntimeException::class, 'Invalid browser session file')
+            ->and($store->prune(time()))->toBe(0)
+            ->and(is_link($path))->toBeTrue()
+            ->and(file_get_contents($external))->toBe($payload->toJson());
+    } finally {
+        browserSessionRemoveDirectory($root);
+    }
+});
+
 it('reports cache session persistence failures', function (): void {
     if (PHP_SAPI !== 'cli') {
         throw new LogicException('The PHPUnit stub requires PHP CLI.');
