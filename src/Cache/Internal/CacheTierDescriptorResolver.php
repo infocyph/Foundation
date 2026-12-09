@@ -9,6 +9,7 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Cache\CacheNamespace;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class CacheTierDescriptorResolver
@@ -83,7 +84,7 @@ final readonly class CacheTierDescriptorResolver
      */
     private function redisConnection(array $definition, string $driver): array
     {
-        $name = $this->stringOrNull($definition['connection'] ?? null);
+        $name = ValueNormalizer::nullableString($definition['connection'] ?? null);
         $configured = $name === null
             ? []
             : ValueNormalizer::associativeArray($this->config->get('cache.connections.' . $name, []));
@@ -118,7 +119,7 @@ final readonly class CacheTierDescriptorResolver
 
     private function resolvePath(string $path): string
     {
-        if ($path === '' || preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
+        if ($path === '' || PathManager::isAbsolute($path)) {
             return $path;
         }
 
@@ -141,7 +142,7 @@ final readonly class CacheTierDescriptorResolver
             ));
         }
 
-        $descriptor = $this->stringKeyed($tier);
+        $descriptor = ValueNormalizer::associativeArray($tier);
         $driver = strtolower(ValueNormalizer::string($descriptor['driver'] ?? null));
         if ($driver === '') {
             throw new ConfigurationException(sprintf(
@@ -184,26 +185,5 @@ final readonly class CacheTierDescriptorResolver
         $value = $this->config->get($key, $default);
 
         return is_string($value) ? $value : $default;
-    }
-
-    /**
-     * @param array<array-key,mixed> $value
-     * @return array<string,mixed>
-     */
-    private function stringKeyed(array $value): array
-    {
-        $resolved = [];
-        foreach ($value as $key => $item) {
-            if (is_string($key)) {
-                $resolved[$key] = $item;
-            }
-        }
-
-        return $resolved;
-    }
-
-    private function stringOrNull(mixed $value): ?string
-    {
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

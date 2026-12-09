@@ -935,6 +935,10 @@ CacheLayer 4.2 AtomicCounters exposes Redis/Valkey providers, not a clock-inject
 
 The local clock-injectable ArrayTtlStore has the same unguarded expiry addition as the local counter. Validate the initial deadline before replacing state; preserve a live value on rejected TTL input, normal expiration and single consumption. Add deterministic maximum-integer regression. CacheLayerTtlStore remains the native atomic provider adapter; no production provider or persisted key changes. Hosted verification pending.
 
+### B16R04 — consolidate equivalent configuration normalization
+
+Remove repeated string-key filtering in SharedStateTopology, CacheTierDescriptorResolver and ConfigRepository; use existing ValueNormalizer::associativeArray. Remove duplicate nullable-string and absolute-path implementations from cache descriptor resolution/validation, using ValueNormalizer and PathManager directly. Retain strict empty-string/default semantics, mixed-key filtering, path recognition, native cache descriptors, topology decisions and compiled configuration behavior. Five private duplicate methods removed; existing public contracts unchanged. Hosted verification pending. STRUCT, FLOW, COMPAT.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.

@@ -6,6 +6,8 @@ namespace Infocyph\Foundation\Config\Internal;
 
 use Infocyph\Foundation\Config\ConfigIssue;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class CacheTopologyValidator
 {
@@ -29,19 +31,7 @@ final readonly class CacheTopologyValidator
     /** @return array<string,mixed> */
     private function definitions(string $key): array
     {
-        $definitions = $this->config->get($key, []);
-        if (!is_array($definitions)) {
-            return [];
-        }
-
-        $named = [];
-        foreach ($definitions as $name => $definition) {
-            if (is_string($name)) {
-                $named[$name] = $definition;
-            }
-        }
-
-        return $named;
+        return ValueNormalizer::associativeArray($this->config->get($key, []));
     }
 
     /** @param array<mixed> $cluster */
@@ -58,18 +48,13 @@ final readonly class CacheTopologyValidator
         return is_string($identity) && preg_match('/^[A-Za-z0-9_.-]{1,128}$/D', $identity) === 1;
     }
 
-    private function isAbsolutePath(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     private function isNodeCachePath(string $path): bool
     {
         $base = $this->stringConfig('app.base_path', getcwd() ?: '.');
         $cache = $this->config->get('paths.cache', 'storage/cache');
         $cache = is_string($cache) && $cache !== '' ? $cache : 'storage/cache';
-        $directory = $this->isAbsolutePath($cache) ? $cache : $base . DIRECTORY_SEPARATOR . $cache;
-        $file = $this->isAbsolutePath($path) ? $path : $base . DIRECTORY_SEPARATOR . $path;
+        $directory = PathManager::isAbsolute($cache) ? $cache : $base . DIRECTORY_SEPARATOR . $cache;
+        $file = PathManager::isAbsolute($path) ? $path : $base . DIRECTORY_SEPARATOR . $path;
         $directory = rtrim(str_replace('\\', '/', $directory), '/');
         $file = str_replace('\\', '/', $file);
 

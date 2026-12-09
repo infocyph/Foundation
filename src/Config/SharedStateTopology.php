@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Config;
 
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
  * Classifies Foundation-managed state and coordination backends by visibility.
@@ -80,13 +81,13 @@ final readonly class SharedStateTopology
 
     public function cacheStoreCoordinationScope(?string $name = null): string
     {
-        $globalLock = $this->array($this->config->get('cache.lock', []));
+        $globalLock = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
         $requestedStore = $name
             ?? $this->string($globalLock['store'] ?? null)
             ?? $this->string($this->config->get('cache.default'))
             ?? 'local';
         $store = $this->cacheStore($requestedStore);
-        $localLock = $this->array($store['lock'] ?? []);
+        $localLock = ValueNormalizer::associativeArray($store['lock'] ?? []);
         $lock = array_replace($globalLock, $localLock);
         $driver = strtolower($this->string($lock['driver'] ?? null) ?? '');
 
@@ -113,7 +114,7 @@ final readonly class SharedStateTopology
     public function databaseConnectionScope(?string $name = null): string
     {
         $name ??= $this->string($this->config->get('database.default')) ?? 'sqlite';
-        $definition = $this->array($this->config->get('database.connections.' . $name, []));
+        $definition = ValueNormalizer::associativeArray($this->config->get('database.connections.' . $name, []));
         $driver = $this->normalizeDatabaseDriver(
             $this->string($definition['driver'] ?? null) ?? $name,
         );
@@ -136,23 +137,6 @@ final readonly class SharedStateTopology
         return $this->rank($actual) >= $this->rank($required);
     }
 
-    /** @return array<string, mixed> */
-    private function array(mixed $value): array
-    {
-        if (!is_array($value)) {
-            return [];
-        }
-
-        $result = [];
-        foreach ($value as $key => $item) {
-            if (is_string($key)) {
-                $result[$key] = $item;
-            }
-        }
-
-        return $result;
-    }
-
     /** @param array<string, mixed> $definition */
     private function cacheDefinitionScope(array $definition, string $fallbackDriver): string
     {
@@ -173,13 +157,13 @@ final readonly class SharedStateTopology
     /** @return array<string, mixed> */
     private function cacheStore(string $name): array
     {
-        $stores = $this->array($this->config->get('cache.stores', []));
+        $stores = ValueNormalizer::associativeArray($this->config->get('cache.stores', []));
         $definition = $stores[$name] ?? null;
         if (!is_array($definition)) {
             return ['driver' => $name];
         }
 
-        return $this->array($definition);
+        return ValueNormalizer::associativeArray($definition);
     }
 
     /** @param array<string, mixed> $definition */
@@ -242,7 +226,7 @@ final readonly class SharedStateTopology
 
         $connection = $this->string($definition['connection'] ?? null);
         if ($connection !== null) {
-            $database = $this->array($this->config->get('database.connections.' . $connection, []));
+            $database = ValueNormalizer::associativeArray($this->config->get('database.connections.' . $connection, []));
 
             return $this->normalizeDatabaseDriver(
                 $this->string($database['driver'] ?? null) ?? $connection,
@@ -306,7 +290,7 @@ final readonly class SharedStateTopology
             if (!is_array($tier)) {
                 return self::NONE;
             }
-            $candidate = $this->cacheDefinitionScope($this->array($tier), '');
+            $candidate = $this->cacheDefinitionScope(ValueNormalizer::associativeArray($tier), '');
             if ($this->rank($candidate) < $this->rank($scope)) {
                 $scope = $candidate;
             }

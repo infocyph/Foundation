@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Config;
 
 use Infocyph\ArrayKit\Config\Config;
 use Infocyph\ArrayKit\Config\LayeredLazyFileConfig;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final class ConfigRepository extends Config
 {
@@ -65,14 +66,7 @@ final class ConfigRepository extends Config
     {
         $this->materializeLazyConfig();
 
-        $items = [];
-        foreach (parent::all() as $key => $value) {
-            if (is_string($key)) {
-                $items[$key] = $value;
-            }
-        }
-
-        return $items;
+        return ValueNormalizer::associativeArray(parent::all());
     }
 
     public function cacheDirectory(): ?string
