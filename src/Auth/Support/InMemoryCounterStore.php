@@ -10,7 +10,7 @@ use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 final class InMemoryCounterStore implements CounterStoreInterface
 {
     /**
-     * @var array<string, array{value: int, expires_at: int|null}>
+     * @var array<array-key, array{value: int, expires_at: int|null}>
      */
     private array $values = [];
 
@@ -44,6 +44,10 @@ final class InMemoryCounterStore implements CounterStoreInterface
         }
         $value = $previous + $by;
 
+        if ($current === null) {
+            $this->pruneExpired($now);
+        }
+
         $this->values[$key] = [
             'value' => $value,
             'expires_at' => $current !== null ? $current['expires_at'] : ($ttlSeconds === null ? null : $now + $ttlSeconds),
@@ -56,5 +60,32 @@ final class InMemoryCounterStore implements CounterStoreInterface
     public function reset(string $key): void
     {
         unset($this->values[$key]);
+    }
+
+    /**
+     * Reclaim abandoned expired keys incrementally on new insertions only.
+     * The array cursor persists between calls; never scan the whole store.
+     */
+    private function pruneExpired(int $now): void
+    {
+        if (count($this->values) < 64) {
+            return;
+        }
+        if (key($this->values) === null) {
+            reset($this->values);
+        }
+
+        for ($budget = 8; $budget > 0; --$budget) {
+            $expiredKey = key($this->values);
+            if ($expiredKey === null) {
+                break;
+            }
+
+            $deadline = $this->values[$expiredKey]['expires_at'];
+            next($this->values);
+            if ($deadline !== null && $deadline <= $now) {
+                unset($this->values[$expiredKey]);
+            }
+        }
     }
 }

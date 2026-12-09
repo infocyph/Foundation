@@ -175,6 +175,10 @@ browser-session lock ownership, OTP replay protection,
 scheduler overlap and durable workflow coordination.
 A local in-memory replacement can make tests pass
 while multi-process production behavior is unsafe.
+The development/test authentication TTL and counter stores reclaim
+expired inactive keys incrementally during new insertions. This is
+not a hard capacity limit and does not make them a production shared
+state backend; live entries and permanent counters are never evicted.
 
 Step 5 — configure locks deliberately
 -------------------------------------

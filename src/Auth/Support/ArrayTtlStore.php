@@ -10,7 +10,7 @@ use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 final class ArrayTtlStore implements TtlStoreInterface
 {
     /**
-     * @var array<string, array{value: mixed, expires_at: int}>
+     * @var array<array-key, array{value: mixed, expires_at: int}>
      */
     private array $items = [];
 
@@ -67,9 +67,39 @@ final class ArrayTtlStore implements TtlStoreInterface
             throw new \InvalidArgumentException('Foundation auth TTL deadline exceeds the integer range.');
         }
 
+        if (!isset($this->items[$key])) {
+            $this->pruneExpired($now);
+        }
+
         $this->items[$key] = [
             'value' => $value,
             'expires_at' => $now + $ttlSeconds,
         ];
+    }
+
+    /**
+     * Reclaim abandoned expired keys incrementally on new insertions only.
+     * The array cursor persists between calls; never scan the whole store.
+     */
+    private function pruneExpired(int $now): void
+    {
+        if (count($this->items) < 64) {
+            return;
+        }
+        if (key($this->items) === null) {
+            reset($this->items);
+        }
+
+        for ($budget = 8; $budget > 0; --$budget) {
+            $expiredKey = key($this->items);
+            if ($expiredKey === null) {
+                break;
+            }
+
+            next($this->items);
+            if ($this->items[$expiredKey]['expires_at'] <= $now) {
+                unset($this->items[$expiredKey]);
+            }
+        }
     }
 }

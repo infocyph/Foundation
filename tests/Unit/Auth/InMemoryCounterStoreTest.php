@@ -44,3 +44,23 @@ it('rejects deadline overflow without replacing an existing fixed window', funct
     expect(fn() => $store->increment('login', ttlSeconds: 1))->toThrow(InvalidArgumentException::class)
         ->and($store->increment('login'))->toBe(1);
 });
+
+it('reclaims abandoned expired counters without evicting live or permanent entries', function (): void {
+    $clock = new FrozenClock(100);
+    $store = new InMemoryCounterStore($clock);
+    $store->increment('permanent', 5);
+    $store->increment('live', 3, 1000);
+    for ($index = 0; $index < 128; ++$index) {
+        $store->increment('old-' . $index, ttlSeconds: 1);
+    }
+
+    $clock->advance(1);
+    for ($index = 0; $index < 128; ++$index) {
+        $store->increment('new-' . $index, ttlSeconds: 1000);
+    }
+
+    expect(new ReflectionProperty($store, 'values')->getValue($store))->toHaveCount(130)
+        ->and($store->increment('permanent'))->toBe(6)
+        ->and($store->increment('live'))->toBe(4)
+        ->and($store->increment('new-0'))->toBe(2);
+});
