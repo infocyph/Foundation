@@ -320,11 +320,10 @@ final readonly class RuntimeControl
         $this->ensureDirectory($path);
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
         $payload = json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-        if (file_put_contents($temporary, $payload, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to stage runtime-control state "%s".', $temporary));
-        }
-
         try {
+            if (file_put_contents($temporary, $payload, LOCK_EX) !== strlen($payload)) {
+                throw new \RuntimeException(sprintf('Unable to stage runtime-control state "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate runtime-control state "%s".', $path));
             }

@@ -1365,3 +1365,7 @@ Extend the existing PHP 8.5 hosted source-inventory step (no new workflow/job an
 ### EP05g / EP06h / EP11c — remove repeated log-tail scanning and string copies
 
 LogTailer read backwards in chunks but repeatedly counted newlines across the entire accumulated buffer and prepended each chunk, causing quadratic work for long records or many chunks. Count each chunk once, append chunk references in read order, reverse and join once. Retain existing line-selection, CRLF/LF framing and read-error policy; no fixed line-byte cap or measured performance claim. Add long multi-chunk record and tail count regression. Logging uses native PSR-3 application substitution; file/error_log streams remain configured application outputs. MEM-03/07, OBS-03, OPS-12 partial; hosted verification pending.
+
+### EP08h / EP11d — require complete operational JSON staging
+
+MaintenanceManager, RuntimeControl and RuntimeProcessRegistry had identical incomplete-write acceptance: any non-false byte count was considered successful, and exceptions/failures during staging were outside the cleanup finally. Require the full byte count inside the existing cleanup scope for all three, before publication by rename. Keep independent application policy owners, persisted formats, existing locks and runtime registration semantics. Existing OperationsReleaseClosureTest/WebMaintenanceRuntimeTest cover real success paths; deterministic short-write fault injection and exact-head hosted verification remain outstanding. DATA-04, OPS-06/07/08/12 partial; no new abstraction or worker.

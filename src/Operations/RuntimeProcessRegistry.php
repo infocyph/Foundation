@@ -253,11 +253,10 @@ final readonly class RuntimeProcessRegistry
         $path = $directory . DIRECTORY_SEPARATOR . $record['id'] . '.json';
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
         $payload = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
-        if (file_put_contents($temporary, $payload, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to stage runtime process record "%s".', $temporary));
-        }
-
         try {
+            if (file_put_contents($temporary, $payload, LOCK_EX) !== strlen($payload)) {
+                throw new \RuntimeException(sprintf('Unable to stage runtime process record "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate runtime process record "%s".', $path));
             }
