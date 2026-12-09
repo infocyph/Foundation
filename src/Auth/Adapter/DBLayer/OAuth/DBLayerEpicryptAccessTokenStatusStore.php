@@ -47,6 +47,7 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
      * @throws \Throwable
      */
     #[\Override]
@@ -93,8 +94,13 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
         return $result instanceof OAuthAccessTokenStatusRecord ? $result : null;
     }
 
+    /** @throws \InvalidArgumentException */
     private function id(string $issuer, string $tokenId): string
     {
+        if (str_contains($issuer, "\0") || str_contains($tokenId, "\0")) {
+            throw new \InvalidArgumentException('OAuth identity components must not contain NUL bytes.');
+        }
+
         return hash('sha256', "foundation.oauth.access-status\0" . $issuer . "\0" . $tokenId);
     }
 

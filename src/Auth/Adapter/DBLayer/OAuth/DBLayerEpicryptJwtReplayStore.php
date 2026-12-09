@@ -56,8 +56,13 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
         return is_array($row) && $this->int($row['expires_at'] ?? 0) === $expiresAt;
     }
 
+    /** @throws \InvalidArgumentException */
     private function id(string $namespace, string $tokenId): string
     {
+        if (str_contains($namespace, "\0") || str_contains($tokenId, "\0")) {
+            throw new \InvalidArgumentException('OAuth identity components must not contain NUL bytes.');
+        }
+
         return hash('sha256', "foundation.oauth.replay\0" . $namespace . "\0" . $tokenId);
     }
 }

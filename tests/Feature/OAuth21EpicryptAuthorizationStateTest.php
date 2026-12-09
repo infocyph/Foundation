@@ -8,10 +8,14 @@ use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeConsumeStatus;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -149,3 +153,49 @@ function oauth21EpicryptStateMigrations(DBLayerFactory $factory, AuthTables $tab
         new AuthOAuthEpicryptRevisionSchema($tables),
     ])->run();
 }
+
+
+it('preserves persisted OAuth identities and rejects ambiguous delimiter inputs', function (): void {
+    DB::purge();
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver(new ConfigRepository([
+        'database' => [
+            'default' => 'oauth-identity',
+            'connections' => [
+                'oauth-identity' => ['driver' => 'sqlite', 'database' => ':memory:'],
+            ],
+        ],
+    ])), RuntimeStateContainer::execution());
+    $tables = new AuthTables();
+    $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $replay = new DBLayerEpicryptJwtReplayStore($services, $tables);
+    $status = new DBLayerEpicryptAccessTokenStatusStore($services, $tables);
+    $expiresAt = 1_700_000_100;
+    $record = new OAuthAccessTokenStatusRecord('issuer', 'token', 'subject', 'client', $expiresAt);
+
+    try {
+        new MigrationRunner($factory->connection(), [
+            new AuthOAuthRevisionSchema($tables),
+            new AuthOAuthEpicryptRevisionSchema($tables),
+            new AuthOAuthEpicryptProtocolSchema($tables),
+        ])->run();
+
+        expect($replay->consume('issuer', 'token', $expiresAt))->toBeTrue()
+            ->and($status->create($record))->toBeTrue();
+
+        foreach ([["issuer\0extra", 'token'], ['issuer', "extra\0token"]] as [$left, $right]) {
+            expect(fn() => $replay->consume($left, $right, $expiresAt))->toThrow(\InvalidArgumentException::class)
+                ->and(fn() => $replay->isRevoked($left, $right, $expiresAt))->toThrow(\InvalidArgumentException::class)
+                ->and(fn() => $status->find($left, $right))->toThrow(\InvalidArgumentException::class)
+                ->and(fn() => $status->revoke($left, $right, $expiresAt))->toThrow(\InvalidArgumentException::class);
+        }
+
+        $replayRows = $factory->connection()->select('SELECT id FROM ' . $tables->oauthReplayStates());
+        $statusRows = $factory->connection()->select('SELECT id FROM ' . $tables->oauthAccessStatuses());
+        expect($replayRows)->toBe([['id' => hash('sha256', "foundation.oauth.replay\0issuer\0token")]])
+            ->and($statusRows)->toBe([['id' => hash('sha256', "foundation.oauth.access-status\0issuer\0token")]])
+            ->and($replay->isRevoked('issuer', 'token', $expiresAt))->toBeTrue()
+            ->and($status->find('issuer', 'token')?->revokedAt)->toBeNull();
+    } finally {
+        DB::purge();
+    }
+});

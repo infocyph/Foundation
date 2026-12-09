@@ -1422,3 +1422,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12o — synchronize strict production manifest assertions
 
 - Hosted run 48259150260 reported two Pest failures in ConfigCacheIntegrationTest and ModuleCommandDocumentationParityTest: both exact core requirement allowlists still listed only psr/log after EP04f explicitly declared the five other directly consumed PSR interface packages. Update both exact assertions, preserving strict optional specialist exclusion and version assertions; no loosening of checks. Analysis passed all three lanes; completed failing QA lanes reported 1,148 other tests passed. New namespace, scheduler, registry and maintenance regressions passed in those lanes. Latest-head rerun pending.
+
+### EP07q — preserve OAuth persisted identity encoding and reject ambiguous components
+
+- Run 48260128959 on 548cfe6 completed 24 mandatory jobs successfully, six extended jobs skipped; HTTP qualification 48260127118 skipped. All 112 review threads resolved at inspection. No gate changes.
+- Access-status and JWT replay store IDs previously concatenated caller-controlled components separated by NUL. Reject embedded NUL before hashing on all store entry points; keep the existing SHA-256 domain and byte-identical valid IDs. Add persisted ID and malformed lookup/mutation regression. Existing invalid inputs now fail explicitly; no migration of valid records. SEC-04/06/07 and TYPE-01 remain partial pending hosted acceptance and transaction review. EP08j must separately address broad insert exception handling in OAuth stores. Extended qualification remains deferred.
