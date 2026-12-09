@@ -57,6 +57,8 @@ final readonly class ValidatorFactory
      */
     public function make(string $schema): Validator
     {
+        $schema = trim($schema);
+
         return $this->makeRules($this->rules($schema), $this->overrides($schema));
     }
 

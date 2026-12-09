@@ -41,7 +41,7 @@ it('accepts validation policy only from documented defaults and schema overrides
         ->and($result->errors())->not->toHaveKey('extra');
 });
 
-it('exposes ReqShield 3.3 runtime features through the thin Foundation validator factory', function (): void {
+it('exposes native ReqShield runtime features through the thin Foundation validator factory', function (): void {
     $app = Foundation::web([
         'validation' => [
             'defaults' => [
@@ -351,4 +351,18 @@ it('applies native ReqShield profiles and exposes typed input and schema export 
         ->toThrow(InvalidValidatorProfileException::class);
     expect(fn(): mixed => $factory->makeRules(['email' => 'required'], ['limits' => ['max_fields' => 0]]))
         ->toThrow(InvalidValidatorProfileException::class);
+});
+
+it('uses the same canonical schema name for native rules and Foundation profile overrides', function (): void {
+    $app = Foundation::web([
+        'validation' => [
+            'schemas' => ['users.strict' => ['email' => 'required|email']],
+            'overrides' => ['users.strict' => ['strict' => true]],
+        ],
+    ])->boot();
+    $factory = $app->make(ValidatorFactory::class);
+    $input = ['email' => 'ada@example.test', 'extra' => 'rejected'];
+
+    expect($factory->make(' users.strict ')->validate($input)->errors())->toHaveKey('extra')
+        ->and($factory->compile(' users.strict ')->validate($input)->errors())->toHaveKey('extra');
 });

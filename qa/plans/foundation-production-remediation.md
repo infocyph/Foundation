@@ -955,6 +955,10 @@ Share identical named-map normalization between database and cache factories thr
 
 RuntimeMessagingValidator and WorkerManager independently traversed declarative configuration without a nesting bound. Move the shared first-unsafe-value check to existing ConfigExportValidator, reuse its 64-level export boundary and strict scalar/array policy, and preserve the two existing caller diagnostic formats. Reject excessive nesting before child construction or unbounded traversal; no change to backend selection, resource ownership, restart/drain or valid configuration. Add scalar/object/nesting regression. Hosted verification pending. STRUCT, SEC, RUNTIME.
 
+### B16R07 — align ReqShield schema and profile identity
+
+ReqShield 3.4 SchemaRegistry canonicalizes schema names with trim before lookup; Foundation previously resolved rules with the native canonical name but looked up profile overrides using the original input. Canonicalize once at ValidatorFactory::make so whitespace aliases cannot bypass strict, limit or sanitization profiles. Native dynamic and compiled validation share the same corrected path. Regression requires both paths to reject an unknown field under a strict named profile. No new validation engine, relaxed rule or default change. Hosted verification pending. SEC, COMPAT, FLOW.
+
 ## PHPForge review and release gates
 
 Audit all 13 sections (including execution checkpoints): engineering decision/scope; tooling; performance; compatibility/contracts; types/control flow; classes/abstractions; request/serialization; collections/memory; security/identity; database/cache; events/observability; dependencies/config/loading; runtime/deployment. Record rule IDs, source paths, disposition and evidence. Preserve compiled immutable release metadata, one execution owner, bounded caches/queues and no request-time discovery. Prefer xxh128 only for non-security ephemeral identities when collision behavior is safe; SHA3-256 for new appropriate cryptographic internal identities; preserve protocol-mandated hashes and persisted identities, migrate explicitly where needed. Never weaken security or retained-data compatibility for performance.
