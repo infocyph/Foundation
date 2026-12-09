@@ -8,6 +8,7 @@ use Infocyph\CacheLayer\Counter\AtomicCounters;
 use Infocyph\Foundation\Auth\Adapter\CacheLayer\AtomicCounterStore;
 use Infocyph\Foundation\Auth\Adapter\CacheLayer\CacheLayerTtlStore;
 use Infocyph\Foundation\Auth\Support\ArrayTtlStore;
+use Infocyph\Foundation\Auth\Support\InMemoryCounterStore;
 use Infocyph\Foundation\Communication\CacheLayerWebhookReplayStore;
 use Infocyph\Foundation\Security\Risk\RiskAuthority;
 use Infocyph\Foundation\Security\Risk\RiskContext;
@@ -129,6 +130,36 @@ it('defers replay storage until a claim and preserves atomic failure behavior', 
         ->and($calls)->toBe(2);
     $unavailable = new CacheLayerWebhookReplayStore(static fn() => Cache::nullStore(new CacheOptions(failOpen: false)));
     expect(fn() => $unavailable->claim('payments', 'two', 30))->toThrow(LogicException::class, 'atomic cache capability');
+});
+
+it('preserves initial counter deadlines across local and native Redis auth stores', function (): void {
+    $clock = new FrozenClock(100);
+    $local = new InMemoryCounterStore($clock);
+    $native = new AtomicCounterStore(AtomicCounters::redis(
+        'foundation-counter-window-' . bin2hex(random_bytes(8)),
+        foundationCacheLayerAtomicRedisDsn(),
+    ));
+
+    try {
+        foreach ([$local, $native] as $store) {
+            expect($store->increment('window', ttlSeconds: 3))->toBe(1)
+                ->and($store->increment('window', ttlSeconds: 300))->toBe(2)
+                ->and($store->increment('permanent'))->toBe(1)
+                ->and($store->increment('permanent', ttlSeconds: 1))->toBe(2);
+        }
+
+        $clock->advance(4);
+        usleep(4_000_000);
+        foreach ([$local, $native] as $store) {
+            expect($store->increment('window', ttlSeconds: 30))->toBe(1)
+                ->and($store->increment('permanent'))->toBe(3);
+            $store->reset('window');
+            expect($store->increment('window'))->toBe(1);
+        }
+    } finally {
+        $native->reset('window');
+        $native->reset('permanent');
+    }
 });
 
 it('preserves replay consume CAS and auth lockout atomicity under process contention', function (): void {
