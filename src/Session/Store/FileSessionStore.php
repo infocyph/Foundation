@@ -156,10 +156,9 @@ final readonly class FileSessionStore implements SessionStoreInterface
             return false;
         }
 
-        $decoded = json_decode($contents, true);
-        $expiresAt = is_array($decoded) ? ($decoded['expires_at'] ?? null) : null;
+        $payload = SessionPayload::fromJson($contents);
 
-        return !is_int($expiresAt) || $expiresAt <= $now;
+        return $payload === null || $payload->expiresAt <= $now;
     }
 
     private function path(string $id): string

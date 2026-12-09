@@ -408,6 +408,11 @@ it('bounds file-session prune mutations and removes corrupt records on read', fu
 
         expect($store->load($corruptId, $now))->toBeNull()
             ->and($corruptPath)->not->toBeFile();
+
+        file_put_contents($corruptPath, json_encode(['expires_at' => $now + 60], JSON_THROW_ON_ERROR));
+        expect($store->prune($now, 1))->toBe(1)
+            ->and($corruptPath)->not->toBeFile()
+            ->and($store->load($validId, $now)?->data)->toBe(['valid' => true]);
     } finally {
         browserSessionRemoveDirectory($directory);
     }
