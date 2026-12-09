@@ -34,6 +34,10 @@ final class InMemoryCounterStore implements CounterStoreInterface
             $current = null;
         }
 
+        if ($current === null && $ttlSeconds !== null && $now > PHP_INT_MAX - $ttlSeconds) {
+            throw new \InvalidArgumentException('Authentication counter deadline exceeds the integer range.');
+        }
+
         $previous = $current['value'] ?? 0;
         if ($previous > PHP_INT_MAX - $by) {
             throw new \InvalidArgumentException('Authentication counter exceeds the integer range.');

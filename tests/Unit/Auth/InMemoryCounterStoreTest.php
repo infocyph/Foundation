@@ -31,3 +31,16 @@ it('rejects invalid increments and integer overflow without changing counter sta
         ->and($store->increment('login', PHP_INT_MAX))->toBe(PHP_INT_MAX)
         ->and(fn() => $store->increment('login'))->toThrow(InvalidArgumentException::class);
 });
+
+it('rejects deadline overflow without replacing an existing fixed window', function (): void {
+    $clock = new FrozenClock(PHP_INT_MAX - 2);
+    $store = new InMemoryCounterStore($clock);
+
+    expect(fn() => $store->increment('login', ttlSeconds: 3))->toThrow(InvalidArgumentException::class)
+        ->and($store->increment('login', ttlSeconds: 2))->toBe(1)
+        ->and($store->increment('login', ttlSeconds: PHP_INT_MAX))->toBe(2);
+
+    $clock->advance(2);
+    expect(fn() => $store->increment('login', ttlSeconds: 1))->toThrow(InvalidArgumentException::class)
+        ->and($store->increment('login'))->toBe(1);
+});
