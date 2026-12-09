@@ -55,7 +55,7 @@ if ($boot === 'development') {
 }
 
 $httpServices = [
-    \Infocyph\Foundation\Http\HttpKernel::class,
+    \Infocyph\Webrick\Router\Kernel\RouterKernel::class,
     \Infocyph\Foundation\Routing\RouteFileLoader::class,
     \Infocyph\Foundation\Http\Resolver\RequestPrincipalResolver::class,
     \Infocyph\Foundation\Session\Middleware\SessionMiddleware::class,

@@ -88,12 +88,7 @@ final class HttpServiceProvider extends ServiceProvider
             'routerKernel',
             [new ServiceReference(WebrickRouterFactory::class), new ServiceReference(ErrorHandler::class)],
         ));
-        $builder->factory(HttpKernel::class, FactoryDefinition::construct(
-            HttpKernel::class,
-            [new ServiceReference(RouterKernel::class)],
-        ));
-
-        $builder->alias('foundation.http', HttpKernel::class);
+        $builder->alias('foundation.http', RouterKernel::class);
     }
 
     private function nonNegativeInt(mixed $value, int $default): int

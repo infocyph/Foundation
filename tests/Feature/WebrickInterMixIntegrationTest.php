@@ -204,6 +204,8 @@ PHP,
         $kernel = $app->make(RouterKernel::class);
         expect($routes->findByName('facade.route'))->not->toBeNull()
             ->and($kernel)->toBe($app->make(RouterKernel::class))
+            ->and($app->http())->toBe($kernel)
+            ->and($app->make('foundation.http'))->toBe($kernel)
             ->and(foundationJsonResponse($app->handle(foundationRequest('/facade-route'))))->toBe(['registered' => true]);
     } finally {
         foundationIntegrationRemoveDirectory($project);

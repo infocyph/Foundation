@@ -29,6 +29,15 @@ stateless links have no redemption marker and must be reissued. See the
 behavior. Low-level token adapters still verify cryptography; they do not grant
 login redemption independently of the manager.
 
+The embedded/development web graph now exposes Webrick's native
+``Infocyph\\Webrick\\Router\\Kernel\\RouterKernel`` directly through
+``Application::http()`` and the ``foundation.http`` service alias. Replace
+explicit references to the removed Foundation ``HttpKernel`` class with that
+native kernel. ``Application::handle()`` and the non-web runtime guard remain
+unchanged. Compiled production HTTP execution still uses Webrick's compiled
+kernel; regenerate any compiled graph rather than carrying forward old service
+IDs.
+
 The Epicrypt password driver now binds both ``PasswordHasherInterface`` and
 ``PasswordVerifierInterface`` to one shared adapter backed by the native
 Epicrypt ``PasswordHasher``. Consumers constructing the former internal

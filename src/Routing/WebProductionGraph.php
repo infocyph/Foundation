@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Routing;
 
 use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
-use Infocyph\Foundation\Http\HttpKernel;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\Webrick\Router\Definition\Registrar;
 use Infocyph\Webrick\Router\Kernel\ErrorHandler;
@@ -27,7 +26,6 @@ final class WebProductionGraph
         OAuthRouteRegistrar::class,
         ErrorHandler::class,
         RouterKernel::class,
-        HttpKernel::class,
         'foundation.router',
         'foundation.http',
     ];
