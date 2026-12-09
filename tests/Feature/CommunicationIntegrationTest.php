@@ -409,16 +409,18 @@ it('rejects unsafe configured production replay stores before lazy backend resol
         new CommunicationProfiles($config),
         $config,
         new class implements ContainerInterface {
+            /** @throws LogicException */
             #[\Override]
             public function get(string $id): never
             {
-                throw new LogicException('Replay store resolution must not occur.');
+                throw new LogicException('Replay store resolution must not occur: ' . $id);
             }
 
+            /** @throws LogicException */
             #[\Override]
             public function has(string $id): bool
             {
-                return false;
+                throw new LogicException('Replay store lookup must not occur: ' . $id);
             }
         },
     ))->toThrow(ConfigurationException::class, $diagnostic);

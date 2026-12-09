@@ -14,9 +14,7 @@ final class InMemoryCounterStore implements CounterStoreInterface
      */
     private array $values = [];
 
-    public function __construct(
-        private readonly ClockInterface $clock = new SystemClock(),
-    ) {}
+    public function __construct(private readonly ClockInterface $clock = new SystemClock()) {}
 
     /** @throws \InvalidArgumentException */
     #[\Override]
@@ -76,6 +74,7 @@ final class InMemoryCounterStore implements CounterStoreInterface
             $expiredKey = key($this->values);
             if ($expiredKey === null) {
                 reset($this->values);
+
                 break;
             }
 

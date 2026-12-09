@@ -14,9 +14,7 @@ final class ArrayTtlStore implements TtlStoreInterface
      */
     private array $items = [];
 
-    public function __construct(
-        private readonly ClockInterface $clock = new SystemClock(),
-    ) {}
+    public function __construct(private readonly ClockInterface $clock = new SystemClock()) {}
 
     #[\Override]
     public function delete(string $key): void
@@ -91,6 +89,7 @@ final class ArrayTtlStore implements TtlStoreInterface
             $expiredKey = key($this->items);
             if ($expiredKey === null) {
                 reset($this->items);
+
                 break;
             }
 
