@@ -17,6 +17,7 @@ use Infocyph\Epicrypt\Security\KeyStatus;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class AuthMfaKeyResolver
 {
@@ -118,6 +119,9 @@ final readonly class AuthMfaKeyResolver
 
             $resolved = self::DEVELOPMENT_RECOVERY_MASTER;
         }
+        if ($this->config->isProduction() && hash_equals(self::DEVELOPMENT_RECOVERY_MASTER, $resolved)) {
+            throw new ConfigurationException('Production OTP recovery codes must not use the development master key.');
+        }
         if (strlen($resolved) < 32) {
             throw new ConfigurationException('OTP recovery-code master key must contain at least 32 bytes.');
         }
@@ -202,6 +206,9 @@ final readonly class AuthMfaKeyResolver
                 $environment,
             ));
         }
+        if ($this->config->isProduction() && hash_equals(self::DEVELOPMENT_MFA_KEY, $key)) {
+            throw new ConfigurationException('Production MFA protection must not use the development key.');
+        }
         $this->assertProtectionKey($key);
 
         return new KeyRingEntry(
@@ -223,14 +230,9 @@ final readonly class AuthMfaKeyResolver
         if ($value === null) {
             return null;
         }
-        if (is_int($value) && $value > 0) {
-            return $value;
-        }
-        if (is_string($value) && preg_match('/\A[1-9][0-9]*\z/D', $value) === 1) {
-            $validated = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if (is_int($validated)) {
-                return $validated;
-            }
+        $resolved = ValueNormalizer::unsignedInt($value);
+        if ($resolved !== null && $resolved > 0) {
+            return $resolved;
         }
 
         throw new ConfigurationException('MFA secret-protection key validity timestamps must be positive integers.');
