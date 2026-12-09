@@ -155,18 +155,33 @@ final readonly class ConfigCacheManager
         if ($hadCurrent && !rename($directory, $backup)) {
             throw new \RuntimeException(sprintf('Unable to stage current config cache "%s".', $directory));
         }
-        if (rename($staging, $directory)) {
-            return;
-        }
-        if ($hadCurrent && !rename($backup, $directory)) {
-            throw new \RuntimeException(sprintf(
-                'Unable to publish or restore config cache "%s"; previous cache retained at "%s".',
-                $directory,
-                $backup,
-            ));
+        $failure = null;
+        try {
+            if (rename($staging, $directory)) {
+                return;
+            }
+        } catch (\Throwable $exception) {
+            // A host error handler may promote a filesystem warning to an exception.
+            $failure = $exception;
         }
 
-        throw new \RuntimeException(sprintf('Unable to publish config cache "%s".', $directory));
+        if ($hadCurrent) {
+            try {
+                $restored = rename($backup, $directory);
+            } catch (\Throwable $exception) {
+                $restored = false;
+                $failure ??= $exception;
+            }
+            if (!$restored) {
+                throw new \RuntimeException(sprintf(
+                    'Unable to publish or restore config cache "%s"; previous cache retained at "%s".',
+                    $directory,
+                    $backup,
+                ), previous: $failure);
+            }
+        }
+
+        throw new \RuntimeException(sprintf('Unable to publish config cache "%s".', $directory), previous: $failure);
     }
 
     /**

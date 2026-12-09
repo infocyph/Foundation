@@ -434,6 +434,48 @@ it('rejects a linked configuration cache publication root without replacing the 
     }
 });
 
+it('recovers or retains the previous cache when publication warnings become exceptions', function (bool $blockRestore): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'source'];\n",
+        'previous/sentinel' => 'previous generation',
+    ]);
+    $directory = $project . '/previous';
+    $backup = $project . '/backup';
+    $staging = $project . '/missing-stage';
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+        $publish = new ReflectionMethod($manager, 'publish');
+        $warnings = 0;
+        set_error_handler(static function (int $severity, string $message) use ($blockRestore, $directory, &$warnings): never {
+            ++$warnings;
+            if ($blockRestore && $warnings === 1) {
+                mkdir($directory, 0700);
+                file_put_contents($directory . '/blocker', 'another writer');
+            }
+
+            throw new ErrorException($message, 0, $severity);
+        }, E_WARNING);
+        try {
+            expect(fn() => $publish->invoke($manager, $directory, $staging, $backup))
+                ->toThrow(RuntimeException::class, $blockRestore ? 'previous cache retained at' : 'Unable to publish config cache');
+        } finally {
+            restore_error_handler();
+        }
+
+        expect($warnings)->toBe($blockRestore ? 2 : 1)
+            ->and(file_get_contents(($blockRestore ? $backup : $directory) . '/sentinel'))->toBe('previous generation');
+        if ($blockRestore) {
+            expect(file_get_contents($directory . '/blocker'))->toBe('another writer');
+        } else {
+            expect($backup)->not->toBeDirectory();
+        }
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([false, true]);
+
 it('keeps production requirements limited to the Foundation runtime core', function (): void {
     $composerSource = file_get_contents(dirname(__DIR__, 2) . '/composer.json');
     if (!is_string($composerSource)) {

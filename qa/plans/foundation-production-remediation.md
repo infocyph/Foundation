@@ -1265,3 +1265,7 @@ Hosted run [48245575038](https://github.com/infocyph/Foundation/actions/runs/482
 ### EP08b / EP10f — enforce the cache publication root boundary
 
 ConfigLoader and ArrayKitConfigCache reject linked publication roots, but ConfigCacheManager built a separate staging tree and could replace a linked final root. Reject links before compilation and again immediately before publication; preserve the existing cache, no staging or backup artifacts for initial refusal. Add public write regression using an external sentinel and verify the original link survives. SEC-01, CONFIG-04/06, OPS-07 partial; not a defense against arbitrary concurrent mutation of an operator-owned directory. Dual-rename fault injection and concurrent publication remain open. Hosted verification pending.
+
+### EP08c — recover cache publication under throwing filesystem warnings
+
+A host error handler can turn rename warnings into exceptions, bypassing the previous rollback branch. Attempt restoration on both false returns and thrown errors after the previous directory has been moved. If both renames fail, preserve the backup and report its location; retain the primary exception as cause. Add deterministic filesystem boundary tests with a missing staging source and a warning handler that optionally plants a nonempty destination before restore; no production fault-injection hook. This tests the actual private publication operation, not concurrent writer serialization or the entire public compilation path. SEC-01, DATA-04, OPS-07 partial; hosted verification pending.
