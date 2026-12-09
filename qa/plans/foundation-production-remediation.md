@@ -1,6 +1,6 @@
 # Foundation production remediation and ecosystem integration
 
-Updated 2026-12-07. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f70b967bef`. Target version unassigned; no merge, tag or publication authorized.
+Updated 2026-12-09. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f70b967bef`. Target version unassigned; no merge, tag or publication authorized.
 
 ## Scope and evidence
 
@@ -56,7 +56,7 @@ Resolve stable and prefer-lowest for PHP 8.4–8.6, core no-dev and all features
 
 ## Ordered implementation tracker
 
-One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: exact baseline 548ba35 passed 24 mandatory jobs, six deferred, zero failures (run 48122733673). Runwire 4.1.1 and Omnibus 4.1 are integrated. Subsequent native result consolidation, managed delivery qualification and monitoring updates await exact-head hosted verification. The final-revision tracker below records current dispositions; historical evidence entries are retained. Do not close candidates without ownership evidence.
+One logical batch = one commit, with tracker updated in the same commit. Use GitHub-hosted ubuntu-latest Actions only; cancel superseded runs. Run focused regression/QA per batch, continue in dependency order; analyzer corrections 50+ findings per batch where available. No broad skips, vendor patches, relaxed negative assertions or automatic merge. Record exact commit, resolved versions, workflow/job/artifact and disposition. Status: exact baseline fa387b1 passed 24 mandatory jobs, six deferred, zero failures (run 48224184568), including native process results, managed delivery and scoped monitoring. Runwire 4.1.1 and Omnibus 4.1 are integrated. Later refinements require a fresh exact-head hosted result. The final-revision tracker below records current dispositions; historical evidence entries are retained. Do not close candidates without ownership evidence.
 
 | Batch | Status | Work and exit evidence |
 | --- | --- | --- |
@@ -1018,6 +1018,28 @@ Document the specific 4.0.1 forward MFA width migration, no-narrowing rollback p
 ### B16R08v — remaining capability-map review annotation
 
 PR review reported one remaining Psalm MixedAssignment annotation in ModuleFeatureCapabilityPolicy. Read the mixed capability values directly by key and preserve original insertion order and normalization semantics. No suppression or change to graph/readiness precedence. Hosted verification pending.
+
+### B16R09a — reconcile engineering evidence and candidate closure
+
+Tree comparison against published 4.0.1 at 250456f4: 680 production PHP files to 651 at ad23b69, 31 removed paths and two added (AuthMfaIdentityWidthSchema and ReleasePath), net -29 (-4.26%). Against the earlier in-PR B16R baseline of 682: net -31 (-4.55%). There are 292 PHP test/fixture files. Counts are files, not classes, methods or test cases. The existing B16R00a capability ledger remains the 13-library disposition record; supersede its historical Runwire/Omnibus rows with B16R01a–g and B16R05h–j (Runwire 4.1.1, Omnibus 4.1), and its storage/recovery row with B16R06e–g. Keep the two meaningful application CLI policy types. No new wrapper required for direct native APIs.
+
+| PHPForge family | Implemented boundary / evidence | Outstanding acceptance |
+| --- | --- | --- |
+| EXEC-01–03, CORE-01–02 | Scoped implementation, one logical batch per commit, preserved optional package boundaries; this tracker retains historical failures and migration decisions. | Final source/CI reconciliation, no completeness assertion until gates finish. |
+| FLOW-01–12 | PHPForge hosted QA, PHPStan/Psalm, reference integrity, sanitizer policy, cancellation of superseded runs; dedbcd8 diagnostics and B16R08u/v corrections. | Exact final run and unresolved review clearance; no local test substitution. |
+| PERF-01–07 | Native execution, direct native stores, fewer adapters, bounded cursor traversal; no claimed RPM gain. | Sustained performance qualification deliberately deferred by maintainer; no measured pass. |
+| COMPAT-01–05 | PHP 8.4/8.5/8.6 stable and lowest matrices, migration guide, preserved protocol/record formats, intentional API removals. | Exact final QA, Sphinx and retained data/consumer acceptance. |
+| TYPE-01–02 | ValueNormalizer, ConfigExportValidator depth, strict numeric policy, native typed result contracts, negative regressions. | Final analyzer and QA results. |
+| STRUCT-01–17 | NativeProductionSymbolOwnerInventoryTest, NativePrivateMethodUseTest, NativeInternalSymbolReachabilityTest; exact source-file reduction; removed duplicate process engine, graph factories and adapters. | Exhaustive per-file semantic and method-level counts not established. |
+| REQUEST-01–05 | Webrick matcher ownership, native response output, scoped browser session, ReqShield profiles; PortableResponseOutputBoundaryTest and RoutePresetCompileSafetyTest. | All 158 application HTTP tuples including native cancellation controls. |
+| MEM-01–09 | Bounded worker output, typed payload limits, incremental expired local-key reclamation, cleanup scopes; no live-entry eviction. | Exact regression verification; no memory/soak certification. |
+| SEC-01–10 | Persisted MFA width/OTP CAS, PAT conflict, token policy, key locator rejection, webhook replay, session delete failures; native risk provider and security regressions. | Final code scanning, dialect-specific deployment and published consumer checks. |
+| DATA-01–07 | DBLayer native leases/transactions/pagination/monitor, atomic CacheLayer and outbox, Pathwise storage context, conditional expiry delete. | Real connected relay crash reconciliation, file pruning concurrency and selected deployment backends remain independent evidence. |
+| OBS-01–04 | Native Omnibus telemetry and atomic workflow decoration, CacheLayer metrics, scoped DBLayer monitoring; MessagingNativeReleaseClosureTest. | Final hosted confirmation; no external observability SLA claim. |
+| CONFIG-01–06 | Current Composer floors, no committed library lock, native config merge/graph, capability parity, explicit optional selection; RuntimeCapabilityConfigTest and ConfigCacheIntegrationTest. | Final resolution and generated artifacts, full module lifecycle. |
+| OPS-01–12 | Runwire 4.1.1 execution and Omnibus managed backend, native process/fork/recycle and release scope tests; fa387b1 verified. | Final native host/HTTP and release readiness; publication and downstream smoke are separate. |
+
+This is family-level review and traceability, not a certification of every individual subrule. The last complete passing mandatory suite is fa387b1; later runs cancelled during rolling work are not green evidence. New auth/session/migration documentation and review corrections are committed; no version, merge or tag selected. Keep the tracker until final evidence is captured and all applicable release gates are addressed.
 
 ## PHPForge review and release gates
 
