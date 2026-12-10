@@ -100,6 +100,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function revokeAuthorization(string $authorizationId, int $revokedAt): int
     {
+        if ($revokedAt < 1) {
+            return 0;
+        }
+
         $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): int {
             $families = $this->table('oauthRefreshFamilies');
             $tokens = AuthTables::physicalName($transaction, $this->table('oauthRefreshTokens'));
@@ -134,6 +138,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function revokeFamily(string $tokenId, int $revokedAt): bool
     {
+        if ($revokedAt < 1) {
+            return false;
+        }
+
         return $this->connection()->transaction(function (Connection $transaction) use ($tokenId, $revokedAt): bool {
             // Acquire the family write lock before reading token state, also
             // avoiding SQLite's deferred read-to-write lock upgrade race.

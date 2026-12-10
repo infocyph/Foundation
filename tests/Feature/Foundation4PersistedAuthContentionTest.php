@@ -1059,6 +1059,13 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($refresh->inspect($third, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::INVALID)
             ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE);
 
+        foreach ([0, -1] as $invalidTimestamp) {
+            expect($refresh->revokeFamily($first->tokenId, $invalidTimestamp))->toBeFalse()
+                ->and($refresh->revokeAuthorization('authorization-1', $invalidTimestamp))->toBe(0)
+                ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE)
+                ->and($refresh->inspect($second, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE);
+        }
+
         $successor = new RefreshTokenRecord(str_repeat('E', 32), $first->familyId, $grant, 1_700_000_003, 1_700_000_099);
         expect($refresh->rotate($first, $successor, 'client', null, 1_700_000_003))->toBe(RefreshTokenRotationStatus::ROTATED)
             ->and($refresh->inspect($first, 1_700_000_004))->toBe(RefreshTokenInspectionStatus::CONSUMED)
