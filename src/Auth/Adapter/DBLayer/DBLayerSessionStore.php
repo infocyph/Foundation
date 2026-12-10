@@ -57,7 +57,13 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function revoke(string $sessionId): void
     {
-        $this->deleteWhere('sessions', 'id = ?', [$sessionId]);
+        $this->connection()->transaction(function (Connection $connection) use ($sessionId): void {
+            $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row !== null && ($row['id'] ?? null) === $sessionId) {
+                $query->delete();
+            }
+        }, 3);
     }
 
     /**
@@ -70,13 +76,23 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function revokeAllForAccount(string $accountId, ?string $exceptSessionId = null): void
     {
-        if ($exceptSessionId !== null && $exceptSessionId !== '') {
-            $this->deleteWhere('sessions', 'account_id = ? AND id <> ?', [$accountId, $exceptSessionId]);
+        $this->connection()->transaction(function (Connection $connection) use ($accountId, $exceptSessionId): void {
+            $table = $this->table('sessions');
+            $rows = $connection->table($table)
+                ->addSelectAs('id', 'id')
+                ->addSelectAs('account_id', 'account_id')
+                ->where('account_id', '=', $accountId)
+                ->orderBy('id', 'asc')
+                ->lockForUpdate()
+                ->get();
 
-            return;
-        }
-
-        $this->deleteWhere('sessions', 'account_id = ?', [$accountId]);
+            foreach ($rows as $row) {
+                $id = $this->string($row['id'] ?? '');
+                if (($row['account_id'] ?? null) === $accountId && $id !== '' && $id !== $exceptSessionId) {
+                    $connection->table($table)->where('id', '=', $id)->delete();
+                }
+            }
+        }, 3);
     }
 
     /**
@@ -134,7 +150,13 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function touch(string $sessionId, int $lastSeenAt): void
     {
-        $this->updateWhere('sessions', ['last_seen_at' => $lastSeenAt], 'id = ?', [$sessionId]);
+        $this->connection()->transaction(function (Connection $connection) use ($sessionId, $lastSeenAt): void {
+            $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row !== null && ($row['id'] ?? null) === $sessionId) {
+                $query->where('last_seen_at', '<', $lastSeenAt)->update(['last_seen_at' => $lastSeenAt]);
+            }
+        }, 3);
     }
 
     /**

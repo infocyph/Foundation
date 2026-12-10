@@ -271,6 +271,15 @@ it('commits one persisted auth transition across independent competing processes
                 $now,
             ))->toBeFalse()
             ->and($sessions->find('source'))->not->toBeNull();
+        $sessions->touch('SOURCE', $now + 10);
+        $sessions->touch('source', $now - 1);
+        $sessions->revoke('SOURCE');
+        $sessions->revokeAllForAccount('OWNER');
+        expect($sessions->find('source')?->lastSeenAt)->toBe($now);
+        $sessions->create(new AuthSession('second-session', 'owner', null, $now, $now, $now + 300));
+        $sessions->revokeAllForAccount('owner', 'source');
+        expect($sessions->find('source'))->not->toBeNull()
+            ->and($sessions->find('second-session'))->toBeNull();
         $processes[] = startPersistedAuthWorker($directory, 'session', 'first', $now);
         AuthContentionFixture::waitFor($directory . '/ready-first');
         $sessions->revokeAllForAccount('owner');
