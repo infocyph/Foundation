@@ -83,6 +83,12 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
                 ->and($store->inspect($current, 101))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         });
 
+        expect($store->create($replacement))->toBeTrue();
+        expect(fn() => $store->rotate($current, $replacement, 'client-1', null, 200))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE);
+        $connection->table($tables->oauthRefreshTokens())->where('id', '=', $replacement->tokenId)->delete();
+
         $first = $store->rotate($current, $replacement, 'client-1', null, 200);
         $second = $store->rotate($current, $replayReplacement, 'client-1', null, 201);
 

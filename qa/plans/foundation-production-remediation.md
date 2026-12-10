@@ -1507,3 +1507,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Replace account existence hydration followed by separate raw INSERT/UPDATE with the shared exact-identity save contract. Accounts have an additional unique identifier and join the MySQL-family strict target path; other dialects use native explicit-target UPSERT. Eliminate account read-before-write race and unnecessary full account hydration. No change to account policy, fields, or schema.
 - Extend persisted email verification regression with a secondary identifier collision that cannot mutate the original account and an unchanged repeated save. Hosted verification pending.
+
+### EP08w — Strict insert result enforcement in token transitions
+
+- Required single-row auth inserts must not ignore DBLayer's false insertion result. The common strict insertion helper and Epicrypt refresh replacement now fail explicitly on zero inserted rows, preventing a consumed/rotated source from committing without a replacement. Retain exception propagation and transaction ownership; no conflict-ignore substitution.
+- Add actual duplicate-replacement rotation rollback regression to the existing SQLite test before successful rotation and replay revocation. Hosted verification pending; zero-row trigger scenario not separately qualified.

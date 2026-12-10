@@ -269,7 +269,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             return RefreshTokenRotationStatus::CONFLICT;
         }
 
-        $transaction->table($this->table('oauthRefreshTokens'))->insert($this->values($replacement));
+        if (!$transaction->table($this->table('oauthRefreshTokens'))->insert($this->values($replacement))) {
+            throw new \RuntimeException('OAuth refresh replacement was not inserted.');
+        }
 
         return RefreshTokenRotationStatus::ROTATED;
     }

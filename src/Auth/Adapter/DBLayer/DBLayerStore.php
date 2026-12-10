@@ -170,7 +170,9 @@ abstract readonly class DBLayerStore
      */
     protected function insertRecord(string $table, array $record): void
     {
-        $this->query($table)->insert($record);
+        if (!$this->query($table)->insert($record)) {
+            throw new \RuntimeException('Required authentication record was not inserted.');
+        }
     }
 
     protected function int(mixed $value, int $default = 0): int
