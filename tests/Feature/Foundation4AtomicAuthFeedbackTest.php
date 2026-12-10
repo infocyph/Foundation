@@ -208,6 +208,12 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
         $occupied = $make('occupied', 'other-account', 'other-family');
         $store->save($current);
         $store->save($occupied);
+        $ownerId = hash('sha3-256', ($kind === 'refresh' ? 'refreshTokens' : 'rememberTokens') . ':family');
+        $owner = $factory->connection()->table($tables->tokenFamilies())->where('id', '=', $ownerId);
+        $owner->update(['account_id' => 'wrong-owner']);
+        expect($store->find('source'))->toBeNull()
+            ->and($store->rotateIfActive($current, $make('rejected', 'owner', 'family')))->toBeFalse();
+        $owner->update(['account_id' => 'owner']);
         expect(fn() => $store->rotateIfActive($current, $make('occupied', 'owner', 'family')))
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($store->find('source')?->rotatedAt)->toBeNull()
@@ -233,6 +239,12 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
         $occupied = $make('occupied', 'other-account', 'other-family');
         $store->save($current);
         $store->save($occupied);
+        $ownerId = hash('sha3-256', ($kind === 'refresh' ? 'refreshTokens' : 'rememberTokens') . ':family');
+        $owner = $factory->connection()->table($tables->tokenFamilies())->where('id', '=', $ownerId);
+        $owner->update(['account_id' => 'wrong-owner']);
+        expect($store->find('source'))->toBeNull()
+            ->and($store->rotateIfActive($current, $make('rejected', 'owner', 'family')))->toBeFalse();
+        $owner->update(['account_id' => 'owner']);
         expect(fn() => $store->rotateIfActive($current, $make('occupied', 'owner', 'family')))
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($store->find('source')?->rotatedAt)->toBeNull()

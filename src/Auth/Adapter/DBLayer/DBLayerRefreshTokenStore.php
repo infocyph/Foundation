@@ -26,7 +26,8 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
     {
         $row = $this->query('refreshTokens')->where('id', '=', $tokenId)->first();
 
-        return $row !== null && ($row['id'] ?? null) === $tokenId ? $this->mapRecord($row) : null;
+        return $row !== null && ($row['id'] ?? null) === $tokenId && $this->hasFamilyOwner('refreshTokens', $row)
+            ? $this->mapRecord($row) : null;
     }
 
     /**

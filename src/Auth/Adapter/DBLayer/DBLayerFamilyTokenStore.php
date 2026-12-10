@@ -21,7 +21,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $tableName = $this->table($table);
             $family = $this->familyQuery($connection, $table, $familyId);
             $owner = $family->cloneBuilder()->lockForUpdate()->first();
-            if ($owner === null || ($owner['revoked_at'] ?? null) !== null) {
+            if (!$this->matchesFamily($owner, $table, $familyId) || ($owner['revoked_at'] ?? null) !== null) {
                 return;
             }
 
@@ -71,7 +71,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $saveReplacement,
         ): bool {
             $owner = $this->familyQuery($connection, $table, $familyId)->lockForUpdate()->first();
-            if ($owner === null || ($owner['account_id'] ?? null) !== $accountId || ($owner['revoked_at'] ?? null) !== null) {
+            if (!$this->matchesFamily($owner, $table, $familyId, $accountId) || ($owner['revoked_at'] ?? null) !== null) {
                 return false;
             }
 
@@ -104,7 +104,33 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      */
     protected function tokenFamilyWasRevoked(string $table, string $familyId): bool
     {
-        return $this->familyQuery($this->connection(), $table, $familyId)->whereNotNull('revoked_at')->first() !== null;
+        $owner = $this->familyQuery($this->connection(), $table, $familyId)->first();
+
+        return $owner !== null && (!$this->matchesFamily($owner, $table, $familyId) || ($owner['revoked_at'] ?? null) !== null);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @throws \Throwable
+     */
+    protected function hasFamilyOwner(string $table, array $row): bool
+    {
+        $familyId = $this->string($row['family_id'] ?? null);
+        $accountId = $this->string($row['account_id'] ?? null);
+        if ($familyId === '' || $accountId === '') {
+            return false;
+        }
+
+        return $this->matchesFamily($this->familyQuery($this->connection(), $table, $familyId)->first(), $table, $familyId, $accountId);
+    }
+
+    /** @param array<string, mixed>|null $owner */
+    private function matchesFamily(?array $owner, string $table, string $familyId, ?string $accountId = null): bool
+    {
+        return $owner !== null
+            && ($owner['kind'] ?? null) === $table
+            && ($owner['family_id'] ?? null) === $familyId
+            && ($accountId === null || ($owner['account_id'] ?? null) === $accountId);
     }
 
     /**

@@ -27,7 +27,8 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     {
         $row = $this->query('rememberTokens')->where('id', '=', $recordId)->first();
 
-        return $row !== null && ($row['id'] ?? null) === $recordId ? $this->mapRecord($row) : null;
+        return $row !== null && ($row['id'] ?? null) === $recordId && $this->hasFamilyOwner('rememberTokens', $row)
+            ? $this->mapRecord($row) : null;
     }
 
     /**
@@ -42,7 +43,8 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     {
         $row = $this->query('rememberTokens')->where('selector', '=', $selector)->first();
 
-        return $row !== null && ($row['selector'] ?? null) === $selector ? $this->mapRecord($row) : null;
+        return $row !== null && ($row['selector'] ?? null) === $selector && $this->hasFamilyOwner('rememberTokens', $row)
+            ? $this->mapRecord($row) : null;
     }
 
     /**
