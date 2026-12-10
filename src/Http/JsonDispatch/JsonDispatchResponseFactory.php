@@ -292,11 +292,18 @@ final readonly class JsonDispatchResponseFactory
 
         $parts = explode('?', $uri, 2);
         $query = [];
-        if (isset($parts[1])) {
-            parse_str($parts[1], $query);
-        }
-        $query[$key] = $value;
+        foreach (explode('&', $parts[1] ?? '') as $pair) {
+            if ($pair === '') {
+                continue;
+            }
 
-        return $parts[0] . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) . $fragment;
+            $name = urldecode(explode('=', $pair, 2)[0]);
+            if ($name !== $key && !str_starts_with($name, $key . '[')) {
+                $query[] = $pair;
+            }
+        }
+        $query[] = rawurlencode($key) . '=' . rawurlencode($value);
+
+        return $parts[0] . '?' . implode('&', $query) . $fragment;
     }
 }

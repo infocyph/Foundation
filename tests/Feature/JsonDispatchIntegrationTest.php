@@ -127,6 +127,13 @@ it('preserves DBLayer cursor tokens and replaces existing cursor query values', 
         ->toBe(1)
         ->and($json['_links']['previous'])
         ->toBe('/users?filter=active&cursor=previous-token#results');
+
+    $repeated = new TestResponse((new JsonDispatchResponseFactory())->paginated(
+        $paginator,
+        '/users?filter.name=a+b&tag=a&tag=b&flag&%63ursor=old&cursor%5B%5D=older#results',
+    ));
+    $repeated->assertJsonPath('_links.next', '/users?filter.name=a+b&tag=a&tag=b&flag&cursor=opaque%2B%2F%3D%20token#results')
+        ->assertJsonPath('_links.previous', '/users?filter.name=a+b&tag=a&tag=b&flag&cursor=previous-token#results');
 });
 
 it('rejects invalid issue and status combinations before rendering', function (): void {
