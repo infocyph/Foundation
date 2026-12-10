@@ -1894,3 +1894,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ap / EP08ao — Correct exact-head standards and authorization result shape
 
 - Exact 7a0eecd run 48563109336 completed 15 mandatory passes, nine failures and six deferred jobs. Inspected analysis: PHPStan manifest complexity 13, Psalm passed; inspected QA: Pest, PHPCS, Rector and Deptrac passed, Pint reported four production files. Move namespace input validation into its existing validator (no added method); retain strict manifest format, root and namespace checks. Reorder affected methods/imports and restore required spacing. Reject missing/invalid authorization transaction record and impossible changed-without-record combinations at the mixed native boundary instead of coercing to null (review 24741). No threshold, suppression, dependency, schema or gate change. Exact-head hosted verification pending; do not close findings until confirmed.
+
+### EP12aq — Remaining OAuth formatter finding
+
+- Exact 21fadf8 run 48564992430: all three analysis lanes passed at inspection. Inspected PHP 8.6 QA passed Pest and reported a single Pint blank-line-before-statement finding in the unified authorization store; restore the blank line before the query projection return. PHP 8.5 lowest failed Microsoft ODBC installation (unixodbc/odbcinst unavailable), before QA; keep SQL Server coverage intact. No detector or behavior change. Exact-head hosted verification pending.

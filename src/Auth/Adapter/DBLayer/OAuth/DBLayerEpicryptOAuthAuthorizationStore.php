@@ -123,6 +123,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     private function findUsing(Connection $connection, string $authorizationId): ?OAuthAuthorizationRecord
     {
         $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->first();
+
         return $row !== null ? $this->map($row, $authorizationId) : null;
     }
 
