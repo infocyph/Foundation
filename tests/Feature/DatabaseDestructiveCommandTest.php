@@ -283,6 +283,16 @@ it('requires explicit authorization for migration rollback and preserves rows wh
             ->and($denied->errors)->toContain($message)
             ->and(foundationDestructiveCommandMarkerCount($databasePath))->toBe(1);
 
+        foreach ([
+            ['--batch=1', '--batches=1'],
+            ['--batches=' . PHP_INT_MAX . '0'],
+        ] as $invalidOptions) {
+            $invalid = new FoundationDestructiveCommandIO();
+            expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback', '--force', '-n', ...$invalidOptions], $invalid))
+                ->toBe(ExitCode::FAILURE)
+                ->and(foundationDestructiveCommandMarkerCount($databasePath))->toBe(1);
+        }
+
         $forced = new FoundationDestructiveCommandIO();
         expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback', '--force', '-n'], $forced))
             ->toBe(ExitCode::SUCCESS)

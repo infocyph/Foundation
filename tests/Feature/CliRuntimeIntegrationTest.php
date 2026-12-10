@@ -605,7 +605,7 @@ it('rejects malformed serving options before creating release artifacts', functi
     } finally {
         foundationCliRuntimeRemoveDirectory($project);
     }
-})->with(['--runtime=imaginary', '--protocol-policy=imaginary', '--workers=-1', '--workers=1.5', '--workers=1025', '--port=65536', '--host=']);
+})->with(['--runtime=imaginary', '--protocol-policy=imaginary', '--workers=-1', '--workers=1.5', '--workers=1025', '--workers=' . PHP_INT_MAX . '0', '--port=65536', '--host=']);
 
 /**
  * @throws \InvalidArgumentException

@@ -245,23 +245,11 @@ final class DatabaseSystemCommand extends SystemCommand
         return $this->emit($data);
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function positiveInt(string $name, string $value): int
-    {
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1) {
-            throw new \InvalidArgumentException(sprintf('--%s must be a positive integer.', $name));
-        }
-
-        return (int) $value;
-    }
-
     private function positiveIntOption(string $name, int $default): int
     {
         $value = $this->option($name);
 
-        return $value === null ? $default : $this->positiveInt($name, $value);
+        return $value === null ? $default : $this->unsignedInt($name, $value, 1);
     }
 
     /**
@@ -306,11 +294,17 @@ final class DatabaseSystemCommand extends SystemCommand
             return ExitCode::FAILURE;
         }
 
-        $runner = $this->migrations->runner($this->connectionName());
         $batch = $this->option('batch');
-        $migrations = $batch !== null
-            ? $runner->rollbackBatch($this->positiveInt('batch', $batch))
-            : $runner->rollback($this->positiveIntOption('batches', 1));
+        $batches = $this->option('batches');
+        if ($batch !== null && $batches !== null) {
+            throw new \InvalidArgumentException('Specify either --batch or --batches, not both.');
+        }
+
+        $number = $batch !== null
+            ? $this->unsignedInt('batch', $batch, 1)
+            : $this->unsignedInt('batches', $batches ?? '1', 1);
+        $runner = $this->migrations->runner($this->connectionName());
+        $migrations = $batch !== null ? $runner->rollbackBatch($number) : $runner->rollback($number);
 
         return $this->migrationResult($migrations, 'Rollback completed.');
     }

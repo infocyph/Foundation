@@ -1661,3 +1661,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - AuthPruner accepts an integer hour budget but previously multiplied by 3600 without checking representability, allowing an extreme CLI or direct input to produce a floating-point cutoff and inconsistent SQL bindings. Reject negative and nonrepresentable second budgets before schema or connection resolution; retain zero and normal retention semantics.
 - Extend the existing retention fixture to prove rejected budgets leave both token and family state untouched. No new abstraction; hosted verification pending. OPS-12, SEC-03, TYPE-01, DATA-01.
+
+### EP11l / EP03j — Consolidate exact unsigned CLI parsing and reject ambiguous rollback scope
+
+- Two command classes independently parsed digit strings with PHP integer casts that saturate silently on overflow. Reuse one protected system-command boundary with native FILTER_VALIDATE_INT after digit validation and leading-zero normalization. Preserve zero where valid, positive minima and existing command-specific maxima. Apply to worker count, operation limits and database numeric options; remove both duplicate positive parsers.
+- Reject simultaneous --batch and --batches before constructing the migration runner, and validate the chosen scope before touching persistence. Regression covers ambiguous and overflowing rollback selectors with retained rows, and overflowing serving worker count with no release artifacts. No new class or dependency. Hosted verification pending. TYPE-01, OPS-12, SEC-01, STRUCT-05, FLOW-02.

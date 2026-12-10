@@ -41,4 +41,20 @@ abstract class SystemCommand extends Command
 
         return ExitCode::SUCCESS;
     }
+
+    /** @throws \InvalidArgumentException */
+    final protected function unsignedInt(string $name, string $value, int $minimum = 0): int
+    {
+        if (preg_match('/^\d+$/D', $value) === 1) {
+            $normalized = ltrim($value, '0');
+            $number = filter_var($normalized === '' ? '0' : $normalized, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => $minimum],
+            ]);
+            if (is_int($number)) {
+                return $number;
+            }
+        }
+
+        throw new \InvalidArgumentException(sprintf('--%s must be an integer between %d and %d.', $name, $minimum, PHP_INT_MAX));
+    }
 }
