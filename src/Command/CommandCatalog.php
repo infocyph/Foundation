@@ -91,13 +91,11 @@ final class CommandCatalog
                 'cache:schema:install',
                 'Provision schemas required by configured database-backed CacheLayer resources.',
                 'Cache',
-                capabilities: ['cache'],
             )),
             $connectionOption(new CommandDefinition(
                 'cache:schema:status',
                 'Show schema readiness for configured database-backed CacheLayer resources.',
                 'Cache',
-                capabilities: ['cache'],
             )),
 
             new CommandDefinition('config:cache', 'Compile application configuration.', 'Configuration'),

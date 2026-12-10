@@ -47,6 +47,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
 
         $record = $this->record($updated);
         unset($record['id'], $record['account_id'], $record['type'], $record['created_at']);
+
         return $this->connection()->transaction(function (Connection $transaction) use ($expected, $record): bool {
             $table = $this->table('mfaFactors');
             $row = $transaction->table($table)

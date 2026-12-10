@@ -18,7 +18,7 @@ final class ConfigLoader
 
     public const string TYPE_SINGLE = 'single';
 
-    private const int CACHE_FORMAT = 7;
+    private const int CACHE_FORMAT = 8;
 
     /**
      * @param array<string, mixed> $inline
@@ -246,7 +246,7 @@ final class ConfigLoader
 
         $namespaces = $this->validatedNamespaces($payload['_namespaces']);
         $root = $payload['_root'] ?? null;
-        if ($namespaces === null || !is_array($root) || ($payload['_complete'] ?? null) !== true) {
+        if ($namespaces === null || !is_array($root)) {
             return null;
         }
         $root = $this->map($root);
@@ -342,7 +342,7 @@ final class ConfigLoader
 
     /**
      * @param array<string, mixed> $items
-     * @return array{_format:int,_schema:string,_source:string,_type:string,_namespaces:list<string>,_complete:bool,_root:array<string,mixed>}
+     * @return array{_format:int,_schema:string,_source:string,_type:string,_namespaces:list<string>,_root:array<string,mixed>}
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
      */
@@ -359,7 +359,6 @@ final class ConfigLoader
             '_source' => $sourceFingerprint,
             '_type' => self::TYPE_SHARDED,
             '_namespaces' => $namespaces,
-            '_complete' => true,
             '_root' => array_diff_key($items, array_fill_keys($namespaces, true)),
         ];
     }
