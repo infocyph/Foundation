@@ -431,3 +431,18 @@ it('rejects recovery consumption when cancellation arrives after state read but 
         ->and($recovery->verify($accountId, $code)->verified)->toBeTrue()
         ->and($store->writes)->toBe(2);
 });
+
+it('rejects overflowing OTP challenge options before native grid construction', function (): void {
+    $service = new OtpChallengeFactorService(Cache::memory('foundation-grid-overflow-' . bin2hex(random_bytes(8))));
+    $factor = new MfaFactor(
+        'grid-overflow',
+        'owner',
+        MfaFactorType::GRID_OTP->value,
+        'grid',
+        false,
+        100,
+        ['otp' => ['secret' => str_repeat('a', 32), 'ttl' => (string) PHP_INT_MAX . '0']],
+    );
+
+    expect(fn() => $service->issueGrid($factor))->toThrow(InvalidArgumentException::class, 'OTP factor option "ttl" must be an integer.');
+});

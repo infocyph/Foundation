@@ -208,11 +208,17 @@ final readonly class OtpChallengeFactorService
     private function integer(array $config, string $key, int $default): int
     {
         $value = $config[$key] ?? $default;
-        if (!is_int($value) && !(is_string($value) && preg_match('/^-?(?:0|[1-9]\d*)$/D', $value) === 1)) {
-            throw new \InvalidArgumentException(sprintf('OTP factor option "%s" must be an integer.', $key));
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^-?(?:0|[1-9]\d*)$/D', $value) === 1) {
+            $validated = filter_var($value, FILTER_VALIDATE_INT);
+            if (is_int($validated)) {
+                return $validated;
+            }
         }
 
-        return (int) $value;
+        throw new \InvalidArgumentException(sprintf('OTP factor option "%s" must be an integer.', $key));
     }
 
     private function invalid(MfaFactor $factor, string $reason): MfaVerificationResult

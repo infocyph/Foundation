@@ -1810,3 +1810,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP03o — Reuse indexed factor lookup in OTP enrollment
 
 - OTP manager still scanned the complete account factor list in its own private method. Switch its constructor and compiled registrar recipe to the existing CAS store (already the target of the base-store alias), use the new exact indexed lookup directly at all five call sites, remove the private scan. Existing OTP factor/enrollment and graph integration tests exercise these entry points. No new class, method, or dependency. Custom direct constructor callers must supply the CAS-capable store, which Foundation's OTP graph already requires. Exact-head hosted verification pending. STRUCT-05, STRUCT-11, DATA-01.
+
+### B16R02 / EP07ak — Reject overflowing OTP challenge options
+
+- The challenge adapter accepted arbitrarily long decimal strings then cast to int, silently saturating before native validation. Use the same canonical signed decimal/range validation as the OTP verifier. Preserve negative offset_steps support and existing missing/null default semantics; reject out-of-range numeric strings. Add GridOTP preconstruction overflow regression. No new class or method. Exact-head hosted verification pending. TYPE-01, SEC-01.
