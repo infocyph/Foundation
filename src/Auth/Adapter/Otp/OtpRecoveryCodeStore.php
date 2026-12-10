@@ -187,7 +187,8 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     {
         $factorId = $this->factorId($accountId);
         $factor = $this->factors->findFactor($accountId, $factorId);
-        if ($factor !== null && ($factor->id !== $factorId
+        if ($factor !== null && (
+            $factor->id !== $factorId
             || $factor->accountId !== $accountId
             || $factor->type !== MfaFactorType::RECOVERY_CODE->value
         )) {

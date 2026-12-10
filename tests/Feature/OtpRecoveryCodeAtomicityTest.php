@@ -40,6 +40,7 @@ it('preserves recovery-code tombstones and winner-only CAS across competing cons
             return $this->factors->findFactor($accountId, $factorId);
         }
 
+        /** @throws \LogicException */
         #[\Override]
         public function findForAccount(string $accountId): array
         {

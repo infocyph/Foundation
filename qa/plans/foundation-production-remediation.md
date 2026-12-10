@@ -1814,3 +1814,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP07ak — Reject overflowing OTP challenge options
 
 - The challenge adapter accepted arbitrarily long decimal strings then cast to int, silently saturating before native validation. Use the same canonical signed decimal/range validation as the OTP verifier. Preserve negative offset_steps support and existing missing/null default semantics; reject out-of-range numeric strings. Add GridOTP preconstruction overflow regression. No new class or method. Exact-head hosted verification pending. TYPE-01, SEC-01.
+
+### EP12ai — Close MFA/OTP hosted style and throws findings
+
+- Exact afafdc3 run 48547908396 completed 15 passes, nine failures, six intentionally deferred jobs. Inspected QA lanes passed Pest but failed Pint on multiline recovery identity guard; all three analysis lanes failed, inspected Psalm reports missing LogicException throws documentation on the intentional no-enumeration test double. Correct the guard formatting and document the exception; keep all behavior and detectors. Exact-head hosted verification pending.
