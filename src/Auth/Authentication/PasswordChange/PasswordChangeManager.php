@@ -55,7 +55,10 @@ final readonly class PasswordChangeManager
             return new PasswordChangeResult(PasswordChangeStatus::INVALID_CREDENTIALS, 'invalid_credentials', $context);
         }
 
-        $this->accountStore->updatePasswordHash($accountId, $newPasswordHash);
+        if (!$this->accountStore->compareAndSwapPasswordHash($accountId, $passwordHash, $newPasswordHash)) {
+            return new PasswordChangeResult(PasswordChangeStatus::INVALID_CREDENTIALS, 'invalid_credentials', $context);
+        }
+
         AuthEventRecorder::record(
             $this->audit,
             $this->ids,

@@ -429,6 +429,16 @@ it('commits one persisted auth transition across independent competing processes
             new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
             $fixture->tables,
         );
+        $accounts->save(new Account('password-cas', 'password-cas@example.test', passwordHash: 'before'));
+        expect($accounts->compareAndSwapPasswordHash('PASSWORD-CAS', 'before', 'wrong'))->toBeFalse()
+            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'before'))->toBeTrue()
+            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'changed'))->toBeTrue()
+            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'stale'))->toBeFalse()
+            ->and($accounts->findById('password-cas')?->passwordHash())->toBe('changed');
+        $accounts->updatePasswordHash('password-cas', 'reset');
+        expect($accounts->compareAndSwapPasswordHash('password-cas', 'changed', 'rehash'))->toBeFalse()
+            ->and($accounts->findById('password-cas')?->passwordHash())->toBe('reset');
+
         $accounts->save(new Account('email-cas-direct', 'direct-cas@example.test', AccountStatus::PENDING_VERIFICATION));
         expect($accounts->findById('EMAIL-CAS-DIRECT'))->toBeNull()
             ->and($accounts->findByIdentifier('DIRECT-CAS@example.test'))->toBeNull();

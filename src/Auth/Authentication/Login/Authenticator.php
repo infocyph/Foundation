@@ -80,7 +80,9 @@ final readonly class Authenticator implements AuthenticatorInterface
         $this->lockouts->clearFailures($account->id());
 
         if ($verification->needsRehash && $verification->rehash !== null) {
-            $this->accountStore->updatePasswordHash($account->id(), $verification->rehash);
+            if (!$this->accountStore->compareAndSwapPasswordHash($account->id(), $hash, $verification->rehash)) {
+                return $this->failure(LoginStatus::INVALID_CREDENTIALS, $account, 'invalid_credentials', $request->context, $feedback);
+            }
         }
 
         $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), $account->metadata());

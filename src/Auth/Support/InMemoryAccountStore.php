@@ -19,6 +19,20 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
     private array $accounts = [];
 
     #[\Override]
+    public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash): bool
+    {
+        $account = $this->accounts[$accountId] ?? null;
+        $stored = $account?->passwordHash();
+        if (!$account instanceof Account || $stored === null || !hash_equals($stored, $expectedHash)) {
+            return false;
+        }
+
+        $this->accounts[$accountId] = $account->withPasswordHash($passwordHash);
+
+        return true;
+    }
+
+    #[\Override]
     public function findById(string $id): ?AccountInterface
     {
         return $this->accounts[$id] ?? null;

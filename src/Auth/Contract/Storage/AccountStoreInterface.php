@@ -9,6 +9,9 @@ use Infocyph\Foundation\Auth\Account\AccountStatus;
 
 interface AccountStoreInterface
 {
+    /** Replace a password only if the previously verified credential is still authoritative. */
+    public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash): bool;
+
     public function markVerified(string $accountId, int $verifiedAt): void;
 
     /**

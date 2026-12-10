@@ -13,6 +13,22 @@ use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 
 final readonly class DBLayerAccountStore extends DBLayerStore implements AccountProviderInterface, AccountStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($accountId, $expectedHash, $passwordHash): bool {
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $stored = $row['password_hash'] ?? null;
+            if ($row === null || ($row['id'] ?? null) !== $accountId || !is_string($stored) || !hash_equals($stored, $expectedHash)) {
+                return false;
+            }
+
+            return hash_equals($stored, $passwordHash) || $query->update(['password_hash' => $passwordHash]) === 1;
+        }, 3) === true;
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
