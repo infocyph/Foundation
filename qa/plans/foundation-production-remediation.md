@@ -1516,3 +1516,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08x / EP03 — Bound revocation probes and remove redundant helper
 
 - Audited the 27 concrete auth DBLayer adapter files for the shared raw exists helper and direct insert paths. The sole raw exists consumer now delegates to native projected first(); remove the unused helper. Token-family revocation now requests at most one ID rather than materializing all revoked family rows; DBLayer 6.4 exists() uses COUNT, so deliberately select one projected row instead. OAuth registration also checks strict client INSERT success before persisting child policy. Existing revocation/registration regression coverage retained; exact-head verification and performance measurement pending.
+
+### EP12t — Correct refresh conflict regression and exercise actual zero-row rollback
+
+- Exact head 08bf9ba run 48491062829: all three analysis lanes passed; six QA lanes failed on one regression expectation (1,161 other Pest cases passed in inspected stable lane). An already persisted replacement is rejected before the guarded mutation with CONFLICT, not an exception. Assert that contract; additionally inject a SQLite insert-suppression trigger after the conflict check to exercise the strict false-insert path, verify rollback and absent replacement, then drop the trigger and continue the normal rotation/replay regression. No production change or weakened test. New-head QA pending.

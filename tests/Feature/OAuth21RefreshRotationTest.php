@@ -84,10 +84,24 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
         });
 
         expect($store->create($replacement))->toBeTrue();
-        expect(fn() => $store->rotate($current, $replacement, 'client-1', null, 200))
-            ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+        expect($store->rotate($current, $replacement, 'client-1', null, 200))->toBe(RefreshTokenRotationStatus::CONFLICT)
             ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         $connection->table($tables->oauthRefreshTokens())->where('id', '=', $replacement->tokenId)->delete();
+
+        // Suppress only the replacement insert after the source was updated.
+        $connection->statement(sprintf(
+            "CREATE TRIGGER foundation_test_skip_refresh BEFORE INSERT ON %s WHEN NEW.id = '%s' BEGIN SELECT RAISE(IGNORE); END",
+            $tables->oauthRefreshTokens(),
+            $replacement->tokenId,
+        ));
+        try {
+            expect(fn() => $store->rotate($current, $replacement, 'client-1', null, 200))
+                ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+                ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE)
+                ->and($store->inspect($replacement, 200))->toBe(RefreshTokenInspectionStatus::INVALID);
+        } finally {
+            $connection->statement('DROP TRIGGER foundation_test_skip_refresh');
+        }
 
         $first = $store->rotate($current, $replacement, 'client-1', null, 200);
         $second = $store->rotate($current, $replayReplacement, 'client-1', null, 201);
