@@ -1498,3 +1498,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Use DBLayer's native multi-row strict INSERT and safe parameter splitting for nonempty redirect/scope collections in the existing registration and replacement transactions. Manager bounds are 20 redirect URIs and 64 scopes. This removes per-row query-builder allocations and round trips without introducing conflict-ignore semantics. Reject embedded NUL in redirect identity components before hashing; valid persisted SHA3-256 IDs unchanged. Failed strict inserts abort the owning transaction.
 - Extend five-engine OAuth regression with multiple redirect/scope rows, duplicate replacement rollback, malformed NUL rollback, and empty replacement. Source changes are not throughput proof; performance qualification remains deferred. Exact-head hosted QA pending.
+
+### EP12s — Exact-key validation for native mutation contract
+
+- Head 2c9d34e run 48489749788: all three analysis lanes report the same two non-empty-string key-column diagnostics in the exact-key save helper. Four completed stable/lowest QA lanes passed, including five-engine regressions. Validate nonempty key at the existing record boundary; no annotations, suppressions or relaxed gates. Remaining QA lanes and new-head verification pending.

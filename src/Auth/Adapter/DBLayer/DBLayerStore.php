@@ -257,7 +257,7 @@ abstract readonly class DBLayerStore
      */
     protected function upsertRecord(string $table, string $keyColumn, array $record): void
     {
-        if (!array_key_exists($keyColumn, $record)) {
+        if ($keyColumn === '' || !array_key_exists($keyColumn, $record)) {
             throw new \InvalidArgumentException(sprintf(
                 'Record for table "%s" must include key column "%s".',
                 $table,
