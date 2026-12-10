@@ -645,7 +645,10 @@ final readonly class CacheLayerFactory
         ];
     }
 
-    /** @param array<string,mixed> $store */
+    /**
+     * @param array<string,mixed> $store
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     */
     private function redisCache(string $namespace, array $store, string $driver, CacheOptions $options): CacheInterface
     {
         $connection = CacheTierDescriptorResolver::redisConnection($this->config, $store, $driver);

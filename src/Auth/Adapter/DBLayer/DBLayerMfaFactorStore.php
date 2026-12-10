@@ -47,7 +47,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
 
         $record = $this->record($updated);
         unset($record['id'], $record['account_id'], $record['type'], $record['created_at']);
-        $result = $this->connection()->transaction(function (Connection $transaction) use ($expected, $record): bool {
+        return $this->connection()->transaction(function (Connection $transaction) use ($expected, $record): bool {
             $table = $this->table('mfaFactors');
             $row = $transaction->table($table)
                 ->select('id', 'account_id', 'type', 'created_at', 'revision')
@@ -68,9 +68,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
                 ->where('id', '=', $expected->id)
                 ->where('revision', '=', $expected->revision)
                 ->update($record) === 1;
-        }, 3);
-
-        return $result === true;
+        }, 3) === true;
     }
 
     /**
