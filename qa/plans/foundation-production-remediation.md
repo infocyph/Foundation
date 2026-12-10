@@ -2102,3 +2102,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bo — P1 preserve application token credential bindings on rotation
 
 - Native rotation now compares persisted client/device or selector/device bindings exactly in addition to account, family and digest, and rejects successor changes to client/device ownership. Memory rotation validates the current digest and bindings rather than trusting caller snapshots. Add negative memory controls for forged digest and rebound successor; remove redundant branch-dependent fixture kind expressions from EP08bm. No new production classes or methods. SEC-01, DATA-03: exact-head hosted verification pending; independent-process contention remains open. No gate or dependency changes.
+
+### B16R02 / EP08bp — P1 remove destructive lockout reads
+
+- Native lockout reads now validate exact account identity and evaluate expiration without deleting records, eliminating the stale-read/new-lock deletion race. Explicit unlock locks and validates exact account identity before deletion. Existing AuthPruner owns expired-record cleanup. Native SQLite regression checks expired-row retention, subsequent lock and case mismatch isolation. No new production class or method; removes raw first/delete helper consumers. SEC-01, DATA-03: hosted exact-head QA and multi-engine concurrency acceptance pending. No gate change.

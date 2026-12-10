@@ -255,3 +255,28 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
             ->and($store->find('source')?->isRevoked())->toBeTrue();
     }
 })->with(['refresh', 'remember']);
+
+it('does not delete expired lockouts during reads and unlocks only exact account identities', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'lockout',
+        'connections' => ['lockout' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $tables = new AuthTables();
+    $db = $factory->connection();
+    new MigrationRunner($db, [new AuthSchema($tables)])->run();
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
+        new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables, $clock,
+    );
+    $reason = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS;
+    $store->lock('owner', $reason, 100);
+    expect($store->isLocked('owner'))->toBeFalse()
+        ->and($db->table($tables->lockouts())->where('account_id', '=', 'owner')->first())->not->toBeNull();
+    $store->lock('owner', $reason, 200);
+    $store->unlock('OWNER');
+    expect($store->isLocked('OWNER'))->toBeFalse()
+        ->and($store->isLocked('owner'))->toBeTrue();
+    $store->unlock('owner');
+    expect($store->isLocked('owner'))->toBeFalse();
+});

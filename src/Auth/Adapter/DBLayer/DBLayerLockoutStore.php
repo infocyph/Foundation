@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 
@@ -19,23 +20,14 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
     #[\Override]
     public function isLocked(string $accountId): bool
     {
-        $row = $this->first(
-            sprintf('SELECT until_at FROM %s WHERE account_id = ?', $this->table('lockouts')),
-            [$accountId],
-        );
-
-        if ($row === null) {
+        $row = $this->query('lockouts')->where('account_id', '=', $accountId)->first();
+        if ($row === null || ($row['account_id'] ?? null) !== $accountId) {
             return false;
         }
 
         $until = $this->intOrNull($row['until_at'] ?? null);
-        if ($until !== null && $until <= $this->now()) {
-            $this->unlock($accountId);
 
-            return false;
-        }
-
-        return true;
+        return $until === null || $until > $this->now();
     }
 
     /**
@@ -66,6 +58,12 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
     #[\Override]
     public function unlock(string $accountId): void
     {
-        $this->deleteWhere('lockouts', 'account_id = ?', [$accountId]);
+        $this->connection()->transaction(function (Connection $connection) use ($accountId): void {
+            $query = $connection->table($this->table('lockouts'))->where('account_id', '=', $accountId);
+            $row = $query->cloneBuilder()->addSelectAs('account_id', 'account_id')->lockForUpdate()->first();
+            if ($row !== null && ($row['account_id'] ?? null) === $accountId) {
+                $query->delete();
+            }
+        }, 3);
     }
 }
