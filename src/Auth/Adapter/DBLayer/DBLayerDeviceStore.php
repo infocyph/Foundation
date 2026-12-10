@@ -11,6 +11,30 @@ use Infocyph\Foundation\Auth\Device\DeviceStoreInterface;
 final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements DeviceStoreInterface
 {
     /**
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \RuntimeException
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function create(DeviceRecord $device): void
+    {
+        $this->insertRecord('devices', [
+            'id' => $device->id,
+            'account_id' => $device->accountId,
+            'label' => $device->label,
+            'fingerprint' => $device->fingerprint,
+            'trusted' => $device->trusted ? 1 : 0,
+            'created_at' => $device->createdAt,
+            'last_seen_at' => $device->lastSeenAt,
+            'revoked_at' => $device->revokedAt,
+            'metadata' => DBLayerJson::encode($device->metadata),
+        ]);
+    }
+
+    /**
      * @throws \RuntimeException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -69,30 +93,6 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     public function revoke(string $deviceId): void
     {
         $this->updateActive($deviceId, ['trusted' => 0, 'revoked_at' => $this->now()]);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    #[\Override]
-    public function save(DeviceRecord $device): void
-    {
-        $this->upsertRecord('devices', 'id', [
-            'id' => $device->id,
-            'account_id' => $device->accountId,
-            'label' => $device->label,
-            'fingerprint' => $device->fingerprint,
-            'trusted' => $device->trusted ? 1 : 0,
-            'created_at' => $device->createdAt,
-            'last_seen_at' => $device->lastSeenAt,
-            'revoked_at' => $device->revokedAt,
-            'metadata' => DBLayerJson::encode($device->metadata),
-        ]);
     }
 
     /**

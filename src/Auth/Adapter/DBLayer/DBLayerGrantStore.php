@@ -11,6 +11,29 @@ use Infocyph\Foundation\Auth\Authorization\Grant\GrantStoreInterface;
 final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements GrantStoreInterface
 {
     /**
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \RuntimeException
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function create(AccessGrant $grant): void
+    {
+        $this->insertRecord('grants', [
+            'id' => $grant->id,
+            'principal_id' => $grant->principalId,
+            'permission' => $grant->permission,
+            'resource_type' => $grant->resourceType,
+            'resource_id' => $grant->resourceId,
+            'expires_at' => $grant->expiresAt,
+            'revoked_at' => $grant->revokedAt,
+            'metadata' => DBLayerJson::encode($grant->metadata),
+        ]);
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -47,29 +70,6 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
                 $query->update(['revoked_at' => $this->now()]);
             }
         }, 3);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    #[\Override]
-    public function save(AccessGrant $grant): void
-    {
-        $this->upsertRecord('grants', 'id', [
-            'id' => $grant->id,
-            'principal_id' => $grant->principalId,
-            'permission' => $grant->permission,
-            'resource_type' => $grant->resourceType,
-            'resource_id' => $grant->resourceId,
-            'expires_at' => $grant->expiresAt,
-            'revoked_at' => $grant->revokedAt,
-            'metadata' => DBLayerJson::encode($grant->metadata),
-        ]);
     }
 
     /**

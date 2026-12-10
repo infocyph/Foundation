@@ -684,7 +684,7 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $clock = new SystemClock();
         $devices = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerDeviceStore($services, $tables, $clock);
         $device = new \Infocyph\Foundation\Auth\Device\DeviceRecord('device-exact', 'device-owner', null, null, false, 100, 100);
-        $devices->save($device);
+        $devices->create($device);
         $devices->markTrusted('DEVICE-EXACT', true);
         $devices->touch('DEVICE-EXACT', 200);
         $devices->revoke('DEVICE-EXACT');
@@ -701,11 +701,13 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $devices->touch('device-exact', 300);
         $devices->revoke('device-exact');
         expect($revoked?->isRevoked())->toBeTrue()
+            ->and($devices->find('device-exact'))->toEqual($revoked)
+            ->and(fn() => $devices->create($device))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($devices->find('device-exact'))->toEqual($revoked);
 
         $grantStore = new DBLayerGrantStore($services, $tables, $clock);
         $grant = new \Infocyph\Foundation\Auth\Authorization\Grant\AccessGrant('grant-exact', 'grant-owner', 'reports:read');
-        $grantStore->save($grant);
+        $grantStore->create($grant);
         expect($grantStore->grantsForPrincipal('GRANT-OWNER'))->toBe([])
             ->and($grantStore->grantsForPrincipal('grant-owner'))->toEqual([$grant]);
         $grantStore->revoke('GRANT-EXACT');
@@ -714,7 +716,9 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $revokedGrants = $grantStore->grantsForPrincipal('grant-owner');
         expect($revokedGrants[0]->isRevoked())->toBeTrue();
         $grantStore->revoke('grant-exact');
-        expect($grantStore->grantsForPrincipal('grant-owner'))->toEqual($revokedGrants);
+        expect($grantStore->grantsForPrincipal('grant-owner'))->toEqual($revokedGrants)
+            ->and(fn() => $grantStore->create($grant))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($grantStore->grantsForPrincipal('grant-owner'))->toEqual($revokedGrants);
 
         $roles = new DBLayerRoleStore($services, $tables, $clock);
         $permissions = new DBLayerPermissionStore($services, $tables, $clock);

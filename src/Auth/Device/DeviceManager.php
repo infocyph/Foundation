@@ -53,7 +53,7 @@ final readonly class DeviceManager
             metadata: $metadata,
         );
 
-        $this->devices->save($device);
+        $this->devices->create($device);
 
         return new DeviceResult(DeviceStatus::REGISTERED, device: $device, code: 'device_registered', context: $metadata);
     }

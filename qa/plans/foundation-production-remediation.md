@@ -1982,3 +1982,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP07as — Exact delegated grant ownership and revocation
 
 - Replace delegated grant raw lookup and revocation with native DBLayer operations; filter exact principal identity before mapping, lock exact grant ID before revocation, retain idempotent revocation and native retry. GrantResolver independently rejects mismatched principal IDs from custom stores. Add wrong-case read/revoke and repeated exact revocation assertions to the existing multi-engine role/consent fixture. No new production methods or types. Generic grant creation/save contract remains under review; native lock cost unmeasured. Exact-head hosted verification pending. SEC-01, DATA-03, STRUCT-11.
+
+### B16R02 / EP03aa — Insert-only device and delegated-grant creation
+
+- Retire unrestricted device/grant save contracts after tracing production creation consumers (DeviceManager registration and DelegationManager grant), the DB/in-memory implementations and the audit fixture. Rename to create, use existing native checked insert helper, and reject duplicates in memory as well. Existing trust/revoke/touch operations remain narrow; duplicate creation cannot restore a revoked identity or overwrite ownership. Extend five-engine fixture with rejected recreation of terminal devices and grants. This is an approved clean-break contract change for custom adapters; no new production types or net methods. Exact-head hosted verification pending. STRUCT-11, DATA-03, SEC-01.

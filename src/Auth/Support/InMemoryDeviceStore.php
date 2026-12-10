@@ -19,6 +19,17 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
         private readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /** @throws \LogicException */
+    #[\Override]
+    public function create(DeviceRecord $device): void
+    {
+        if (isset($this->devices[$device->id])) {
+            throw new \LogicException('Duplicate device identity.');
+        }
+
+        $this->devices[$device->id] = $device;
+    }
+
     #[\Override]
     public function find(string $deviceId): ?DeviceRecord
     {
@@ -68,12 +79,6 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
         }
 
         $this->devices[$deviceId] = $device->revokedAt($this->clock->now());
-    }
-
-    #[\Override]
-    public function save(DeviceRecord $device): void
-    {
-        $this->devices[$device->id] = $device;
     }
 
     #[\Override]

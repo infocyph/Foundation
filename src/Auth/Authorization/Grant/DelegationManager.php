@@ -41,7 +41,7 @@ final readonly class DelegationManager
             metadata: $metadata,
         );
 
-        $this->grants->save($grant);
+        $this->grants->create($grant);
         $this->recordAudit(AuthEventType::DELEGATED_ACCESS_GRANTED, $principalId, ['grant_id' => $grant->id, 'permission' => $permission] + $metadata);
 
         return new DelegationResult(DelegationStatus::GRANTED, grant: $grant, code: 'delegated_access_granted', context: $metadata);

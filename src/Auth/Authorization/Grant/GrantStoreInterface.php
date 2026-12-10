@@ -6,6 +6,9 @@ namespace Infocyph\Foundation\Auth\Authorization\Grant;
 
 interface GrantStoreInterface
 {
+    /** Insert a new identity; reject duplicates. */
+    public function create(AccessGrant $grant): void;
+
     /**
      * @return list<AccessGrant>
      */
@@ -13,5 +16,4 @@ interface GrantStoreInterface
 
     public function revoke(string $grantId): void;
 
-    public function save(AccessGrant $grant): void;
 }
