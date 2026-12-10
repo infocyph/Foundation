@@ -743,6 +743,11 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $denied = $request($client, 'reports.admin');
         expect($consents->hasConsent($principal, $allowed))->toBeFalse();
         $granted = $consents->grant($principal, $allowed);
+        $consentStore = new DBLayerOAuthConsentStore($services, $tables);
+        expect($consentStore->find('CONSENT-OWNER', 'client-1', $granted->scopeFingerprint))->toBeNull()
+            ->and($consentStore->find('consent-owner', 'CLIENT-1', $granted->scopeFingerprint))->toBeNull()
+            ->and($consentStore->revoke('CONSENT-OWNER', 'client-1', $now))->toBe(0)
+            ->and($consentStore->revoke('consent-owner', 'CLIENT-1', $now))->toBe(0);
         expect($consents->hasConsent($principal, $allowed))->toBeTrue()
             ->and($consents->grant($principal, $allowed)->id)->toBe($granted->id)
             ->and($consents->hasConsent($otherPrincipal, $allowed))->toBeFalse()

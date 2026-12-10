@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
 use Infocyph\Foundation\Auth\OAuth\Consent\OAuthConsent;
@@ -21,14 +22,18 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
     #[\Override]
     public function find(string $accountId, string $clientId, string $scopeFingerprint): ?OAuthConsent
     {
-        return $this->firstMapped(
-            sprintf(
-                'SELECT * FROM %s WHERE account_id = ? AND client_id = ? AND scope_fingerprint = ?',
-                $this->table('oauthConsents'),
-            ),
-            $this->mapConsent(...),
-            [$accountId, $clientId, $scopeFingerprint],
-        );
+        $row = $this->query('oauthConsents')
+            ->where('account_id', '=', $accountId)
+            ->where('client_id', '=', $clientId)
+            ->where('scope_fingerprint', '=', $scopeFingerprint)
+            ->first();
+
+        return $row !== null
+            && ($row['account_id'] ?? null) === $accountId
+            && ($row['client_id'] ?? null) === $clientId
+            && ($row['scope_fingerprint'] ?? null) === $scopeFingerprint
+            ? $this->mapConsent($row)
+            : null;
     }
 
     /**
@@ -56,13 +61,38 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
     #[\Override]
     public function revoke(string $accountId, string $clientId, int $revokedAt): int
     {
-        return $this->connection()->execute(
-            sprintf(
-                'UPDATE %s SET revoked_at = ? WHERE account_id = ? AND client_id = ? AND revoked_at IS NULL',
-                $this->table('oauthConsents'),
-            ),
-            [$revokedAt, $accountId, $clientId],
-        )->rowCount();
+        $result = $this->connection()->transaction(function (Connection $connection) use ($accountId, $clientId, $revokedAt): int {
+            $table = $this->table('oauthConsents');
+            $rows = $connection->table($table)
+                ->addSelectAs('id', 'id')
+                ->addSelectAs('account_id', 'account_id')
+                ->addSelectAs('client_id', 'client_id')
+                ->where('account_id', '=', $accountId)
+                ->where('client_id', '=', $clientId)
+                ->whereNull('revoked_at')
+                ->orderBy('id', 'asc')
+                ->lockForUpdate()
+                ->get();
+            $affected = 0;
+            foreach ($rows as $row) {
+                if (($row['account_id'] ?? null) !== $accountId || ($row['client_id'] ?? null) !== $clientId) {
+                    continue;
+                }
+
+                $affected += $connection->table($table)
+                    ->where('id', '=', $this->string($row['id'] ?? ''))
+                    ->whereNull('revoked_at')
+                    ->update(['revoked_at' => $revokedAt]);
+            }
+
+            return $affected;
+        }, 3);
+
+        if (!is_int($result)) {
+            throw new \RuntimeException('OAuth consent revocation returned an invalid result.');
+        }
+
+        return $result;
     }
 
     /**
