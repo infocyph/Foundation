@@ -47,22 +47,6 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
         return $this->findUsing($this->connection(), $authorizationId);
     }
 
-    /**
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \Throwable
-     */
-    #[\Override]
-    public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
-    {
-        return $this->revokeWithResult($authorizationId, $revokedAt)['record'];
-    }
-
     /** @throws \Throwable */
     #[\Override]
     public function recent(int $limit = 100, ?string $clientId = null): array
@@ -86,6 +70,22 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
         return $records;
     }
 
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
+    {
+        return $this->revokeWithResult($authorizationId, $revokedAt)['record'];
+    }
+
     /** @throws \Throwable */
     #[\Override]
     public function revokeWithResult(string $authorizationId, int $revokedAt): array
@@ -103,13 +103,16 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             return ['record' => $record, 'changed' => $affected === 1];
         });
 
-        if (!is_array($result) || !is_bool($result['changed'] ?? null)) {
+        if (!is_array($result)
+            || !is_bool($result['changed'] ?? null)
+            || !array_key_exists('record', $result)
+            || ($result['record'] !== null && !$result['record'] instanceof OAuthAuthorizationRecord)
+            || ($result['changed'] && $result['record'] === null)
+        ) {
             throw new \RuntimeException('OAuth authorization transaction returned an invalid result.');
         }
 
-        $record = $result['record'] ?? null;
-
-        return ['record' => $record instanceof OAuthAuthorizationRecord ? $record : null, 'changed' => $result['changed']];
+        return ['record' => $result['record'], 'changed' => $result['changed']];
     }
 
     /**

@@ -234,15 +234,16 @@ final class ConfigLoader
 
         if (($payload['_type'] ?? null) === self::TYPE_SINGLE) {
             $cacheFile = $payload['_file'] ?? null;
+
             return $cacheFile === ArrayKitConfigCache::SINGLE_FILE
                 ? ['type' => self::TYPE_SINGLE, 'file' => $cacheFile]
                 : null;
         }
-        if (($payload['_type'] ?? null) !== self::TYPE_SHARDED || !is_array($payload['_namespaces'] ?? null)) {
+        if (($payload['_type'] ?? null) !== self::TYPE_SHARDED) {
             return null;
         }
 
-        $namespaces = $this->validatedNamespaces($payload['_namespaces']);
+        $namespaces = $this->validatedNamespaces($payload['_namespaces'] ?? null);
         $root = $payload['_root'] ?? null;
         if ($namespaces === null || !is_array($root)) {
             return null;
@@ -416,11 +417,14 @@ final class ConfigLoader
     }
 
     /**
-     * @param array<array-key,mixed> $values
      * @return list<string>|null
      */
-    private function validatedNamespaces(array $values): ?array
+    private function validatedNamespaces(mixed $values): ?array
     {
+        if (!is_array($values)) {
+            return null;
+        }
+
         $namespaces = [];
         foreach ($values as $namespace) {
             if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {

@@ -1890,3 +1890,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ao — Migrate cross-engine listing fixture to unified native store
 
 - Six new PHPStan review findings (24735–24740) originate from one stale reference in Foundation4PersistedAuthContentionTest to the removed authorization adapter. Reuse the existing native authorization store and native authorizationId property; keep all five-engine bounded listing assertions. No suppression. Exact-head hosted verification and review closure pending.
+
+### EP12ap / EP08ao — Correct exact-head standards and authorization result shape
+
+- Exact 7a0eecd run 48563109336 completed 15 mandatory passes, nine failures and six deferred jobs. Inspected analysis: PHPStan manifest complexity 13, Psalm passed; inspected QA: Pest, PHPCS, Rector and Deptrac passed, Pint reported four production files. Move namespace input validation into its existing validator (no added method); retain strict manifest format, root and namespace checks. Reorder affected methods/imports and restore required spacing. Reject missing/invalid authorization transaction record and impossible changed-without-record combinations at the mixed native boundary instead of coercing to null (review 24741). No threshold, suppression, dependency, schema or gate change. Exact-head hosted verification pending; do not close findings until confirmed.

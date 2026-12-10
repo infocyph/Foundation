@@ -131,6 +131,34 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /** @throws \Throwable */
+    private function createProtocolState(SchemaManager $schema): void
+    {
+        $schema->create($this->tables->oauthAuthorizationCodeStates(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('authorization_id', 64)->index();
+            $table->bigInteger('expires_at')->index();
+            $table->string('state_digest', 64);
+            $table->bigInteger('consumed_at')->nullable()->index();
+        });
+        $schema->create($this->tables->oauthAccessStatuses(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->text('issuer');
+            $table->string('token_id', 128)->index();
+            $table->string('subject', 255)->index();
+            $table->string('client_id', 128)->index();
+            $table->string('authorization_id', 255)->nullable()->index();
+            $table->bigInteger('expires_at')->index();
+            $table->bigInteger('revoked_at')->nullable()->index();
+        });
+        $schema->create($this->tables->oauthReplayStates(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('namespace_hash', 64)->index();
+            $table->string('token_id', 128);
+            $table->bigInteger('expires_at')->index();
+        });
+    }
+
     /**
      * @throws \Infocyph\DBLayer\Exceptions\SchemaException
      * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
@@ -191,34 +219,6 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $table->bigInteger('expires_at')->index();
             $table->bigInteger('revision')->default(0);
             $table->bigInteger('revoked_at')->nullable();
-        });
-    }
-
-    /** @throws \Throwable */
-    private function createProtocolState(SchemaManager $schema): void
-    {
-        $schema->create($this->tables->oauthAuthorizationCodeStates(), static function (Blueprint $table): void {
-            $table->string('id', 64)->primary();
-            $table->string('authorization_id', 64)->index();
-            $table->bigInteger('expires_at')->index();
-            $table->string('state_digest', 64);
-            $table->bigInteger('consumed_at')->nullable()->index();
-        });
-        $schema->create($this->tables->oauthAccessStatuses(), static function (Blueprint $table): void {
-            $table->string('id', 64)->primary();
-            $table->text('issuer');
-            $table->string('token_id', 128)->index();
-            $table->string('subject', 255)->index();
-            $table->string('client_id', 128)->index();
-            $table->string('authorization_id', 255)->nullable()->index();
-            $table->bigInteger('expires_at')->index();
-            $table->bigInteger('revoked_at')->nullable()->index();
-        });
-        $schema->create($this->tables->oauthReplayStates(), static function (Blueprint $table): void {
-            $table->string('id', 64)->primary();
-            $table->string('namespace_hash', 64)->index();
-            $table->string('token_id', 128);
-            $table->bigInteger('expires_at')->index();
         });
     }
 }
