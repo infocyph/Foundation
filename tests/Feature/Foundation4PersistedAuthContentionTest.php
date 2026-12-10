@@ -1032,6 +1032,15 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($status->find('issuer', 'first')?->revokedAt)->toBeNull()
             ->and($database->transactionLevel())->toBe(0);
 
+        expect(fn() => $status->revoke('issuer', 'first', 0))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($status->find('issuer', 'first')?->revokedAt)->toBeNull();
+        $statusId = hash('sha256', "foundation.oauth.access-status\0issuer\0first");
+        $database->table($tables->oauthAccessStatuses())->where('id', '=', $statusId)->update(['issuer' => 'different-issuer']);
+        expect(fn() => $status->revoke('issuer', 'first', 1_700_000_003))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
+        $database->table($tables->oauthAccessStatuses())->where('id', '=', $statusId)->update(['issuer' => 'issuer']);
+        expect($status->find('issuer', 'first')?->revokedAt)->toBeNull()
+            ->and($status->revoke('issuer', 'missing', 1_700_000_003))->toBeNull();
+
         $clientStore = new DBLayerOAuthClientStore($services, $tables);
         $client = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], true, 1_700_000_000, 1_700_000_000);
         $uris = ['https://client.example.test/a', 'https://client.example.test/b'];

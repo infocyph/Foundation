@@ -45,12 +45,9 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     #[\Override]
     public function find(string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
     {
-        $row = $this->first(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('oauthAccessStatuses')),
-            [$this->id($issuer, $tokenId)],
-        );
+        $row = $this->query('oauthAccessStatuses')->where('id', '=', $this->id($issuer, $tokenId))->first();
 
-        return is_array($row) ? $this->map($row, $issuer, $tokenId) : null;
+        return $row !== null ? $this->map($row, $issuer, $tokenId) : null;
     }
 
     /**
@@ -69,10 +66,14 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
         $id = $this->id($issuer, $tokenId);
         $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt, $id): ?OAuthAccessTokenStatusRecord {
             $table = $this->table('oauthAccessStatuses');
-            $transaction->table($table)->where('id', '=', $id)->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]);
+            $affected = $transaction->table($table)->where('id', '=', $id)->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]);
             $row = $transaction->table($table)->where('id', '=', $id)->lockForUpdate()->first();
+            $record = $row !== null ? $this->map($row, $issuer, $tokenId) : null;
+            if ($affected > 0 && $record === null) {
+                throw new \RuntimeException('Updated OAuth access-token status has no matching identity.');
+            }
 
-            return $row !== null ? $this->map($row, $issuer, $tokenId) : null;
+            return $record;
         });
 
         return $result instanceof OAuthAccessTokenStatusRecord ? $result : null;
