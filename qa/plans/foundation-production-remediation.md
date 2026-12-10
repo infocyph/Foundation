@@ -2030,3 +2030,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP03ab — Remove one-time request recreation through generic upsert
 
 - Issuance callers only create new reset/verification requests. Replace both DBLayer upserts with checked native insert, make shared in-memory issuance reject duplicate identities, and document insert-only semantics on the existing save contracts. Preserve method names to avoid an unrelated rename across application/test callers; behavior intentionally changes to reject duplicate creation. Add in-memory and existing multi-engine regression assertions that a consumed identity cannot be recreated. Two fewer upsert consumers, no new methods/classes. Exact-head hosted verification pending; other token and factor save contracts remain under review. SEC-01, DATA-03, STRUCT-11.
+
+### EP12ax — Narrow authoritative email metadata at the native boundary
+
+- Live review 24760 reports Psalm MixedAssignment in matchesEmail. Apply the existing nullable string normalizer before assigning the metadata email, preserving the existing rejection of null, non-string and invalid email destinations and exact account identity checks. No added method, suppression or relaxed gate. Exact-head hosted verification pending.

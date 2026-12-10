@@ -146,9 +146,9 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     private function matchesEmail(Account $account, string $email): bool
     {
         $identifier = $account->identifier();
-        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : ($account->metadata()['email'] ?? null);
+        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : $this->stringOrNull($account->metadata()['email'] ?? null);
 
-        return is_string($storedEmail) && filter_var($storedEmail, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($storedEmail, $email) === 0;
+        return $storedEmail !== null && filter_var($storedEmail, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($storedEmail, $email) === 0;
     }
 
     /**
