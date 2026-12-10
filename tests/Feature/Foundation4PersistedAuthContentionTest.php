@@ -290,15 +290,11 @@ it('commits one persisted auth transition across independent competing processes
         // Both orders must end with every family member revoked.
         foreach (['refresh', 'remember'] as $kind) {
             $store = $kind === 'refresh' ? $fixture->store('refresh') : $fixture->store('remember');
-            // The earlier single-winner race leaves a rotated source and one successor.
             $tokenTable = $kind === 'refresh' ? $fixture->tables->refreshTokens() : $fixture->tables->rememberTokens();
-            $db->table($tokenTable)->delete();
-            $db->table($fixture->tables->tokenFamilies())
-                ->where('kind', '=', $kind === 'refresh' ? 'refreshTokens' : 'rememberTokens')->delete();
             if ($kind === 'refresh') {
-                $fixture->store('refresh')->save(AuthContentionFixture::token('refresh', 'source', $now));
+                $fixture->store('refresh')->save(AuthContentionFixture::token('refresh', 'family-source', $now, 'revocation-race'));
             } else {
-                $fixture->store('remember')->save(AuthContentionFixture::token('remember', 'source', $now));
+                $fixture->store('remember')->save(AuthContentionFixture::token('remember', 'family-source', $now, 'revocation-race'));
             }
 
             foreach (['first', 'second'] as $worker) {
@@ -314,7 +310,10 @@ it('commits one persisted auth transition across independent competing processes
                 fclose($stderr);
                 $exit = proc_close($process);
                 unset($processes[$index]);
-                if ($output === false || $error === false || $exit !== 0) {
+                if ($output === false || $error === false) {
+                    throw new RuntimeException('Unable to read family contention worker diagnostics.');
+                }
+                if ($exit !== 0) {
                     throw new RuntimeException('Family contention worker failed: ' . $kind . ' ' . $error . $output);
                 }
             }
@@ -325,12 +324,12 @@ it('commits one persisted auth transition across independent competing processes
                 throw new RuntimeException('Malformed family rotation result.');
             }
             expect($revocation)->toBe(['changed' => true])
-                ->and($store->wasFamilyRevoked('family'))->toBeTrue()
-                ->and($store->find('source')?->isRevoked())->toBeTrue()
-                ->and($db->table($tokenTable)->whereNull('revoked_at')->count())->toBe(0)
-                ->and($db->table($tokenTable)->count())->toBe($rotation['changed'] ? 2 : 1);
+                ->and($store->wasFamilyRevoked('revocation-race'))->toBeTrue()
+                ->and($store->find('family-source')?->isRevoked())->toBeTrue()
+                ->and($db->table($tokenTable)->where('family_id', '=', 'revocation-race')->whereNull('revoked_at')->count())->toBe(0)
+                ->and($db->table($tokenTable)->where('family_id', '=', 'revocation-race')->count())->toBe($rotation['changed'] ? 2 : 1);
             if ($rotation['changed']) {
-                expect($store->find('first')?->isRevoked())->toBeTrue();
+                expect($store->find('family-first')?->isRevoked())->toBeTrue();
             }
             foreach (['ready-first', 'ready-second', 'result-first', 'result-second', 'start'] as $signal) {
                 unlink($directory . '/' . $signal);

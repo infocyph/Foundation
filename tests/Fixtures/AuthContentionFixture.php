@@ -50,11 +50,11 @@ final readonly class AuthContentionFixture
     }
 
     /** @return ($kind is 'refresh' ? RefreshTokenRecord : RememberTokenRecord) */
-    public static function token(string $kind, string $id, int $now): RefreshTokenRecord|RememberTokenRecord
+    public static function token(string $kind, string $id, int $now, string $family = 'family'): RefreshTokenRecord|RememberTokenRecord
     {
         return $kind === 'refresh'
-            ? new RefreshTokenRecord(hash('sha256', $id), null, null, $id, 'owner', 'family', $now, $now + 300)
-            : new RememberTokenRecord('device', $id, hash('sha256', $id), $id, 'owner', 'family', $now, $now + 300);
+            ? new RefreshTokenRecord(hash('sha256', $id), null, null, $id, 'owner', $family, $now, $now + 300)
+            : new RememberTokenRecord('device', $id, hash('sha256', $id), $id, 'owner', $family, $now, $now + 300);
     }
 
     /**
@@ -98,22 +98,7 @@ final readonly class AuthContentionFixture
         }
 
         if ($kind === 'refresh-family' || $kind === 'remember-family') {
-            $store = $kind === 'refresh-family' ? $this->store('refresh') : $this->store('remember');
-            $current = $store->find('source');
-            if ($current === null) {
-                throw new RuntimeException('Missing family contention source record.');
-            }
-            touch($directory . '/ready-' . $worker);
-            self::waitFor($directory . '/start');
-            if ($worker === 'second') {
-                $store->revokeFamily('family');
-
-                return true;
-            }
-
-            return $kind === 'refresh-family'
-                ? $this->apply('refresh', $current, $worker, $now)
-                : $this->apply('remember', $current, $worker, $now);
+            return $this->competeFamily($kind, $directory, $worker, $now);
         }
 
         $current = match ($kind) {
@@ -193,5 +178,27 @@ final readonly class AuthContentionFixture
     {
         $this->factory->connection()->table($this->tables->accounts())
             ->where('id', '=', 'owner')->update(['password_hash' => $worker]);
+    }
+
+    /** @throws \Throwable */
+    private function competeFamily(string $kind, string $directory, string $worker, int $now): bool
+    {
+        $store = $kind === 'refresh-family' ? $this->store('refresh') : $this->store('remember');
+        $current = $store->find('family-source');
+        if ($current === null) {
+            throw new RuntimeException('Missing family contention source record.');
+        }
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        if ($worker === 'second') {
+            $store->revokeFamily('revocation-race');
+
+            return true;
+        }
+
+        return match (true) {
+            $current instanceof RefreshTokenRecord => $this->store('refresh')->rotateIfActive($current, self::token('refresh', 'family-first', $now, 'revocation-race')),
+            $current instanceof RememberTokenRecord => $this->store('remember')->rotateIfActive($current, self::token('remember', 'family-first', $now, 'revocation-race')),
+        };
     }
 }

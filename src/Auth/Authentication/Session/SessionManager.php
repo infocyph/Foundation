@@ -117,6 +117,7 @@ final readonly class SessionManager
     private function newSession(string $accountId, ?string $deviceId, array $metadata): AuthSession
     {
         $now = $this->clock->now();
+
         return new AuthSession(
             id: $this->ids->sessionId(),
             accountId: $accountId,
