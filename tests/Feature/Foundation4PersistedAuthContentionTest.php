@@ -1365,7 +1365,10 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1)
             ->and($factors->findForAccount('other'))->toBe([]);
 
-        $factors->remove('FACTOR-1');
+        $wrongCaseFactor = new MfaFactor('FACTOR-1', 'owner', 'totp', 'first', true, 100, revision: 1);
+        expect($factors->remove($wrongCaseFactor))->toBeFalse()
+            ->and($factors->remove($forgedFactor))->toBeFalse()
+            ->and($factors->remove($factor))->toBeFalse();
         expect(fn() => $factors->save($factor))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1);
 

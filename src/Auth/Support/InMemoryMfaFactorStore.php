@@ -63,9 +63,21 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
     }
 
     #[\Override]
-    public function remove(string $factorId): void
+    public function remove(MfaFactor $expected): bool
     {
-        unset($this->factors[$factorId]);
+        $current = $this->factors[$expected->id] ?? null;
+        if ($current === null
+            || $current->accountId !== $expected->accountId
+            || $current->type !== $expected->type
+            || $current->createdAt !== $expected->createdAt
+            || $current->revision !== $expected->revision
+        ) {
+            return false;
+        }
+
+        unset($this->factors[$expected->id]);
+
+        return true;
     }
 
     /** @throws \LogicException */

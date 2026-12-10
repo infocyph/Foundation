@@ -184,7 +184,10 @@ final readonly class MfaManager
             return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_not_removable', context: $context);
         }
 
-        $this->factors->remove($factorId);
+        if (!$this->factors->remove($factor)) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_conflict', context: $context);
+        }
+
         $this->record(
             AuthEventType::MFA_DISABLED,
             $accountId,

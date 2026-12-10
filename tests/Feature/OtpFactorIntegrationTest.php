@@ -395,9 +395,9 @@ it('rejects recovery consumption when cancellation arrives after state read but 
         }
 
         #[\Override]
-        public function remove(string $factorId): void
+        public function remove(MfaFactor $expected): bool
         {
-            $this->backing->remove($factorId);
+            return $this->backing->remove($expected);
         }
 
         /** @throws \LogicException */

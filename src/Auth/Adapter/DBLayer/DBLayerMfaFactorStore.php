@@ -112,15 +112,23 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
      * @throws \Throwable
      */
     #[\Override]
-    public function remove(string $factorId): void
+    public function remove(MfaFactor $expected): bool
     {
-        $this->connection()->transaction(function (Connection $connection) use ($factorId): void {
-            $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $factorId);
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
-            if ($row !== null && ($row['id'] ?? null) === $factorId) {
-                $query->delete();
+        return $this->connection()->transaction(function (Connection $connection) use ($expected): bool {
+            $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $expected->id);
+            $row = $query->cloneBuilder()->select('id', 'account_id', 'type', 'created_at', 'revision')->lockForUpdate()->first();
+            if ($row === null
+                || ($row['id'] ?? null) !== $expected->id
+                || ($row['account_id'] ?? null) !== $expected->accountId
+                || ($row['type'] ?? null) !== $expected->type
+                || $this->int($row['created_at'] ?? null) !== $expected->createdAt
+                || $this->int($row['revision'] ?? null) !== $expected->revision
+            ) {
+                return false;
             }
-        }, 3);
+
+            return $query->where('revision', '=', $expected->revision)->delete() === 1;
+        }, 3) === true;
     }
 
     /**
