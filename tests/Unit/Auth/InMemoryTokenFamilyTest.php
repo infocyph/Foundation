@@ -21,7 +21,8 @@ it('retains typed refresh and remember family revocation and rotation semantics'
     $refresh->revokeFamily('family');
     expect($refresh->wasFamilyRevoked('family'))->toBeTrue()
         ->and($refresh->find('a')?->revokedAt)->toBe(101)
-        ->and($refresh->find('b')?->revokedAt)->toBe(101);
+        ->and($refresh->find('b')?->revokedAt)->toBe(101)
+        ->and(fn() => $refresh->save(new RefreshTokenRecord('hash3', null, null, 'new', 'owner', 'family', 101, 200)))->toThrow(LogicException::class);
 
     $remember = new InMemoryRememberTokenStore($clock);
     $record = new RememberTokenRecord('device', 'selector', 'hash', 'c', 'owner', 'other', 90, 200);
@@ -30,5 +31,6 @@ it('retains typed refresh and remember family revocation and rotation semantics'
     expect($remember->findBySelector('selector')?->lastUsedAt)->toBe(101);
     $remember->revokeFamily('other');
     expect($remember->wasFamilyRevoked('other'))->toBeTrue()
-        ->and($remember->find('c')?->revokedAt)->toBe(101);
+        ->and($remember->find('c')?->revokedAt)->toBe(101)
+        ->and(fn() => $remember->save(new RememberTokenRecord('device', 'selector2', 'hash2', 'new', 'owner', 'other', 101, 200)))->toThrow(LogicException::class);
 });

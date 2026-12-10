@@ -100,7 +100,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
     #[\Override]
     public function save(RefreshTokenRecord $record): void
     {
-        $this->insertRecord('refreshTokens', $this->record($record));
+        $this->issueToken('refreshTokens', $record->familyId, $record->accountId, $this->record($record));
     }
 
     /**

@@ -43,6 +43,7 @@ final class AuthTables
             $this->sessions(),
             $this->passwordResets(),
             $this->emailVerifications(),
+            $this->tokenFamilies(),
             $this->rememberTokens(),
             $this->refreshTokens(),
             $this->mfaFactors(),
@@ -213,5 +214,10 @@ final class AuthTables
     public function sessions(): string
     {
         return 'auth_sessions';
+    }
+
+    public function tokenFamilies(): string
+    {
+        return 'auth_token_families';
     }
 }

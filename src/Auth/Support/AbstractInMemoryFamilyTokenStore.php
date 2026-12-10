@@ -18,12 +18,19 @@ abstract class AbstractInMemoryFamilyTokenStore
      */
     protected array $revokedFamilies = [];
 
+    /** @var array<string, true> */
+    private array $issuedFamilies = [];
+
     public function __construct(
         protected readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
     public function revokeFamily(string $familyId): void
     {
+        if (!isset($this->issuedFamilies[$familyId])) {
+            return;
+        }
+
         $this->revokedFamilies[$familyId] = true;
 
         $now = $this->clock->now();
@@ -73,10 +80,11 @@ abstract class AbstractInMemoryFamilyTokenStore
     /** @throws \LogicException */
     protected function saveStored(AbstractFamilyTokenRecord $record): void
     {
-        if (isset($this->records[$record->id])) {
-            throw new \LogicException('Duplicate token identity.');
+        if (isset($this->records[$record->id]) || isset($this->issuedFamilies[$record->familyId])) {
+            throw new \LogicException('Duplicate token or family identity.');
         }
 
         $this->records[$record->id] = $record;
+        $this->issuedFamilies[$record->familyId] = true;
     }
 }

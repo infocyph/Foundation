@@ -143,7 +143,11 @@ defines 128-character MFA identities, revisions and hashed passkey
 identity columns directly. Historical MFA and passkey upgrade migrations
 are not supported. Prepare a fresh schema or explicitly migrate data
 outside Foundation; never replace a live database without a verified
-backup and an application-owned data-transfer plan.
+backup and an application-owned data-transfer plan. Application refresh and
+remember-token issuance also requires the new ``auth_token_families`` table.
+Existing application token families must be invalidated or explicitly transferred
+with their ownership and revocation state before activation. Retain the family
+records; do not prune them independently of the token lifecycle.
 
 Production OTP secret locators must not contain the built-in
 development key values, even if explicitly configured. Review JWT

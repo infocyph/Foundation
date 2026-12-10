@@ -276,6 +276,13 @@ final readonly class AuthSchema implements Migration
      */
     private function createTokens(SchemaManager $schema): void
     {
+        $schema->create($this->tables->tokenFamilies(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('account_id', 64);
+            $table->string('family_id', 64);
+            $table->string('kind', 32);
+            $table->bigInteger('revoked_at')->nullable();
+        });
         $schema->create($this->tables->rememberTokens(), static function (Blueprint $table): void {
             $table->string('id', 64)->primary();
             $table->string('account_id', 64)->index();
