@@ -28,8 +28,8 @@ final readonly class AuthPruner
      */
     public function prune(?string $connection = null, int $retentionHours = 24): array
     {
-        if ($retentionHours < 0) {
-            throw new \InvalidArgumentException('Auth prune retention hours cannot be negative.');
+        if ($retentionHours < 0 || $retentionHours > intdiv(PHP_INT_MAX, 3600)) {
+            throw new \InvalidArgumentException('Auth prune retention hours must be non-negative and representable in seconds.');
         }
         $readiness = $this->schema->readiness($connection);
         if (!$readiness['installed']) {

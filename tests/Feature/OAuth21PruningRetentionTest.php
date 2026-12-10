@@ -101,6 +101,11 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             ['id' => 'family-expired', 'authorization_id' => 'authorization-active', 'expires_at' => $now - 1, 'revision' => 0, 'revoked_at' => $now - 7000],
         ]);
 
+        expect(fn() => $pruner->prune(retentionHours: -1))->toThrow(\InvalidArgumentException::class)
+            ->and(fn() => $pruner->prune(retentionHours: PHP_INT_MAX))->toThrow(\InvalidArgumentException::class)
+            ->and($connection->table($tables->oauthRefreshTokens())->count())->toBe(2)
+            ->and($connection->table($tables->oauthRefreshFamilies())->count())->toBe(2);
+
         $first = $pruner->prune(retentionHours: 0);
         $second = $pruner->prune(retentionHours: 0);
 

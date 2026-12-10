@@ -1656,3 +1656,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - OPS-12 review found migrate:rollback was the only destructive database migration command missing the existing production/noninteractive approval guard. Reuse the existing catalog decorator and authorizeDestructive boundary before constructing the runner or mutating data. No new abstraction or broad privilege change.
 - Test denial and retained data in noninteractive testing and interactive production, then explicitly authorized rollback. Document the intentional CLI behavior change; migration engine semantics remain unchanged. Hosted verification pending. OPS-12, SEC-01, COMPAT-02, FLOW-02.
+
+### EP11k / EP07z — Reject overflowing authentication retention budgets before storage access
+
+- AuthPruner accepts an integer hour budget but previously multiplied by 3600 without checking representability, allowing an extreme CLI or direct input to produce a floating-point cutoff and inconsistent SQL bindings. Reject negative and nonrepresentable second budgets before schema or connection resolution; retain zero and normal retention semantics.
+- Extend the existing retention fixture to prove rejected budgets leave both token and family state untouched. No new abstraction; hosted verification pending. OPS-12, SEC-03, TYPE-01, DATA-01.
