@@ -78,7 +78,6 @@ final readonly class OAuthScopeMiddleware
         );
     }
 
-
     /**
      * @throws \InvalidArgumentException
      * @throws \RuntimeException

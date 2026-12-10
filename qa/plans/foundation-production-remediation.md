@@ -1539,3 +1539,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Scope/audience authorization now tests exact nonempty string requirements directly against an array-valued metadata field. Strict membership already excludes all malformed/nonstring values, so remove two redundant filter/reindex methods and their per-request array copies; non-array metadata still denies. Scope requirements must be valid printable OAuth scope tokens (exclude space, quote, backslash and controls) before being interpolated into WWW-Authenticate. Valid requirements and denial statuses unchanged; invalid configured scopes now fail at construction.
 - Add direct scoped-principal regression for mixed metadata, scalar denial and malformed challenge token rejection. Existing account/service bearer integration remains enabled. No Epicrypt internal API dependency or benchmark claim; hosted verification pending.
+
+### EP09e / EP11f — Restore scoped principal state across the complete request boundary
+
+- ResolvePrincipalMiddleware previously set the current principal before projecting request attributes outside its finally block. A custom principal/attribute projection failure could leave execution-owned state altered. Cover resolution, nullable assignment, attribute projection and downstream handler with one restoration boundary; use CurrentPrincipalContext::set's nullable contract rather than two set/clear branches. Preserve existing successful request attributes and nested execution behavior.
+- Add failure regression with previous principal and empty context. Normalize a residual formatting line from EP09d. Exact-head mandatory QA pending; no gate changes.

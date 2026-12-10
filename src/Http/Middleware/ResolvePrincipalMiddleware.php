@@ -25,31 +25,23 @@ final readonly class ResolvePrincipalMiddleware
     public function __invoke(Request $request, callable $next): Response
     {
         $previous = $this->principals->get();
-        $principal = $this->resolver->resolve($request);
-
-        if ($principal !== null) {
-            $this->principals->set($principal);
-        } else {
-            $this->principals->clear();
-        }
-
-        if ($principal !== null) {
-            $request = $request->withAttributes([
-                'auth.account_id' => $principal->accountId(),
-                'auth.principal' => $principal,
-                'auth.principal_id' => $principal->id(),
-                'auth.principal_type' => $principal->type()->value,
-            ]);
-        }
 
         try {
+            $principal = $this->resolver->resolve($request);
+            $this->principals->set($principal);
+
+            if ($principal !== null) {
+                $request = $request->withAttributes([
+                    'auth.account_id' => $principal->accountId(),
+                    'auth.principal' => $principal,
+                    'auth.principal_id' => $principal->id(),
+                    'auth.principal_type' => $principal->type()->value,
+                ]);
+            }
+
             return $next($request);
         } finally {
-            if ($previous !== null) {
-                $this->principals->set($previous);
-            } else {
-                $this->principals->clear();
-            }
+            $this->principals->set($previous);
         }
     }
 }
