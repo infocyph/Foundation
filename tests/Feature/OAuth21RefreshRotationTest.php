@@ -102,7 +102,12 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
             ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE)
             ->and($store->inspect($replacement, 200))->toBe(RefreshTokenInspectionStatus::INVALID);
 
-        expect($store->create($foreignFamily))->toBeTrue();
+        expect($store->create($replacement))->toBeFalse()
+            ->and($store->create($foreignFamily))->toBeTrue();
+        $unusedFamily = new RefreshTokenRecord($replacement->tokenId, str_repeat('H', 43), $grant, 200, 900);
+        $unusedFamilyNewToken = new RefreshTokenRecord(str_repeat('I', 32), $unusedFamily->familyId, $grant, 200, 900);
+        expect($store->create($unusedFamily))->toBeFalse()
+            ->and($store->create($unusedFamilyNewToken))->toBeTrue();
         expect($store->rotate($current, $replacement, 'client-1', null, 200))->toBe(RefreshTokenRotationStatus::CONFLICT)
             ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         $connection->table($tables->oauthRefreshTokens())->where('id', '=', $replacement->tokenId)->delete();

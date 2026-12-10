@@ -1605,3 +1605,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Add independent forward migration, optional OAuth readiness table, and retained-data backfill using grouped historical family rows. Keep existing token IDs, rows and hashes. Family registry has primary identity, authorization, expiry and revision for later transaction serialization. Multiple historical tokens remain permitted; inconsistent historical family/authorization ownership must fail migration rather than silently merge. Run migration with old workers stopped.
 - Update direct fixture migration lists, exact schema/rollback expectations, and snapshot restoration coverage to exercise backfill of pre-migration OAuth data. No runtime store mutation yet; atomic family claim, revocation and retention integration are next. Exact-head hosted verification pending. DATA-01, SEC-01, CONFIG-02, OPS-07, FLOW-02.
+
+### EP08aa / EP12x — Atomic new-family claim and rotation policy cohesion
+
+- Prior exact head 4859682 run 48501778434: three analysis lanes failed on one identical PHPStan diagnostic, rotateTransaction cognitive complexity 17 (limit 12); Psalm passed. Extract cohesive native replacement policy into one private decision method without changing the status/mutation ordering.
+- Claim the new OAuth refresh family and token within the same DBLayer transaction using native exact-key insertIfAbsent. Token conflict releases only the newly claimed family; unrelated constraint/transaction failures propagate. Existing family is never reused as an initial record. Extend direct regression for duplicate family and token conflict followed by successful unused-family reuse.
+- Family registry migration from EP08z must be installed before runtime activation. Family-wide serialization/revocation, expired registry cleanup, multi-driver and concurrent regressions remain open. Hosted verification pending; no quality gate adjustment. DATA-01, SEC-01, STRUCT-01, FLOW-02.

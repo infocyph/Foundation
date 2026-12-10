@@ -23,7 +23,26 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
-        return $this->query('oauthRefreshTokens')->insertIfAbsent($this->values($record), ['id']);
+        return $this->connection()->transaction(function (Connection $transaction) use ($record): bool {
+            $families = $this->table('oauthRefreshFamilies');
+            if (!$transaction->table($families)->insertIfAbsent([
+                'id' => $record->familyId,
+                'authorization_id' => $record->grant->authorizationId,
+                'expires_at' => $record->grant->expiresAt,
+                'revision' => 0,
+            ], ['id'])) {
+                return false;
+            }
+
+            if ($transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($record), ['id'])) {
+                return true;
+            }
+
+            // A token identity conflict must not reserve an otherwise unused family.
+            $transaction->table($families)->where('id', '=', $record->familyId)->delete();
+
+            return false;
+        }, self::ROTATION_TRANSACTION_ATTEMPTS) === true;
     }
 
     /**
@@ -245,6 +264,39 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
 
             return RefreshTokenRotationStatus::REUSED;
         }
+        $invalid = $this->replacementFailure($stored, $replacement, $clientId, $dpopKeyThumbprint, $now);
+        if ($invalid !== null) {
+            return $invalid;
+        }
+        if ($this->findRow($transaction, $replacement->tokenId) !== null) {
+            return RefreshTokenRotationStatus::CONFLICT;
+        }
+
+        $affected = $transaction->execute(
+            sprintf(
+                'UPDATE %s SET rotated_at = ? WHERE id = ? AND rotated_at IS NULL AND revoked_at IS NULL',
+                $this->table('oauthRefreshTokens'),
+            ),
+            [$now, $current->tokenId],
+        )->rowCount();
+        if ($affected !== 1) {
+            return RefreshTokenRotationStatus::CONFLICT;
+        }
+
+        if (!$transaction->table($this->table('oauthRefreshTokens'))->insert($this->values($replacement))) {
+            throw new \RuntimeException('OAuth refresh replacement was not inserted.');
+        }
+
+        return RefreshTokenRotationStatus::ROTATED;
+    }
+
+    private function replacementFailure(
+        RefreshTokenRecord $stored,
+        RefreshTokenRecord $replacement,
+        string $clientId,
+        ?string $dpopKeyThumbprint,
+        int $now,
+    ): ?RefreshTokenRotationStatus {
         if ($now >= $stored->grant->expiresAt || $now >= $stored->idleExpiresAt) {
             return RefreshTokenRotationStatus::EXPIRED;
         }
@@ -267,26 +319,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         if (!$stored->grant->scopesContain($replacement->grant)) {
             return RefreshTokenRotationStatus::SCOPE_MISMATCH;
         }
-        if ($this->findRow($transaction, $replacement->tokenId) !== null) {
-            return RefreshTokenRotationStatus::CONFLICT;
-        }
 
-        $affected = $transaction->execute(
-            sprintf(
-                'UPDATE %s SET rotated_at = ? WHERE id = ? AND rotated_at IS NULL AND revoked_at IS NULL',
-                $this->table('oauthRefreshTokens'),
-            ),
-            [$now, $current->tokenId],
-        )->rowCount();
-        if ($affected !== 1) {
-            return RefreshTokenRotationStatus::CONFLICT;
-        }
-
-        if (!$transaction->table($this->table('oauthRefreshTokens'))->insert($this->values($replacement))) {
-            throw new \RuntimeException('OAuth refresh replacement was not inserted.');
-        }
-
-        return RefreshTokenRotationStatus::ROTATED;
+        return null;
     }
 
     /**
