@@ -354,10 +354,8 @@ final class OperationsSystemCommand extends SystemCommand
     private function nonNegativeIntOption(string $name, int $default): int
     {
         $value = $this->option($name);
-        if ($value === null) {
-            return $default;
-        }
-        return $this->unsignedInt($name, $value);
+
+        return $value === null ? $default : $this->unsignedInt($name, $value);
     }
 
     private function nullablePositiveIntOption(string $name): ?int

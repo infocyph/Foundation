@@ -1666,3 +1666,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Two command classes independently parsed digit strings with PHP integer casts that saturate silently on overflow. Reuse one protected system-command boundary with native FILTER_VALIDATE_INT after digit validation and leading-zero normalization. Preserve zero where valid, positive minima and existing command-specific maxima. Apply to worker count, operation limits and database numeric options; remove both duplicate positive parsers.
 - Reject simultaneous --batch and --batches before constructing the migration runner, and validate the chosen scope before touching persistence. Regression covers ambiguous and overflowing rollback selectors with retained rows, and overflowing serving worker count with no release artifacts. No new class or dependency. Hosted verification pending. TYPE-01, OPS-12, SEC-01, STRUCT-05, FLOW-02.
+
+### EP12aa — Reconcile exact-head QA and simplify remaining option parser
+
+- d57266b run 48507610781 completed: 18 mandatory jobs passed, all six QA lanes failed, six extended jobs skipped. Inspected 8.4 lowest and 8.6 stable logs: Pest and all non-Pint QA gates passed; the only reported style file is OperationsSystemCommand. All three analysis lanes passed, zero unresolved threads. ODBC installation succeeded across these lanes.
+- Replace the nonnegative option guard with the same simple nullable-default expression used by the adjacent typed option parser. No semantics change. Exact-head hosted revalidation pending; no quality gate changes. FLOW-02, COMPAT-03, STRUCT-01.
