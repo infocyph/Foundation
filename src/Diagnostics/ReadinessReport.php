@@ -98,6 +98,7 @@ final readonly class ReadinessReport
     /**
      * @param array<string,array{ready:bool,detail:string}> $checks
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private function appendSchemaChecks(array &$checks, ConfiguredCapabilities $capabilities): void
     {

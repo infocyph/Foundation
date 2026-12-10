@@ -41,6 +41,7 @@ final readonly class CacheSchemaManager
 
     /**
      * @return list<array{name:string,applicable:bool,installed:bool,state:string,detail:string}>
+     * @throws \RuntimeException
      */
     public function statuses(?string $connection = null, bool $afterInstall = false): array
     {
@@ -63,6 +64,7 @@ final readonly class CacheSchemaManager
 
     /**
      * @return list<array{name:string,table:string,pdo:?PDO,detail:string,type:'cache'|'invalidation',state:string,allow_sqlite_for_testing:bool}>
+     * @throws \RuntimeException
      */
     private function activeResources(?string $connection, bool $forInstall = false): array
     {
@@ -291,6 +293,7 @@ final readonly class CacheSchemaManager
 
     /**
      * @return list<array{name:string,table:string,pdo:?PDO,detail:string,type:'cache'|'invalidation',state:string,allow_sqlite_for_testing:bool}>
+     * @throws \RuntimeException
      */
     private function storeResources(?string $connection, bool $forInstall): array
     {

@@ -92,6 +92,7 @@ final class CacheSystemCommand extends SystemCommand
         return $failed ? ExitCode::FAILURE : ExitCode::SUCCESS;
     }
 
+    /** @throws \RuntimeException */
     private function schemaStatus(): int
     {
         return $this->schemaResponse(
