@@ -2002,3 +2002,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08az — Consolidate exact authorization assignment revocation
 
 - Replace three raw role/permission assignment DELETE call sites with one native DBLayer transactional helper. Lock the composite assignment row, compare every identity component exactly, and delete only the validated tuple. Keep repeated/absent revocation idempotent and native bounded retry. Extend the existing five-engine assignment fixture with wrong-case account/role/permission revocation assertions; keep all existing assignment concurrency and role-derived permission coverage. One shared protected method, no new classes. Exact assignment reads, creation validation and generic role/permission upsert remain follow-on work. Exact-head hosted verification pending; locking overhead unmeasured. SEC-01, DATA-03, STRUCT-11.
+
+### EP12av — Restore analyzer-clean native account and assignment operations
+
+- Exact 24dd181 run 48580067750 completed 21 mandatory passes, three analysis failures and six deferred jobs; all QA lanes passed. PHPStan and Psalm require non-empty assignment column keys (all three callers supply literal keys); express that contract precisely. Extract authoritative email comparison from the locked verification transaction to isolate the policy and reduce cognitive complexity 17 without changing semantics. No suppression, detector threshold or QA gate change. Exact-head hosted verification pending.

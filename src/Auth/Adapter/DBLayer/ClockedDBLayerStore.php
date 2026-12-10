@@ -51,7 +51,7 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
     }
 
     /**
-     * @param array<string, string> $identity
+     * @param array<non-empty-string, string> $identity
      * @throws \Throwable
      */
     protected function revokeAssignment(string $table, array $identity): void

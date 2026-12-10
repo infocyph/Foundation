@@ -143,6 +143,14 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         );
     }
 
+    private function matchesEmail(Account $account, string $email): bool
+    {
+        $identifier = $account->identifier();
+        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : ($account->metadata()['email'] ?? null);
+
+        return is_string($storedEmail) && filter_var($storedEmail, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($storedEmail, $email) === 0;
+    }
+
     /**
      * @param array<string,mixed> $values
      * @throws \Throwable
@@ -170,12 +178,8 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             $account = $this->mapAccount($row);
             $metadata = $account->metadata();
-            if ($email !== null) {
-                $identifier = $account->identifier();
-                $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : ($metadata['email'] ?? null);
-                if (!is_string($storedEmail) || filter_var($storedEmail, FILTER_VALIDATE_EMAIL) === false || strcasecmp($storedEmail, $email) !== 0) {
-                    return false;
-                }
+            if ($email !== null && !$this->matchesEmail($account, $email)) {
+                return false;
             }
 
             $status = $account->status() === AccountStatus::PENDING_VERIFICATION ? AccountStatus::ACTIVE : $account->status();
