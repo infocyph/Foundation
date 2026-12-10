@@ -2110,3 +2110,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP03af — P2 remove unused generic auth persistence methods
 
 - Inspect all 27 native Auth DBLayer adapter files at ddd55e4 for direct helper usage, including OAuth/PAT and inherited stores. Remove allMapped, firstMapped, deleteWhere and updateWhere: no remaining production caller following exact domain-owned mutations. Retain all/first/execute and upsertRecord because actual callers remain; do not remove their semantics without evidence. Four fewer production methods, no new type, dependency or gate. STRUCT-11, CORE-01, PERF-01: exact-head hosted QA pending; no measured throughput gain claimed. P1 verification remains outstanding; this isolated no-caller cleanup does not waive P1 gates.
+
+### EP12bb — Correct remember-token transaction result type
+
+- Exact 097eee4 run 48595300489: 15 mandatory passes, three analysis failures, six cancelled and six deferred. PHP 8.6 job 149327814314 reports PHPStan return.type at DBLayerRememberTokenStore.php:60: native transaction returns mixed. Narrow the result to RememberTokenRecord or null at the adapter boundary, preserving fail-closed manager semantics. FLOW-02, TYPE-01: exact-head hosted revalidation pending; no suppression or gate changes.
