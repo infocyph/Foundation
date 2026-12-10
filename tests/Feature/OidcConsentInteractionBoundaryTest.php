@@ -193,7 +193,10 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
 
         expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeFalse()
             ->and(fn() => $fixture->consents->grant($fresh, $approvedRequest))
-            ->toThrow(\LogicException::class, 'Stored OAuth consent does not match');
+            ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class, 'Stored OAuth consent does not match');
+        expect($fixture->factory->connection()->table($fixture->tables->oauthConsents())
+            ->where('id', '=', $approvedConsent->id)->value('revoked_at'))->toBeNull()
+            ->and($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeFalse();
         $fixture->factory->connection()->table($fixture->tables->oauthConsents())
             ->where('id', '=', $approvedConsent->id)
             ->update(['scopes' => json_encode($approvedConsent->scopes, JSON_THROW_ON_ERROR)]);
