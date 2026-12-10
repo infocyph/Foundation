@@ -6,9 +6,9 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
-use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 
 final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore implements OAuthAuthorizationStoreInterface
 {
@@ -60,7 +60,37 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     #[\Override]
     public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
     {
-        $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): ?OAuthAuthorizationRecord {
+        return $this->revokeWithResult($authorizationId, $revokedAt)['record'];
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function recent(int $limit = 100, ?string $clientId = null): array
+    {
+        if ($limit < 1 || $limit > 500) {
+            throw new \InvalidArgumentException('OAuth authorization list limit must be between 1 and 500.');
+        }
+        $query = $this->query('oauthAuthorizations');
+        if ($clientId !== null && $clientId !== '') {
+            $query->where('client_id', '=', $clientId);
+        }
+
+        $records = [];
+        foreach ($query->orderBy('created_at', 'desc')->orderBy('id', 'asc')->limit($limit)->get() as $row) {
+            $record = $this->map($row, $this->string($row['id'] ?? ''));
+            if ($record !== null && ($clientId === null || $clientId === '' || $record->clientId === $clientId)) {
+                $records[] = $record;
+            }
+        }
+
+        return $records;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function revokeWithResult(string $authorizationId, int $revokedAt): array
+    {
+        $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): array {
             $affected = $transaction->table($this->table('oauthAuthorizations'))
                 ->where('id', '=', $authorizationId)
                 ->whereNull('revoked_at')
@@ -70,10 +100,16 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
                 throw new \RuntimeException('Updated OAuth authorization has no matching protocol record.');
             }
 
-            return $record;
+            return ['record' => $record, 'changed' => $affected === 1];
         });
 
-        return $result instanceof OAuthAuthorizationRecord ? $result : null;
+        if (!is_array($result) || !is_bool($result['changed'] ?? null)) {
+            throw new \RuntimeException('OAuth authorization transaction returned an invalid result.');
+        }
+
+        $record = $result['record'] ?? null;
+
+        return ['record' => $record instanceof OAuthAuthorizationRecord ? $record : null, 'changed' => $result['changed']];
     }
 
     /**
@@ -84,7 +120,16 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     private function findUsing(Connection $connection, string $authorizationId): ?OAuthAuthorizationRecord
     {
         $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->first();
-        if ($row === null || ($row['id'] ?? null) !== $authorizationId) {
+        return $row !== null ? $this->map($row, $authorizationId) : null;
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    private function map(array $row, string $authorizationId): ?OAuthAuthorizationRecord
+    {
+        if (($row['id'] ?? null) !== $authorizationId) {
             return null;
         }
 

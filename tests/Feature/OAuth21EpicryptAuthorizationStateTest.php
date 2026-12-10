@@ -125,11 +125,16 @@ it('projects Epicrypt authorizations through the authoritative Foundation author
     try {
         expect($store->create($record))->toBeTrue()
             ->and($store->create($record))->toBeFalse()
-            ->and($store->find($record->authorizationId)?->subject)->toBe('account-1');
+            ->and($store->find($record->authorizationId)?->subject)->toBe('account-1')
+            ->and($store->recent(1, 'oc_client')[0]->authorizationId)->toBe($record->authorizationId)
+            ->and($store->recent(1, 'OC_CLIENT'))->toBe([]);
 
-        $revoked = $store->revoke($record->authorizationId, 1_700_000_100);
+        $revocation = $store->revokeWithResult($record->authorizationId, 1_700_000_100);
+        $revoked = $revocation['record'];
         $again = $store->revoke($record->authorizationId, 1_700_000_200);
-        expect($revoked?->revokedAt)->toBe(1_700_000_100)
+        expect($revocation['changed'])->toBeTrue()
+            ->and($store->revokeWithResult($record->authorizationId, 1_700_000_300)['changed'])->toBeFalse()
+            ->and($revoked?->revokedAt)->toBe(1_700_000_100)
             ->and($again?->revokedAt)->toBe(1_700_000_100);
     } finally {
         DB::purge();

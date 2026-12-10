@@ -38,7 +38,6 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationC
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthClientStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthConsentStore;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
@@ -80,7 +79,6 @@ final class OAuth21FlowFixture
 {
     public readonly AccountProviderInterface $accounts;
     public readonly OAuth21AccessTokenHarness $accessTokens;
-    public readonly DBLayerOAuthAuthorizationStore $authorizationStore;
     public readonly DBLayerEpicryptOAuthAuthorizationStore $epicryptAuthorizations;
     public readonly OAuthAccessTokenValidator $accessValidator;
     public readonly OAuthClientManager $clients;
@@ -175,7 +173,6 @@ final class OAuth21FlowFixture
 
         $clientStore = new DBLayerOAuthClientStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);
         $consentStore = new DBLayerOAuthConsentStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);
-        $this->authorizationStore = new DBLayerOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);
 
         $this->clients = new OAuthClientManager(
             $clientStore,

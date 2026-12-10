@@ -1874,3 +1874,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12an — Close remaining manifest complexity finding
 
 - Exact b575904 run 48557137204 completed 21 mandatory passes, three analysis failures, six deferred. All QA lanes green; PHPStan still reports loadCacheManifest complexity 13, Psalm passes. Replace nested single-file validation with a direct conditional return, preserving strict file identity and null fallback. No new method or suppression. Exact-head verification pending.
+
+### B16R02 / EP03s — One native OAuth authorization persistence implementation
+
+- Remove duplicate Foundation SQL authorization adapter and unused fixture instance. Current application administration contract extends Epicrypt's protocol contract with bounded recent listing and atomic changed-state reporting. Bind both contracts to the same native adapter via InterMix alias; previously the CLI requested a retired, unbound contract. Use one row projection and transaction for protocol and administrative revocation, preserving exact identity/rollback and reporting only actual changed rows. CLI maps native record fields and audits first mutation. Existing native fixture checks bounded exact client listing, idempotent changed reporting and timestamp preservation. Full enabled CLI command integration remains to be added. Hosted verification pending. STRUCT-05, DATA-01, SEC-01.

@@ -62,6 +62,7 @@ use Infocyph\Foundation\Auth\OAuth\Authorization\AuthorizationRequestValidator;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClientManager;
 use Infocyph\Foundation\Auth\OAuth\Consent\ConsentManager;
 use Infocyph\Foundation\Auth\OAuth\Contract\JwkSetProviderInterface;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthClientStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthConsentStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Http\OAuthAuthorizationController;
@@ -314,6 +315,7 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
                 $connection,
             ]);
         }
+        $this->alias(OAuthAuthorizationStoreInterface::class, EpicryptAuthorizationStore::class);
         $this->recipe(EpicryptClientStore::class, EpicryptOAuthAuthorizationClientStore::class, [
             $this->ref(OAuthClientManager::class),
         ]);

@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\OAuth\Contract;
 
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorization;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface as EpicryptAuthorizationStore;
 
-interface OAuthAuthorizationStoreInterface
+/** Application administration extends the native protocol persistence contract. */
+interface OAuthAuthorizationStoreInterface extends EpicryptAuthorizationStore
 {
-    public function find(string $authorizationId): ?OAuthAuthorization;
-
-    /** @return list<OAuthAuthorization> */
+    /** @return list<OAuthAuthorizationRecord> */
     public function recent(int $limit = 100, ?string $clientId = null): array;
 
-    public function revoke(string $authorizationId, int $revokedAt): bool;
-
-    public function save(OAuthAuthorization $authorization): void;
+    /** @return array{record:?OAuthAuthorizationRecord,changed:bool} */
+    public function revokeWithResult(string $authorizationId, int $revokedAt): array;
 }

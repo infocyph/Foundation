@@ -8,7 +8,7 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\OAuth\Audit\OAuthAuditRecorder;
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorization;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClientManager;
 use Infocyph\Foundation\Auth\OAuth\Contract\JwkSetProviderInterface;
@@ -64,15 +64,15 @@ final class OAuthSystemCommand extends SystemCommand
     }
 
     /** @return array<string, mixed> */
-    private function authorizationData(OAuthAuthorization $authorization): array
+    private function authorizationData(OAuthAuthorizationRecord $authorization): array
     {
         return [
-            'authorization_id' => $authorization->id,
+            'authorization_id' => $authorization->authorizationId,
             'client_id' => $authorization->clientId,
-            'account_id' => $authorization->accountId,
+            'account_id' => $authorization->subject,
             'scopes' => $authorization->scopes,
             'audiences' => $authorization->audiences,
-            'created_at' => $authorization->createdAt,
+            'created_at' => $authorization->authorizedAt,
             'expires_at' => $authorization->expiresAt,
             'revoked_at' => $authorization->revokedAt,
         ];
@@ -99,7 +99,7 @@ final class OAuthSystemCommand extends SystemCommand
     {
         $authorizationId = $this->requiredArgument();
         $authorization = $this->authorizationStore()->find($authorizationId);
-        if (!$authorization instanceof OAuthAuthorization) {
+        if (!$authorization instanceof OAuthAuthorizationRecord) {
             $this->io()->error(sprintf('OAuth authorization "%s" was not found.', $authorizationId));
 
             return ExitCode::FAILURE;
@@ -108,14 +108,20 @@ final class OAuthSystemCommand extends SystemCommand
             return ExitCode::FAILURE;
         }
 
-        $changed = $this->authorizationStore()->revoke($authorizationId, $this->clock()->now());
+        $result = $this->authorizationStore()->revokeWithResult($authorizationId, $this->clock()->now());
+        if ($result['record'] === null) {
+            $this->io()->error(sprintf('OAuth authorization "%s" was not found.', $authorizationId));
+
+            return ExitCode::FAILURE;
+        }
+        $changed = $result['changed'];
         if ($changed) {
             $this->auditor()->record(
                 AuthEventType::OAUTH_AUTHORIZATION_REVOKED,
-                $authorization->accountId,
+                $authorization->subject,
                 metadata: [
                     'client_id' => $authorization->clientId,
-                    'authorization_id' => $authorization->id,
+                    'authorization_id' => $authorization->authorizationId,
                     'result' => 'revoked',
                 ],
             );
