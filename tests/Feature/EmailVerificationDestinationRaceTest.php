@@ -66,8 +66,8 @@ it('rejects an address change occurring after verification trust checking but be
             return $this->requests->find($requestId);
         }
 
-        #[\Override]
         /** @throws \LogicException */
+        #[\Override]
         public function save(EmailVerificationRequest $request): void
         {
             $this->requests->save($request);

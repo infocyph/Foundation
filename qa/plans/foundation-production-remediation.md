@@ -2054,3 +2054,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bf — Protect immutable passkey identity during CAS
 
 - Exact 3e12619 run 48588231526 at inspection had 14 passes, ten running, six deferred and no failures yet. Share immutable passkey identity predicate (ID, owner, opaque credential ID, public key, creation time). Both stores reject changes to identity and revoked records; DBLayer locks exact current revision and validates identity before updating only mutable fields. Preserve creation claim and existing revocation/contention tests, extend five-engine fixture with foreign-owner, case-mismatched ID and changed key CAS rejection. One shared record method, no new classes. Whole-record save and direct revocation remain separate. Hosted verification pending; lock overhead unmeasured. SEC-01, DATA-03, STRUCT-11.
+
+### EP12az — Correct fixture exception docblock attachment
+
+- Exact 3e12619 analysis run 48588231526 reports the same missing LogicException at EmailVerificationDestinationRaceTest despite EP12ay documentation: the annotation followed the Override attribute. Move it above the attribute to attach to the method consistently with repository style. No semantic change, suppression or gate change. Exact-head hosted verification pending.
