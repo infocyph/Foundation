@@ -28,7 +28,7 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         $current = $this->credentials[$updated->id] ?? null;
 
         if ($expected === null) {
-            if ($updated->revision !== 0 || $current !== null) {
+            if ($updated->revision !== 0 || $current !== null || $this->hasCredentialId($updated->credentialId)) {
                 return false;
             }
 
@@ -84,9 +84,14 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         }
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(PasskeyCredential $credential): void
     {
+        if (isset($this->credentials[$credential->id]) || $this->hasCredentialId($credential->credentialId)) {
+            throw new \LogicException('Duplicate passkey credential identity.');
+        }
+
         $this->credentials[$credential->id] = $credential;
     }
 
@@ -104,5 +109,10 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         if (!$this->compareAndSwap($credential, $credential->used($signCount, $usedAt))) {
             throw new \RuntimeException('Passkey credential changed concurrently during usage persistence.');
         }
+    }
+
+    private function hasCredentialId(string $credentialId): bool
+    {
+        return array_any($this->credentials, static fn(PasskeyCredential $credential): bool => $credential->credentialId === $credentialId);
     }
 }

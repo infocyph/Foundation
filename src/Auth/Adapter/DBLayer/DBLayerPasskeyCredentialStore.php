@@ -53,13 +53,10 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function findByCredentialId(string $credentialId): ?PasskeyCredential
     {
-        $credential = $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE credential_id_hash = ? AND revoked_at IS NULL', $this->table('passkeyCredentials')),
-            $this->mapCredential(...),
-            [hash('sha3-256', $credentialId)],
-        );
+        $row = $this->query('passkeyCredentials')->where('credential_id_hash', '=', hash('sha3-256', $credentialId))
+            ->whereNull('revoked_at')->first();
 
-        return $credential?->credentialId === $credentialId ? $credential : null;
+        return $row !== null && ($row['credential_id'] ?? null) === $credentialId ? $this->mapCredential($row) : null;
     }
 
     /**
@@ -72,11 +69,14 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function findForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT * FROM %s WHERE account_id = ? AND revoked_at IS NULL', $this->table('passkeyCredentials')),
-            $this->mapCredential(...),
-            [$accountId],
-        );
+        $credentials = [];
+        foreach ($this->query('passkeyCredentials')->where('account_id', '=', $accountId)->whereNull('revoked_at')->get() as $row) {
+            if (($row['account_id'] ?? null) === $accountId) {
+                $credentials[] = $this->mapCredential($row);
+            }
+        }
+
+        return $credentials;
     }
 
     /**
@@ -89,13 +89,23 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function revoke(string $credentialId): void
     {
-        $this->execute(
-            sprintf(
-                'UPDATE %s SET revoked_at = ?, revision = revision + 1 WHERE (credential_id_hash = ? OR id = ?) AND revoked_at IS NULL',
-                $this->table('passkeyCredentials'),
-            ),
-            [$this->now(), hash('sha3-256', $credentialId), $credentialId],
-        );
+        $this->connection()->transaction(function (Connection $connection) use ($credentialId): void {
+            $table = $this->table('passkeyCredentials');
+            $rows = $connection->table($table)
+                ->addSelectAs('id', 'id')->addSelectAs('credential_id', 'credential_id')->addSelectAs('revision', 'revision')
+                ->whereRaw('(credential_id_hash = ? OR id = ?)', [hash('sha3-256', $credentialId), $credentialId])
+                ->whereNull('revoked_at')->orderBy('id', 'asc')->lockForUpdate()->get();
+            $now = $this->now();
+            foreach ($rows as $row) {
+                $id = $this->string($row['id'] ?? null);
+                if ($id !== $credentialId && ($row['credential_id'] ?? null) !== $credentialId) {
+                    continue;
+                }
+
+                $connection->table($table)->where('id', '=', $id)->whereNull('revoked_at')
+                    ->update(['revoked_at' => $now, 'revision' => $this->int($row['revision'] ?? null) + 1]);
+            }
+        }, 3);
     }
 
     /**
@@ -109,7 +119,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function save(PasskeyCredential $credential): void
     {
-        $this->upsertRecord('passkeyCredentials', 'id', $this->record($credential));
+        $this->insertRecord('passkeyCredentials', $this->record($credential));
     }
 
     /**

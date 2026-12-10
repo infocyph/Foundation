@@ -2058,3 +2058,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12az — Correct fixture exception docblock attachment
 
 - Exact 3e12619 analysis run 48588231526 reports the same missing LogicException at EmailVerificationDestinationRaceTest despite EP12ay documentation: the annotation followed the Override attribute. Move it above the attribute to attach to the method consistently with repository style. No semantic change, suppression or gate change. Exact-head hosted verification pending.
+
+### B16R02 / EP08bg / EP03ad — Exact passkey read/revoke and insert-only persistence
+
+- Native indexed credential lookup verifies exact opaque ID before mapping; account listing filters exact ownership. Direct revocation locks candidates and checks exact opaque or internal ID before updating the revision and terminal timestamp, preserving the existing dual-ID contract. Retire generic passkey upsert in favor of checked insert; memory adapter enforces duplicate opaque and internal identity even when revoked. Add wrong-case read/revoke and revoked-identity recreation rejection to existing SQL fixture. One private in-memory helper, no new types. Creation conflict exception parity for CAS remains a separate review. Exact-head hosted verification pending; revocation and CAS lock cost unmeasured. SEC-01, DATA-03, STRUCT-11.
