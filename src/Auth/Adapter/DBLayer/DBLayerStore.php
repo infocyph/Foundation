@@ -54,23 +54,6 @@ abstract readonly class DBLayerStore
     }
 
     /**
-     * Execute intentionally raw SQL that is not a generic CRUD operation.
-     *
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
-     * @throws \Throwable
-     */
-    protected function execute(string $sql, array $bindings = []): void
-    {
-        $this->connection()->statement($sql, $bindings);
-    }
-
-    /**
      * @param array<string, mixed> $record
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface

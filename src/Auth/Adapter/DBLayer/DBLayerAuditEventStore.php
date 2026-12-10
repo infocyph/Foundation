@@ -19,20 +19,17 @@ final readonly class DBLayerAuditEventStore extends DBLayerStore implements Audi
     #[\Override]
     public function record(AuthEvent $event): void
     {
-        $this->execute(
-            sprintf('INSERT INTO %s (id, type, severity, account_id, actor_id, session_id, device_id, correlation_id, occurred_at, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', $this->table('auditEvents')),
-            [
-                $event->id,
-                $event->type->value,
-                $event->severity->value,
-                $event->accountId,
-                $event->actorId,
-                $event->sessionId,
-                $event->deviceId,
-                $event->correlationId,
-                $event->occurredAt,
-                DBLayerJson::encode($event->metadata),
-            ],
-        );
+        $this->insertRecord('auditEvents', [
+            'id' => $event->id,
+            'type' => $event->type->value,
+            'severity' => $event->severity->value,
+            'account_id' => $event->accountId,
+            'actor_id' => $event->actorId,
+            'session_id' => $event->sessionId,
+            'device_id' => $event->deviceId,
+            'correlation_id' => $event->correlationId,
+            'occurred_at' => $event->occurredAt,
+            'metadata' => DBLayerJson::encode($event->metadata),
+        ]);
     }
 }

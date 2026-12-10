@@ -2122,3 +2122,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08br / EP03ag — P1 exact PAT mutation boundaries and P2 remove raw first helper
 
 - PAT reads use native builders and exact identity checks; individual revoke and usage lock the token before any mutation, reject case-equivalent IDs/subjects and preserve idempotent revocation/monotonic usage. List checks exact subjects and find verifies persisted subject digest. Retain subject-wide serialization and existing usage contract for revoked tokens. Remove now-unused DBLayerStore first helper (27-adapter scan EP03af). Extend independent-worker SQLite PAT fixture with exact-ID, subject and usage controls. SEC-01, DATA-03, STRUCT-11: hosted exact-head QA pending, broader collation-engine coverage and measured overhead remain open. One fewer production method, no new type/gate/dependency.
+
+### B16R02 / EP03ah — P2 native audit insertion
+
+- Replace the sole remaining DBLayerStore execute wrapper caller (audit insertion) with the existing checked native insertRecord path, preserving all event columns, metadata encoding and propagation of persistence failures. Remove unused execute wrapper. Existing Foundation4AuthAuditPersistenceTest provides regression coverage; no new types or methods. STRUCT-11, DATA-03: hosted exact-head QA pending; no performance gain claimed without measurement. No gate/dependency changes.
