@@ -242,14 +242,15 @@ abstract readonly class DBLayerStore
      */
     protected function upsertRecord(string $table, string $keyColumn, array $record): void
     {
-        if ($keyColumn === '' || !array_key_exists($keyColumn, $record)) {
+        if ($keyColumn === '' || !is_string($record[$keyColumn] ?? null)) {
             throw new \InvalidArgumentException(sprintf(
-                'Record for table "%s" must include key column "%s".',
+                'Record for table "%s" must include string identity column "%s".',
                 $table,
                 $keyColumn,
             ));
         }
 
+        $identity = $record[$keyColumn];
         $connection = $this->connection();
         $tableName = $this->table($table);
         $updates = $record;
@@ -258,10 +259,10 @@ abstract readonly class DBLayerStore
         // MySQL-family UPSERT cannot restrict conflicts to the supplied key.
         if (in_array($table, ['accounts', 'roles', 'permissions', 'passkeyCredentials', 'rememberTokens', 'refreshTokens', 'oauthClients', 'oauthConsents'], true)
             && in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
-            $connection->transaction(static function (Connection $transaction) use ($tableName, $keyColumn, $record, $updates): void {
-                $identity = $record[$keyColumn];
+            $connection->transaction(static function (Connection $transaction) use ($tableName, $keyColumn, $record, $updates, $identity): void {
                 $query = $transaction->table($tableName)->where($keyColumn, '=', $identity);
-                if ($query->update($updates) > 0 || $query->exists()) {
+                if ($query->update($updates) > 0
+                    || $query->addSelectAs($keyColumn, 'record_identity')->lockForUpdate()->first() !== null) {
                     return;
                 }
 

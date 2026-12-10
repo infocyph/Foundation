@@ -1624,3 +1624,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 - Resolve raw auth table names through one AuthTables owner using DBLayer's native TablePrefixMapper and existing safe identifier validation. Reuse it in the new migration, refresh mutation SQL and existing pruner; remove the redundant pruner method. Native structured queries keep logical names.
 - Prune family tombstones only after absolute expiry and after all associated token records are gone; keep active/revoked replay evidence until expiry. Expose the separate family deletion count; cover idempotence and retained live family.
 - Exercise prefixed OAuth schema install/backfill/rollback and clarify the updated replacement-claim trigger assertion. Source reviewed; hosted verification pending. DATA-01, SEC-01, MEM-09, STRUCT-02, CONFIG-06, FLOW-02.
+
+### EP08ad / EP12y — Exact identity narrowing and current revocation reads
+
+- All reviewed shared auth upsert callers use string identities. Enforce that boundary before assigning the identity, including rejecting a null/missing key. Capture the validated string in the MySQL-family transaction, replace the COUNT existence probe with a projected locking first-row read so a no-op does not depend on a stale transaction snapshot.
+- Access-token revocation uses native structured update and current locking read in the same owning transaction, preserving first revocation time and unknown-token result. DBLayer 6.4 transaction's declared return remains mixed; the runtime instanceof guard is intentional and retained rather than asserted away. No public policy change.
+- Exact-head hosted analysis/regressions pending. Remaining deliberate mixed boundary observations require evidence-based review, not redundant allocations or suppressions. DATA-01, TYPE-01, FLOW-02, MEM-01.

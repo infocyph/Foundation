@@ -68,19 +68,11 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     {
         $id = $this->id($issuer, $tokenId);
         $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt, $id): ?OAuthAccessTokenStatusRecord {
-            $transaction->execute(
-                sprintf(
-                    'UPDATE %s SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',
-                    $this->table('oauthAccessStatuses'),
-                ),
-                [$revokedAt, $id],
-            );
-            $row = $transaction->select(
-                sprintf('SELECT * FROM %s WHERE id = ?', $this->table('oauthAccessStatuses')),
-                [$id],
-            )[0] ?? null;
+            $table = $this->table('oauthAccessStatuses');
+            $transaction->table($table)->where('id', '=', $id)->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]);
+            $row = $transaction->table($table)->where('id', '=', $id)->lockForUpdate()->first();
 
-            return is_array($row) ? $this->map($row, $issuer, $tokenId) : null;
+            return $row !== null ? $this->map($row, $issuer, $tokenId) : null;
         });
 
         return $result instanceof OAuthAccessTokenStatusRecord ? $result : null;
