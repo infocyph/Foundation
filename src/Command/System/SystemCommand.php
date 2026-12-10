@@ -48,18 +48,18 @@ abstract class SystemCommand extends Command
     }
 
     /** @throws \InvalidArgumentException */
-    final protected function unsignedInt(string $name, string $value, int $minimum = 0): int
+    final protected function unsignedInt(string $name, string $value, int $minimum = 0, int $maximum = PHP_INT_MAX): int
     {
         if (preg_match('/^\d+$/D', $value) === 1) {
             $normalized = ltrim($value, '0');
             $number = filter_var($normalized === '' ? '0' : $normalized, FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => $minimum],
+                'options' => ['min_range' => $minimum, 'max_range' => $maximum],
             ]);
             if (is_int($number)) {
                 return $number;
             }
         }
 
-        throw new \InvalidArgumentException(sprintf('--%s must be an integer between %d and %d.', $name, $minimum, PHP_INT_MAX));
+        throw new \InvalidArgumentException(sprintf('--%s must be an integer between %d and %d.', $name, $minimum, $maximum));
     }
 }

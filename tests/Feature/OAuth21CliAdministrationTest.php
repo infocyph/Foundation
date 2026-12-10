@@ -267,6 +267,12 @@ it('lists and revokes actual OAuth authorizations through the native CLI graph',
         expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:list', '--client=cli-client', '--limit=1'], $list))
             ->toBe(ExitCode::SUCCESS)
             ->and($list->payloads[0] ?? null)->toMatchArray(['count' => 1]);
+        foreach (['0', '501', str_repeat('9', 32)] as $invalidLimit) {
+            $invalid = new OAuth21CliTestIO();
+            expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:list', '--limit=' . $invalidLimit], $invalid))
+                ->toBe(ExitCode::FAILURE)
+                ->and($invalid->payloads)->toBe([]);
+        }
         $first = new OAuth21CliTestIO();
         expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:revoke', 'cli-authorization', '--force'], $first))
             ->toBe(ExitCode::SUCCESS)

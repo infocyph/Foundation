@@ -1902,3 +1902,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R04 / EP03v — Consolidate readiness schema projection and capability selection
 
 - Auth/session and cache schema status rows were projected through two identical methods differing only by the unused module field. Reuse one typed projection with optional module key and reuse the already-resolved capability policy for configuration/OTP readiness rather than building it again. Preserve schema keys, applicability, detail and installed-state results; retain the existing module diagnostics branch until the current app.capabilities/feature-selection contracts and equivalent blocker coverage are reconciled. One fewer private method, no new source type. Existing readiness and cache/schema regressions remain mandatory. Exact-head hosted verification pending. STRUCT-05, STRUCT-11, CONFIG-04.
+
+### EP11n / EP03w — Reuse bounded CLI integer parsing for OAuth
+
+- OAuth administration duplicated decimal parsing and cast strings before validating the range. Extend the existing shared unsignedInt parser with an optional maximum (existing callers keep PHP_INT_MAX), then use it for the OAuth list limit, preserving the default 100, bounds 1–500 and leading-zero semantics. Existing enabled native CLI fixture now rejects zero, above-limit and overflow values before producing list output. No new production methods, classes or gate changes. Exact-head verification pending. TYPE-01, STRUCT-11, OPS-12.

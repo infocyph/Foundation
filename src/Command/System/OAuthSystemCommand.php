@@ -353,15 +353,7 @@ final class OAuthSystemCommand extends SystemCommand
      */
     private function positiveLimit(): int
     {
-        $value = $this->option('limit');
-        if ($value === null) {
-            return 100;
-        }
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1 || (int) $value > 500) {
-            throw new \InvalidArgumentException('--limit must be an integer between 1 and 500.');
-        }
-
-        return (int) $value;
+        return $this->unsignedInt('limit', $this->option('limit') ?? '100', 1, 500);
     }
 
     private function requiredArgument(): string
