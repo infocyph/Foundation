@@ -1563,3 +1563,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Resolve and validate the Runwire host context before building ReqShield validators or invoking application rules/options/input hooks. Foreign or cancelled host ownership must not execute these hooks. Keep native synchronous/Runwire validation and per-request profile semantics. Named schema overrides now normalize only the selected profile rather than copying the entire overrides map; preserve literal dotted schema keys. Avoid array_keys materialization in schema registration.
 - Add native ambient foreign-process rejection regression with hook invocation count and valid synchronous reuse. Existing schema freeze, compiled profile, DTO, validation isolation and native input boundary suites remain enabled. Hosted verification pending.
+
+### EP04k follow-up — Preserve literal string-key override policy
+
+- Direct selected-profile lookup must retain the previous associative normalization's exclusion of integer array keys. PHP converts canonical integer strings to integer array keys; reject those names for profile override lookup while preserving native schema registry resolution and noncanonical numeric string keys. Add a direct ReqShield registry/factory regression for 42 versus 042. This is compatibility preservation, not a new schema-name restriction. Exact-head hosted verification pending.

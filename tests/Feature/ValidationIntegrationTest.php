@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration;
+use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Validation\FormRequest;
 use Infocyph\Foundation\Validation\ValidatorFactory;
@@ -400,4 +401,18 @@ it('rejects foreign native validation ownership before application rule hooks ru
 
     expect($form->validate($request)->passes())->toBeTrue()
         ->and($form->calls)->toBe(1);
+});
+
+
+it('retains the named profile string-key boundary for numeric schema names', function (): void {
+    $registry = new SchemaRegistry();
+    $registry->define('42', ['email' => 'required|email']);
+    $registry->define('042', ['email' => 'required|email']);
+    $factory = new ValidatorFactory(new ConfigRepository([
+        'validation' => ['overrides' => [42 => ['strict' => true], '042' => ['strict' => true]]],
+    ]), $registry->freeze());
+    $input = ['email' => 'ada@example.test', 'extra' => 'present'];
+
+    expect($factory->make('42')->validate($input)->passes())->toBeTrue()
+        ->and($factory->make('042')->validate($input)->errors())->toHaveKey('extra');
 });

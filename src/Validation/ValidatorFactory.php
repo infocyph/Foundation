@@ -95,7 +95,12 @@ final readonly class ValidatorFactory
     {
         $configured = $this->config->get('validation.overrides', []);
 
-        return ValueNormalizer::associativeArray(is_array($configured) ? ($configured[$schema] ?? null) : null);
+        // Integer array keys were never part of the named override contract.
+        if (!is_array($configured) || (string) (int) $schema === $schema) {
+            return [];
+        }
+
+        return ValueNormalizer::associativeArray($configured[$schema] ?? null);
     }
 
     /**
