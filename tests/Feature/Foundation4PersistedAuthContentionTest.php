@@ -8,6 +8,9 @@ use FilesystemIterator;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenInspectionStatus;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Foundation\Auth\Account\Account;
 
@@ -18,6 +21,7 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
@@ -27,6 +31,7 @@ use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -45,24 +50,51 @@ function persistedAuthConnection(string $driver, string $directory): array
     if ($driver === 'sqlite') {
         return ['driver' => 'sqlite', 'database' => $directory . '/auth.sqlite', 'options' => [PDO::ATTR_TIMEOUT => 10], 'security' => ['max_param_bytes' => 16_384]];
     }
-    $key = $driver === 'mysql' ? 'MYSQL' : 'POSTGRES';
-    $dsn = getenv('IC_' . $key . '_DSN');
-    if (!is_string($dsn) || !str_starts_with($dsn, $driver . ':')) {
+    $key = match ($driver) {
+        'mysql' => 'MYSQL',
+        'mariadb' => 'MARIADB',
+        'pgsql' => 'POSTGRES',
+        'mssql' => 'MSSQL',
+        default => throw new RuntimeException('Unsupported contention database driver.'),
+    };
+    $scheme = match ($driver) {
+        'mariadb' => 'mysql',
+        'mssql' => 'sqlsrv',
+        default => $driver,
+    };
+    $dsn = getenv('IC_' . $key . ($driver === 'mssql' ? '_PRIMARY_DSN' : '_DSN'));
+    if (!is_string($dsn) || !str_starts_with($dsn, $scheme . ':')) {
         throw new RuntimeException('Persisted auth contention requires IC_' . $key . '_DSN.');
     }
     $parts = [];
-    foreach (explode(';', substr($dsn, strlen($driver) + 1)) as $piece) {
+    foreach (explode(';', substr($dsn, strlen($scheme) + 1)) as $piece) {
         $separator = strpos($piece, '=');
         if ($separator !== false) {
-            $parts[substr($piece, 0, $separator)] = substr($piece, $separator + 1);
+            $parts[strtolower(substr($piece, 0, $separator))] = substr($piece, $separator + 1);
         }
+    }
+
+    if ($driver === 'mssql') {
+        $server = explode(',', $parts['server'] ?? '127.0.0.1,1433', 2);
+
+        return [
+            'driver' => 'mssql',
+            'host' => $server[0],
+            'port' => (int) ($server[1] ?? 1433),
+            'database' => $parts['database'] ?? throw new RuntimeException('Missing SQL Server contention database.'),
+            'username' => getenv('IC_MSSQL_USER') ?: getenv('IC_SERVICE_USERNAME'),
+            'password' => getenv('IC_MSSQL_PASSWORD') ?: getenv('IC_SERVICE_PASSWORD'),
+            'encrypt' => true,
+            'trust_server_certificate' => true,
+            'security' => ['max_param_bytes' => 16_384],
+        ];
     }
 
     return [
         'driver' => $driver,
         'security' => ['max_param_bytes' => 16_384],
         'host' => $parts['host'] ?? '127.0.0.1',
-        'port' => (int) ($parts['port'] ?? ($driver === 'mysql' ? 3306 : 5432)),
+        'port' => (int) ($parts['port'] ?? ($driver === 'pgsql' ? 5432 : 3306)),
         'database' => $parts['dbname'] ?? throw new RuntimeException('Missing contention database.'),
         'username' => getenv('IC_' . $key . '_USER'),
         'password' => getenv('IC_' . $key . '_PASSWORD'),
@@ -824,7 +856,7 @@ it('upgrades legacy MFA identity width and retains recovery records across repea
 })->with(['sqlite', 'mysql', 'pgsql']);
 
 
-it('keeps native OAuth replay and status duplicate claims inside the owning transaction', function (string $driver): void {
+it('keeps native OAuth replay, status and multi-key refresh claims inside the owning transaction', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-oauth-claims-' . bin2hex(random_bytes(6));
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the OAuth claims fixture.');
@@ -836,22 +868,31 @@ it('keeps native OAuth replay and status duplicate claims inside the owning tran
     $created = false;
 
     try {
-        expect($schema->hasTable($tables->oauthReplayStates()))->toBeFalse()
-            ->and($schema->hasTable($tables->oauthAccessStatuses()))->toBeFalse();
+        foreach ($tables->oauth() as $table) {
+            expect($schema->hasTable($table))->toBeFalse();
+        }
         $created = true;
-        new MigrationRunner($database, [new AuthOAuthEpicryptProtocolSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
+        new MigrationRunner($database, [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptProtocolSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $replay = new DBLayerEpicryptJwtReplayStore($services, $tables);
         $status = new DBLayerEpicryptAccessTokenStatusStore($services, $tables);
         $record = new OAuthAccessTokenStatusRecord('issuer', 'first', 'subject', 'client', 1_700_000_100);
+        $refresh = new DBLayerEpicryptRefreshTokenStore($services, $tables);
+        $grant = new RefreshTokenGrant('authorization-1', 'subject', 'client', ['https://api.example.test'], ['profile.read'], 1_700_000_100);
+        $first = new RefreshTokenRecord(str_repeat('A', 32), str_repeat('F', 43), $grant, 1_700_000_000, 1_700_000_099);
+        $second = new RefreshTokenRecord(str_repeat('B', 32), str_repeat('F', 43), $grant, 1_700_000_001, 1_700_000_099);
 
-        $database->transaction(function () use ($replay, $status, $record): void {
+        $database->transaction(function () use ($replay, $status, $record, $refresh, $first, $second): void {
             expect($replay->consume('issuer', 'first', $record->expiresAt))->toBeTrue()
                 ->and($replay->consume('issuer', 'first', $record->expiresAt))->toBeFalse()
                 ->and($status->create($record))->toBeTrue()
                 ->and($status->create($record))->toBeFalse()
                 ->and($replay->consume('issuer', 'second', $record->expiresAt))->toBeTrue()
-                ->and($status->find('issuer', 'first')?->subject)->toBe('subject');
+                ->and($status->find('issuer', 'first')?->subject)->toBe('subject')
+                ->and($refresh->create($first))->toBeTrue()
+                ->and($refresh->create($first))->toBeFalse()
+                ->and($refresh->create($second))->toBeTrue()
+                ->and($refresh->inspect($second, 1_700_000_002))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         });
 
         expect($replay->isRevoked('issuer', 'second', $record->expiresAt))->toBeTrue()
@@ -859,8 +900,9 @@ it('keeps native OAuth replay and status duplicate claims inside the owning tran
             ->and($database->transactionLevel())->toBe(0);
     } finally {
         if ($created) {
-            $schema->dropIfExists($tables->oauthReplayStates());
-            $schema->dropIfExists($tables->oauthAccessStatuses());
+            foreach (array_reverse($tables->oauth()) as $table) {
+                $schema->dropIfExists($table);
+            }
             $schema->dropIfExists('foundation_oauth_claim_migrations');
         }
         $database->disconnect();
@@ -872,4 +914,4 @@ it('keeps native OAuth replay and status duplicate claims inside the owning tran
         }
         rmdir($directory);
     }
-})->with(['sqlite', 'mysql', 'pgsql']);
+})->with(['sqlite', 'mysql', 'mariadb', 'pgsql', 'mssql']);

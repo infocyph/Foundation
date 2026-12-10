@@ -415,9 +415,9 @@ jobs:
       actions: read
       contents: read
     with:
-      php_extensions: "mbstring, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite, redis, memcached"
+      php_extensions: "mbstring, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite, pdo_sqlsrv, redis, memcached"
       fail_on_skipped_tests: true
-      integration_services: '["mysql","postgres","sqlite","redis","valkey","memcached"]'
+      integration_services: '["mysql","mariadb","postgres","mssql","sqlite","redis","valkey","memcached"]'
       service_topologies: '{}'
       run_benchmark: false
       benchmark_composer_script: "benchmark:release"
