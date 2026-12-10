@@ -227,3 +227,44 @@ function foundationCacheSchemaCommandRemoveDirectory(string $directory): void
     }
     rmdir($directory);
 }
+
+it('uses the installed SQLite cache schema for the selected path and custom table', function (): void {
+    $base = sys_get_temp_dir() . '/foundation-cache-schema-identity-' . bin2hex(random_bytes(8));
+    mkdir($base, 0700);
+    $app = \Infocyph\Foundation\Foundation::cli([
+        'app' => ['base_path' => $base, 'capabilities' => ['cache']],
+        'cache' => [
+            'default' => 'sqlite',
+            'stores' => [
+                'sqlite' => [
+                    'driver' => 'sqlite',
+                    'sqlite_file' => 'selected.sqlite',
+                    'file' => 'ignored-file.sqlite',
+                    'path' => 'ignored-path.sqlite',
+                    'table' => 'custom_entries',
+                    'lock' => ['driver' => 'file', 'path' => 'locks'],
+                ],
+            ],
+        ],
+    ]);
+
+    try {
+        $schemas = new \Infocyph\Foundation\Cache\CacheSchemaManager($app);
+        expect($schemas->statuses()[0]['state'])->toBe('pending');
+        $schemas->install();
+        expect($schemas->statuses()[0]['state'])->toBe('installed');
+        $cache = $app->make(\Infocyph\Foundation\Cache\CacheManager::class)->store();
+        expect($cache->set('marker', 'native'))->toBeTrue()
+            ->and($cache->get('marker'))->toBe('native')
+            ->and(is_file($base . '/selected.sqlite'))->toBeTrue()
+            ->and(is_file($base . '/ignored-file.sqlite'))->toBeFalse()
+            ->and(is_file($base . '/ignored-path.sqlite'))->toBeFalse();
+        $pdo = new PDO('sqlite:' . $base . '/selected.sqlite');
+        $statement = $pdo->query('SELECT COUNT(*) FROM custom_entries');
+        expect($statement === false ? false : $statement->fetchColumn())->toBe(1);
+        $statement = null;
+        $pdo = null;
+    } finally {
+        foundationCacheSchemaCommandRemoveDirectory($base);
+    }
+});

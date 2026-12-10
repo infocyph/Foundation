@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Cache;
 use Infocyph\CacheLayer\Cache\Adapter\PdoCacheSchema;
 use Infocyph\CacheLayer\Cluster\Transport\Pdo\PdoInvalidationSchema;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use PDO;
@@ -58,11 +59,6 @@ final readonly class CacheSchemaManager
             fn(array $resource): array => $this->resourceStatus($resource, $afterInstall),
             $resources,
         );
-    }
-
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     /**
@@ -130,6 +126,10 @@ final readonly class CacheSchemaManager
      */
     private function cachePdo(array $store, string $driver, ?string $connection, bool $forInstall): array
     {
+        if ($driver === 'sqlite') {
+            return $this->sqlitePdo($store, $forInstall);
+        }
+
         $client = $store['client'] ?? null;
         if ($client instanceof PDO) {
             return ['pdo' => $client, 'detail' => 'Configured PDO client.', 'state' => 'ready'];
@@ -140,9 +140,7 @@ final readonly class CacheSchemaManager
             return $this->databasePdo($named);
         }
 
-        return $driver === 'sqlite'
-            ? $this->sqlitePdo($store, $forInstall)
-            : $this->dsnPdo($store);
+        return $this->dsnPdo($store);
     }
 
     /** @return array{pdo:?PDO,detail:string,state:string} */
@@ -266,12 +264,11 @@ final readonly class CacheSchemaManager
      */
     private function sqlitePdo(array $store, bool $forInstall): array
     {
-        $path = $this->nullableString($store['path'] ?? $store['file'] ?? $store['sqlite_file'] ?? null);
+        $path = CacheTierDescriptorResolver::sqliteFile($this->application->config(), $store);
         if ($path === null) {
             return ['pdo' => null, 'detail' => 'SQLite cache store has no configured path.', 'state' => 'unavailable'];
         }
 
-        $path = $this->absolute($path) ? $path : $this->application->basePath($path);
         if (!$forInstall && !is_file($path)) {
             return [
                 'pdo' => null,

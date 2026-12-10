@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Cache;
 
 use Closure;
+use Infocyph\CacheLayer\Cache\Adapter\PdoCacheAdapter;
 use Infocyph\CacheLayer\Cache\AuthenticationStateCacheInterface;
 use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\CacheLayer\Cache\CacheInterface;
@@ -373,7 +374,12 @@ final readonly class CacheLayerFactory
                 ValueNormalizer::int($store['segment_size'] ?? null, 16_777_216),
                 $options,
             ),
-            CacheDriver::SQLITE => Cache::sqlite($namespace, $this->sqliteFile($store), $options),
+            CacheDriver::SQLITE => Cache::pdo(
+                namespace: $namespace,
+                dsn: 'sqlite:' . (CacheTierDescriptorResolver::sqliteFile($this->config, $store) ?? PdoCacheAdapter::defaultSqliteFileForNamespace($namespace)),
+                table: ValueNormalizer::string($store['table'] ?? null, 'cachelayer_entries'),
+                options: $options,
+            ),
             CacheDriver::TIERED => Cache::tiered(
                 tiers: new CacheTierDescriptorResolver($this->config, $this->database)->resolve($name, $store),
                 writeToL1: ValueNormalizer::bool($store['write_to_l1'] ?? null, true),
@@ -516,7 +522,7 @@ final readonly class CacheLayerFactory
      */
     private function nodeConfig(string $name, array $store): NodeCacheConfig
     {
-        $file = $this->sqliteFile($store);
+        $file = CacheTierDescriptorResolver::sqliteFile($this->config, $store);
         if ($file === null) {
             throw new ConfigurationException(sprintf('Node cache store "%s" requires sqlite_file.', $name));
         }
@@ -710,16 +716,6 @@ final readonly class CacheLayerFactory
         return is_array($value) && $value !== []
             ? ValueNormalizer::stringList($value)
             : ['127.0.0.1:6379'];
-    }
-
-    /** @param array<string,mixed> $store */
-    private function sqliteFile(array $store): ?string
-    {
-        $path = ValueNormalizer::nullableString(
-            $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null,
-        );
-
-        return $path === null ? null : CacheTierDescriptorResolver::resolvePath($this->config, $path);
     }
 
     /** @return array<string,array<string,mixed>> */

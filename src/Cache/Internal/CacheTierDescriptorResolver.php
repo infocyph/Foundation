@@ -62,6 +62,16 @@ final readonly class CacheTierDescriptorResolver
             . ltrim($path, DIRECTORY_SEPARATOR);
     }
 
+    /** @param array<string,mixed> $store */
+    public static function sqliteFile(ConfigRepository $config, array $store): ?string
+    {
+        $path = ValueNormalizer::nullableString(
+            $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null,
+        );
+
+        return $path === null ? null : self::resolvePath($config, $path);
+    }
+
     /**
      * @param array<string,mixed> $store
      * @return list<array<string,mixed>>
