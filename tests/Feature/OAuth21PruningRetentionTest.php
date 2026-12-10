@@ -97,6 +97,15 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             ['id' => 'code-expired', 'authorization_id' => 'authorization-active', 'expires_at' => $now - 1, 'state_digest' => hash('sha256', 'expired'), 'consumed_at' => $now - 100],
         ]);
 
+        $connection->table($tables->oauthAccessStatuses())->insert([
+            ['id' => 'status-live', 'issuer' => 'issuer', 'token_id' => 'live', 'subject' => 'account-1', 'client_id' => 'oc_client', 'expires_at' => $now + 3600, 'revoked_at' => $now - 10],
+            ['id' => 'status-expired', 'issuer' => 'issuer', 'token_id' => 'expired', 'subject' => 'account-1', 'client_id' => 'oc_client', 'expires_at' => $now - 1, 'revoked_at' => null],
+        ]);
+        $connection->table($tables->oauthReplayStates())->insert([
+            ['id' => 'replay-live', 'namespace_hash' => hash('sha256', 'issuer'), 'token_id' => 'live', 'expires_at' => $now + 3600],
+            ['id' => 'replay-expired', 'namespace_hash' => hash('sha256', 'issuer'), 'token_id' => 'expired', 'expires_at' => $now - 1],
+        ]);
+
         expect(fn() => $pruner->prune(retentionHours: -1))->toThrow(\InvalidArgumentException::class)
             ->and(fn() => $pruner->prune(retentionHours: PHP_INT_MAX))->toThrow(\InvalidArgumentException::class)
             ->and($connection->table($tables->oauthRefreshTokens())->count())->toBe(2)
@@ -122,6 +131,12 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             ->and($second['oauth_authorization_code_states'])->toBe(0)
             ->and($connection->table($tables->oauthAuthorizationCodeStates())->count())->toBe(1)
             ->and($connection->table($tables->oauthAuthorizationCodeStates())->where('id', '=', 'code-live')->count())->toBe(1)
+            ->and($first['oauth_access_statuses'])->toBe(1)
+            ->and($second['oauth_access_statuses'])->toBe(0)
+            ->and($first['oauth_replay_states'])->toBe(1)
+            ->and($second['oauth_replay_states'])->toBe(0)
+            ->and($connection->table($tables->oauthAccessStatuses())->where('id', '=', 'status-live')->count())->toBe(1)
+            ->and($connection->table($tables->oauthReplayStates())->where('id', '=', 'replay-live')->count())->toBe(1)
             ->and($first['oauth_refresh_tokens'])->toBe(1)
             ->and($second['oauth_refresh_tokens'])->toBe(0)
             ->and($first['oauth_refresh_families'])->toBe(1)

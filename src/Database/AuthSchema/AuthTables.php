@@ -101,15 +101,9 @@ final class AuthTables
             $this->oauthAuthorizations(),
             $this->oauthRefreshTokens(),
             $this->oauthRefreshFamilies(),
-            $this->oauthAccessRevocations(),
             $this->oauthAccessStatuses(),
             $this->oauthReplayStates(),
         ];
-    }
-
-    public function oauthAccessRevocations(): string
-    {
-        return 'auth_oauth_access_revocations';
     }
 
     public function oauthAccessStatuses(): string

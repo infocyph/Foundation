@@ -6,9 +6,10 @@ namespace Infocyph;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorization;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -33,8 +34,8 @@ it('persists access and authorization revocation across fresh processes without 
     $authorizationId = 'authorization-durable';
     $tables = new AuthTables();
     $factory = oauth21DurableRevocationFactory($database, 'setup');
-    $runner = new MigrationRunner($factory->connection(), [new AuthOAuthRevisionSchema($tables)]);
-    $authorizations = new DBLayerOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
+    $runner = new MigrationRunner($factory->connection(), [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptProtocolSchema($tables)]);
+    $authorizations = new DBLayerEpicryptOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
 
     $writerScript = <<<'PHP'
 <?php
@@ -44,9 +45,9 @@ declare(strict_types=1);
 require $argv[1] . '/vendor/autoload.php';
 
 use Infocyph\DBLayer\DB;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAccessRevocationStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
-use Infocyph\Foundation\Auth\OAuth\Token\OAuthAccessTokenRevocation;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -63,17 +64,22 @@ $config = new ConfigRepository([
 ]);
 $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
 $tables = new AuthTables();
-$access = new DBLayerOAuthAccessRevocationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
-$authorizations = new DBLayerOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
-$access->revoke(new OAuthAccessTokenRevocation(
+$access = new DBLayerEpicryptAccessTokenStatusStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
+$authorizations = new DBLayerEpicryptOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
+if (!$access->create(new OAuthAccessTokenStatusRecord(
+    issuer: 'https://issuer.example.test',
     tokenId: $tokenId,
+    subject: 'account-1',
     clientId: 'oc_durable',
-    authorizationId: $authorizationId,
     expiresAt: (int) $now + 3600,
-    revokedAt: (int) $now,
-    reason: 'test',
-));
-if (!$authorizations->revoke($authorizationId, (int) $now)) {
+    authorizationId: $authorizationId,
+))) {
+    exit(4);
+}
+if ($access->revoke('https://issuer.example.test', $tokenId, (int) $now)?->revokedAt !== (int) $now) {
+    exit(5);
+}
+if ($authorizations->revoke($authorizationId, (int) $now)?->revokedAt !== (int) $now) {
     exit(3);
 }
 DB::purge();
@@ -87,8 +93,8 @@ declare(strict_types=1);
 require $argv[1] . '/vendor/autoload.php';
 
 use Infocyph\DBLayer\DB;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAccessRevocationStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -105,10 +111,10 @@ $config = new ConfigRepository([
 ]);
 $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
 $tables = new AuthTables();
-$access = new DBLayerOAuthAccessRevocationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
-$authorization = new DBLayerOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables)->find($authorizationId);
+$access = new DBLayerEpicryptAccessTokenStatusStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
+$authorization = new DBLayerEpicryptOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables)->find($authorizationId);
 file_put_contents($result, json_encode([
-    'access_revoked' => $access->isRevoked($tokenId, (int) $now + 1),
+    'access_revoked' => $access->find('https://issuer.example.test', $tokenId)?->revokedAt === (int) $now,
     'authorization_revoked_at' => $authorization?->revokedAt,
 ], JSON_THROW_ON_ERROR));
 DB::purge();
@@ -116,15 +122,15 @@ PHP;
 
     try {
         $runner->run();
-        $authorizations->save(new OAuthAuthorization(
-            id: $authorizationId,
+        expect($authorizations->create(new OAuthAuthorizationRecord(
+            authorizationId: $authorizationId,
+            subject: 'account-1',
             clientId: 'oc_durable',
-            accountId: 'account-1',
             scopes: ['profile.read'],
             audiences: ['https://api.example.test'],
-            createdAt: $now - 10,
+            authorizedAt: $now - 10,
             expiresAt: $now + 3600,
-        ));
+        )))->toBeTrue();
         DB::purge();
         file_put_contents($writer, $writerScript);
         file_put_contents($reader, $readerScript);

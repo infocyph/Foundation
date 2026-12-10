@@ -54,29 +54,7 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         $this->createAuthorizations($schema);
         $this->createConsents($schema);
         $this->createRefreshTokens($schema);
-        $this->createAccessRevocations($schema);
         $context->checkpoint();
-    }
-
-    /**
-     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
-     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \LogicException
-     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
-     * @throws \Throwable
-     */
-    private function createAccessRevocations(SchemaManager $schema): void
-    {
-        $schema->create($this->tables->oauthAccessRevocations(), static function (Blueprint $table): void {
-            $table->string('token_id', 128)->primary();
-            $table->string('client_id', 64)->index();
-            $table->string('authorization_id', 64)->nullable()->index();
-            $table->bigInteger('expires_at')->index();
-            $table->bigInteger('revoked_at')->index();
-            $table->string('reason', 128)->nullable();
-            $table->json('metadata')->nullable();
-        });
     }
 
     /**
@@ -216,7 +194,6 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $this->tables->oauthConsents(),
             $this->tables->oauthAuthorizations(),
             $this->tables->oauthRefreshTokens(),
-            $this->tables->oauthAccessRevocations(),
         ];
     }
 }

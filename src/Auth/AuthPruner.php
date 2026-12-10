@@ -105,8 +105,12 @@ final readonly class AuthPruner
                 'DELETE FROM ' . $families . ' WHERE expires_at < ? AND NOT EXISTS (SELECT 1 FROM ' . $tokens . ' t WHERE t.family_id = ' . $families . '.id)',
                 [$now],
             );
-            $counts['oauth_access_revocations'] = $db->delete(
-                'DELETE FROM ' . $table($this->tables->oauthAccessRevocations()) . ' WHERE expires_at < ?',
+            $counts['oauth_access_statuses'] = $db->delete(
+                'DELETE FROM ' . $table($this->tables->oauthAccessStatuses()) . ' WHERE expires_at < ?',
+                [$now],
+            );
+            $counts['oauth_replay_states'] = $db->delete(
+                'DELETE FROM ' . $table($this->tables->oauthReplayStates()) . ' WHERE expires_at < ?',
                 [$now],
             );
         }

@@ -25,7 +25,6 @@ it('keeps OAuth tables outside the released base auth table set', function (): v
             'auth_oauth_authorizations',
             'auth_oauth_refresh_tokens',
             'auth_oauth_refresh_families',
-            'auth_oauth_access_revocations',
             'auth_oauth_access_statuses',
             'auth_oauth_replay_states',
         ]);
