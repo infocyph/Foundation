@@ -691,3 +691,12 @@ it('commits a login session only against the current verified account snapshot',
         ->and($sessions->find('session'))->toBe($session)
         ->and($accounts->findById('owner')?->passwordHash())->toBe('rehash');
 });
+
+it('claims account identities without overwriting an existing credential', function (): void {
+    $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
+    expect($accounts->createIfAbsent(new Account('owner', 'owner@example.test', passwordHash: 'original')))->toBeTrue()
+        ->and($accounts->createIfAbsent(new Account('owner', 'other@example.test', passwordHash: 'overwrite')))->toBeFalse()
+        ->and($accounts->createIfAbsent(new Account('other', 'owner@example.test')))->toBeFalse()
+        ->and($accounts->findById('owner')?->passwordHash())->toBe('original')
+        ->and($accounts->findById('other'))->toBeNull();
+});

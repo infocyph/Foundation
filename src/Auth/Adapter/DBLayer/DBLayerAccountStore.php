@@ -66,6 +66,13 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         }, 3) === true;
     }
 
+    /** @throws \Throwable */
+    #[\Override]
+    public function createIfAbsent(AccountInterface $account): bool
+    {
+        return $this->query('accounts')->insertIfAbsentAny($this->accountRecord($account));
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -134,13 +141,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function save(AccountInterface $account): void
     {
-        $this->upsertRecord('accounts', 'id', [
-            'id' => $account->id(),
-            'identifier' => $account->identifier(),
-            'status' => $account->status()->value,
-            'password_hash' => $account->passwordHash(),
-            'metadata' => DBLayerJson::encode($account->metadata()),
-        ]);
+        $this->upsertRecord('accounts', 'id', $this->accountRecord($account));
     }
 
     /**
@@ -180,6 +181,18 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     public function updateStatus(string $accountId, AccountStatus $status): void
     {
         $this->updateExact($accountId, ['status' => $status->value]);
+    }
+
+    /** @return array<string, mixed> */
+    private function accountRecord(AccountInterface $account): array
+    {
+        return [
+            'id' => $account->id(),
+            'identifier' => $account->identifier(),
+            'status' => $account->status()->value,
+            'password_hash' => $account->passwordHash(),
+            'metadata' => DBLayerJson::encode($account->metadata()),
+        ];
     }
 
     /**

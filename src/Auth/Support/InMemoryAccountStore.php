@@ -57,6 +57,18 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
     }
 
     #[\Override]
+    public function createIfAbsent(AccountInterface $account): bool
+    {
+        if (isset($this->accounts[$account->id()]) || $this->findByIdentifier($account->identifier()) !== null) {
+            return false;
+        }
+
+        $this->accounts[$account->id()] = $account;
+
+        return true;
+    }
+
+    #[\Override]
     public function findById(string $id): ?AccountInterface
     {
         return $this->accounts[$id] ?? null;

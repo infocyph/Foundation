@@ -19,6 +19,9 @@ interface AccountStoreInterface
      */
     public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, ?string $rehash = null): bool;
 
+    /** Create a new account without overwriting an existing ID or identifier. */
+    public function createIfAbsent(AccountInterface $account): bool;
+
     public function markVerified(string $accountId, int $verifiedAt): void;
 
     /**

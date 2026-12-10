@@ -428,6 +428,12 @@ it('commits one persisted auth transition across independent competing processes
             new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
             $fixture->tables,
         );
+        expect($accounts->createIfAbsent(new Account('account-claim', 'claim@example.test', passwordHash: 'original')))->toBeTrue()
+            ->and($accounts->createIfAbsent(new Account('account-claim', 'other@example.test', passwordHash: 'overwrite')))->toBeFalse()
+            ->and($accounts->createIfAbsent(new Account('different-claim', 'claim@example.test')))->toBeFalse()
+            ->and($accounts->findById('account-claim')?->passwordHash())->toBe('original')
+            ->and($accounts->findById('different-claim'))->toBeNull();
+
         $expectedLogin = new Account('login-cas', 'login-cas@example.test', passwordHash: 'verified');
         $accounts->save($expectedLogin);
         $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300);
