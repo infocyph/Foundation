@@ -205,6 +205,25 @@ it('commits one persisted auth transition across independent competing processes
                 $record instanceof \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord => $fixture->store('remember')->save($record),
                 $record instanceof PasskeyCredential => $fixture->store('passkey')->save($record),
             };
+            if ($record instanceof \Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord) {
+                $refresh = $fixture->store('refresh');
+                $wrongCase = new \Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord(
+                    $record->tokenHash, null, null, 'SOURCE', 'owner', 'family', $now, $now + 300,
+                );
+                expect($refresh->find('SOURCE'))->toBeNull()
+                    ->and($refresh->rotateIfActive($wrongCase, AuthContentionFixture::token('refresh', 'wrong-case', $now)))->toBeFalse()
+                    ->and($refresh->find('source')?->rotatedAt)->toBeNull();
+            }
+            if ($record instanceof \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord) {
+                $remember = $fixture->store('remember');
+                $wrongCaseRemember = new \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord(
+                    'device', 'source', $record->verifierHash, 'SOURCE', 'owner', 'family', $now, $now + 300,
+                );
+                expect($remember->find('SOURCE'))->toBeNull()
+                    ->and($remember->findBySelector('SOURCE'))->toBeNull()
+                    ->and($remember->rotateIfActive($wrongCaseRemember, AuthContentionFixture::token('remember', 'wrong-case', $now)))->toBeFalse()
+                    ->and($remember->find('source')?->rotatedAt)->toBeNull();
+            }
             foreach (['first', 'second'] as $worker) {
                 $processes[] = startPersistedAuthWorker($directory, $kind, $worker, $now);
             }

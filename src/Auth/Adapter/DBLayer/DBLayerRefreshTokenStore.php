@@ -24,11 +24,9 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
     #[\Override]
     public function find(string $tokenId): ?RefreshTokenRecord
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('refreshTokens')),
-            $this->mapRecord(...),
-            [$tokenId],
-        );
+        $row = $this->query('refreshTokens')->where('id', '=', $tokenId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $tokenId ? $this->mapRecord($row) : null;
     }
 
     /**

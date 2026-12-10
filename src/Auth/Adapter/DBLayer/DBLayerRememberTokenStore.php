@@ -24,11 +24,9 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     #[\Override]
     public function find(string $recordId): ?RememberTokenRecord
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('rememberTokens')),
-            $this->mapRecord(...),
-            [$recordId],
-        );
+        $row = $this->query('rememberTokens')->where('id', '=', $recordId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $recordId ? $this->mapRecord($row) : null;
     }
 
     /**
@@ -41,11 +39,9 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     #[\Override]
     public function findBySelector(string $selector): ?RememberTokenRecord
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE selector = ?', $this->table('rememberTokens')),
-            $this->mapRecord(...),
-            [$selector],
-        );
+        $row = $this->query('rememberTokens')->where('selector', '=', $selector)->first();
+
+        return $row !== null && ($row['selector'] ?? null) === $selector ? $this->mapRecord($row) : null;
     }
 
     /**

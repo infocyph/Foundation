@@ -4,20 +4,10 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
+
 abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
 {
-    /**
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    protected function markTokenRotated(string $table, string $recordId): void
-    {
-        $this->updateWhere($table, ['rotated_at' => $this->now()], 'id = ?', [$recordId]);
-    }
-
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -34,6 +24,8 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @param non-empty-string $hashColumn
+     * @param callable():void $saveReplacement
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      * @throws \Infocyph\DBLayer\Exceptions\TransactionException
@@ -49,7 +41,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         string $tokenHash,
         callable $saveReplacement,
     ): bool {
-        return $this->connection()->transaction(function () use (
+        return $this->connection()->transaction(function (Connection $connection) use (
             $table,
             $tokenId,
             $accountId,
@@ -58,13 +50,17 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $tokenHash,
             $saveReplacement,
         ): bool {
-            $updated = $this->query($table)
-                ->whereRaw(
-                    sprintf('id = ? AND account_id = ? AND family_id = ? AND %s = ? AND rotated_at IS NULL AND revoked_at IS NULL AND expires_at > ?', $hashColumn),
-                    [$tokenId, $accountId, $familyId, $tokenHash, $this->now()],
-                )
-                ->update(['rotated_at' => $this->now()]);
-            if ($updated !== 1) {
+            $now = $this->now();
+            $query = $connection->table($this->table($table))->where('id', '=', $tokenId)
+                ->where('account_id', '=', $accountId)->where('family_id', '=', $familyId)
+                ->where($hashColumn, '=', $tokenHash)->whereNull('rotated_at')->whereNull('revoked_at')
+                ->where('expires_at', '>', $now);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash)) {
+                return false;
+            }
+
+            if ($query->update(['rotated_at' => $now]) !== 1) {
                 return false;
             }
 
@@ -88,5 +84,16 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             ->where('family_id', '=', $familyId)
             ->whereNotNull('revoked_at')
             ->first() !== null;
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     */
+    private function matchesToken(array $row, string $tokenId, string $accountId, string $familyId, string $hashColumn, string $tokenHash): bool
+    {
+        return ($row['id'] ?? null) === $tokenId
+            && ($row['account_id'] ?? null) === $accountId
+            && ($row['family_id'] ?? null) === $familyId
+            && ($row[$hashColumn] ?? null) === $tokenHash;
     }
 }
