@@ -29,6 +29,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             'revoked_at' => $record->revokedAt,
             'metadata' => null,
         ];
+
         return $this->query('oauthAuthorizations')->insertIfAbsent($values, ['id']);
     }
 

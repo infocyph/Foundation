@@ -95,6 +95,7 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
             'state_digest' => $record->stateDigest,
             'consumed_at' => null,
         ];
+
         return $this->query('oauthAuthorizationCodeStates')->insertIfAbsent($values, ['id']);
     }
 }

@@ -23,6 +23,7 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
             'token_id' => $tokenId,
             'expires_at' => $expiresAt,
         ];
+
         return $this->query('oauthReplayStates')->insertIfAbsent($values, ['id']);
     }
 

@@ -83,19 +83,7 @@ function persistedAuthConnection(string $driver, string $directory): array
     }
 
     if ($driver === 'mssql') {
-        $server = explode(',', $parts['server'] ?? '127.0.0.1,1433', 2);
-
-        return [
-            'driver' => 'mssql',
-            'host' => $server[0],
-            'port' => (int) ($server[1] ?? 1433),
-            'database' => $parts['database'] ?? throw new RuntimeException('Missing SQL Server contention database.'),
-            'username' => getenv('IC_MSSQL_USER') ?: getenv('IC_SERVICE_USERNAME'),
-            'password' => getenv('IC_MSSQL_PASSWORD') ?: getenv('IC_SERVICE_PASSWORD'),
-            'encrypt' => true,
-            'trust_server_certificate' => true,
-            'security' => ['max_param_bytes' => 16_384],
-        ];
+        return persistedAuthSqlServerConnection($parts);
     }
 
     return [
@@ -106,6 +94,45 @@ function persistedAuthConnection(string $driver, string $directory): array
         'database' => $parts['dbname'] ?? throw new RuntimeException('Missing contention database.'),
         'username' => getenv('IC_' . $key . '_USER'),
         'password' => getenv('IC_' . $key . '_PASSWORD'),
+    ];
+}
+
+/**
+ * @param array<string, string> $parts
+ * @return array<string, mixed>
+ * @throws \RuntimeException
+ * @throws \PDOException
+ */
+function persistedAuthSqlServerConnection(array $parts): array
+{
+    $server = explode(',', $parts['server'] ?? '127.0.0.1,1433', 2);
+    $database = $parts['database'] ?? '';
+    $username = getenv('IC_MSSQL_USER');
+    $password = getenv('IC_MSSQL_PASSWORD');
+    if (preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/D', $database) !== 1 || !is_string($username) || !is_string($password)) {
+        throw new RuntimeException('Missing or invalid SQL Server contention service configuration.');
+    }
+
+    // PHPForge's standalone service starts with system databases only.
+    // Provision the configured test database before running schema migrations.
+    $pdo = new PDO(
+        'sqlsrv:Server=' . implode(',', $server) . ';Database=master;TrustServerCertificate=1',
+        $username,
+        $password,
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+    );
+    $pdo->exec("IF DB_ID(N'{$database}') IS NULL CREATE DATABASE [{$database}]");
+
+    return [
+        'driver' => 'mssql',
+        'host' => $server[0],
+        'port' => (int) ($server[1] ?? 1433),
+        'database' => $database,
+        'username' => $username,
+        'password' => $password,
+        'encrypt' => true,
+        'trust_server_certificate' => true,
+        'security' => ['max_param_bytes' => 16_384],
     ];
 }
 

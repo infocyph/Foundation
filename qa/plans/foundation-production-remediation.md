@@ -1480,3 +1480,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Passkey revocation now advances the persisted revision atomically with the revoked timestamp, matching in-memory behavior. Previously a stale usage CAS could overwrite revoked_at after a successful revocation. Repeated revoke remains idempotent. Add stale usage rejection and exactly-once revision advancement checks to native CAS regression.
 - PAT subject listing delegates ordering/limit to DBLayer's native compiler instead of raw LIMIT (not portable to SQL Server). Retain validated bound, subject hash and full identity filters, stable ordering; cover latest-first bounded list in the five-engine PAT regression. Exact-head hosted verification pending.
+
+### EP12r — Hosted SQL Server provisioning and analyzer/format corrections
+
+- Exact-head 297ae04 run 48488326437: standalone SQL Server service starts without the configured user database; two integration cases failed at login (PAT/OAuth). Provision the validated configured database via the test-only master connection before migrations. Extract SQL Server fixture setup to reduce cognitive complexity and remove risky truthiness checks. Correct five reported Pint blank-line diagnostics. No production configuration or quality-gate weakening. All other reported Pest cases in inspected stable lane passed. New head verification pending.

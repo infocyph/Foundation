@@ -30,6 +30,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     {
         $result = $this->connection()->transaction(function (Connection $connection) use ($record): bool {
             $this->serializeSubject($connection, $record->subject);
+
             return $connection->table($this->table('personalAccessTokens'))->insertIfAbsent([
                 'token_id' => $record->tokenId,
                 'subject_hash' => $this->subjectHash($record->subject),

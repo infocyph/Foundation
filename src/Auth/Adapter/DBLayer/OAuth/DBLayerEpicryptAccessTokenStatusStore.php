@@ -29,6 +29,7 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
             'expires_at' => $record->expiresAt,
             'revoked_at' => $record->revokedAt,
         ];
+
         return $this->query('oauthAccessStatuses')->insertIfAbsent($values, ['id']);
     }
 
