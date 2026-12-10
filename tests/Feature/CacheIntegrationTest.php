@@ -359,3 +359,20 @@ it('uses the same store-local coordination lock for cache and named lock resolut
         }
     }
 });
+
+it('rejects missing Redis connection names rather than silently selecting localhost', function (): void {
+    $config = new \Infocyph\Foundation\Config\ConfigRepository([
+        'cache' => [
+            'connections' => [
+                'shared.primary' => ['driver' => 'redis', 'dsn' => 'redis://cache.example.test:6380'],
+            ],
+        ],
+    ]);
+    $resolver = \Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver::class;
+    expect($resolver::redisConnection($config, ['connection' => 'shared.primary'], 'redis'))->toBe([
+        'client' => null, 'dsn' => 'redis://cache.example.test:6380',
+    ])->and($resolver::redisConnection($config, [], 'valkey'))->toBe([
+        'client' => null, 'dsn' => 'valkey://127.0.0.1:6379',
+    ])->and(fn() => $resolver::redisConnection($config, ['connection' => 'missing'], 'redis'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'Cache connection "missing" is not configured.');
+});

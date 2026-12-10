@@ -106,6 +106,8 @@ Native tier descriptors accept either ``driver`` or ``type``, with
 ``driver`` taking precedence when supplied. Descriptor keys must be
 strings. Foundation resolves relative file paths and configured
 connections before passing the descriptors to CacheLayer.
+An explicitly named Redis/Valkey connection must exist; an unknown name is a
+configuration error rather than a fallback to localhost.
 
 A node-cache SQLite file must be inside the configured cache directory,
 not the directory itself. Dot traversal, symbolic links at or below

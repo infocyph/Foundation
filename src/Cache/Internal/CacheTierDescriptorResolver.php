@@ -23,13 +23,19 @@ final readonly class CacheTierDescriptorResolver
     /**
      * @param array<string,mixed> $definition
      * @return array{client:?\Redis,dsn:string}
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
     public static function redisConnection(ConfigRepository $config, array $definition, string $driver): array
     {
         $name = ValueNormalizer::nullableString($definition['connection'] ?? null);
-        $configured = $name === null
-            ? []
-            : ValueNormalizer::associativeArray($config->get('cache.connections.' . $name, []));
+        $configured = [];
+        if ($name !== null) {
+            $connections = ValueNormalizer::namedArrays($config->get('cache.connections', []));
+            if (!isset($connections[$name]) || $connections[$name] === []) {
+                throw new ConfigurationException(sprintf('Cache connection "%s" is not configured.', $name));
+            }
+            $configured = $connections[$name];
+        }
         $resolved = array_replace($configured, $definition);
         $client = ($resolved['client'] ?? null) instanceof \Redis ? $resolved['client'] : null;
         $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
@@ -117,6 +123,7 @@ final readonly class CacheTierDescriptorResolver
     /**
      * @param array<string,mixed> $descriptor
      * @return array<string,mixed>
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
     private function redisDescriptor(array $descriptor, string $driver): array
     {

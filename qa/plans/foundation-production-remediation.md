@@ -1822,3 +1822,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R03 / EP07al — Align explicit cache lock topology with store-local policy
 
 - CacheLayerFactory::lock previously inspected only global driver configuration, while make/applyLock merged local overrides. This could expose a different coordination backend/directory to application locks than to the selected cache. Use the same local/global merge and lock-store resolution in both paths, preserving native fallback and lazy explicit lock construction. Regression uses independent file lock directories and checks that the named lock contends with the cache's own lock but an unrelated global-only store does not. No new type or dependency. Exact-head hosted verification pending. DATA-04, SEC-01, STRUCT-11.
+
+### B16R03 / EP07am — Fail closed on missing named Redis-compatible connection
+
+- Named Redis/Valkey store, tier, counter, lock and stream resolution shared a resolver that silently selected localhost on missing connection references. Resolve explicitly selected names from the configured map (including literal dotted names); reject missing or empty descriptors rather than switching infrastructure. Preserve inline DSN/client overrides and localhost defaults when no name is selected. Add resolver-only regression for dotted identity, unnamed native default and missing connection, with no network contact. Update cache documentation. Exact-head hosted verification pending. DATA-04, SEC-01, CONFIG-01.
