@@ -31,7 +31,6 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationC
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthClientStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthConsentStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
@@ -1044,10 +1043,9 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris);
         $clientStore->replaceScopes('client', [], 1_700_000_001);
         expect($clientStore->scopes('client'))->toBe([]);
-        $recent = new DBLayerOAuthAuthorizationStore($services, $tables);
         expect($clientStore->list(1)[0]->clientId)->toBe('client')
-            ->and($recent->recent(1, 'client')[0]->id)->toBe('authorization-1')
-            ->and($recent->recent(1, 'unrelated'))->toBe([]);
+            ->and($authorizations->recent(1, 'client')[0]->authorizationId)->toBe('authorization-1')
+            ->and($authorizations->recent(1, 'unrelated'))->toBe([]);
 
         // Force an unrelated secondary unique-key conflict without changing
         // the new record's ID. It must propagate, not return a duplicate ID.

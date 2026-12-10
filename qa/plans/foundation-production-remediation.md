@@ -1886,3 +1886,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP03u — Exercise enabled OAuth authorization administration and retire unused resolver
 
 - Add actual CLI composition/SQLite regression for both native and administration contract identity, current-schema provisioning, bounded listing, forced revocation and repeated revocation reporting. Remove superseded OAuthAuthorizationCodeKeyResolver (repository symbol search found only its declaration); current OAuthProtectionKeyResolver owns both protection rings. Current key rotation remains supported; no historical resolver or configuration fallback needed. Hosted verification pending. STRUCT-05, SEC-01, DATA-01.
+
+### EP12ao — Migrate cross-engine listing fixture to unified native store
+
+- Six new PHPStan review findings (24735–24740) originate from one stale reference in Foundation4PersistedAuthContentionTest to the removed authorization adapter. Reuse the existing native authorization store and native authorizationId property; keep all five-engine bounded listing assertions. No suppression. Exact-head hosted verification and review closure pending.
