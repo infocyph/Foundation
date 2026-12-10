@@ -1682,3 +1682,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Hosted 88e832d consumer jobs 149023159111 and 149023159174 confirmed that GLOB_ERR also returns false for a legitimately absent config directory during fresh application setup. Distinguish an absent directory from a failed existing-directory enumeration or invalid file path, while retaining symlink refusal and collision-resistant snapshots.
 - Add direct fresh-project capture coverage with the empty configuration and activation digest contracts. No gate adjustment. CONFIG-04, COMPAT-02, FLOW-02; exact-head revalidation pending.
+
+### EP12ab — Correct optional planner-context offsets in snapshot assertions
+
+- Exact a502f4d run 48509559341: all 21 non-analysis mandatory jobs passed, including all six QA and all six production consumer lanes; six extended jobs skipped. Each of three analysis jobs failed on the same five test-only optional-offset accesses, reported by both PHPStan and Psalm.
+- Keep the shared planner Context optional fingerprint fields because callers may provide synthetic contexts. Assert the capture fingerprints with explicit missing-value fallbacks that cannot match the expected digest. No assertion weakened, no production type alias change, no suppression. Five review threads pending exact-head analyzer proof. FLOW-02, TYPE-01, COMPAT-03.
