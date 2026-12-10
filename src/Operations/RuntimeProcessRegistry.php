@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Operations;
 
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\UID\Id;
 use Infocyph\UID\UUID;
@@ -156,7 +157,7 @@ final readonly class RuntimeProcessRegistry
             ? $configured
             : 'storage/framework/runtime';
 
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $configured) === 1
+        return PathManager::isAbsolute($configured)
             ? rtrim($configured, DIRECTORY_SEPARATOR)
             : $this->application->basePath(trim($configured, DIRECTORY_SEPARATOR));
     }

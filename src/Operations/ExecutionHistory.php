@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Operations;
 
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Operations\Internal\ExecutionHistoryStorage;
 
 final readonly class ExecutionHistory
@@ -105,7 +106,7 @@ final readonly class ExecutionHistory
             'storage/logs/executions.jsonl',
         ) ?? 'storage/logs/executions.jsonl';
 
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $configured) === 1
+        return PathManager::isAbsolute($configured)
             ? $configured
             : $this->application->basePath(trim($configured, DIRECTORY_SEPARATOR));
     }

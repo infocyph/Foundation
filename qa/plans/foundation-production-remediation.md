@@ -1585,3 +1585,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - JsonDispatch cursor links previously parsed/rebuilt the whole query through PHP parse_str, which drops repeated scalar keys, rewrites dotted keys and changes unrelated encoding. Preserve noncursor ampersand-delimited query pairs byte-for-byte, remove exact decoded cursor names and their bracket-form variants, then append one RFC3986-encoded native cursor and preserve the fragment. Native Webrick URI normalization sorts and re-encodes all parameters and is not an exact replacement for this contract.
 - Extend native DBLayer cursor integration regression with repeated filters, dotted names, plus encoding, flag parameters and encoded stale cursor keys. Existing simple links unchanged; exact-head QA pending.
+
+### EP03l / EP10l — Reuse canonical local path classification for operations and workers
+
+- Execution history, runtime registry and worker topology duplicated the absolute-path predicate owned by PathManager::isAbsolute. Source spellings have different backslash runs but identical PHP single-quoted runtime pattern. Use the existing owner without changing path joins, defaults, filesystem permissions or relative/absolute behavior. Existing operations and generated worker topology regressions remain the verification gate. Hosted exact-head QA pending.
