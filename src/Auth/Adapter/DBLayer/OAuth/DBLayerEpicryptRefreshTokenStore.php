@@ -125,9 +125,20 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     public function revokeFamily(string $tokenId, int $revokedAt): bool
     {
         return $this->connection()->transaction(function (Connection $transaction) use ($tokenId, $revokedAt): bool {
-            $row = $this->findRow($transaction, $tokenId);
-            if ($row === null) {
+            // Acquire the family write lock before reading token state, also
+            // avoiding SQLite's deferred read-to-write lock upgrade race.
+            $locked = $transaction->execute(sprintf(
+                'UPDATE %s SET revision = revision + 1 WHERE id IN (SELECT family_id FROM %s WHERE id = ?)',
+                AuthTables::physicalName($transaction, $this->table('oauthRefreshFamilies')),
+                AuthTables::physicalName($transaction, $this->table('oauthRefreshTokens')),
+            ), [$tokenId])->rowCount();
+            if ($locked !== 1) {
                 return false;
+            }
+
+            $row = $this->findRow($transaction, $tokenId, true);
+            if ($row === null) {
+                throw new \RuntimeException('Locked OAuth refresh family has no token record.');
             }
 
             $this->revokeFamilyUsing($transaction, $this->string($row['family_id'] ?? ''), $revokedAt);

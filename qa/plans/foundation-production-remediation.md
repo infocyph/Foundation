@@ -1635,3 +1635,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Current-branch reinspection found the expanded persisted-auth fixture's explicit OAuth migration list (not present in the published baseline search) and its former same-family creation expectation. Add the family migration and use separate initial families, with explicit same-family rejection. Keep the unrelated secondary token-hash conflict assertion by using a fresh family for that probe.
 - Extend the existing SQLite/MySQL/MariaDB/PostgreSQL/SQL Server dataset with rotation, consumed-state inspection, revocation through a historical ID, authorization-wide affected-family count and idempotence, and access-status first-revocation preservation. Retain owning-transaction and unrelated-error controls. Hosted verification pending; no local execution or relaxed coverage. FLOW-02, DATA-01, COMPAT-02, SEC-01.
+
+### EP08af / EP11i — Native family write ownership before revocation and process-race coverage
+
+- Direct historical-token family revocation now acquires the same family-row write lock before reading the token. This avoids a deferred SQLite read-to-write upgrade and uses a current locking read under the owned transaction.
+- Extend the existing independent-process barrier regression to four SQLite scenarios: rotate/replay, rotate/family revoke, rotate/authorization revoke and duplicate initial family creation. Preserve exact replay outcome, single winner, consumed history and no unrevoked successor. Document mandatory stopped-writer migration/backfill, conservative historical revocation and retention policy.
+- The intermediate c914b1f run 48504257805 completed 18 mandatory jobs (including all analysis and release/storage/transaction lanes), six skipped, six superseded QA jobs; not green qualification. Five-engine and new process races still require exact-head hosted proof. DATA-01, OPS-05, SEC-01, FLOW-02.
