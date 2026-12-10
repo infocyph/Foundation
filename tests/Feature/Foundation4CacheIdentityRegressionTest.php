@@ -163,3 +163,36 @@ it('rejects ambiguous derived cache namespaces without changing explicitly selec
     $first->set('marker', 'first');
     expect($second->get('marker'))->toBeNull();
 });
+
+it('rejects node cache path traversal and symlink escapes consistently at readiness and construction', function (): void {
+    $base = sys_get_temp_dir() . '/foundation-node-containment-' . bin2hex(random_bytes(8));
+    $directory = $base . '/storage/cache';
+    mkdir($directory, 0700, true);
+    mkdir($base . '/outside', 0700);
+
+    try {
+        expect(symlink($base . '/outside', $directory . '/escape'))->toBeTrue()
+            ->and(PathManager::containsLocalFile($directory, $directory . '/valid.sqlite'))->toBeTrue();
+        $config = new ConfigRepository(['app' => ['base_path' => $base], 'paths' => ['cache' => 'storage/cache']]);
+        $factory = new CacheLayerFactory(
+            $config,
+            new PathManager($base, ['cache' => 'storage/cache']),
+            static fn(?string $name = null): never => throw new LogicException('Unexpected database resolution.'),
+        );
+        foreach (['storage/cache/../../outside/escaped.sqlite', 'storage/cache/escape/escaped.sqlite', 'storage/cache'] as $file) {
+            $config->set('cache.stores', ['node' => ['driver' => 'node', 'sqlite_file' => $file]]);
+            expect(new \Infocyph\Foundation\Config\Internal\CacheTopologyValidator($config)->validate())->toHaveCount(1)
+                ->and(fn() => $factory->make('node'))
+                ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'inside the configured cache directory');
+        }
+        expect(is_file($base . '/outside/escaped.sqlite'))->toBeFalse();
+    } finally {
+        if (is_link($directory . '/escape')) {
+            unlink($directory . '/escape');
+        }
+        rmdir($directory);
+        rmdir($base . '/storage');
+        rmdir($base . '/outside');
+        rmdir($base);
+    }
+});

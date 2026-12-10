@@ -14,6 +14,42 @@ final readonly class PathManager
         private array $paths = [],
     ) {}
 
+    /**
+     * Point-in-time local file containment for trusted deployment configuration.
+     * Reject traversal and symlinks at or below the configured directory.
+     */
+    public static function containsLocalFile(string $directory, string $file): bool
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $directory = str_replace('\\', '/', $directory);
+            $file = str_replace('\\', '/', $file);
+        }
+
+        $directory = rtrim($directory, '/');
+        if ($directory === ''
+            || !str_starts_with($file, $directory . '/')
+            || str_ends_with($file, '/')
+            || preg_match('~[\x00-\x1f\x7f]|(?:^|/)\.\.?(?:/|$)~', $directory . '/' . $file) !== 0
+            || is_link($directory)
+            || is_dir($file)
+        ) {
+            return false;
+        }
+
+        $current = $directory;
+        foreach (explode('/', substr($file, strlen($directory) + 1)) as $component) {
+            if ($component === '') {
+                continue;
+            }
+            $current .= '/' . $component;
+            if (is_link($current)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static function isAbsolute(string $path): bool
     {
         return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;

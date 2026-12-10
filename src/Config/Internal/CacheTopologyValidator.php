@@ -50,15 +50,12 @@ final readonly class CacheTopologyValidator
 
     private function isNodeCachePath(string $path): bool
     {
-        $base = $this->stringConfig('app.base_path', getcwd() ?: '.');
+        $base = $this->config->getString('app.base_path', getcwd() ?: '.') ?? '.';
         $cache = $this->config->get('paths.cache', 'storage/cache');
         $cache = is_string($cache) && $cache !== '' ? $cache : 'storage/cache';
         $directory = PathManager::isAbsolute($cache) ? $cache : $base . DIRECTORY_SEPARATOR . $cache;
         $file = PathManager::isAbsolute($path) ? $path : $base . DIRECTORY_SEPARATOR . $path;
-        $directory = rtrim(str_replace('\\', '/', $directory), '/');
-        $file = str_replace('\\', '/', $file);
-
-        return str_starts_with($file, $directory . '/');
+        return PathManager::containsLocalFile($directory, $file);
     }
 
     /** @param array<string,mixed> $stores */
@@ -80,13 +77,6 @@ final readonly class CacheTopologyValidator
     {
         return is_string($value)
             && in_array(strtolower($value), ['auth', 'session', 'security', 'idempotency'], true);
-    }
-
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
     }
 
     /**
@@ -168,11 +158,11 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($stores as $name => $store) {
-            if (!is_array($store) || ($store['driver'] ?? null) !== 'node') {
+            if (!is_array($store) || strtolower(ValueNormalizer::string($store['driver'] ?? null)) !== 'node') {
                 continue;
             }
 
-            $file = $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? null;
+            $file = $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null;
             if (!is_string($file) || $file === '' || !$this->isNodeCachePath($file)) {
                 $issues[] = new ConfigIssue(
                     sprintf('cache.stores.%s node SQLite files must be inside the configured cache directory.', $name),

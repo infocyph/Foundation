@@ -252,9 +252,7 @@ final readonly class CacheLayerFactory
      */
     private function assertNodePath(string $file, string $name): void
     {
-        $directory = rtrim(str_replace('\\', '/', $this->paths->cache()), '/');
-        $candidate = str_replace('\\', '/', $file);
-        if ($candidate !== $directory && !str_starts_with($candidate, $directory . '/')) {
+        if (!PathManager::containsLocalFile($this->paths->cache(), $file)) {
             throw new ConfigurationException(sprintf(
                 'Node cache store "%s" must keep its SQLite file inside the configured cache directory.',
                 $name,
