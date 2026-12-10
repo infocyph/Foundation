@@ -13,11 +13,11 @@ function foundationB6Project(): string
     mkdir($path . '/config', 0775, true);
     file_put_contents($path . '/composer.json', json_encode([
         'name' => 'test/application',
-        'require' => ['infocyph/dblayer' => '^6.2'],
+        'require' => ['infocyph/dblayer' => '^6.4'],
     ], JSON_THROW_ON_ERROR));
     file_put_contents($path . '/vendor/composer/installed.json', json_encode([
         'packages' => [
-            ['name' => 'infocyph/dblayer', 'version' => '6.2.0.0', 'pretty_version' => '6.2'],
+            ['name' => 'infocyph/dblayer', 'version' => '6.4.0.0', 'pretty_version' => '6.4'],
         ],
     ], JSON_THROW_ON_ERROR));
     file_put_contents($path . '/config/database.php', "<?php return [];\n");
@@ -54,8 +54,8 @@ it('reads a fresh root Composer and selected-feature project snapshot for the v2
         $plan = new ModuleFeaturePlanner()->plan('install', ['data.database'], $state);
 
         expect($state['root_known'])->toBeTrue()
-            ->and($state['root_requirements'])->toBe(['infocyph/dblayer' => '^6.2'])
-            ->and($state['installed']['infocyph/dblayer'] ?? null)->toBe('6.2.0.0')
+            ->and($state['root_requirements'])->toBe(['infocyph/dblayer' => '^6.4'])
+            ->and($state['installed']['infocyph/dblayer'] ?? null)->toBe('6.4.0.0')
             ->and($state['enabled'])->toBe(['data.database'])
             ->and($state['selected_features'] ?? null)->toBe(['data.database', 'data.filesystem'])
             ->and($state['published_configs'] ?? null)->toBe(['database.php'])
@@ -106,19 +106,19 @@ it('accepts real short installed Composer versions without false incompatibility
     try {
         $manifest = $path . '/vendor/composer/installed.json';
         file_put_contents($manifest, json_encode(['packages' => [[
-            'name' => 'infocyph/dblayer', 'version_normalized' => '6.2.0.0',
-            'version' => '6.2', 'pretty_version' => '6.2',
+            'name' => 'infocyph/dblayer', 'version_normalized' => '6.4.0.0',
+            'version' => '6.4', 'pretty_version' => '6.4',
         ]]], JSON_THROW_ON_ERROR));
         $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
         $snapshot = new ModuleFeatureCommandSnapshot($app)->capture();
-        expect($snapshot['installed']['infocyph/dblayer'])->toBe('6.2.0.0')
+        expect($snapshot['installed']['infocyph/dblayer'])->toBe('6.4.0.0')
             ->and((new ModuleFeaturePlanner()->plan('install', ['data.database'], $snapshot))['applicable'])->toBeTrue();
 
         file_put_contents($manifest, json_encode(['packages' => [[
-            'name' => 'infocyph/dblayer', 'pretty_version' => '6.2',
+            'name' => 'infocyph/dblayer', 'pretty_version' => '6.4',
         ]]], JSON_THROW_ON_ERROR));
         $fallback = new ModuleFeatureCommandSnapshot($app)->capture();
-        expect($fallback['installed']['infocyph/dblayer'])->toBe('6.2')
+        expect($fallback['installed']['infocyph/dblayer'])->toBe('6.4')
             ->and((new ModuleFeaturePlanner()->plan('install', ['data.database'], $fallback))['applicable'])->toBeTrue();
     } finally {
         foundationB6Clean($path);
@@ -136,7 +136,7 @@ it('rejects Composer metadata changed after the v2 plan before locked activation
         if ($contents === false) {
             throw new \RuntimeException('Unable to read installed Composer metadata.');
         }
-        file_put_contents($manifest, str_replace('6.2.0.0', '6.2.1.0', $contents));
+        file_put_contents($manifest, str_replace('6.4.0.0', '6.4.1.0', $contents));
 
         expect(fn() => $activation->applyFeatures('enable', ['data.database'], $snapshot))
             ->toThrow(RuntimeException::class, 'Composer metadata changed')

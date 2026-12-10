@@ -227,7 +227,7 @@ it('plans optional specialist packages and conditional dependencies without acti
             ->and($plan['requested'])->toBe(['execution.messaging'])
             ->and($plan['required'])->toBe(['data.database', 'execution.messaging'])
             ->and($plan['effects']['require'])->toBe([
-                'infocyph/dblayer' => '^6.3',
+                'infocyph/dblayer' => '^6.4',
                 'infocyph/omnibus' => '^4.1',
             ])
             ->and($plan['effects']['activate'])->toBe([]);

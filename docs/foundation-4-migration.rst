@@ -99,7 +99,7 @@ instead of ``defaultDisk()``. The native ``path()``, ``localPath()``,
 custom driver factories and named storage isolation remain Foundation
 composition responsibilities. Rebuild generated runtime artifacts.
 
-Published DBLayer 6.3 and Omnibus 4.1 provide the native deferred cache,
+Published DBLayer 6.4 and Omnibus 4.1 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these
 versions when the corresponding optional feature is selected.
@@ -237,7 +237,7 @@ Select only the optional **feature IDs** needed by this application, grouped int
    * - Public feature
      - Composer package constraint
    * - ``data.database``
-     - ``infocyph/dblayer:^6.3``
+     - ``infocyph/dblayer:^6.4``
    * - ``data.filesystem``
      - ``infocyph/pathwise:^4.3``
    * - ``security.crypto``

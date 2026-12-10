@@ -227,7 +227,7 @@ final class ModuleCatalog
         'database' => [
             'packages' => [
                 'infocyph/dblayer' => [
-                    'constraint' => '^6.2',
+                    'constraint' => '^6.4',
                     'role' => 'required',
                     'features' => [],
                 ],

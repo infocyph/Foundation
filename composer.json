@@ -22,7 +22,7 @@
     },
     "require-dev": {
         "ext-sodium": "*",
-        "infocyph/dblayer": "^6.3",
+        "infocyph/dblayer": "^6.4",
         "infocyph/epicrypt": "^3.4",
         "infocyph/omnibus": "^4.1",
         "infocyph/otp": "^7.1",
@@ -34,7 +34,7 @@
         "web-auth/webauthn-lib": "^5.3.18"
     },
     "conflict": {
-        "infocyph/dblayer": "<6.3",
+        "infocyph/dblayer": "<6.4",
         "infocyph/epicrypt": "<3.4",
         "infocyph/omnibus": "<4.1",
         "infocyph/otp": "<7.1",
