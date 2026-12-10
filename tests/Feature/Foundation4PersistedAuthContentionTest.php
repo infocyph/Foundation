@@ -679,6 +679,9 @@ it('resolves native JSON permissions once across overlapping roles and honors re
 
     try {
         expect($schema->hasTable($tables->accounts()))->toBeFalse();
+        foreach ($tables->oauth() as $table) {
+            expect($schema->hasTable($table))->toBeFalse();
+        }
         $created = true;
         new MigrationRunner($database, [new AuthSchema($tables), new AuthOAuthRevisionSchema($tables)], table: 'foundation_role_permission_migrations')->run();
 
@@ -819,6 +822,9 @@ it('resolves native JSON permissions once across overlapping roles and honors re
             proc_close($process);
         }
         if ($created) {
+            foreach (array_reverse($tables->oauth()) as $table) {
+                $schema->dropIfExists($table);
+            }
             foreach (array_reverse($tables->all()) as $table) {
                 $schema->dropIfExists($table);
             }
