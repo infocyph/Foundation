@@ -19,6 +19,8 @@ use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
@@ -32,6 +34,7 @@ use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
+use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
@@ -950,3 +953,66 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         rmdir($directory);
     }
 })->with(['sqlite', 'mysql', 'mariadb', 'pgsql', 'mssql']);
+
+
+it('claims absent MFA and passkey revisions without poisoning the owning transaction', function (string $driver): void {
+    $directory = sys_get_temp_dir() . '/foundation-factor-claims-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0700)) {
+        throw new RuntimeException('Unable to allocate the factor claim fixture.');
+    }
+    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $database = $fixture->factory->connection();
+    $schema = new SchemaManager($database);
+    $tables = $fixture->tables;
+    $created = false;
+
+    try {
+        foreach ($tables->all() as $table) {
+            expect($schema->hasTable($table))->toBeFalse();
+        }
+        $created = true;
+        new MigrationRunner($database, [new AuthSchema($tables)], table: 'foundation_factor_claim_migrations')->run();
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
+        $factors = new DBLayerMfaFactorStore($services, $tables);
+        $passkeys = new DBLayerPasskeyCredentialStore($services, $tables, new SystemClock());
+        $factor = new MfaFactor('factor-1', 'owner', 'totp', 'first', false, 100);
+        $credential = new PasskeyCredential('passkey-1', 'owner', 'credential-1', null, 'public-key', 0, [], 100);
+        $updatedFactor = $factor->activated();
+        $updatedCredential = $credential->used(1, 101);
+
+        $database->transaction(function () use ($factors, $passkeys, $factor, $credential, $updatedFactor, $updatedCredential): void {
+            expect($factors->compareAndSwap(null, $updatedFactor))->toBeFalse()
+                ->and($factors->compareAndSwap(null, $factor))->toBeTrue()
+                ->and($factors->compareAndSwap(null, $factor))->toBeFalse()
+                ->and($factors->compareAndSwap($factor, $updatedFactor))->toBeTrue()
+                ->and($factors->compareAndSwap($factor, $updatedFactor))->toBeFalse()
+                ->and($passkeys->compareAndSwap(null, $updatedCredential))->toBeFalse()
+                ->and($passkeys->compareAndSwap(null, $credential))->toBeTrue()
+                ->and($passkeys->compareAndSwap(null, $credential))->toBeFalse()
+                ->and($passkeys->compareAndSwap($credential, $updatedCredential))->toBeTrue()
+                ->and($passkeys->compareAndSwap($credential, $updatedCredential))->toBeFalse();
+        });
+
+        $collision = new PasskeyCredential('passkey-2', 'other', $credential->credentialId, null, 'other-key', 0, [], 100);
+        expect(fn() => $passkeys->compareAndSwap(null, $collision))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($passkeys->findForAccount('other'))->toBe([])
+            ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1)
+            ->and($factors->findForAccount('owner')[0]->revision)->toBe(1)
+            ->and($database->transactionLevel())->toBe(0);
+    } finally {
+        if ($created) {
+            foreach (array_reverse($tables->all()) as $table) {
+                $schema->dropIfExists($table);
+            }
+            $schema->dropIfExists('foundation_factor_claim_migrations');
+        }
+        $database->disconnect();
+        foreach (new FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \UnexpectedValueException('Unexpected factor claim fixture entry.');
+            }
+            unlink($file->getPathname());
+        }
+        rmdir($directory);
+    }
+})->with(['sqlite', 'mysql', 'pgsql']);

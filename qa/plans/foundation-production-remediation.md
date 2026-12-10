@@ -1470,3 +1470,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Replace assignment no-op UPSERT/dialect SQL with DBLayer 6.4 exact composite-key atomic claims. Retain assignment allowlist and original timestamp/key spellings. PAT issuance uses exact token_id claim instead of a pre-read + insert, closing the cross-subject duplicate race; retain owning transaction and subject revision increment. Subject row initialization uses exact subject_hash claim; the unconditional subsequent UPDATE remains the serialization point for issue/revokeAll. No persisted hash/schema change.
 - Add duplicate token ID with different subject regression and expand PAT transaction/revision checks to all five hosted engines. Existing assignment contention coverage retained. Native catalog overhead remains deferred to performance qualification. Exact-head QA pending; no gate changes.
+
+### EP08q — Native absent-revision MFA and passkey compare-and-swap
+
+- Replace both remaining auth CAS creation catch-all/lookup patterns with exact ID native claims, retaining revision-zero creation and guarded one-step replacement. Secondary passkey credential-hash uniqueness remains an error, not a duplicate ID. No security digest or persisted schema changes.
+- Add SQLite/MySQL/PostgreSQL hosted owning-transaction regression for absent and stale revisions, duplicate IDs, valid subsequent updates and unrelated passkey hash conflicts. Remaining engine-specific integration proof and native metadata performance are pending. Existing mandatory gates unchanged.

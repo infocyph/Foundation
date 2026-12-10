@@ -32,17 +32,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
                 return false;
             }
 
-            try {
-                $this->insertRecord('mfaFactors', $this->record($updated));
-
-                return true;
-            } catch (\Throwable $failure) {
-                if ($this->query('mfaFactors')->where('id', '=', $updated->id)->exists()) {
-                    return false;
-                }
-
-                throw $failure;
-            }
+            return $this->query('mfaFactors')->insertIfAbsent($this->record($updated), ['id']);
         }
 
         if ($updated->id !== $expected->id || $updated->revision !== $expected->revision + 1) {
