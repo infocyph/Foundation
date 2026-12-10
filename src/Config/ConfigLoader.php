@@ -364,7 +364,7 @@ final class ConfigLoader
      * @throws \InvalidArgumentException
      */
     private function singleCachePayload(
-        ConfigRepository $config,
+        array $items,
         string $directory,
         string $sourceFingerprint,
     ): array {

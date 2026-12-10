@@ -1525,3 +1525,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - ConfigLoader publication now materializes the native repository once and uses the same validated snapshot for base/config paths and ArrayKit single/sharded export, instead of repeating full associative-array normalization up to four times. Preserve configured cache type, schema/source fingerprint and delayed ArrayKit materialization. Existing native single/sharded, delayed values, publication and invalid-value regression suites remain enabled.
 - Iterate directly over key/value pairs in fork-safety validation and named-array normalization instead of allocating array_keys and re-indexing. No new APIs or semantics changes. MEM/CONFIG/STRUCT partial, exact-head hosted verification pending; no throughput claim.
+
+### EP10k follow-up — Single-layout snapshot signature alignment
+
+- Source reinspection of 3b0e786 identified the single-layout private payload signature was not migrated alongside its call and body. Align it to the validated array snapshot, matching the sharded path. Exact-head QA pending.
