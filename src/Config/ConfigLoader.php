@@ -234,11 +234,9 @@ final class ConfigLoader
 
         if (($payload['_type'] ?? null) === self::TYPE_SINGLE) {
             $cacheFile = $payload['_file'] ?? null;
-            if ($cacheFile !== ArrayKitConfigCache::SINGLE_FILE) {
-                return null;
-            }
-
-            return ['type' => self::TYPE_SINGLE, 'file' => $cacheFile];
+            return $cacheFile === ArrayKitConfigCache::SINGLE_FILE
+                ? ['type' => self::TYPE_SINGLE, 'file' => $cacheFile]
+                : null;
         }
         if (($payload['_type'] ?? null) !== self::TYPE_SHARDED || !is_array($payload['_namespaces'] ?? null)) {
             return null;

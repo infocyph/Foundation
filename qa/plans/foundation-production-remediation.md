@@ -1870,3 +1870,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP03r — Remove legacy OAuth access-revocation storage
 
 - Current graph uses Epicrypt OAuthAccessTokenStatusStoreInterface and JwtReplayStoreInterface. Delete obsolete Foundation revocation adapter, interface, value and table/accessor. Migrate independent writer/reader durability fixture to native access status and authorization stores, retaining exact persisted revocation timestamp checks. Pruner now reclaims expired native access status and replay state instead of obsolete revocation rows; retain live evidence and verify idempotency. Current schema inventory updated. No live data operation. Remaining legacy authorization admin/test projection tracked separately. Exact-head hosted verification pending. STRUCT-05, DATA-01, SEC-01.
+
+### EP12an — Close remaining manifest complexity finding
+
+- Exact b575904 run 48557137204 completed 21 mandatory passes, three analysis failures, six deferred. All QA lanes green; PHPStan still reports loadCacheManifest complexity 13, Psalm passes. Replace nested single-file validation with a direct conditional return, preserving strict file identity and null fallback. No new method or suppression. Exact-head verification pending.
