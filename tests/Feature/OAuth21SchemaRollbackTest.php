@@ -12,7 +12,6 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
@@ -24,19 +23,18 @@ use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
 
-it('rolls back only the additive OAuth revision and preserves the released auth schema', function (): void {
+it('rolls back only the additive OAuth revision and preserves the current auth schema', function (): void {
     DB::purge();
     $factory = oauth21RollbackFactory('oauth-rollback');
     $connection = $factory->connection();
     $tables = new AuthTables();
     $base = new AuthSchema($tables);
-    $mfa = new AuthMfaRevisionSchema($tables);
     $oauth = new AuthOAuthRevisionSchema($tables);
     $oauthEpicrypt = new AuthOAuthEpicryptRevisionSchema($tables);
     $oauthProtocol = new AuthOAuthEpicryptProtocolSchema($tables);
     $families = new AuthOAuthRefreshFamilySchema($tables);
-    $released = new MigrationRunner($connection, [$base, $mfa]);
-    $runner = new MigrationRunner($connection, [$base, $mfa, $oauth, $oauthEpicrypt, $oauthProtocol, $families]);
+    $released = new MigrationRunner($connection, [$base]);
+    $runner = new MigrationRunner($connection, [$base, $oauth, $oauthEpicrypt, $oauthProtocol, $families]);
     $schema = new SchemaManager($connection);
 
     try {

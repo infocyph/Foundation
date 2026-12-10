@@ -7,10 +7,7 @@ namespace Infocyph;
 use Infocyph\DBLayer\DB;
 use Infocyph\Foundation\Auth\AuthPruner;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRecordSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -31,16 +28,10 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
     $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
     $tables = new AuthTables();
     $schema = new AuthSchema($tables);
-    $mfa = new AuthMfaRevisionSchema($tables);
-    $passkey = new AuthPasskeyRevisionSchema($tables);
-    $passkeyRecord = new AuthPasskeyRecordSchema($tables);
     $oauth = new AuthOAuthRevisionSchema($tables);
     $installer = new AuthSchemaInstaller(
         $factory,
         $schema,
-        $mfa,
-        $passkey,
-        $passkeyRecord,
         $tables,
         $oauth,
         true,

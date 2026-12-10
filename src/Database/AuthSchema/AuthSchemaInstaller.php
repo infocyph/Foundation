@@ -14,9 +14,6 @@ final readonly class AuthSchemaInstaller
     public function __construct(
         private DBLayerFactory $factory,
         private AuthSchema $schema,
-        private AuthMfaRevisionSchema $mfaRevisionSchema,
-        private AuthPasskeyRevisionSchema $passkeyRevisionSchema,
-        private AuthPasskeyRecordSchema $passkeyRecordSchema,
         private AuthTables $tables,
         private ?AuthOAuthRevisionSchema $oauthRevisionSchema = null,
         private bool $oauthEnabled = false,
@@ -126,11 +123,6 @@ final readonly class AuthSchemaInstaller
     {
         $migrations = [
             $this->schema,
-            $this->mfaRevisionSchema,
-            $this->passkeyRevisionSchema,
-            $this->passkeyRecordSchema,
-            new AuthPasskeyIdentityHashSchema($this->tables),
-            new AuthMfaIdentityWidthSchema($this->tables),
             ...($this->oauthEnabled ? [
                 $this->oauthSchema(),
                 new AuthOAuthEpicryptRevisionSchema($this->tables),

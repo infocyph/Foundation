@@ -6,13 +6,10 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\DBLayer\Connection\ConnectionConfig;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
-use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRecordSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 
@@ -28,9 +25,6 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
     $tables = new AuthTables();
     $migrations = [
         new AuthSchema($tables),
-        new AuthMfaRevisionSchema($tables),
-        new AuthPasskeyRevisionSchema($tables),
-        new AuthPasskeyRecordSchema($tables),
         new AuthOAuthRevisionSchema($tables),
         new AuthOAuthEpicryptRevisionSchema($tables),
         new AuthOAuthEpicryptProtocolSchema($tables),

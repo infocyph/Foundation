@@ -563,7 +563,7 @@ it('restores retained auth records through independent SQLite/MySQL/PostgreSQL c
     }
 })->with(['sqlite', 'mysql', 'pgsql']);
 
-it('backfills actual legacy passkey identities before Foundation 4 hash lookups on selected SQL engines', function (string $driver): void {
+it('persists exact hashed passkey identities using the current schema on selected SQL engines', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-legacy-passkey-' . bin2hex(random_bytes(6));
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the isolated legacy passkey fixture.');
@@ -581,27 +581,6 @@ it('backfills actual legacy passkey identities before Foundation 4 hash lookups 
         $created = true;
         new MigrationRunner($database, [new AuthSchema($tables)])->run();
 
-        // Preserve Foundation 3's raw unique credential identity. MySQL's
-        // UTF8MB4 3072-byte index budget cannot represent its full historic
-        // VARCHAR(1024) unique index, so exercise a realistic 768-character
-        // deployed column there; SQLite/PostgreSQL use the exact old length.
-        $rawColumnLength = $driver === 'mysql' ? 768 : 1024;
-        $schema->dropIfExists($tables->passkeyCredentials());
-        $schema->create($tables->passkeyCredentials(), static function (\Infocyph\DBLayer\Schema\Blueprint $table) use ($rawColumnLength): void {
-            $table->string('id', 64)->primary();
-            $table->string('account_id', 64)->index();
-            $table->string('credential_id', $rawColumnLength)->unique();
-            $table->text('credential_record')->nullable();
-            $table->text('public_key');
-            $table->bigInteger('sign_count');
-            $table->json('transports')->nullable();
-            $table->bigInteger('created_at');
-            $table->bigInteger('last_used_at')->nullable();
-            $table->bigInteger('revoked_at')->nullable();
-            $table->json('metadata')->nullable();
-            $table->bigInteger('revision')->default(0);
-        });
-
         $now = time();
         $rawIds = ['legacy-one-' . bin2hex(random_bytes(12)), 'legacy-two-' . bin2hex(random_bytes(12))];
         foreach ($rawIds as $offset => $raw) {
@@ -609,6 +588,7 @@ it('backfills actual legacy passkey identities before Foundation 4 hash lookups 
                 'id' => 'legacy-passkey-' . $offset,
                 'account_id' => 'legacy-owner',
                 'credential_id' => $raw,
+                'credential_id_hash' => hash('sha3-256', $raw),
                 'credential_record' => null,
                 'public_key' => 'opaque-legacy-public-key',
                 'sign_count' => $offset,
@@ -620,14 +600,11 @@ it('backfills actual legacy passkey identities before Foundation 4 hash lookups 
                 'revision' => 0,
             ]);
         }
-        expect($schema->hasColumn($tables->passkeyCredentials(), 'credential_id_hash'))->toBeFalse();
+        expect($schema->hasColumn($tables->passkeyCredentials(), 'credential_id_hash'))->toBeTrue();
 
         $installer = new \Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller(
             $fixture->factory,
             new AuthSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRevisionSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRecordSchema($tables),
             $tables,
         );
         $installer->install();
@@ -642,7 +619,7 @@ it('backfills actual legacy passkey identities before Foundation 4 hash lookups 
                 ->toBe(hash('sha3-256', $raw));
         }
 
-        // Re-running the installer cannot rewrite or lose historical keys.
+        // Re-running the current installer cannot rewrite persisted keys.
         $installer->install();
         expect($fixture->store('passkey')->findByCredentialId($rawIds[0])?->id)->toBe('legacy-passkey-0')
             ->and($fixture->store('passkey')->findByCredentialId($rawIds[1])?->id)->toBe('legacy-passkey-1');
@@ -908,7 +885,7 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
     }
 })->with(['sqlite', 'mysql', 'mariadb', 'pgsql', 'mssql']);
 
-it('upgrades legacy MFA identity width and retains recovery records across repeated migration', function (string $driver): void {
+it('persists full-width MFA recovery identities and retains records across repeated installation', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-mfa-width-' . bin2hex(random_bytes(6));
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the MFA width fixture.');
@@ -920,24 +897,15 @@ it('upgrades legacy MFA identity width and retains recovery records across repea
     $created = false;
     try {
         expect($schema->hasTable($tables->mfaFactors()))->toBeFalse();
-        $schema->create($tables->mfaFactors(), static function (\Infocyph\DBLayer\Schema\Blueprint $table): void {
-            $table->string('id', 64)->primary();
-            $table->string('account_id', 64)->index();
-            $table->string('type', 64)->index();
-            $table->string('label', 255)->nullable();
-            $table->boolean('enabled');
-            $table->bigInteger('created_at');
-            $table->json('metadata')->nullable();
-            $table->bigInteger('revision')->default(0);
-        });
+        expect($schema->hasTable($tables->accounts()))->toBeFalse();
         $created = true;
+        $migration = new AuthSchema($tables);
+        $runner = new MigrationRunner($database, [$migration], table: 'foundation_mfa_width_migrations');
+        expect($runner->run())->toBe([$migration->id()]);
         $database->table($tables->mfaFactors())->insert([
             'id' => 'legacy-factor', 'account_id' => 'owner', 'type' => 'totp',
             'label' => 'Existing factor', 'enabled' => 1, 'created_at' => 100, 'revision' => 9,
         ]);
-        $migration = new \Infocyph\Foundation\Database\AuthSchema\AuthMfaIdentityWidthSchema($tables);
-        $runner = new MigrationRunner($database, [$migration], table: 'foundation_mfa_width_migrations');
-        expect($runner->run())->toBe([$migration->id()]);
         $factors = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore(
             new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
             $tables,
@@ -956,7 +924,9 @@ it('upgrades legacy MFA identity width and retains recovery records across repea
             ->and($codes->metadata('account:owner')['remaining'])->toBe(0);
     } finally {
         if ($created) {
-            $schema->dropIfExists($tables->mfaFactors());
+            foreach (array_reverse($tables->all()) as $table) {
+                $schema->dropIfExists($table);
+            }
             $schema->dropIfExists('foundation_mfa_width_migrations');
         }
         $database->disconnect();

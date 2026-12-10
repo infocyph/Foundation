@@ -138,12 +138,12 @@ policy; duplicate normalized gRPC handler identities are rejected.
 Additional 4.x remediation contracts
 ------------------------------------
 
-For existing Foundation 4.0.1 applications, apply the registered
-auth migration before enabling the OTP recovery service on the new
-generation. The migration widens the MFA factor ID to 128 characters
-on SQL drivers that enforce column lengths; SQLite already accepts
-the full identity. Existing deterministic recovery IDs and stored OTP
-digests are not rewritten. Do not narrow the column on rollback.
+This release requires a current-layout auth schema. The base schema
+defines 128-character MFA identities, revisions and hashed passkey
+identity columns directly. Historical MFA and passkey upgrade migrations
+are not supported. Prepare a fresh schema or explicitly migrate data
+outside Foundation; never replace a live database without a verified
+backup and an application-owned data-transfer plan.
 
 Production OTP secret locators must not contain the built-in
 development key values, even if explicitly configured. Review JWT
