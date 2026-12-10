@@ -1974,3 +1974,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12at — Align consent corruption regression with native transactional failure
 
 - Exact 282afea run 48573989074 completed 18 mandatory passes, six QA failures and six deferred lanes. All analysis passed. PHP 8.6 stable reported 1194 tests passed, one failure: OIDC corrupted consent grant now rejects inside the native transaction, so DBLayer exposes TransactionException rather than the pre-transaction LogicException. Assert the actual native exception and unchanged identity-mismatch diagnostic, and confirm consent remains unusable after rejection. No production behavior change, no weakened assertion, suppression or gate change. Exact-head verification pending.
+
+### B16R02 / EP08ax — Device exact identity and terminal revocation
+
+- Replace device raw reads with native QueryBuilder and exact device/account identity filtering. Consolidate active device mutations into one native locked transaction helper; trust/touch cannot mutate revoked devices, repeated revocation preserves the first timestamp, and activity never regresses. Align in-memory behavior and add exact identity/terminal-state assertions to existing multi-engine role/consent fixture. Generic device save remains for the separate creation-contract review. One shared private helper, no new types. Lock cost remains unmeasured; exact-head hosted verification pending. SEC-01, DATA-03, STRUCT-11.

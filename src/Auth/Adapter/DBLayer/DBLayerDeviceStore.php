@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Device\DeviceRecord;
 use Infocyph\Foundation\Auth\Device\DeviceStoreInterface;
 
@@ -19,11 +20,9 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     #[\Override]
     public function find(string $deviceId): ?DeviceRecord
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('devices')),
-            $this->mapDevice(...),
-            [$deviceId],
-        );
+        $row = $this->query('devices')->where('id', '=', $deviceId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $deviceId ? $this->mapDevice($row) : null;
     }
 
     /**
@@ -36,11 +35,14 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     #[\Override]
     public function findForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT * FROM %s WHERE account_id = ?', $this->table('devices')),
-            $this->mapDevice(...),
-            [$accountId],
-        );
+        $devices = [];
+        foreach ($this->query('devices')->where('account_id', '=', $accountId)->get() as $row) {
+            if (($row['account_id'] ?? null) === $accountId) {
+                $devices[] = $this->mapDevice($row);
+            }
+        }
+
+        return $devices;
     }
 
     /**
@@ -53,7 +55,7 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     #[\Override]
     public function markTrusted(string $deviceId, bool $trusted): void
     {
-        $this->updateWhere('devices', ['trusted' => $trusted ? 1 : 0], 'id = ?', [$deviceId]);
+        $this->updateActive($deviceId, ['trusted' => $trusted ? 1 : 0]);
     }
 
     /**
@@ -66,7 +68,7 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     #[\Override]
     public function revoke(string $deviceId): void
     {
-        $this->updateWhere('devices', ['trusted' => 0, 'revoked_at' => $this->now()], 'id = ?', [$deviceId]);
+        $this->updateActive($deviceId, ['trusted' => 0, 'revoked_at' => $this->now()]);
     }
 
     /**
@@ -103,7 +105,7 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     #[\Override]
     public function touch(string $deviceId, int $lastSeenAt): void
     {
-        $this->updateWhere('devices', ['last_seen_at' => $lastSeenAt], 'id = ? AND revoked_at IS NULL', [$deviceId]);
+        $this->updateActive($deviceId, ['last_seen_at' => $lastSeenAt], $lastSeenAt);
     }
 
     /**
@@ -122,5 +124,27 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
         );
+    }
+
+    /**
+     * @param array<string, int> $values
+     * @throws \Throwable
+     */
+    private function updateActive(string $deviceId, array $values, ?int $seenAt = null): void
+    {
+        $this->connection()->transaction(function (Connection $connection) use ($deviceId, $values, $seenAt): void {
+            $query = $connection->table($this->table('devices'))->where('id', '=', $deviceId)->whereNull('revoked_at');
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $deviceId) {
+                return;
+            }
+
+            $lastSeen = $this->intOrNull($row['last_seen_at'] ?? null);
+            if ($seenAt !== null && $lastSeen !== null && $seenAt <= $lastSeen) {
+                return;
+            }
+
+            $query->update($values);
+        }, 3);
     }
 }

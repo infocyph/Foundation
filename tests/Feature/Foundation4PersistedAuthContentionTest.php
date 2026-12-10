@@ -682,6 +682,27 @@ it('resolves native JSON permissions once across overlapping roles and honors re
 
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $clock = new SystemClock();
+        $devices = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerDeviceStore($services, $tables, $clock);
+        $device = new \Infocyph\Foundation\Auth\Device\DeviceRecord('device-exact', 'device-owner', null, null, false, 100, 100);
+        $devices->save($device);
+        $devices->markTrusted('DEVICE-EXACT', true);
+        $devices->touch('DEVICE-EXACT', 200);
+        $devices->revoke('DEVICE-EXACT');
+        expect($devices->find('DEVICE-EXACT'))->toBeNull()
+            ->and($devices->findForAccount('DEVICE-OWNER'))->toBe([])
+            ->and($devices->find('device-exact'))->toEqual($device);
+        $devices->touch('device-exact', 99);
+        $devices->markTrusted('device-exact', true);
+        expect($devices->find('device-exact')?->lastSeenAt)->toBe(100)
+            ->and($devices->find('device-exact')?->trusted)->toBeTrue();
+        $devices->revoke('device-exact');
+        $revoked = $devices->find('device-exact');
+        $devices->markTrusted('device-exact', true);
+        $devices->touch('device-exact', 300);
+        $devices->revoke('device-exact');
+        expect($revoked?->isRevoked())->toBeTrue()
+            ->and($devices->find('device-exact'))->toEqual($revoked);
+
         $roles = new DBLayerRoleStore($services, $tables, $clock);
         $permissions = new DBLayerPermissionStore($services, $tables, $clock);
         foreach (['reader', 'editor', 'unrelated'] as $role) {

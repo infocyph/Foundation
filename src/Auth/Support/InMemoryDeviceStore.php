@@ -39,7 +39,7 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
     {
         $device = $this->devices[$deviceId] ?? null;
 
-        if ($device === null) {
+        if ($device === null || $device->isRevoked()) {
             return;
         }
 
@@ -63,7 +63,7 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
     {
         $device = $this->devices[$deviceId] ?? null;
 
-        if ($device === null) {
+        if ($device === null || $device->isRevoked()) {
             return;
         }
 
@@ -81,7 +81,7 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
     {
         $device = $this->devices[$deviceId] ?? null;
 
-        if ($device === null || $device->isRevoked()) {
+        if ($device === null || $device->isRevoked() || ($device->lastSeenAt !== null && $lastSeenAt <= $device->lastSeenAt)) {
             return;
         }
 
