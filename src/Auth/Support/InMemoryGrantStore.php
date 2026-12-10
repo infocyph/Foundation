@@ -59,6 +59,4 @@ final class InMemoryGrantStore implements GrantStoreInterface
             metadata: $grant->metadata,
         );
     }
-
-
 }

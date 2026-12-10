@@ -15,5 +15,4 @@ interface GrantStoreInterface
     public function grantsForPrincipal(string $principalId): array;
 
     public function revoke(string $grantId): void;
-
 }

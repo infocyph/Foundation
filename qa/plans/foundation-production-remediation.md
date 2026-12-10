@@ -1986,3 +1986,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP03aa — Insert-only device and delegated-grant creation
 
 - Retire unrestricted device/grant save contracts after tracing production creation consumers (DeviceManager registration and DelegationManager grant), the DB/in-memory implementations and the audit fixture. Rename to create, use existing native checked insert helper, and reject duplicates in memory as well. Existing trust/revoke/touch operations remain narrow; duplicate creation cannot restore a revoked identity or overwrite ownership. Extend five-engine fixture with rejected recreation of terminal devices and grants. This is an approved clean-break contract change for custom adapters; no new production types or net methods. Exact-head hosted verification pending. STRUCT-11, DATA-03, SEC-01.
+
+### EP12au — Finish grant contract formatting
+
+- Exact 1940eb7 run 48577378197 completed 17 mandatory passes, seven failures and six deferred jobs. All three analysis lanes passed. PHP 8.6 stable QA reports only two Pint style issues (GrantStoreInterface and InMemoryGrantStore trailing class whitespace); remove surplus blank lines. Isolated risk host failed its installation step with exit 100, not an application assertion. No source semantics or quality gate changes. Exact-head hosted verification pending.
