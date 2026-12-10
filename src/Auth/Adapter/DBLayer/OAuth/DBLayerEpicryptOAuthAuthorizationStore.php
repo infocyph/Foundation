@@ -55,17 +55,32 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             throw new \InvalidArgumentException('OAuth authorization list limit must be between 1 and 500.');
         }
         $query = $this->query('oauthAuthorizations');
-        if ($clientId !== null && $clientId !== '') {
+        $clientId = $clientId === '' ? null : $clientId;
+        if ($clientId !== null) {
             $query->where('client_id', '=', $clientId);
         }
 
         $records = [];
-        foreach ($query->orderBy('created_at', 'desc')->orderBy('id', 'asc')->limit($limit)->get() as $row) {
-            $record = $this->map($row, $this->string($row['id'] ?? ''));
-            if ($record !== null && ($clientId === null || $clientId === '' || $record->clientId === $clientId)) {
-                $records[] = $record;
-            }
-        }
+        $query->orderBy('created_at', 'desc')->orderBy('id', 'asc')->chunk(
+            $limit,
+            /** @param list<array<string,mixed>> $rows */
+            function (array $rows) use (&$records, $clientId, $limit): bool {
+                foreach ($rows as $row) {
+                    if ($clientId !== null && ($row['client_id'] ?? null) !== $clientId) {
+                        continue;
+                    }
+                    $record = $this->map($row, $this->string($row['id'] ?? ''));
+                    if ($record !== null) {
+                        $records[] = $record;
+                        if (count($records) === $limit) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            },
+        );
 
         return $records;
     }

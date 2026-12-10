@@ -1066,7 +1066,17 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         expect($clientStore->scopes('client'))->toBe(['0', 'profile.read']);
         $clientStore->replaceScopes('client', [], 1_700_000_001);
         expect($clientStore->scopes('client'))->toBe([]);
+        expect($authorizations->create(new OAuthAuthorizationRecord(
+            authorizationId: 'authorization-case',
+            subject: 'subject',
+            clientId: 'CLIENT',
+            scopes: ['profile.read'],
+            audiences: ['https://api.example.test'],
+            authorizedAt: 1_700_000_001,
+            expiresAt: 1_700_000_100,
+        )))->toBeTrue();
         expect($clientStore->list(1)[0]->clientId)->toBe('client')
+            ->and($authorizations->recent(1, 'CLIENT')[0]->authorizationId)->toBe('authorization-case')
             ->and($authorizations->recent(1, 'client')[0]->authorizationId)->toBe('authorization-1')
             ->and($authorizations->recent(1, 'unrelated'))->toBe([]);
 
