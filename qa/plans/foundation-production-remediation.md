@@ -1567,3 +1567,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP04k follow-up — Preserve literal string-key override policy
 
 - Direct selected-profile lookup must retain the previous associative normalization's exclusion of integer array keys. PHP converts canonical integer strings to integer array keys; reject those names for profile override lookup while preserving native schema registry resolution and noncanonical numeric string keys. Add a direct ReqShield registry/factory regression for 42 versus 042. This is compatibility preservation, not a new schema-name restriction. Exact-head hosted verification pending.
+
+### EP12v — Close remaining hosted PHPCS diagnostic
+
+- Exact head 15a637d run 48494366394: 18 mandatory jobs passed, six QA lanes failed, six extended jobs skipped. All three analysis lanes green. Inspected stable lane passed Pest, Pint, Rector, Deptrac and other gates; sole PHPCS warning is an unused interface-mandated request parameter in the principal projection fixture. Explicitly discard the parameter, matching existing fixture conventions. No suppressions or production behavior changes. New-head QA pending.

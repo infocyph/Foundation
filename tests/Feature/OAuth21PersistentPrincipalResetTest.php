@@ -124,6 +124,8 @@ it('restores the prior principal when request attribute projection fails', funct
         #[\Override]
         public function resolve(Request $request): PrincipalInterface
         {
+            unset($request);
+
             return $this->principal;
         }
     };
