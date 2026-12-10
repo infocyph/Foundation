@@ -122,7 +122,7 @@ final class ArrayKitConfigCache
         ConfigExportValidator::assertExportable($materialized);
 
         // Once the single cache is valid, remove only verified native artifacts.
-        $this->removeStaleFiles($directory, [pathinfo(self::SINGLE_FILE, PATHINFO_FILENAME)], keepFlat: false);
+        $this->removeStaleFiles($directory, [pathinfo(self::SINGLE_FILE, PATHINFO_FILENAME)]);
         $this->retireNativeGenerationPointer($directory);
     }
 
@@ -216,11 +216,10 @@ final class ArrayKitConfigCache
      * @param list<string> $namespaces
      * @throws \RuntimeException
      */
-    private function removeStaleFiles(string $directory, array $namespaces, bool $keepFlat = true): void
+    private function removeStaleFiles(string $directory, array $namespaces): void
     {
         $keep = array_fill_keys([
             ...$namespaces,
-            ...($keepFlat ? ['__flat'] : []),
             '__manifest',
         ], true);
 

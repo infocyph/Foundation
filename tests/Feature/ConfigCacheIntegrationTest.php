@@ -593,11 +593,7 @@ function configCacheActiveDirectory(string $directory): string
 function configCacheFlatIndexArtifact(string $directory): string
 {
     $active = configCacheActiveDirectory($directory);
-    $native = $active . DIRECTORY_SEPARATOR . '.arraykit-flat.php';
-
-    return is_file($native)
-        ? $native
-        : rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '__flat.php';
+    return $active . DIRECTORY_SEPARATOR . '.arraykit-flat.php';
 }
 
 function configCacheNamespaceArtifact(string $directory, string $namespace): string

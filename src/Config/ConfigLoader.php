@@ -58,11 +58,11 @@ final class ConfigLoader
         }
 
         if ($cacheDirectory !== null && $cached !== null && $cached['type'] === self::TYPE_SHARDED) {
-            /** @psalm-var array{type:'sharded',namespaces:list<string>,complete:bool,root:array<string,mixed>} $cached */
+            /** @psalm-var array{type:'sharded',namespaces:list<string>,root:array<string,mixed>} $cached */
             return ConfigRepository::fromLazyFiles(
                 directory: $cacheDirectory,
                 cacheDirectory: $cacheDirectory,
-                fallback: $cached['complete'] ? [] : $this->defaults(),
+                fallback: [],
                 overrides: $this->mergeConfigLayers([$cached['root'], $overrides]),
                 namespaces: $cached['namespaces'],
                 compiled: true,
@@ -214,7 +214,7 @@ final class ConfigLoader
     }
 
     /**
-     * @return array{type:'single',file:string}|array{type:'sharded',namespaces:list<string>,complete:bool,root:array<string,mixed>}|null
+     * @return array{type:'single',file:string}|array{type:'sharded',namespaces:list<string>,root:array<string,mixed>}|null
      */
     private function loadCacheManifest(string $directory): ?array
     {
@@ -246,7 +246,7 @@ final class ConfigLoader
 
         $namespaces = $this->validatedNamespaces($payload['_namespaces']);
         $root = $payload['_root'] ?? null;
-        if ($namespaces === null || !is_array($root)) {
+        if ($namespaces === null || !is_array($root) || ($payload['_complete'] ?? null) !== true) {
             return null;
         }
         $root = $this->map($root);
@@ -257,7 +257,6 @@ final class ConfigLoader
         return [
             'type' => self::TYPE_SHARDED,
             'namespaces' => $namespaces,
-            'complete' => ($payload['_complete'] ?? false) === true,
             'root' => $root,
         ];
     }
@@ -430,10 +429,10 @@ final class ConfigLoader
             if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
                 return null;
             }
-            $namespaces[$namespace] = true;
+            $namespaces[] = $namespace;
         }
 
-        return array_map(static fn(int|string $namespace): string => (string) $namespace, array_keys($namespaces));
+        return array_values(array_unique($namespaces));
     }
 
     /** @param array<array-key,mixed> $payload */
