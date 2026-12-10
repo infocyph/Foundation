@@ -148,31 +148,13 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function save(AccountInterface $account): void
     {
-        if ($this->findById($account->id()) !== null) {
-            $this->execute(
-                sprintf('UPDATE %s SET identifier = ?, status = ?, password_hash = ?, metadata = ? WHERE id = ?', $this->table('accounts')),
-                [
-                    $account->identifier(),
-                    $account->status()->value,
-                    $account->passwordHash(),
-                    DBLayerJson::encode($account->metadata()),
-                    $account->id(),
-                ],
-            );
-
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (id, identifier, status, password_hash, metadata) VALUES (?, ?, ?, ?, ?)', $this->table('accounts')),
-            [
-                $account->id(),
-                $account->identifier(),
-                $account->status()->value,
-                $account->passwordHash(),
-                DBLayerJson::encode($account->metadata()),
-            ],
-        );
+        $this->upsertRecord('accounts', 'id', [
+            'id' => $account->id(),
+            'identifier' => $account->identifier(),
+            'status' => $account->status()->value,
+            'password_hash' => $account->passwordHash(),
+            'metadata' => DBLayerJson::encode($account->metadata()),
+        ]);
     }
 
     /**

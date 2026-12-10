@@ -1502,3 +1502,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12s — Exact-key validation for native mutation contract
 
 - Head 2c9d34e run 48489749788: all three analysis lanes report the same two non-empty-string key-column diagnostics in the exact-key save helper. Four completed stable/lowest QA lanes passed, including five-engine regressions. Validate nonempty key at the existing record boundary; no annotations, suppressions or relaxed gates. Remaining QA lanes and new-head verification pending.
+
+### EP08v — Exact identity account saves
+
+- Replace account existence hydration followed by separate raw INSERT/UPDATE with the shared exact-identity save contract. Accounts have an additional unique identifier and join the MySQL-family strict target path; other dialects use native explicit-target UPSERT. Eliminate account read-before-write race and unnecessary full account hydration. No change to account policy, fields, or schema.
+- Extend persisted email verification regression with a secondary identifier collision that cannot mutate the original account and an unchanged repeated save. Hosted verification pending.

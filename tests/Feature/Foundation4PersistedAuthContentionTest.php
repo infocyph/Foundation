@@ -308,6 +308,10 @@ it('commits one persisted auth transition across independent competing processes
             $fixture->tables,
         );
         $accounts->save(new Account('email-cas-direct', 'direct-cas@example.test', AccountStatus::PENDING_VERIFICATION));
+        expect(fn() => $accounts->save(new Account('different-account', 'direct-cas@example.test')))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($accounts->findById('different-account'))->toBeNull()
+            ->and($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::PENDING_VERIFICATION);
+        $accounts->save(new Account('email-cas-direct', 'direct-cas@example.test', AccountStatus::PENDING_VERIFICATION));
         $accounts->save(new Account(
             'email-cas-username',
             'username-cas',
