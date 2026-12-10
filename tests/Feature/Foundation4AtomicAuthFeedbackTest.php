@@ -208,7 +208,7 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
         $occupied = $make('occupied', 'other-account', 'other-family');
         $store->save($current);
         $store->save($occupied);
-        $ownerId = hash('sha3-256', ($kind === 'refresh' ? 'refreshTokens' : 'rememberTokens') . ':family');
+        $ownerId = hash('sha3-256', 'refreshTokens:family');
         $owner = $factory->connection()->table($tables->tokenFamilies())->where('id', '=', $ownerId);
         $owner->update(['account_id' => 'wrong-owner']);
         expect($store->find('source'))->toBeNull()
@@ -239,7 +239,7 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
         $occupied = $make('occupied', 'other-account', 'other-family');
         $store->save($current);
         $store->save($occupied);
-        $ownerId = hash('sha3-256', ($kind === 'refresh' ? 'refreshTokens' : 'rememberTokens') . ':family');
+        $ownerId = hash('sha3-256', 'rememberTokens:family');
         $owner = $factory->connection()->table($tables->tokenFamilies())->where('id', '=', $ownerId);
         $owner->update(['account_id' => 'wrong-owner']);
         expect($store->find('source'))->toBeNull()

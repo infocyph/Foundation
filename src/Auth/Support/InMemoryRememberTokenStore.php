@@ -62,7 +62,12 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
     #[\Override]
     public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement): bool
     {
-        return $this->rotateStoredIfActive($current, $replacement);
+        $actual = $this->find($current->id);
+
+        return $actual !== null
+            && $actual->matchesCredential($current)
+            && $replacement->deviceId === $current->deviceId
+            && $this->rotateStoredIfActive($current, $replacement);
     }
 
     /** @throws \LogicException */

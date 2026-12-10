@@ -36,7 +36,15 @@ final class InMemoryRefreshTokenStore extends AbstractInMemoryFamilyTokenStore i
     #[\Override]
     public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement): bool
     {
-        return $this->rotateStoredIfActive($current, $replacement);
+        $actual = $this->find($current->id);
+
+        return $actual !== null
+            && hash_equals($actual->tokenHash, $current->tokenHash)
+            && $actual->clientId === $current->clientId
+            && $actual->deviceId === $current->deviceId
+            && $replacement->clientId === $current->clientId
+            && $replacement->deviceId === $current->deviceId
+            && $this->rotateStoredIfActive($current, $replacement);
     }
 
     /** @throws \LogicException */

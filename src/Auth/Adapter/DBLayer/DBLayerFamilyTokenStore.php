@@ -45,6 +45,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @param non-empty-string $hashColumn
+     * @param array<string, string|null> $bindings
      * @param callable():void $saveReplacement
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
@@ -59,6 +60,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         string $familyId,
         string $hashColumn,
         string $tokenHash,
+        array $bindings,
         callable $saveReplacement,
     ): bool {
         return $this->connection()->transaction(function (Connection $connection) use (
@@ -68,6 +70,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $familyId,
             $hashColumn,
             $tokenHash,
+            $bindings,
             $saveReplacement,
         ): bool {
             if (!$this->lockActiveFamily($connection, $table, $familyId, $accountId)) {
@@ -80,7 +83,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
                 ->where($hashColumn, '=', $tokenHash)->whereNull('rotated_at')->whereNull('revoked_at')
                 ->where('expires_at', '>', $now);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash)) {
+            if ($row === null || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash, $bindings)) {
                 return false;
             }
 
@@ -174,12 +177,14 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
 
     /**
      * @param array<string,mixed> $row
+     * @param array<string, string|null> $bindings
      */
-    private function matchesToken(array $row, string $tokenId, string $accountId, string $familyId, string $hashColumn, string $tokenHash): bool
+    private function matchesToken(array $row, string $tokenId, string $accountId, string $familyId, string $hashColumn, string $tokenHash, array $bindings): bool
     {
         return ($row['id'] ?? null) === $tokenId
             && ($row['account_id'] ?? null) === $accountId
             && ($row['family_id'] ?? null) === $familyId
-            && ($row[$hashColumn] ?? null) === $tokenHash;
+            && ($row[$hashColumn] ?? null) === $tokenHash
+            && array_all($bindings, static fn(?string $value, string $column): bool => array_key_exists($column, $row) && $row[$column] === $value);
     }
 }

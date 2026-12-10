@@ -75,6 +75,8 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
         if ($replacement->id === $current->id
             || $replacement->accountId !== $current->accountId
             || $replacement->familyId !== $current->familyId
+            || $replacement->clientId !== $current->clientId
+            || $replacement->deviceId !== $current->deviceId
         ) {
             return false;
         }
@@ -86,6 +88,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
             $current->familyId,
             'token_hash',
             $current->tokenHash,
+            ['client_id' => $current->clientId, 'device_id' => $current->deviceId],
             fn() => $this->insertRecord('refreshTokens', $this->record($replacement)),
         );
     }

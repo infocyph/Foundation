@@ -14,7 +14,11 @@ it('retains typed refresh and remember family revocation and rotation semantics'
     $first = new RefreshTokenRecord('hash', null, null, 'a', 'owner', 'family', 90, 200);
     $next = new RefreshTokenRecord('hash2', null, null, 'b', 'owner', 'family', 100, 200);
     $refresh->save($first);
-    expect($refresh->rotateIfActive($first, $next))->toBeTrue()
+    $forged = new RefreshTokenRecord('wrong-hash', null, null, 'a', 'owner', 'family', 90, 200);
+    $rebound = new RefreshTokenRecord('hash2', 'other-client', null, 'b', 'owner', 'family', 100, 200);
+    expect($refresh->rotateIfActive($forged, $next))->toBeFalse()
+        ->and($refresh->rotateIfActive($first, $rebound))->toBeFalse()
+        ->and($refresh->rotateIfActive($first, $next))->toBeTrue()
         ->and($refresh->rotateIfActive($first, $next))->toBeFalse()
         ->and($refresh->find('a')?->rotatedAt)->toBe(100);
     $clock->advance(1);
@@ -27,6 +31,11 @@ it('retains typed refresh and remember family revocation and rotation semantics'
     $remember = new InMemoryRememberTokenStore($clock);
     $record = new RememberTokenRecord('device', 'selector', 'hash', 'c', 'owner', 'other', 90, 200);
     $remember->save($record);
+    $forgedRemember = new RememberTokenRecord('device', 'selector', 'wrong-hash', 'c', 'owner', 'other', 90, 200);
+    $nextRemember = new RememberTokenRecord('device', 'selector2', 'hash2', 'd', 'owner', 'other', 101, 200);
+    $reboundRemember = new RememberTokenRecord('wrong-device', 'selector2', 'hash2', 'd', 'owner', 'other', 101, 200);
+    expect($remember->rotateIfActive($forgedRemember, $nextRemember))->toBeFalse()
+        ->and($remember->rotateIfActive($record, $reboundRemember))->toBeFalse();
     expect($remember->markUsed($record, 101)?->lastUsedAt)->toBe(101);
     expect($remember->findBySelector('selector')?->lastUsedAt)->toBe(101);
     $remember->revokeFamily('other');

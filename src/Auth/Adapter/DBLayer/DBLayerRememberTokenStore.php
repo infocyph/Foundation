@@ -127,6 +127,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
         if ($replacement->id === $current->id
             || $replacement->accountId !== $current->accountId
             || $replacement->familyId !== $current->familyId
+            || $replacement->deviceId !== $current->deviceId
         ) {
             return false;
         }
@@ -138,6 +139,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
             $current->familyId,
             'verifier_hash',
             $current->verifierHash,
+            ['device_id' => $current->deviceId, 'selector' => $current->selector],
             fn() => $this->insertRecord('rememberTokens', $this->record($replacement)),
         );
     }
