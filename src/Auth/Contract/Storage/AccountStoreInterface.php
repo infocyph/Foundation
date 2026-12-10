@@ -10,14 +10,14 @@ use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 
 interface AccountStoreInterface
 {
-    /** Replace a password only if the previously verified credential is still authoritative. */
-    public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash): bool;
-
     /**
      * Revalidate the verified account snapshot and atomically persist its session
      * and optional password rehash. Reject incompatible persistence owners.
      */
     public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, ?string $rehash = null): bool;
+
+    /** Replace a password only if the previously verified credential is still authoritative. */
+    public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash): bool;
 
     /** Create a new account without overwriting an existing ID or identifier. */
     public function createIfAbsent(AccountInterface $account): bool;

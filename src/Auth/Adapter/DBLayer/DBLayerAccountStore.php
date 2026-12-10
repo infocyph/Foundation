@@ -35,9 +35,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
             $actual = $this->mapAccount($row);
             $hash = $actual->passwordHash();
-            if ($actual->status() !== AccountStatus::ACTIVE || $actual->identifier() !== $expected->identifier()
-                || $hash === null || $hash !== $expected->passwordHash() || $actual->metadata() !== $expected->metadata()
-            ) {
+            if (!$this->matchesLoginSnapshot($actual, $expected)) {
                 return false;
             }
 
@@ -215,6 +213,14 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : $this->stringOrNull($account->metadata()['email'] ?? null);
 
         return $storedEmail !== null && filter_var($storedEmail, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($storedEmail, $email) === 0;
+    }
+
+    private function matchesLoginSnapshot(AccountInterface $actual, AccountInterface $expected): bool
+    {
+        return $actual->status() === AccountStatus::ACTIVE
+            && $actual->identifier() === $expected->identifier()
+            && $actual->passwordHash() === $expected->passwordHash()
+            && $actual->metadata() === $expected->metadata();
     }
 
     /**

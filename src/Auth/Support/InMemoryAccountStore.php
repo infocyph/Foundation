@@ -20,6 +20,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
      */
     private array $accounts = [];
 
+    /** @throws \LogicException */
     #[\Override]
     public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, #[\SensitiveParameter] ?string $rehash = null): bool
     {
