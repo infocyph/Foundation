@@ -53,6 +53,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
             $row = $transaction->table($table)
                 ->select('id', 'account_id', 'type', 'created_at', 'revision')
                 ->where('id', '=', $expected->id)
+                ->where('removed', '=', false)
                 ->lockForUpdate()
                 ->first();
             if ($row === null
@@ -68,6 +69,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
             return $transaction->table($table)
                 ->where('id', '=', $expected->id)
                 ->where('revision', '=', $expected->revision)
+                ->where('removed', '=', false)
                 ->update($record) === 1;
         }, 3) === true;
     }
@@ -82,7 +84,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     #[\Override]
     public function findFactor(string $accountId, string $factorId): ?MfaFactor
     {
-        $row = $this->query('mfaFactors')->where('id', '=', $factorId)->where('account_id', '=', $accountId)->first();
+        $row = $this->query('mfaFactors')->where('id', '=', $factorId)->where('account_id', '=', $accountId)->where('removed', '=', false)->first();
         if ($row === null || ($row['id'] ?? null) !== $factorId || ($row['account_id'] ?? null) !== $accountId) {
             return null;
         }
@@ -95,7 +97,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     public function findForAccount(string $accountId): array
     {
         $factors = [];
-        foreach ($this->query('mfaFactors')->where('account_id', '=', $accountId)->get() as $row) {
+        foreach ($this->query('mfaFactors')->where('account_id', '=', $accountId)->where('removed', '=', false)->get() as $row) {
             if (($row['account_id'] ?? null) === $accountId) {
                 $factors[] = $this->mapFactor($row);
             }
@@ -115,7 +117,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     public function remove(MfaFactor $expected): bool
     {
         return $this->connection()->transaction(function (Connection $connection) use ($expected): bool {
-            $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $expected->id);
+            $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $expected->id)->where('removed', '=', false);
             $row = $query->cloneBuilder()->select('id', 'account_id', 'type', 'created_at', 'revision')->lockForUpdate()->first();
             if ($row === null
                 || ($row['id'] ?? null) !== $expected->id
@@ -127,7 +129,12 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
                 return false;
             }
 
-            return $query->where('revision', '=', $expected->revision)->delete() === 1;
+            return $query->where('revision', '=', $expected->revision)->update([
+                'removed' => true,
+                'enabled' => false,
+                'label' => null,
+                'metadata' => null,
+            ]) === 1;
         }, 3) === true;
     }
 

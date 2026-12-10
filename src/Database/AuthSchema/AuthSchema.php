@@ -223,6 +223,7 @@ final readonly class AuthSchema implements Migration
             $table->string('type', 64)->index();
             $table->string('label', 255)->nullable();
             $table->boolean('enabled');
+            $table->boolean('removed')->default(false);
             $table->bigInteger('created_at');
             $table->json('metadata')->nullable();
             $table->bigInteger('revision')->default(0);

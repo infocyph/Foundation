@@ -220,7 +220,10 @@ it('preserves exact immutable MFA identities during in-memory compare-and-swap',
         ->and($factors->remove($factor))->toBeFalse()
         ->and($factors->remove($foreign->activated()))->toBeFalse()
         ->and($factors->remove($factor->activated()))->toBeTrue()
-        ->and($factors->remove($factor->activated()))->toBeFalse();
+        ->and($factors->remove($factor->activated()))->toBeFalse()
+        ->and($factors->findFactor('owner', $factor->id))->toBeNull()
+        ->and($factors->compareAndSwap(null, $factor))->toBeFalse()
+        ->and(fn() => $factors->save($factor))->toThrow(LogicException::class);
 });
 
 it('rejects invalid recovery timestamps and reserved factor identity without mutation', function (): void {
@@ -237,9 +240,9 @@ it('rejects invalid recovery timestamps and reserved factor identity without mut
         ->and($factors->findFactor('owner', $id))->toBe($original);
 
     $wrong = new MfaFactor($id, 'owner', MfaFactorType::TOTP->value, 'wrong', false, 100);
-    expect($original)->toBeInstanceOf(MfaFactor::class);
-    expect($factors->remove($original))->toBeTrue();
+    $factors = new InMemoryMfaFactorStore();
     $factors->save($wrong);
+    $codes = new OtpRecoveryCodeStore($factors);
     expect(fn() => $codes->metadata('account:owner'))->toThrow(RuntimeException::class, 'factor identity')
         ->and(fn() => $codes->replace('account:owner', [$digest], $issued))->toThrow(RuntimeException::class, 'factor identity')
         ->and(fn() => $codes->consume('account:owner', $digest, $issued))->toThrow(RuntimeException::class, 'factor identity')

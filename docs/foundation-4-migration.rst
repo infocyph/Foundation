@@ -147,7 +147,9 @@ backup and an application-owned data-transfer plan. Application refresh and
 remember-token issuance also requires the new ``auth_token_families`` table.
 Existing application token families must be invalidated or explicitly transferred
 with their ownership and revocation state before activation. Retain the family
-records; do not prune them independently of the token lifecycle.
+records; do not prune them independently of the token lifecycle. MFA factors
+also require the ``removed`` column. Removal retires the identity permanently
+and erases its secret metadata; re-enrollment uses a new factor identity.
 
 Production OTP secret locators must not contain the built-in
 development key values, even if explicitly configured. Review JWT

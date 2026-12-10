@@ -11,7 +11,7 @@ interface MfaFactorStoreInterface
      */
     public function findForAccount(string $accountId): array;
 
-    /** Remove only the exact authorized factor at its expected revision. */
+    /** Retire only the exact authorized factor at its expected revision; its identity cannot be reused. */
     public function remove(MfaFactor $expected): bool;
 
     /** Insert a new factor; existing factors require a revision-checked update. */

@@ -12,11 +12,14 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
     /** @var array<string, MfaFactor> */
     private array $factors = [];
 
+    /** @var array<string, true> */
+    private array $removed = [];
+
     #[\Override]
     public function compareAndSwap(?MfaFactor $expected, MfaFactor $updated): bool
     {
         if ($expected === null) {
-            if ($updated->revision !== 0 || isset($this->factors[$updated->id])) {
+            if ($updated->revision !== 0 || isset($this->factors[$updated->id]) || isset($this->removed[$updated->id])) {
                 return false;
             }
 
@@ -76,6 +79,7 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
         }
 
         unset($this->factors[$expected->id]);
+        $this->removed[$expected->id] = true;
 
         return true;
     }
@@ -84,7 +88,7 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
     #[\Override]
     public function save(MfaFactor $factor): void
     {
-        if (isset($this->factors[$factor->id])) {
+        if (isset($this->factors[$factor->id]) || isset($this->removed[$factor->id])) {
             throw new \LogicException('Duplicate MFA factor identity.');
         }
 

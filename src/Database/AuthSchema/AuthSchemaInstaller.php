@@ -92,6 +92,7 @@ final readonly class AuthSchemaInstaller
         $missingColumns = [];
         $requiredColumns = [
             [$this->tables->mfaFactors(), 'revision'],
+            [$this->tables->mfaFactors(), 'removed'],
             [$this->tables->passkeyCredentials(), 'revision'],
             [$this->tables->passkeyCredentials(), 'credential_record'],
             [$this->tables->passkeyCredentials(), 'credential_id_hash'],

@@ -1391,6 +1391,14 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($factors->findForAccount('OWNER'))->toBe([])
             ->and($database->transactionLevel())->toBe(0);
 
+        expect($factors->remove($updatedFactor))->toBeTrue()
+            ->and($factors->findFactor('owner', $factor->id))->toBeNull()
+            ->and($factors->findForAccount('owner'))->toBe([])
+            ->and($factors->compareAndSwap(null, $factor))->toBeFalse()
+            ->and($factors->compareAndSwap($updatedFactor, $updatedFactor->activated()))->toBeFalse()
+            ->and(fn() => $factors->save($factor))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->mfaFactors())->where('id', '=', $factor->id)->value('metadata'))->toBeNull();
+
         $passkeys->revoke('PASSKEY-1');
         $passkeys->revoke('CREDENTIAL-1');
         expect($passkeys->findForAccount('OWNER'))->toBe([])
