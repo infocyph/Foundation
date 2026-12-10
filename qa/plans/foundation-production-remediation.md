@@ -1548,3 +1548,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12u — Exact-head analyzer contract corrections
 
 - Head 31f9371 run 48493098614: three analysis lanes fail on the same two PHPStan and eight Psalm findings in config publication and new request-boundary regression fixtures. Remove obsolete single-layout throws tag, use exact resolver return contract, align fixture namespace, document deliberately thrown exception, and remove unused closure parameters with never return where appropriate. No production behavior change or suppressions. QA lanes still running at inspection; new-head verification pending.
+
+### EP03j / EP05j / EP04j — Simplify TalkingBytes composition and inbound worker allocation
+
+- Remove four private profile lookup methods that merely forward unchanged keys to the same application profile resolver. Preserve public HTTP/gRPC/webhook factories, native TalkingBytes configuration and production TLS/replay/secret policy.
+- Reuse the inbound worker's per-execution callback rather than allocate a new closure on every accept/poll. Dispatcher lookup remains inside each native execution scope; do not retain scoped handlers or change dynamic idle-delay behavior. Existing fresh-scope and cancellation regressions retained. No public API change; exact-head hosted verification pending.

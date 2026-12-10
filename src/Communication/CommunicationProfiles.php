@@ -44,7 +44,7 @@ final readonly class CommunicationProfiles
      */
     public function grpc(callable $caller, ?string $profile = null): GrpcClient
     {
-        return $this->grpcFactory()->using($caller, $this->grpcConfig($profile));
+        return $this->grpcFactory()->using($caller, $this->profile('grpc.profiles', 'grpc.default_profile', $profile));
     }
 
     /**
@@ -62,7 +62,7 @@ final readonly class CommunicationProfiles
         return $this->grpcFactory()->usingGeneratedStub(
             $stubClient,
             $methodMap,
-            $this->grpcConfig($profile),
+            $this->profile('grpc.profiles', 'grpc.default_profile', $profile),
         );
     }
 
@@ -88,7 +88,7 @@ final readonly class CommunicationProfiles
         return $this->grpcFactory()->usingNative(
             $invoker,
             $streamingInvoker,
-            $this->grpcConfig($profile),
+            $this->profile('grpc.profiles', 'grpc.default_profile', $profile),
         );
     }
 
@@ -99,7 +99,7 @@ final readonly class CommunicationProfiles
      */
     public function http(?string $profile = null): HttpClient
     {
-        $array = $this->httpConfigArray($profile);
+        $array = $this->profile('http.clients', 'http.default_client', $profile);
         $config = $this->validatedHttpConfig($array);
 
         $context = NativeRunwireOperation::current();
@@ -117,7 +117,7 @@ final readonly class CommunicationProfiles
      */
     public function httpConfig(?string $profile = null): HttpClientConfig
     {
-        return $this->validatedHttpConfig($this->httpConfigArray($profile));
+        return $this->validatedHttpConfig($this->profile('http.clients', 'http.default_client', $profile));
     }
 
     /**
@@ -129,7 +129,7 @@ final readonly class CommunicationProfiles
         ?WebhookReplayStore $replayStore = null,
         ?int $replayTtlSeconds = null,
     ): WebhookReceiver {
-        $config = $this->webhookInboundConfig($profile);
+        $config = $this->profile('webhooks.inbound', 'webhooks.default_inbound', $profile);
         if ($this->config->isProduction() && $replayStore === null) {
             throw new \LogicException('Production WebhookReceiver requires replay protection.');
         }
@@ -157,7 +157,7 @@ final readonly class CommunicationProfiles
      */
     public function webhookSender(?string $profile = null): WebhookSender
     {
-        $config = $this->webhookOutboundConfig($profile);
+        $config = $this->profile('webhooks.outbound', 'webhooks.default_outbound', $profile);
         $httpProfile = $config['http_client'] ?? $this->defaultProfile('http.default_client', 'default');
         if (!is_string($httpProfile) || trim($httpProfile) === '') {
             throw new \InvalidArgumentException('Outbound webhook http_client must be a non-empty profile name.');
@@ -177,7 +177,7 @@ final readonly class CommunicationProfiles
         string|array|null $secret = null,
         ?int $maxAgeSeconds = null,
     ): WebhookVerifier {
-        $config = $this->webhookInboundConfig($profile);
+        $config = $this->profile('webhooks.inbound', 'webhooks.default_inbound', $profile);
         if ($maxAgeSeconds !== null) {
             $config['max_age_seconds'] = $maxAgeSeconds;
         }
@@ -196,15 +196,6 @@ final readonly class CommunicationProfiles
     }
 
     /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function grpcConfig(?string $profile): array
-    {
-        return $this->profile('grpc.profiles', 'grpc.default_profile', $profile);
-    }
-
-    /**
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
      */
@@ -216,15 +207,6 @@ final readonly class CommunicationProfiles
         return $context === null
             ? $factory
             : $factory->withRunwire($context->runtime, $context->request, $context->scope);
-    }
-
-    /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function httpConfigArray(?string $profile): array
-    {
-        return $this->profile('http.clients', 'http.default_client', $profile);
     }
 
     /**
@@ -261,24 +243,6 @@ final readonly class CommunicationProfiles
         }
 
         return $config;
-    }
-
-    /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function webhookInboundConfig(?string $profile): array
-    {
-        return $this->profile('webhooks.inbound', 'webhooks.default_inbound', $profile);
-    }
-
-    /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function webhookOutboundConfig(?string $profile): array
-    {
-        return $this->profile('webhooks.outbound', 'webhooks.default_outbound', $profile);
     }
 
     /**

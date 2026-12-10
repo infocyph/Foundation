@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Communication;
 
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Runtime\ExecutionId;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Foundation\Worker\WorkerProvider;
 use Infocyph\Foundation\Worker\WorkerRestartRequested;
@@ -42,18 +41,17 @@ final readonly class GrpcInboundWorker implements WorkerProvider
         $source = $this->source($sourceService);
         $cancellation = $this->cancellationSignal($runtime);
 
-        while (!$cancellation->isRequested()) {
-            $served = $runtime->execute(
-                function (ExecutionId $_executionId) use ($source, $cancellation): bool {
-                    unset($_executionId);
-                    $dispatcher = $this->services->get(GrpcInboundDispatcher::class);
-                    if (!$dispatcher instanceof GrpcInboundDispatcher) {
-                        throw new \LogicException('Foundation inbound gRPC dispatcher binding is invalid.');
-                    }
+        $serve = function () use ($source, $cancellation): bool {
+            $dispatcher = $this->services->get(GrpcInboundDispatcher::class);
+            if (!$dispatcher instanceof GrpcInboundDispatcher) {
+                throw new \LogicException('Foundation inbound gRPC dispatcher binding is invalid.');
+            }
 
-                    return $dispatcher->serveOne($source, $cancellation);
-                },
-            );
+            return $dispatcher->serveOne($source, $cancellation);
+        };
+
+        while (!$cancellation->isRequested()) {
+            $served = $runtime->execute($serve);
 
             if ($served || $cancellation->isRequested()) {
                 continue;
