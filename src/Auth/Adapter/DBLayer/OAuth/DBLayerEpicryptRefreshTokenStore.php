@@ -32,6 +32,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
                 'expires_at' => $record->grant->expiresAt,
                 'revision' => 0,
             ], ['id'])) {
+                if ($transaction->table($families)->where('id', '=', $record->familyId)->lockForUpdate()->first() === null) {
+                    throw new \RuntimeException('OAuth refresh family was not inserted.');
+                }
+
                 return false;
             }
 
@@ -39,8 +43,14 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
                 return true;
             }
 
+            if ($this->findRow($transaction, $record->tokenId, true) === null) {
+                throw new \RuntimeException('Initial OAuth refresh token was not inserted.');
+            }
+
             // A token identity conflict must not reserve an otherwise unused family.
-            $transaction->table($families)->where('id', '=', $record->familyId)->delete();
+            if ($transaction->table($families)->where('id', '=', $record->familyId)->delete() !== 1) {
+                throw new \RuntimeException('Unused OAuth refresh family was not released.');
+            }
 
             return false;
         }, self::ROTATION_TRANSACTION_ATTEMPTS) === true;
@@ -139,6 +149,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             $row = $this->findRow($transaction, $tokenId, true);
             if ($row === null) {
                 throw new \RuntimeException('Locked OAuth refresh family has no token record.');
+            }
+
+            if (($row['id'] ?? null) !== $tokenId) {
+                return false;
             }
 
             $this->revokeFamilyUsing($transaction, $this->string($row['family_id'] ?? ''), $revokedAt);

@@ -119,6 +119,10 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
             $replacement->tokenId,
         ));
         try {
+            $suppressedInitial = new RefreshTokenRecord($replacement->tokenId, str_repeat('J', 43), $grant, 200, 900);
+            expect(fn() => $store->create($suppressedInitial))
+                ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+                ->and($connection->table($tables->oauthRefreshFamilies())->where('id', '=', $suppressedInitial->familyId)->first())->toBeNull();
             expect(fn() => $store->rotate($current, $replacement, 'client-1', null, 200))
                 ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
                 ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE)

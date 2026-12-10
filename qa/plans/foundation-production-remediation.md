@@ -1641,3 +1641,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 - Direct historical-token family revocation now acquires the same family-row write lock before reading the token. This avoids a deferred SQLite read-to-write upgrade and uses a current locking read under the owned transaction.
 - Extend the existing independent-process barrier regression to four SQLite scenarios: rotate/replay, rotate/family revoke, rotate/authorization revoke and duplicate initial family creation. Preserve exact replay outcome, single winner, consumed history and no unrevoked successor. Document mandatory stopped-writer migration/backfill, conservative historical revocation and retention policy.
 - The intermediate c914b1f run 48504257805 completed 18 mandatory jobs (including all analysis and release/storage/transaction lanes), six skipped, six superseded QA jobs; not green qualification. Five-engine and new process races still require exact-head hosted proof. DATA-01, OPS-05, SEC-01, FLOW-02.
+
+### EP08ag — Distinguish genuine refresh identity collisions from missing inserts
+
+- A native claim returning false must correspond to an existing family or token; a trigger-suppressed insert without a competing identity aborts the transaction. Confirm the temporary family deletion succeeds after an initial token conflict. Historical-token family revocation also checks the exact persisted token ID before modifying revocation state, rather than trusting database collation equality.
+- Extend existing SQLite suppression regression to prove an unexplained initial token claim failure rolls back its family reservation. All existing strict replacement and contention controls retained. Hosted verification pending. DATA-01, SEC-01, TYPE-01, FLOW-02.
