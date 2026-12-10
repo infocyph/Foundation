@@ -46,11 +46,18 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
     #[\Override]
     public function rolesForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT r.* FROM %s r INNER JOIN %s ar ON ar.role_id = r.id WHERE ar.account_id = ?', $this->table('roles'), $this->table('accountRoles')),
-            $this->mapRole(...),
+        $rows = $this->all(
+            sprintf('SELECT r.*, ar.account_id AS assigned_account, ar.role_id AS assigned_role FROM %s r INNER JOIN %s ar ON ar.role_id = r.id WHERE ar.account_id = ?', $this->table('roles'), $this->table('accountRoles')),
             [$accountId],
         );
+        $roles = [];
+        foreach ($rows as $row) {
+            if (($row['assigned_account'] ?? null) === $accountId && ($row['assigned_role'] ?? null) === ($row['id'] ?? null)) {
+                $roles[] = $this->mapRole($row);
+            }
+        }
+
+        return $roles;
     }
 
     /**

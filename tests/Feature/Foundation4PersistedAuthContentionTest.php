@@ -763,7 +763,10 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $permissions->revokePermissionFromRole('reader', 'READ');
         expect($database->table($tables->accountRoles())->count())->toBe(1)
             ->and($database->table($tables->accountPermissions())->count())->toBe(1)
-            ->and($database->table($tables->rolePermissions())->count())->toBe(3);
+            ->and($database->table($tables->rolePermissions())->count())->toBe(3)
+            ->and($roles->rolesForAccount('OWNER'))->toBe([])
+            ->and($permissions->permissionsForAccount('OWNER'))->toBe([])
+            ->and($permissions->permissionsForRoles(['READER', 'EDITOR']))->toBe([]);
         foreach ([$tables->accountRoles(), $tables->accountPermissions(), $tables->rolePermissions()] as $assignmentTable) {
             $database->table($assignmentTable)->where('created_at', '>', 0)->update(['created_at' => 123]);
         }

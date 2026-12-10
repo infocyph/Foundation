@@ -46,11 +46,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
     #[\Override]
     public function permissionsForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT p.* FROM %s p INNER JOIN %s ap ON ap.permission_id = p.id WHERE ap.account_id = ?', $this->table('permissions'), $this->table('accountPermissions')),
-            $this->mapPermission(...),
+        $rows = $this->all(
+            sprintf('SELECT p.*, ap.account_id AS assigned_owner, ap.permission_id AS assigned_permission FROM %s p INNER JOIN %s ap ON ap.permission_id = p.id WHERE ap.account_id = ?', $this->table('permissions'), $this->table('accountPermissions')),
             [$accountId],
         );
+
+        return $this->mapAssignments($rows, [$accountId]);
     }
 
     /**
@@ -69,11 +70,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
 
         $placeholders = implode(', ', array_fill(0, count($roleIds), '?'));
 
-        return $this->allMapped(
-            sprintf('SELECT p.* FROM %s p WHERE EXISTS (SELECT 1 FROM %s rp WHERE rp.permission_id = p.id AND rp.role_id IN (%s))', $this->table('permissions'), $this->table('rolePermissions'), $placeholders),
-            $this->mapPermission(...),
+        $rows = $this->all(
+            sprintf('SELECT p.*, rp.role_id AS assigned_owner, rp.permission_id AS assigned_permission FROM %s p INNER JOIN %s rp ON rp.permission_id = p.id WHERE rp.role_id IN (%s)', $this->table('permissions'), $this->table('rolePermissions'), $placeholders),
             $roleIds,
         );
+
+        return $this->mapAssignments($rows, $roleIds);
     }
 
     /**
@@ -118,6 +120,24 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
             'name' => $permission->name,
             'metadata' => DBLayerJson::encode($permission->metadata),
         ]);
+    }
+
+    /**
+     * @param list<array<string,mixed>> $rows
+     * @param list<string> $owners
+     * @return list<Permission>
+     */
+    private function mapAssignments(array $rows, array $owners): array
+    {
+        $permissions = [];
+        foreach ($rows as $row) {
+            $id = $this->string($row['id'] ?? null);
+            if ($id !== '' && ($row['assigned_permission'] ?? null) === $id && in_array($row['assigned_owner'] ?? null, $owners, true) && !isset($permissions[$id])) {
+                $permissions[$id] = $this->mapPermission($row);
+            }
+        }
+
+        return array_values($permissions);
     }
 
     /**

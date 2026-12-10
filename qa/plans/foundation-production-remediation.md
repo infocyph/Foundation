@@ -2006,3 +2006,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12av — Restore analyzer-clean native account and assignment operations
 
 - Exact 24dd181 run 48580067750 completed 21 mandatory passes, three analysis failures and six deferred jobs; all QA lanes passed. PHPStan and Psalm require non-empty assignment column keys (all three callers supply literal keys); express that contract precisely. Extract authoritative email comparison from the locked verification transaction to isolate the policy and reduce cognitive complexity 17 without changing semantics. No suppression, detector threshold or QA gate change. Exact-head hosted verification pending.
+
+### B16R02 / EP07au — Exact role and permission resolution
+
+- Preserve one bound joined query per role/direct/role-derived resolution, expose assignment identity columns and require exact owner and target identity before mapping. Deduplicate role-derived permissions by exact ID before decoding JSON, without SQL DISTINCT over native PostgreSQL JSON columns. Existing duplicate-role fixture still verifies a single permission and native JSON metadata; add wrong-case owner/role rejection. Intentional performance trade-off: overlapping roles may transfer duplicate SQL rows before application deduplication; measure in deferred qualification, and consider an indexed exact-key schema if necessary. One shared permission mapper helper, no new classes. Exact-head hosted verification pending. SEC-01, DATA-01, PERF-01.
