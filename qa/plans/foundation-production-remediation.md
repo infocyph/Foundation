@@ -1914,3 +1914,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP07an — Exact OAuth client identity on read boundaries
 
 - DBLayerOAuthClientStore previously used database collation equivalence for client lookup, redirect policy and scope policy reads. Replace raw reads with native QueryBuilder, check exact client identity before mapping credentials or accepting associated policy, and project only the required fields for policy reads. Preserve ordering and existing empty-value filtering. Add five-engine case-distinct client lookup, redirect and scope regressions. Mutation/upsert and parent identity locking are separate follow-on review; do not claim full client-store acceptance. No new production method or type. Exact-head hosted verification pending. SEC-01, DATA-01, STRUCT-11.
+
+### B16R02 / EP08aq — Serialize exact OAuth client policy replacement
+
+- Require a locked, exact persisted parent client identity before replacing redirect URIs or scope rows. Reject missing/collation-equivalent clients before DELETE and serialize concurrent replacements on the same parent with DBLayer native row locks and bounded transaction retry (three attempts, no uncertain-COMMIT retry). Add five-engine regressions proving rejected replacements leave prior redirects/scopes intact. One shared private guard, no new type. Client save/upsert and secret rotation concurrency remain separate. Exact-head hosted verification pending. SEC-01, DATA-01, DATA-03.

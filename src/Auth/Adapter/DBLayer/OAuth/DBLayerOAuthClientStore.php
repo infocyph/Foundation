@@ -123,9 +123,10 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     public function replaceRedirectUris(string $clientId, array $redirectUris, int $createdAt): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($clientId, $redirectUris, $createdAt): void {
+            $this->assertClientIdentity($connection, $clientId);
             $connection->table($this->table('oauthRedirectUris'))->where('client_id', '=', $clientId)->delete();
             $this->insertRedirectUris($connection, $clientId, $redirectUris, $createdAt);
-        });
+        }, 3);
     }
 
     /**
@@ -142,9 +143,10 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     public function replaceScopes(string $clientId, array $scopes, int $createdAt): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($clientId, $scopes, $createdAt): void {
+            $this->assertClientIdentity($connection, $clientId);
             $connection->table($this->table('oauthClientScopes'))->where('client_id', '=', $clientId)->delete();
             $this->insertScopes($connection, $clientId, $scopes, $createdAt);
-        });
+        }, 3);
     }
 
     /**
@@ -189,6 +191,19 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
         }
 
         return $values;
+    }
+
+    /** @throws \Throwable */
+    private function assertClientIdentity(Connection $connection, string $clientId): void
+    {
+        $row = $connection->table($this->table('oauthClients'))
+            ->addSelect('client_id')
+            ->where('client_id', '=', $clientId)
+            ->lockForUpdate()
+            ->first();
+        if ($row === null || ($row['client_id'] ?? null) !== $clientId) {
+            throw new \RuntimeException('OAuth policy replacement requires an existing exact client identity.');
+        }
     }
 
     /** @return array<string, mixed> */
