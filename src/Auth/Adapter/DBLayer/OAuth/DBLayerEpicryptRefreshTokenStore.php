@@ -244,6 +244,39 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         );
     }
 
+    private function replacementFailure(
+        RefreshTokenRecord $stored,
+        RefreshTokenRecord $replacement,
+        string $clientId,
+        ?string $dpopKeyThumbprint,
+        int $now,
+    ): ?RefreshTokenRotationStatus {
+        if ($now >= $stored->grant->expiresAt || $now >= $stored->idleExpiresAt) {
+            return RefreshTokenRotationStatus::EXPIRED;
+        }
+        if (!hash_equals($stored->grant->clientId, $clientId)) {
+            return RefreshTokenRotationStatus::CLIENT_MISMATCH;
+        }
+        $sender = $stored->grant->dpopKeyThumbprint;
+        if ($sender === null || $dpopKeyThumbprint === null
+            ? $sender !== $dpopKeyThumbprint
+            : !hash_equals($sender, $dpopKeyThumbprint)) {
+            return RefreshTokenRotationStatus::SENDER_MISMATCH;
+        }
+        if ($replacement->familyId !== $stored->familyId
+            || !$stored->grant->sameAuthorization($replacement->grant)
+            || $replacement->issuedAt !== $now
+            || $replacement->idleExpiresAt <= $now
+            || $replacement->idleExpiresAt > $stored->grant->expiresAt) {
+            return RefreshTokenRotationStatus::INVALID;
+        }
+        if (!$stored->grant->scopesContain($replacement->grant)) {
+            return RefreshTokenRotationStatus::SCOPE_MISMATCH;
+        }
+
+        return null;
+    }
+
     /**
      * @throws \RuntimeException
      * @throws \Throwable
@@ -331,39 +364,6 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         }
 
         return RefreshTokenRotationStatus::ROTATED;
-    }
-
-    private function replacementFailure(
-        RefreshTokenRecord $stored,
-        RefreshTokenRecord $replacement,
-        string $clientId,
-        ?string $dpopKeyThumbprint,
-        int $now,
-    ): ?RefreshTokenRotationStatus {
-        if ($now >= $stored->grant->expiresAt || $now >= $stored->idleExpiresAt) {
-            return RefreshTokenRotationStatus::EXPIRED;
-        }
-        if (!hash_equals($stored->grant->clientId, $clientId)) {
-            return RefreshTokenRotationStatus::CLIENT_MISMATCH;
-        }
-        $sender = $stored->grant->dpopKeyThumbprint;
-        if ($sender === null || $dpopKeyThumbprint === null
-            ? $sender !== $dpopKeyThumbprint
-            : !hash_equals($sender, $dpopKeyThumbprint)) {
-            return RefreshTokenRotationStatus::SENDER_MISMATCH;
-        }
-        if ($replacement->familyId !== $stored->familyId
-            || !$stored->grant->sameAuthorization($replacement->grant)
-            || $replacement->issuedAt !== $now
-            || $replacement->idleExpiresAt <= $now
-            || $replacement->idleExpiresAt > $stored->grant->expiresAt) {
-            return RefreshTokenRotationStatus::INVALID;
-        }
-        if (!$stored->grant->scopesContain($replacement->grant)) {
-            return RefreshTokenRotationStatus::SCOPE_MISMATCH;
-        }
-
-        return null;
     }
 
     /**

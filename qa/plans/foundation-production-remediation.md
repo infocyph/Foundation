@@ -1646,3 +1646,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - A native claim returning false must correspond to an existing family or token; a trigger-suppressed insert without a competing identity aborts the transaction. Confirm the temporary family deletion succeeds after an initial token conflict. Historical-token family revocation also checks the exact persisted token ID before modifying revocation state, rather than trusting database collation equality.
 - Extend existing SQLite suppression regression to prove an unexplained initial token claim failure rolls back its family reservation. All existing strict replacement and contention controls retained. Hosted verification pending. DATA-01, SEC-01, TYPE-01, FLOW-02.
+
+### EP12z — Hosted formatting correction and review reconciliation
+
+- Exact e027669 run 48505674780: all three analysis lanes passed. PHP 8.4 lowest and PHP 8.6 stable QA logs show Pest, syntax, integrity, duplicate/comment policy, PHPCS, Deptrac and Rector passed; Pint alone reported two source files. Correct public-static/private method ordering using PHPForge's explicit ordered_class_elements configuration. PHP 8.4 stable failed before tests during Microsoft ODBC package dependency resolution (unixodbc/odbcinst unavailable); retain SQL Server coverage and rerun hosted QA rather than weakening the gate.
+- Five remaining informational mixed-boundary threads received source-specific dispositions and were resolved: schemaMap, forkUnsafe, namedArrays, access-status transaction and refresh authorization-revocation transaction. Zero unresolved threads at inspection. No suppressions or scanner dismissals. Final exact-head verification remains required. FLOW-02, TYPE-01, STRUCT-01.
