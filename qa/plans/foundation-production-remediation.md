@@ -1818,3 +1818,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ai — Close MFA/OTP hosted style and throws findings
 
 - Exact afafdc3 run 48547908396 completed 15 passes, nine failures, six intentionally deferred jobs. Inspected QA lanes passed Pest but failed Pint on multiline recovery identity guard; all three analysis lanes failed, inspected Psalm reports missing LogicException throws documentation on the intentional no-enumeration test double. Correct the guard formatting and document the exception; keep all behavior and detectors. Exact-head hosted verification pending.
+
+### B16R03 / EP07al — Align explicit cache lock topology with store-local policy
+
+- CacheLayerFactory::lock previously inspected only global driver configuration, while make/applyLock merged local overrides. This could expose a different coordination backend/directory to application locks than to the selected cache. Use the same local/global merge and lock-store resolution in both paths, preserving native fallback and lazy explicit lock construction. Regression uses independent file lock directories and checks that the named lock contends with the cache's own lock but an unrelated global-only store does not. No new type or dependency. Exact-head hosted verification pending. DATA-04, SEC-01, STRUCT-11.

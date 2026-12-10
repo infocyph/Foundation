@@ -315,3 +315,47 @@ it('preserves native tag invalidation and metrics on isolated named application 
         ->and($metrics->export())->not->toBeEmpty()
         ->and($catalog->exportMetrics())->not->toBeEmpty();
 });
+
+it('uses the same store-local coordination lock for cache and named lock resolution', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-cache-local-lock-' . bin2hex(random_bytes(8));
+    mkdir($basePath . '/global', 0775, true);
+    mkdir($basePath . '/local', 0775, true);
+
+    $app = Foundation::cli([
+        'app' => ['base_path' => $basePath, 'capabilities' => ['cache']],
+        'cache' => [
+            'default' => 'memory',
+            'lock' => ['driver' => 'file', 'path' => 'global'],
+            'stores' => [
+                'memory' => ['driver' => 'memory', 'lock' => ['path' => 'local']],
+                'secondary' => ['driver' => 'memory'],
+            ],
+        ],
+    ]);
+    $manager = $app->make(CacheManager::class);
+    $cache = $manager->store('memory');
+    if (!$cache instanceof AuthenticationStateCacheInterface) {
+        throw new LogicException('Expected native authentication-state cache.');
+    }
+    $cacheLock = $cache->authenticationStateLock();
+    if ($cacheLock === null) {
+        throw new LogicException('Expected configured native cache lock.');
+    }
+    $namedLock = $manager->lock('memory');
+    $globalLock = $manager->lock('secondary');
+    $handle = $cacheLock->acquire('same-resource', 0.0, 10.0);
+    $other = null;
+    try {
+        expect($handle)->not->toBeNull()
+            ->and($namedLock->acquire('same-resource', 0.0, 10.0))->toBeNull();
+        $other = $globalLock->acquire('same-resource', 0.0, 10.0);
+        expect($other)->not->toBeNull();
+    } finally {
+        if ($handle !== null) {
+            $cacheLock->release($handle);
+        }
+        if ($other !== null) {
+            $globalLock->release($other);
+        }
+    }
+});

@@ -122,13 +122,17 @@ final readonly class CacheLayerFactory
         ?string $storeName = null,
         CacheInterface|Closure|null $resolvedStore = null,
     ): LockProviderInterface {
-        $lock = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
         $storeName = $this->lockStoreName($storeName);
         $store = $this->stores()[$storeName] ?? ['driver' => $storeName];
         $driver = $this->driver($storeName, $store);
+        $global = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
+        $local = ValueNormalizer::associativeArray($store['lock'] ?? []);
+        $lock = array_replace($global, $local);
 
         if (ValueNormalizer::nullableString($lock['driver'] ?? null) !== null) {
-            return $this->lockProvider($store, $lock, $driver);
+            [$lockStore, $lockDriver] = $this->resolveLockStore($store, $driver, $global, $local);
+
+            return $this->lockProvider($lockStore, $lock, $lockDriver);
         }
 
         $cache = $resolvedStore instanceof Closure
