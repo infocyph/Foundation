@@ -43,7 +43,7 @@ it('preserves recovery-code tombstones and winner-only CAS across competing cons
         #[\Override]
         public function findForAccount(string $accountId): array
         {
-            return $this->factors->findForAccount($accountId);
+            throw new LogicException('Recovery storage must not enumerate account factors: ' . $accountId);
         }
 
         #[\Override]
@@ -213,4 +213,25 @@ it('preserves exact immutable MFA identities during in-memory compare-and-swap',
         ->and($factors->findFactor('owner', $factor->id))->toBe($factor)
         ->and($factors->findFactor('OWNER', $factor->id))->toBeNull()
         ->and($factors->compareAndSwap($factor, $factor->activated()))->toBeTrue();
+});
+
+it('rejects invalid recovery timestamps and reserved factor identity without mutation', function (): void {
+    $factors = new InMemoryMfaFactorStore();
+    $codes = new OtpRecoveryCodeStore($factors);
+    $issued = new DateTimeImmutable('@1700000000');
+    $invalid = new DateTimeImmutable('@-1');
+    $digest = hash('sha256', 'recovery-code');
+    $codes->replace('account:owner', [$digest], $issued);
+    $id = 'otp-recovery-' . hash('sha256', 'owner');
+    $original = $factors->findFactor('owner', $id);
+    expect(fn() => $codes->replace('account:owner', [$digest], $invalid))->toThrow(RuntimeException::class, 'issuance timestamp')
+        ->and(fn() => $codes->consume('account:owner', $digest, $invalid))->toThrow(RuntimeException::class, 'use timestamp')
+        ->and($factors->findFactor('owner', $id))->toBe($original);
+
+    $wrong = new MfaFactor($id, 'owner', MfaFactorType::TOTP->value, 'wrong', false, 100);
+    $factors->save($wrong);
+    expect(fn() => $codes->metadata('account:owner'))->toThrow(RuntimeException::class, 'factor identity')
+        ->and(fn() => $codes->replace('account:owner', [$digest], $issued))->toThrow(RuntimeException::class, 'factor identity')
+        ->and(fn() => $codes->consume('account:owner', $digest, $issued))->toThrow(RuntimeException::class, 'factor identity')
+        ->and($factors->findFactor('owner', $id))->toBe($wrong);
 });

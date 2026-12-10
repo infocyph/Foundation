@@ -35,6 +35,10 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     public function consume(string $binding, string $hashedCode, DateTimeImmutable $usedAt): array
     {
         $accountId = $this->accountId($binding);
+        if ($usedAt->getTimestamp() < 0) {
+            throw new RuntimeException('OTP recovery use timestamp cannot be negative.');
+        }
+
         for ($attempt = 0; $attempt < self::MAX_CAS_ATTEMPTS; $attempt++) {
             $factor = $this->find($accountId);
             if ($factor === null) {
@@ -103,6 +107,9 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     public function replace(string $binding, array $hashedCodes, DateTimeImmutable $issuedAt): array
     {
         $accountId = $this->accountId($binding);
+        if ($issuedAt->getTimestamp() < 0) {
+            throw new RuntimeException('OTP recovery issuance timestamp cannot be negative.');
+        }
         $hashes = $this->hashes($hashedCodes);
         $total = count($hashes);
 
@@ -175,9 +182,19 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         return 'otp-recovery-' . hash('sha256', $accountId);
     }
 
+    /** @throws \RuntimeException */
     private function find(string $accountId): ?MfaFactor
     {
-        return $this->factors->findFactor($accountId, $this->factorId($accountId));
+        $factorId = $this->factorId($accountId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
+        if ($factor !== null && ($factor->id !== $factorId
+            || $factor->accountId !== $accountId
+            || $factor->type !== MfaFactorType::RECOVERY_CODE->value
+        )) {
+            throw new RuntimeException('Stored OTP recovery factor identity is invalid.');
+        }
+
+        return $factor;
     }
 
     /**
@@ -189,7 +206,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     {
         $validated = [];
         foreach ($hashes as $hash) {
-            if (!is_string($hash) || strlen($hash) !== 64 || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
+            if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
                 throw new RuntimeException('OTP recovery state requires SHA-256 hexadecimal digests.');
             }
             if (isset($validated[$hash])) {
