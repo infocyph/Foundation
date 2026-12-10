@@ -93,7 +93,10 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     public function register(OAuthClient $client, array $redirectUris, array $scopes): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($client, $redirectUris, $scopes): void {
-            $connection->table($this->table('oauthClients'))->insert($this->clientRecord($client));
+            if (!$connection->table($this->table('oauthClients'))->insert($this->clientRecord($client))) {
+                throw new \RuntimeException('Required OAuth client was not inserted.');
+            }
+
             $this->insertRedirectUris($connection, $client->clientId, $redirectUris, $client->createdAt);
             $this->insertScopes($connection, $client->clientId, $scopes, $client->createdAt);
         });

@@ -21,13 +21,11 @@ final readonly class DBLayerOAuthAccessRevocationStore extends DBLayerStore impl
     #[\Override]
     public function isRevoked(string $tokenId, int $now): bool
     {
-        return $this->exists(
-            sprintf(
-                'SELECT token_id FROM %s WHERE token_id = ? AND expires_at > ?',
-                $this->table('oauthAccessRevocations'),
-            ),
-            [$tokenId, $now],
-        );
+        return $this->query('oauthAccessRevocations')
+            ->select('token_id')
+            ->where('token_id', '=', $tokenId)
+            ->where('expires_at', '>', $now)
+            ->first() !== null;
     }
 
     /**

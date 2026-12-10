@@ -83,9 +83,10 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      */
     protected function tokenFamilyWasRevoked(string $table, string $familyId): bool
     {
-        return $this->first(
-            sprintf('SELECT id FROM %s WHERE family_id = ? AND revoked_at IS NOT NULL', $this->table($table)),
-            [$familyId],
-        ) !== null;
+        return $this->query($table)
+            ->select('id')
+            ->where('family_id', '=', $familyId)
+            ->whereNotNull('revoked_at')
+            ->first() !== null;
     }
 }

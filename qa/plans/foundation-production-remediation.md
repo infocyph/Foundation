@@ -1512,3 +1512,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Required single-row auth inserts must not ignore DBLayer's false insertion result. The common strict insertion helper and Epicrypt refresh replacement now fail explicitly on zero inserted rows, preventing a consumed/rotated source from committing without a replacement. Retain exception propagation and transaction ownership; no conflict-ignore substitution.
 - Add actual duplicate-replacement rotation rollback regression to the existing SQLite test before successful rotation and replay revocation. Hosted verification pending; zero-row trigger scenario not separately qualified.
+
+### EP08x / EP03 — Bound revocation probes and remove redundant helper
+
+- Audited the 27 concrete auth DBLayer adapter files for the shared raw exists helper and direct insert paths. The sole raw exists consumer now delegates to native projected first(); remove the unused helper. Token-family revocation now requests at most one ID rather than materializing all revoked family rows; DBLayer 6.4 exists() uses COUNT, so deliberately select one projected row instead. OAuth registration also checks strict client INSERT success before persisting child policy. Existing revocation/registration regression coverage retained; exact-head verification and performance measurement pending.
