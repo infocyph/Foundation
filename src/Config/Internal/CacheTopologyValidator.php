@@ -55,6 +55,7 @@ final readonly class CacheTopologyValidator
         $cache = is_string($cache) && $cache !== '' ? $cache : 'storage/cache';
         $directory = PathManager::isAbsolute($cache) ? $cache : $base . DIRECTORY_SEPARATOR . $cache;
         $file = PathManager::isAbsolute($path) ? $path : $base . DIRECTORY_SEPARATOR . $path;
+
         return PathManager::containsLocalFile($directory, $file);
     }
 
@@ -162,8 +163,8 @@ final readonly class CacheTopologyValidator
                 continue;
             }
 
-            $file = $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null;
-            if (!is_string($file) || $file === '' || !$this->isNodeCachePath($file)) {
+            $file = ValueNormalizer::nullableString($store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null);
+            if ($file === null || !$this->isNodeCachePath($file)) {
                 $issues[] = new ConfigIssue(
                     sprintf('cache.stores.%s node SQLite files must be inside the configured cache directory.', $name),
                     'cache.stores.' . $name,

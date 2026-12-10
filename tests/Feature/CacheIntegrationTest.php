@@ -134,7 +134,7 @@ it('passes CacheLayer-native tier descriptors and applies Foundation lock policy
 it('rejects malformed native tier descriptor keys rather than discarding them', function (): void {
     $resolver = new \Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver(
         new \Infocyph\Foundation\Config\ConfigRepository([]),
-        static fn(?string $name): never => throw new \LogicException('Unexpected database resolution.'),
+        static fn(?string $name): never => throw new \LogicException('Unexpected database resolution: ' . ($name ?? 'default')),
     );
 
     expect(fn() => $resolver->resolve('tiered', ['tiers' => [['driver' => 'memory', 'unexpected']]]))

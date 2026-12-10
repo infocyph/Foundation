@@ -177,7 +177,7 @@ it('rejects node cache path traversal and symlink escapes consistently at readin
         $factory = new CacheLayerFactory(
             $config,
             new PathManager($base, ['cache' => 'storage/cache']),
-            static fn(?string $name = null): never => throw new LogicException('Unexpected database resolution.'),
+            static fn(?string $name = null): never => throw new LogicException('Unexpected database resolution: ' . ($name ?? 'default')),
         );
         foreach (['storage/cache/../../outside/escaped.sqlite', 'storage/cache/escape/escaped.sqlite', 'storage/cache'] as $file) {
             $config->set('cache.stores', ['node' => ['driver' => 'node', 'sqlite_file' => $file]]);
