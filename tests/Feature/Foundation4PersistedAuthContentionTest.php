@@ -1070,6 +1070,19 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($authorizations->recent(1, 'client')[0]->authorizationId)->toBe('authorization-1')
             ->and($authorizations->recent(1, 'unrelated'))->toBe([]);
 
+        $secretClient = new OAuthClient('secret-row', 'secret-client', OAuthClientType::Confidential, OAuthClientAuthenticationMethod::ClientSecretBasic, 'old-hash', [OAuthGrantType::ClientCredentials], ['api'], true, 1_700_000_000, 1_700_000_000);
+        $clientStore->register($secretClient, [], []);
+        expect($clientStore->replaceSecretHash($secretClient, 'rotated-hash', 1_700_000_001))->toBeTrue()
+            ->and($clientStore->replaceSecretHash($secretClient, 'stale-rehash', 1_700_000_001))->toBeFalse()
+            ->and($clientStore->setEnabled('SECRET-CLIENT', false, 1_700_000_002))->toBeFalse()
+            ->and($clientStore->setEnabled('secret-client', false, 1_700_000_002))->toBeTrue();
+        $disabledClient = $clientStore->find('secret-client');
+        \PHPUnit\Framework\Assert::assertInstanceOf(OAuthClient::class, $disabledClient);
+        expect($disabledClient->secretHash)->toBe('rotated-hash')
+            ->and($clientStore->replaceSecretHash($disabledClient, 'disabled-rehash', 1_700_000_003))->toBeFalse()
+            ->and($clientStore->setEnabled('secret-client', true, 1_700_000_003))->toBeTrue()
+            ->and($clientStore->find('secret-client')?->secretHash)->toBe('rotated-hash');
+
         // Force an unrelated secondary unique-key conflict without changing
         // the new record's ID. It must propagate, not return a duplicate ID.
         $third = new RefreshTokenRecord(str_repeat('C', 32), str_repeat('H', 43), $grant, 1_700_000_002, 1_700_000_099);

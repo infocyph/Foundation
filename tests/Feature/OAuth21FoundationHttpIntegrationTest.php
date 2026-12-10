@@ -494,6 +494,12 @@ final class FoundationOAuthClientStoreProbe implements OAuthClientStoreInterface
         $this->inner->replaceScopes($clientId, $scopes, $createdAt);
     }
 
+    #[\Override]
+    public function replaceSecretHash(OAuthClient $expected, #[\SensitiveParameter] string $hash, int $updatedAt): bool
+    {
+        return $this->inner->replaceSecretHash($expected, $hash, $updatedAt);
+    }
+
     public function resetCounts(): void
     {
         $this->findReads = 0;
@@ -513,5 +519,11 @@ final class FoundationOAuthClientStoreProbe implements OAuthClientStoreInterface
         ++$this->scopeReads;
 
         return $this->inner->scopes($clientId);
+    }
+
+    #[\Override]
+    public function setEnabled(string $clientId, bool $enabled, int $updatedAt): bool
+    {
+        return $this->inner->setEnabled($clientId, $enabled, $updatedAt);
     }
 }

@@ -138,19 +138,23 @@ final readonly class OAuthClientManager
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
     public function rotateSecret(string $clientId): string
     {
         $client = $this->enabled($clientId);
-        if (!$client instanceof OAuthClient || !$client->confidential()) {
+        if (!$client instanceof OAuthClient || !$client->confidential() || $client->secretHash === null) {
             throw new \InvalidArgumentException('OAuth client does not support a client secret.');
         }
 
         $secret = $this->tokens->issue(64);
-        $this->clients->save($this->withSecretHash(
+        if (!$this->clients->replaceSecretHash(
             $client,
             $this->hasher->hash($secret, ['purpose' => 'oauth_client_secret']),
-        ));
+            $this->clock->now(),
+        )) {
+            throw new \RuntimeException('OAuth client state changed during secret rotation; retry the operation.');
+        }
 
         return $secret;
     }
@@ -163,28 +167,7 @@ final readonly class OAuthClientManager
 
     public function setEnabled(string $clientId, bool $enabled): bool
     {
-        $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient || $client->clientId !== $clientId) {
-            return false;
-        }
-
-        $now = $this->clock->now();
-        $this->clients->save(new OAuthClient(
-            id: $client->id,
-            clientId: $client->clientId,
-            type: $client->type,
-            authenticationMethod: $client->authenticationMethod,
-            secretHash: $client->secretHash,
-            grants: $client->grants,
-            audiences: $client->audiences,
-            enabled: $enabled,
-            createdAt: $client->createdAt,
-            updatedAt: $now,
-            disabledAt: $enabled ? null : $now,
-            metadata: $client->metadata,
-        ));
-
-        return true;
+        return $this->clients->setEnabled($clientId, $enabled, $this->clock->now());
     }
 
     /**
@@ -379,28 +362,12 @@ final readonly class OAuthClientManager
         if (!$result->verified) {
             return null;
         }
-        if ($result->needsRehash && is_string($result->rehash) && $result->rehash !== '') {
-            $this->clients->save($this->withSecretHash($client, $result->rehash));
+        if ($result->needsRehash && is_string($result->rehash) && $result->rehash !== ''
+            && !$this->clients->replaceSecretHash($client, $result->rehash, $this->clock->now())
+        ) {
+            return null;
         }
 
         return $client;
-    }
-
-    private function withSecretHash(OAuthClient $client, string $hash): OAuthClient
-    {
-        return new OAuthClient(
-            id: $client->id,
-            clientId: $client->clientId,
-            type: $client->type,
-            authenticationMethod: $client->authenticationMethod,
-            secretHash: $hash,
-            grants: $client->grants,
-            audiences: $client->audiences,
-            enabled: $client->enabled,
-            createdAt: $client->createdAt,
-            updatedAt: $this->clock->now(),
-            disabledAt: $client->disabledAt,
-            metadata: $client->metadata,
-        );
     }
 }

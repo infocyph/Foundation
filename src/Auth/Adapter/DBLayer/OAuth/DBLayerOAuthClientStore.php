@@ -149,6 +149,31 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
         }, 3);
     }
 
+    /** @throws \Throwable */
+    #[\Override]
+    public function replaceSecretHash(OAuthClient $expected, #[\SensitiveParameter] string $hash, int $updatedAt): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($expected, $hash, $updatedAt): bool {
+            $row = $this->lockedClient($connection, $expected->clientId);
+            if ($row === null
+                || ($row['id'] ?? null) !== $expected->id
+                || $this->intOrNull($row['created_at'] ?? null) !== $expected->createdAt
+                || ($row['secret_hash'] ?? null) !== $expected->secretHash
+                || $expected->secretHash === null
+                || ($row['auth_method'] ?? null) !== $expected->authenticationMethod->value
+                || !$this->truthy($row['enabled'] ?? false)
+                || ($row['disabled_at'] ?? null) !== null
+            ) {
+                return false;
+            }
+
+            $connection->table($this->table('oauthClients'))->where('client_id', '=', $expected->clientId)
+                ->update(['secret_hash' => $hash, 'updated_at' => $updatedAt]);
+
+            return true;
+        }, 3) === true;
+    }
+
     /**
      * @throws \InvalidArgumentException
      * @throws \LogicException
@@ -169,13 +194,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
                 return;
             }
 
-            $row = $connection->table($table)
-                ->addSelectAs('id', 'id')
-                ->addSelectAs('client_id', 'client_id')
-                ->addSelectAs('created_at', 'created_at')
-                ->where('client_id', '=', $client->clientId)
-                ->lockForUpdate()
-                ->first();
+            $row = $this->lockedClient($connection, $client->clientId);
             if ($row === null
                 || ($row['id'] ?? null) !== $client->id
                 || ($row['client_id'] ?? null) !== $client->clientId
@@ -221,14 +240,25 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     }
 
     /** @throws \Throwable */
+    #[\Override]
+    public function setEnabled(string $clientId, bool $enabled, int $updatedAt): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($clientId, $enabled, $updatedAt): bool {
+            if ($this->lockedClient($connection, $clientId) === null) {
+                return false;
+            }
+
+            $connection->table($this->table('oauthClients'))->where('client_id', '=', $clientId)
+                ->update(['enabled' => $enabled, 'disabled_at' => $enabled ? null : $updatedAt, 'updated_at' => $updatedAt]);
+
+            return true;
+        }, 3) === true;
+    }
+
+    /** @throws \Throwable */
     private function assertClientIdentity(Connection $connection, string $clientId): void
     {
-        $row = $connection->table($this->table('oauthClients'))
-            ->addSelectAs('client_id', 'client_id')
-            ->where('client_id', '=', $clientId)
-            ->lockForUpdate()
-            ->first();
-        if ($row === null || ($row['client_id'] ?? null) !== $clientId) {
+        if ($this->lockedClient($connection, $clientId) === null) {
             throw new \RuntimeException('OAuth policy replacement requires an existing exact client identity.');
         }
     }
@@ -309,6 +339,19 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
         if (!$connection->table($this->table('oauthClientScopes'))->insert($rows)) {
             throw new \RuntimeException('OAuth scope policy was not persisted.');
         }
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     * @throws \Throwable
+     */
+    private function lockedClient(Connection $connection, string $clientId): ?array
+    {
+        $row = $connection->table($this->table('oauthClients'))->where('client_id', '=', $clientId)
+            ->lockForUpdate()
+            ->first();
+
+        return $row !== null && ($row['client_id'] ?? null) === $clientId ? $row : null;
     }
 
     /**
