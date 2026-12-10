@@ -1589,3 +1589,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP03l / EP10l — Reuse canonical local path classification for operations and workers
 
 - Execution history, runtime registry and worker topology duplicated the absolute-path predicate owned by PathManager::isAbsolute. Source spellings have different backslash runs but identical PHP single-quoted runtime pattern. Use the existing owner without changing path joins, defaults, filesystem permissions or relative/absolute behavior. Existing operations and generated worker topology regressions remain the verification gate. Hosted exact-head QA pending.
+
+### EP07x / EP08y — Epicrypt refresh replacement conformance
+
+- Exact predecessor f7fa641: Security & Standards 48496997046 passed 24 mandatory jobs, six intentionally skipped; HTTP qualification skipped. Seven unresolved Psalm threads. All 13 published dependency floors aligned (including DBLayer 6.4).
+- Epicrypt 3.4 RefreshTokenStoreInterface and its conformance suite require identical family and authorization, scope narrowing, exact issue time and bounded idle expiry. Validate before mutation using native sameAuthorization/scopesContain, constant-time non-null sender comparison, and native status precedence. Preserve historical replay and strict insertion rollback.
+- Extend SQLite regression for foreign family, scope expansion, wrong issue time and unchanged current state. Use a distinct family for the preexisting token-ID conflict fixture. Family uniqueness, linearizable revocation/rotation and full native conformance across database engines remain open. No schema/API change in this batch; hosted verification pending. SEC-01, DATA-01, COMPAT-02, FLOW-02.

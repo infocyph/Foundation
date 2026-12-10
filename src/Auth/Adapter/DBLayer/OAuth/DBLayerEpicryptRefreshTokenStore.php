@@ -245,14 +245,27 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
 
             return RefreshTokenRotationStatus::REUSED;
         }
+        if ($now >= $stored->grant->expiresAt || $now >= $stored->idleExpiresAt) {
+            return RefreshTokenRotationStatus::EXPIRED;
+        }
         if (!hash_equals($stored->grant->clientId, $clientId)) {
             return RefreshTokenRotationStatus::CLIENT_MISMATCH;
         }
-        if ($stored->grant->dpopKeyThumbprint !== $dpopKeyThumbprint) {
+        $sender = $stored->grant->dpopKeyThumbprint;
+        if ($sender === null || $dpopKeyThumbprint === null
+            ? $sender !== $dpopKeyThumbprint
+            : !hash_equals($sender, $dpopKeyThumbprint)) {
             return RefreshTokenRotationStatus::SENDER_MISMATCH;
         }
-        if ($now >= $stored->grant->expiresAt || $now >= $stored->idleExpiresAt) {
-            return RefreshTokenRotationStatus::EXPIRED;
+        if ($replacement->familyId !== $stored->familyId
+            || !$stored->grant->sameAuthorization($replacement->grant)
+            || $replacement->issuedAt !== $now
+            || $replacement->idleExpiresAt <= $now
+            || $replacement->idleExpiresAt > $stored->grant->expiresAt) {
+            return RefreshTokenRotationStatus::INVALID;
+        }
+        if (!$stored->grant->scopesContain($replacement->grant)) {
+            return RefreshTokenRotationStatus::SCOPE_MISMATCH;
         }
         if ($this->findRow($transaction, $replacement->tokenId) !== null) {
             return RefreshTokenRotationStatus::CONFLICT;

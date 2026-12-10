@@ -83,7 +83,24 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
                 ->and($store->inspect($current, 101))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         });
 
-        expect($store->create($replacement))->toBeTrue();
+        $foreignFamily = new RefreshTokenRecord($replacement->tokenId, str_repeat('G', 43), $grant, 200, 900);
+        $expandedGrant = new RefreshTokenGrant(
+            $grant->authorizationId,
+            $grant->subject,
+            $grant->clientId,
+            $grant->audiences,
+            ['profile.read', 'admin'],
+            $grant->expiresAt,
+        );
+        $expanded = new RefreshTokenRecord($replacement->tokenId, $familyId, $expandedGrant, 200, 900);
+        $wrongIssueTime = new RefreshTokenRecord($replacement->tokenId, $familyId, $grant, 199, 900);
+        expect($store->rotate($current, $foreignFamily, 'client-1', null, 200))->toBe(RefreshTokenRotationStatus::INVALID)
+            ->and($store->rotate($current, $expanded, 'client-1', null, 200))->toBe(RefreshTokenRotationStatus::SCOPE_MISMATCH)
+            ->and($store->rotate($current, $wrongIssueTime, 'client-1', null, 200))->toBe(RefreshTokenRotationStatus::INVALID)
+            ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE)
+            ->and($store->inspect($replacement, 200))->toBe(RefreshTokenInspectionStatus::INVALID);
+
+        expect($store->create($foreignFamily))->toBeTrue();
         expect($store->rotate($current, $replacement, 'client-1', null, 200))->toBe(RefreshTokenRotationStatus::CONFLICT)
             ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         $connection->table($tables->oauthRefreshTokens())->where('id', '=', $replacement->tokenId)->delete();
