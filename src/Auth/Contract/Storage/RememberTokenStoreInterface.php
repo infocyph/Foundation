@@ -12,7 +12,8 @@ interface RememberTokenStoreInterface
 
     public function findBySelector(string $selector): ?RememberTokenRecord;
 
-    public function markUsed(string $recordId, int $usedAt): void;
+    /** Return the authoritative active token after recording use, or null if no longer active. */
+    public function markUsed(RememberTokenRecord $expected, int $usedAt): ?RememberTokenRecord;
 
     public function revokeFamily(string $familyId): void;
 

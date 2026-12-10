@@ -70,8 +70,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $tokenHash,
             $saveReplacement,
         ): bool {
-            $owner = $this->familyQuery($connection, $table, $familyId)->lockForUpdate()->first();
-            if (!$this->matchesFamily($owner, $table, $familyId, $accountId) || ($owner['revoked_at'] ?? null) !== null) {
+            if (!$this->lockActiveFamily($connection, $table, $familyId, $accountId)) {
                 return false;
             }
 
@@ -122,6 +121,14 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         }
 
         return $this->matchesFamily($this->familyQuery($this->connection(), $table, $familyId)->first(), $table, $familyId, $accountId);
+    }
+
+    /** @throws \Throwable */
+    protected function lockActiveFamily(Connection $connection, string $table, string $familyId, string $accountId): bool
+    {
+        $owner = $this->familyQuery($connection, $table, $familyId)->lockForUpdate()->first();
+
+        return $this->matchesFamily($owner, $table, $familyId, $accountId) && ($owner['revoked_at'] ?? null) === null;
     }
 
     /** @param array<string, mixed>|null $owner */

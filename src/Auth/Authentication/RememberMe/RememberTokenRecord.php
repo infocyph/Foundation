@@ -28,6 +28,18 @@ final readonly class RememberTokenRecord extends AbstractFamilyTokenRecord
         parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata);
     }
 
+    public function matchesCredential(self $other): bool
+    {
+        return $this->id === $other->id
+            && $this->accountId === $other->accountId
+            && $this->familyId === $other->familyId
+            && $this->deviceId === $other->deviceId
+            && $this->selector === $other->selector
+            && hash_equals($this->verifierHash, $other->verifierHash)
+            && $this->issuedAt === $other->issuedAt
+            && $this->expiresAt === $other->expiresAt;
+    }
+
     public function withLastUsedAt(int $lastUsedAt): self
     {
         return new self(

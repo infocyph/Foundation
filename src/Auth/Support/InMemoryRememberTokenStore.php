@@ -30,15 +30,21 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
     }
 
     #[\Override]
-    public function markUsed(string $recordId, int $usedAt): void
+    public function markUsed(RememberTokenRecord $expected, int $usedAt): ?RememberTokenRecord
     {
-        $record = $this->find($recordId);
-
-        if ($record === null || $record->isRevoked() || ($record->lastUsedAt !== null && $usedAt <= $record->lastUsedAt)) {
-            return;
+        $record = $this->find($expected->id);
+        if ($record === null || !$record->matchesCredential($expected) || $record->isRevoked()
+            || $record->rotatedAt !== null || $record->isExpiredAt($this->clock->now())
+            || $this->wasFamilyRevoked($record->familyId)
+        ) {
+            return null;
         }
 
-        $this->records[$recordId] = $record->withLastUsedAt($usedAt);
+        if ($record->lastUsedAt !== null && $usedAt <= $record->lastUsedAt) {
+            return $record;
+        }
+
+        return $this->records[$expected->id] = $record->withLastUsedAt($usedAt);
     }
 
     /**

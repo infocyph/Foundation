@@ -115,8 +115,10 @@ final readonly class RememberMeManager
         }
 
         $usedAt = $this->clock->now();
-        $this->store->markUsed($record->id, $usedAt);
-        $record = $record->withLastUsedAt($usedAt);
+        $record = $this->store->markUsed($record, $usedAt);
+        if ($record === null) {
+            return new RememberMeResult(RememberTokenStatus::INVALID, code: 'invalid_remember_token', context: $context);
+        }
 
         return new RememberMeResult(RememberTokenStatus::VERIFIED, record: $record, code: 'remember_token_verified', context: $context);
     }

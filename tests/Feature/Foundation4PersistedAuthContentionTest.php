@@ -227,12 +227,12 @@ it('commits one persisted auth transition across independent competing processes
                     ->and($remember->rotateIfActive($wrongCaseRemember, AuthContentionFixture::token('remember', 'wrong-case', $now)))->toBeFalse()
                     ->and($remember->find('source')?->rotatedAt)->toBeNull();
                 $remember->revokeFamily('FAMILY');
-                $remember->markUsed('SOURCE', $now + 10);
+                expect($remember->markUsed($wrongCaseRemember, $now + 10))->toBeNull();
                 expect($remember->wasFamilyRevoked('FAMILY'))->toBeFalse()
                     ->and($remember->find('source')?->isRevoked())->toBeFalse()
                     ->and($remember->find('source')?->lastUsedAt)->toBeNull();
-                $remember->markUsed('source', $now);
-                $remember->markUsed('source', $now - 1);
+                expect($remember->markUsed($record, $now)?->lastUsedAt)->toBe($now)
+                    ->and($remember->markUsed($record, $now - 1)?->lastUsedAt)->toBe($now);
                 expect($remember->find('source')?->lastUsedAt)->toBe($now);
             }
             foreach (['first', 'second'] as $worker) {

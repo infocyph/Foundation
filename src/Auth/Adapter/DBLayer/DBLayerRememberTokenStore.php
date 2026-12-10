@@ -55,19 +55,30 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Throwable
      */
     #[\Override]
-    public function markUsed(string $recordId, int $usedAt): void
+    public function markUsed(RememberTokenRecord $expected, int $usedAt): ?RememberTokenRecord
     {
-        $this->connection()->transaction(function (Connection $connection) use ($recordId, $usedAt): void {
-            $query = $connection->table($this->table('rememberTokens'))->where('id', '=', $recordId)->whereNull('revoked_at');
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->addSelectAs('last_used_at', 'last_used_at')->lockForUpdate()->first();
-            if ($row === null || ($row['id'] ?? null) !== $recordId) {
-                return;
+        return $this->connection()->transaction(function (Connection $connection) use ($expected, $usedAt): ?RememberTokenRecord {
+            if (!$this->lockActiveFamily($connection, 'rememberTokens', $expected->familyId, $expected->accountId)) {
+                return null;
             }
 
-            $lastUsedAt = $this->intOrNull($row['last_used_at'] ?? null);
-            if ($lastUsedAt === null || $usedAt > $lastUsedAt) {
-                $query->update(['last_used_at' => $usedAt]);
+            $query = $connection->table($this->table('rememberTokens'))->where('id', '=', $expected->id)
+                ->whereNull('revoked_at')->whereNull('rotated_at')->where('expires_at', '>', $this->now());
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null) {
+                return null;
             }
+
+            $actual = $this->mapRecord($row);
+            if (!$actual->matchesCredential($expected)) {
+                return null;
+            }
+
+            if ($actual->lastUsedAt !== null && $usedAt <= $actual->lastUsedAt) {
+                return $actual;
+            }
+
+            return $query->update(['last_used_at' => $usedAt]) === 1 ? $actual->withLastUsedAt($usedAt) : null;
         }, 3);
     }
 
