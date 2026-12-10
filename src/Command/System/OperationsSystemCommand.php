@@ -66,11 +66,6 @@ final class OperationsSystemCommand extends SystemCommand
         ];
     }
 
-    private static function tableValue(mixed $value): bool|float|int|string|null
-    {
-        return $value === null || is_scalar($value) ? $value : json_encode($value, JSON_THROW_ON_ERROR);
-    }
-
     private function authorize(string $question): bool
     {
         if ($this->flag('force')) {

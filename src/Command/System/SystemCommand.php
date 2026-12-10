@@ -21,6 +21,11 @@ abstract class SystemCommand extends Command
         throw new \LogicException('Foundation system command definitions are owned by CommandCatalog.');
     }
 
+    final protected static function tableValue(mixed $value): bool|float|int|string|null
+    {
+        return $value === null || is_scalar($value) ? $value : json_encode($value, JSON_THROW_ON_ERROR);
+    }
+
     final protected function canonicalName(): string
     {
         return $this->context()->definition()->commandName();
