@@ -12,9 +12,6 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -30,11 +27,8 @@ it('rolls back only the additive OAuth revision and preserves the current auth s
     $tables = new AuthTables();
     $base = new AuthSchema($tables);
     $oauth = new AuthOAuthRevisionSchema($tables);
-    $oauthEpicrypt = new AuthOAuthEpicryptRevisionSchema($tables);
-    $oauthProtocol = new AuthOAuthEpicryptProtocolSchema($tables);
-    $families = new AuthOAuthRefreshFamilySchema($tables);
     $released = new MigrationRunner($connection, [$base]);
-    $runner = new MigrationRunner($connection, [$base, $oauth, $oauthEpicrypt, $oauthProtocol, $families]);
+    $runner = new MigrationRunner($connection, [$base, $oauth]);
     $schema = new SchemaManager($connection);
 
     try {
@@ -47,8 +41,8 @@ it('rolls back only the additive OAuth revision and preserves the current auth s
             'metadata' => null,
         ]);
 
-        expect($runner->run())->toBe([$oauth->id(), $oauthEpicrypt->id(), $oauthProtocol->id(), $families->id()])
-            ->and($runner->rollback(1))->toBe([$families->id(), $oauthProtocol->id(), $oauthEpicrypt->id(), $oauth->id()]);
+        expect($runner->run())->toBe([$oauth->id()])
+            ->and($runner->rollback(1))->toBe([$oauth->id()]);
 
         foreach ($tables->oauth() as $table) {
             expect($schema->hasTable($table))->toBeFalse();
@@ -57,7 +51,7 @@ it('rolls back only the additive OAuth revision and preserves the current auth s
             expect($schema->hasTable($table))->toBeTrue();
         }
         expect($connection->select('SELECT id FROM ' . $tables->accounts() . ' WHERE id = ?', ['account-preserved']))->toHaveCount(1)
-            ->and($runner->run())->toBe([$oauth->id(), $oauthEpicrypt->id(), $oauthProtocol->id(), $families->id()]);
+            ->and($runner->run())->toBe([$oauth->id()]);
 
         foreach ($tables->oauth() as $table) {
             expect($schema->hasTable($table))->toBeTrue();

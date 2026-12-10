@@ -123,12 +123,7 @@ final readonly class AuthSchemaInstaller
     {
         $migrations = [
             $this->schema,
-            ...($this->oauthEnabled ? [
-                $this->oauthSchema(),
-                new AuthOAuthEpicryptRevisionSchema($this->tables),
-                new AuthOAuthEpicryptProtocolSchema($this->tables),
-                new AuthOAuthRefreshFamilySchema($this->tables),
-            ] : []),
+            ...($this->oauthEnabled ? [$this->oauthSchema()] : []),
             ...($this->personalAccessTokensEnabled ? [$this->personalAccessTokenSchema()] : []),
         ];
 

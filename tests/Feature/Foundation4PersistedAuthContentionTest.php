@@ -54,9 +54,6 @@ use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
@@ -957,7 +954,7 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             expect($schema->hasTable($table))->toBeFalse();
         }
         $created = true;
-        new MigrationRunner($database, [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptRevisionSchema($tables), new AuthOAuthEpicryptProtocolSchema($tables), new AuthOAuthRefreshFamilySchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
+        new MigrationRunner($database, [new AuthOAuthRevisionSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $replay = new DBLayerEpicryptJwtReplayStore($services, $tables);
         $status = new DBLayerEpicryptAccessTokenStatusStore($services, $tables);

@@ -25,7 +25,7 @@ final readonly class AuthOAuthRevisionSchema implements Migration
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
-        foreach (array_reverse($this->legacyTables()) as $table) {
+        foreach (array_reverse($this->tables->oauth()) as $table) {
             $schema->dropIfExists($table);
             $context->checkpoint();
         }
@@ -34,7 +34,7 @@ final readonly class AuthOAuthRevisionSchema implements Migration
     #[\Override]
     public function id(): string
     {
-        return '20260826000000_foundation_auth_oauth';
+        return '20261210010000_foundation_auth_oauth_current';
     }
 
     /**
@@ -54,6 +54,7 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         $this->createAuthorizations($schema);
         $this->createConsents($schema);
         $this->createRefreshTokens($schema);
+        $this->createProtocolState($schema);
         $context->checkpoint();
     }
 
@@ -180,20 +181,44 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $table->bigInteger('expires_at')->index();
             $table->bigInteger('rotated_at')->nullable();
             $table->bigInteger('revoked_at')->nullable()->index();
+            $table->bigInteger('idle_expires_at')->nullable()->index();
+            $table->string('dpop_jkt', 64)->nullable()->index();
             $table->json('metadata')->nullable();
+        });
+        $schema->create($this->tables->oauthRefreshFamilies(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('authorization_id', 64)->index();
+            $table->bigInteger('expires_at')->index();
+            $table->bigInteger('revision')->default(0);
+            $table->bigInteger('revoked_at')->nullable();
         });
     }
 
-    /** @return list<string> */
-    private function legacyTables(): array
+    /** @throws \Throwable */
+    private function createProtocolState(SchemaManager $schema): void
     {
-        return [
-            $this->tables->oauthClients(),
-            $this->tables->oauthRedirectUris(),
-            $this->tables->oauthClientScopes(),
-            $this->tables->oauthConsents(),
-            $this->tables->oauthAuthorizations(),
-            $this->tables->oauthRefreshTokens(),
-        ];
+        $schema->create($this->tables->oauthAuthorizationCodeStates(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('authorization_id', 64)->index();
+            $table->bigInteger('expires_at')->index();
+            $table->string('state_digest', 64);
+            $table->bigInteger('consumed_at')->nullable()->index();
+        });
+        $schema->create($this->tables->oauthAccessStatuses(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->text('issuer');
+            $table->string('token_id', 128)->index();
+            $table->string('subject', 255)->index();
+            $table->string('client_id', 128)->index();
+            $table->string('authorization_id', 255)->nullable()->index();
+            $table->bigInteger('expires_at')->index();
+            $table->bigInteger('revoked_at')->nullable()->index();
+        });
+        $schema->create($this->tables->oauthReplayStates(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('namespace_hash', 64)->index();
+            $table->string('token_id', 128);
+            $table->bigInteger('expires_at')->index();
+        });
     }
 }

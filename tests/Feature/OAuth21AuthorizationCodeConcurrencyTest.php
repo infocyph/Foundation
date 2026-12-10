@@ -9,7 +9,6 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -45,7 +44,7 @@ it('allows exactly one authorization-code redemption across two independent proc
     $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
     $tables = new AuthTables();
     $connection = $factory->connection();
-    $runner = new MigrationRunner($connection, [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptRevisionSchema($tables)]);
+    $runner = new MigrationRunner($connection, [new AuthOAuthRevisionSchema($tables)]);
     $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
 
     $child = <<<'PHP'

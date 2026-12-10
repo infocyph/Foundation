@@ -311,15 +311,12 @@ the current schema and preserve its account, session, MFA and application-token
 state when enabling OAuth. Previous-major schema conversion is outside the
 Foundation 4 contract; see the :doc:`setup guide </foundation-4-migration>`.
 
-The current OAuth migration adds a durable refresh-family registry. Stop old
-OAuth-serving processes before running the migration, preserve a verified
-database snapshot, provision the schema, and verify readiness before starting
-the new generation. The migration backfills existing family identities from
-retained refresh-token rows without changing their token IDs or hashes.
-A historical family containing inconsistent authorization identities must be
-investigated before activation; do not bypass a failed migration. Revocation
-state is family-wide, and a previously revoked member causes the migrated
-family to remain revoked. Do not run old and new OAuth writers concurrently.
+The current OAuth schema provisions code state, access status, replay state,
+sender constraints and the durable refresh-family registry in one installation.
+Historical OAuth schema upgrades and family backfills are not supported.
+Prepare a fresh schema or migrate explicitly outside Foundation with a verified
+backup and application-owned data-transfer plan. Revocation remains family-wide.
+Do not run old and new OAuth writers concurrently.
 
 Enablement sequence
 ~~~~~~~~~~~~~~~~~~~

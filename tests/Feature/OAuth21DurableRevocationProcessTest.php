@@ -9,7 +9,6 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -34,7 +33,7 @@ it('persists access and authorization revocation across fresh processes without 
     $authorizationId = 'authorization-durable';
     $tables = new AuthTables();
     $factory = oauth21DurableRevocationFactory($database, 'setup');
-    $runner = new MigrationRunner($factory->connection(), [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptProtocolSchema($tables)]);
+    $runner = new MigrationRunner($factory->connection(), [new AuthOAuthRevisionSchema($tables)]);
     $authorizations = new DBLayerEpicryptOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
 
     $writerScript = <<<'PHP'

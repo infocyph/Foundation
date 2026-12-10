@@ -6,9 +6,6 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\DBLayer\Connection\ConnectionConfig;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -26,8 +23,6 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
     $migrations = [
         new AuthSchema($tables),
         new AuthOAuthRevisionSchema($tables),
-        new AuthOAuthEpicryptRevisionSchema($tables),
-        new AuthOAuthEpicryptProtocolSchema($tables),
     ];
     $writer = null;
     $changed = null;
@@ -40,7 +35,7 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
         $schema = new SchemaManager($writer);
         expect($schema->hasColumn($tables->passkeyCredentials(), 'credential_record'))->toBeTrue();
         foreach ($tables->oauth() as $table) {
-            expect($schema->hasTable($table))->toBe($table !== $tables->oauthRefreshFamilies());
+            expect($schema->hasTable($table))->toBeTrue();
         }
 
         $now = time();
@@ -102,6 +97,13 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
             'metadata' => null,
             'revision' => 3,
         ]);
+        $writer->table($tables->oauthRefreshFamilies())->insert([
+            'id' => 'f4-oauth-family',
+            'authorization_id' => 'f4-authorization',
+            'expires_at' => $now + 3600,
+            'revision' => 0,
+            'revoked_at' => null,
+        ]);
         $writer->table($tables->oauthRefreshTokens())->insert([
             'id' => 'f4-oauth-refresh',
             'token_hash' => hash('sha3-256', 'f4-oauth-material'),
@@ -142,8 +144,7 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
         expect(hash_file('sha256', $working))->toBe($snapshotHash);
 
         $restored = new Connection($config);
-        $familyMigration = new AuthOAuthRefreshFamilySchema($tables);
-        expect((new MigrationRunner($restored, [...$migrations, $familyMigration]))->run())->toBe([$familyMigration->id()])
+        expect((new MigrationRunner($restored, $migrations))->run())->toBe([])
             ->and($restored->select('SELECT id FROM ' . $tables->oauthRefreshFamilies()))->toBe([['id' => 'f4-oauth-family']]);
         expect($restored->select(
             'SELECT id FROM ' . $tables->accounts() . ' WHERE id = ?',

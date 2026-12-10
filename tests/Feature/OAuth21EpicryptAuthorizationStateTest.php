@@ -15,8 +15,6 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationC
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -155,7 +153,6 @@ function oauth21EpicryptStateMigrations(DBLayerFactory $factory, AuthTables $tab
 {
     new MigrationRunner($factory->connection(), [
         new AuthOAuthRevisionSchema($tables),
-        new AuthOAuthEpicryptRevisionSchema($tables),
     ])->run();
 }
 
@@ -180,8 +177,6 @@ it('preserves persisted OAuth identities and rejects ambiguous delimiter inputs'
     try {
         new MigrationRunner($factory->connection(), [
             new AuthOAuthRevisionSchema($tables),
-            new AuthOAuthEpicryptRevisionSchema($tables),
-            new AuthOAuthEpicryptProtocolSchema($tables),
         ])->run();
 
         expect($replay->consume('issuer', 'token', $expiresAt))->toBeTrue()

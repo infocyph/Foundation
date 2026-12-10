@@ -7,9 +7,6 @@ namespace Infocyph;
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller;
@@ -33,8 +30,6 @@ it('installs optional OAuth schema alongside current auth state without disturbi
     $tables = new AuthTables();
     $base = new AuthSchema($tables);
     $oauth = new AuthOAuthRevisionSchema($tables);
-    $oauthEpicrypt = new AuthOAuthEpicryptRevisionSchema($tables);
-    $oauthProtocol = new AuthOAuthEpicryptProtocolSchema($tables);
     $baseRunner = new MigrationRunner($connection, [$base]);
     $installer = new AuthSchemaInstaller(
         $factory,
@@ -86,12 +81,7 @@ it('installs optional OAuth schema alongside current auth state without disturbi
             expect($before['missing_tables'])->toContain($oauthTable);
         }
 
-        expect($installer->runner()->run())->toBe([
-            $oauth->id(),
-            $oauthEpicrypt->id(),
-            $oauthProtocol->id(),
-            new AuthOAuthRefreshFamilySchema($tables)->id(),
-        ]);
+        expect($installer->runner()->run())->toBe([$oauth->id()]);
         $after = $installer->readiness();
 
         expect($after['installed'])->toBeTrue()
