@@ -1365,6 +1365,14 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1)
             ->and($factors->findForAccount('other'))->toBe([]);
 
+        $foreignCredential = new PasskeyCredential($credential->id, 'other', $credential->credentialId, null, $credential->publicKey, 1, [], 100, revision: 1);
+        $wrongCaseCredential = new PasskeyCredential('PASSKEY-1', 'owner', $credential->credentialId, null, $credential->publicKey, 1, [], 100, revision: 1);
+        $changedKey = new PasskeyCredential($credential->id, 'owner', $credential->credentialId, null, 'replacement-key', 2, [], 100, revision: 2);
+        expect($passkeys->compareAndSwap($foreignCredential, $foreignCredential->used(2, 102)))->toBeFalse()
+            ->and($passkeys->compareAndSwap($wrongCaseCredential, $wrongCaseCredential->used(2, 102)))->toBeFalse()
+            ->and($passkeys->compareAndSwap($updatedCredential, $changedKey))->toBeFalse()
+            ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1);
+
         $collision = new PasskeyCredential('passkey-2', 'other', $credential->credentialId, null, 'other-key', 0, [], 100);
         expect(fn() => $passkeys->compareAndSwap(null, $collision))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($passkeys->findForAccount('other'))->toBe([])

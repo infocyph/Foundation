@@ -31,6 +31,15 @@ final readonly class PasskeyCredential
         return $this->revokedAt !== null;
     }
 
+    public function matchesIdentity(self $other): bool
+    {
+        return $this->id === $other->id
+            && $this->accountId === $other->accountId
+            && $this->credentialId === $other->credentialId
+            && $this->publicKey === $other->publicKey
+            && $this->createdAt === $other->createdAt;
+    }
+
     public function revokedAt(int $timestamp): self
     {
         return new self(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredentialCompareAndSwapStoreInterface;
 
@@ -23,17 +24,23 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             return $this->query('passkeyCredentials')->insertIfAbsent($this->record($updated), ['id']);
         }
 
-        if ($updated->id !== $expected->id || $updated->revision !== $expected->revision + 1) {
+        if (!$updated->matchesIdentity($expected) || $updated->revision !== $expected->revision + 1 || $expected->isRevoked()) {
             return false;
         }
 
         $record = $this->record($updated);
-        unset($record['id']);
+        unset($record['id'], $record['account_id'], $record['credential_id'], $record['credential_id_hash'], $record['public_key'], $record['created_at']);
 
-        return $this->query('passkeyCredentials')
-            ->where('id', '=', $expected->id)
-            ->where('revision', '=', $expected->revision)
-            ->update($record) === 1;
+        return $this->connection()->transaction(function (Connection $connection) use ($expected, $record): bool {
+            $query = $connection->table($this->table('passkeyCredentials'))
+                ->where('id', '=', $expected->id)->where('revision', '=', $expected->revision)->whereNull('revoked_at');
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || !$this->mapCredential($row)->matchesIdentity($expected)) {
+                return false;
+            }
+
+            return $query->update($record) === 1;
+        }, 3) === true;
     }
 
     /**

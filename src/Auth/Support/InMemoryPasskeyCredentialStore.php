@@ -39,7 +39,9 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
 
         if (
             !$current instanceof PasskeyCredential
-            || $expected->id !== $updated->id
+            || !$updated->matchesIdentity($expected)
+            || !$current->matchesIdentity($expected)
+            || $current->isRevoked()
             || $updated->revision !== $expected->revision + 1
             || $current->revision !== $expected->revision
         ) {
