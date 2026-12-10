@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
+use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\DBLayer\Driver\Support\TablePrefixMapper;
+
 final class AuthTables
 {
     public function accountPermissions(): string
@@ -186,6 +189,17 @@ final class AuthTables
     public function personalAccessTokenSubjects(): string
     {
         return 'auth_personal_access_token_subjects';
+    }
+
+    /** @throws \RuntimeException */
+    public static function physicalName(Connection $connection, string $table): string
+    {
+        $physical = TablePrefixMapper::physicalTable($table, $connection->getTablePrefix());
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $physical) !== 1) {
+            throw new \RuntimeException(sprintf('Unsafe authentication table identifier "%s".', $physical));
+        }
+
+        return $physical;
     }
 
     public function refreshTokens(): string

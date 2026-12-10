@@ -12,6 +12,7 @@ use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRotationStatus;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenStoreInterface;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
+use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 
 final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore implements RefreshTokenStoreInterface
 {
@@ -91,7 +92,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     {
         $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): int {
             $families = $this->table('oauthRefreshFamilies');
-            $tokens = $this->table('oauthRefreshTokens');
+            $tokens = AuthTables::physicalName($transaction, $this->table('oauthRefreshTokens'));
             $count = $transaction->table($families)
                 ->where('authorization_id', '=', $authorizationId)
                 ->whereNull('revoked_at')
@@ -102,7 +103,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
                 $transaction->execute(sprintf(
                     'UPDATE %s SET revoked_at = ? WHERE authorization_id = ? AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM %s f WHERE f.id = %s.family_id AND f.revoked_at = ?)',
                     $tokens,
-                    $families,
+                    AuthTables::physicalName($transaction, $families),
                     $tokens,
                 ), [$revokedAt, $authorizationId, $revokedAt]);
             }
@@ -231,7 +232,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         $connection->execute(
             sprintf(
                 'UPDATE %s SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL',
-                $this->table('oauthRefreshTokens'),
+                AuthTables::physicalName($connection, $this->table('oauthRefreshTokens')),
             ),
             [$revokedAt, $familyId],
         );
@@ -254,7 +255,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         // Write-lock the durable family before reading any token state. SQLite's
         // native SELECT lock is a no-op, so a real mutation is required here.
         $locked = $transaction->execute(
-            sprintf('UPDATE %s SET revision = revision + 1 WHERE id = ?', $this->table('oauthRefreshFamilies')),
+            sprintf('UPDATE %s SET revision = revision + 1 WHERE id = ?', AuthTables::physicalName($transaction, $this->table('oauthRefreshFamilies'))),
             [$current->familyId],
         )->rowCount();
         if ($locked !== 1) {
@@ -296,7 +297,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         $affected = $transaction->execute(
             sprintf(
                 'UPDATE %s SET rotated_at = ? WHERE id = ? AND rotated_at IS NULL AND revoked_at IS NULL',
-                $this->table('oauthRefreshTokens'),
+                AuthTables::physicalName($transaction, $this->table('oauthRefreshTokens')),
             ),
             [$now, $current->tokenId],
         )->rowCount();

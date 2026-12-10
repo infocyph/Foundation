@@ -112,7 +112,7 @@ it('rotates the active Epicrypt OAuth refresh token exactly once and revokes the
             ->and($store->inspect($current, 200))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         $connection->table($tables->oauthRefreshTokens())->where('id', '=', $replacement->tokenId)->delete();
 
-        // Suppress only the replacement insert after the source was updated.
+        // Suppress the replacement claim; the predecessor must remain active.
         $connection->statement(sprintf(
             "CREATE TRIGGER foundation_test_skip_refresh BEFORE INSERT ON %s WHEN NEW.id = '%s' BEGIN SELECT RAISE(IGNORE); END",
             $tables->oauthRefreshTokens(),

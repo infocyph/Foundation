@@ -1618,3 +1618,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 - Acquire a real family-row write lock before rotation, including SQLite where SELECT FOR UPDATE is a no-op. Family/authorization revocation use the same durable row ownership inside transactions; authorization revocation counts newly revoked families rather than materializing historical tokens. Prevent a concurrent successor from escaping family revocation.
 - Claim replacement identity before consuming its predecessor, within one transaction. Exact token-ID conflict returns CONFLICT; an unexplained false insert or lost locked predecessor aborts the transaction. No broad exception catch, replay bypass, or relaxed assertion.
 - This source change requires hosted concurrency, migration, replay and five-engine verification. Family retention/pruning and possible prefix-specific migration behavior remain to be qualified. DATA-01, DATA-03, SEC-01, OPS-02, FLOW-02.
+
+### EP08ac / EP10m — Retain and prune durable family state and canonical physical names
+
+- Resolve raw auth table names through one AuthTables owner using DBLayer's native TablePrefixMapper and existing safe identifier validation. Reuse it in the new migration, refresh mutation SQL and existing pruner; remove the redundant pruner method. Native structured queries keep logical names.
+- Prune family tombstones only after absolute expiry and after all associated token records are gone; keep active/revoked replay evidence until expiry. Expose the separate family deletion count; cover idempotence and retained live family.
+- Exercise prefixed OAuth schema install/backfill/rollback and clarify the updated replacement-claim trigger assertion. Source reviewed; hosted verification pending. DATA-01, SEC-01, MEM-09, STRUCT-02, CONFIG-06, FLOW-02.

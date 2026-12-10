@@ -43,11 +43,13 @@ final readonly class AuthOAuthRefreshFamilySchema implements Migration
             });
         }
 
-        $schema->connection()->statement(sprintf(
+        $connection = $schema->connection();
+        $physicalFamilies = AuthTables::physicalName($connection, $families);
+        $connection->statement(sprintf(
             'INSERT INTO %s (id, authorization_id, expires_at, revision, revoked_at) SELECT t.family_id, t.authorization_id, MAX(t.expires_at), 0, MIN(t.revoked_at) FROM %s t WHERE NOT EXISTS (SELECT 1 FROM %s f WHERE f.id = t.family_id) GROUP BY t.family_id, t.authorization_id',
-            $families,
-            $this->tables->oauthRefreshTokens(),
-            $families,
+            $physicalFamilies,
+            AuthTables::physicalName($connection, $this->tables->oauthRefreshTokens()),
+            $physicalFamilies,
         ));
         $context->checkpoint();
     }

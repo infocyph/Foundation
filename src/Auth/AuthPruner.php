@@ -41,7 +41,7 @@ final readonly class AuthPruner
         $db = $this->database->connection($connection);
         $now = time();
         $retainedBefore = $now - ($retentionHours * 3600);
-        $table = fn(string $name): string => $this->table($db, $name);
+        $table = static fn(string $name): string => AuthTables::physicalName($db, $name);
 
         $counts = [
             'sessions' => $db->delete(
@@ -99,6 +99,12 @@ final readonly class AuthPruner
                 'DELETE FROM ' . $table($this->tables->oauthRefreshTokens()) . ' WHERE expires_at < ?',
                 [$now],
             );
+            $families = $table($this->tables->oauthRefreshFamilies());
+            $tokens = $table($this->tables->oauthRefreshTokens());
+            $counts['oauth_refresh_families'] = $db->delete(
+                'DELETE FROM ' . $families . ' WHERE expires_at < ? AND NOT EXISTS (SELECT 1 FROM ' . $tokens . ' t WHERE t.family_id = ' . $families . '.id)',
+                [$now],
+            );
             $counts['oauth_access_revocations'] = $db->delete(
                 'DELETE FROM ' . $table($this->tables->oauthAccessRevocations()) . ' WHERE expires_at < ?',
                 [$now],
@@ -106,19 +112,5 @@ final readonly class AuthPruner
         }
 
         return $counts;
-    }
-
-    /**
-     * @throws \RuntimeException
-     */
-    private function table(\Infocyph\DBLayer\Connection\Connection $connection, string $table): string
-    {
-        $prefix = $connection->getTablePrefix();
-        $physical = $prefix !== '' && !str_starts_with($table, $prefix) ? $prefix . $table : $table;
-        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $physical) !== 1) {
-            throw new \RuntimeException(sprintf('Unsafe authentication table identifier "%s".', $physical));
-        }
-
-        return $physical;
     }
 }

@@ -96,6 +96,11 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             'metadata' => null,
         ]);
 
+        $connection->table($tables->oauthRefreshFamilies())->insert([
+            ['id' => 'family-live', 'authorization_id' => 'authorization-active', 'expires_at' => $now + 3600, 'revision' => 0, 'revoked_at' => $now - 90],
+            ['id' => 'family-expired', 'authorization_id' => 'authorization-active', 'expires_at' => $now - 1, 'revision' => 0, 'revoked_at' => $now - 7000],
+        ]);
+
         $first = $pruner->prune(retentionHours: 0);
         $second = $pruner->prune(retentionHours: 0);
 
@@ -114,6 +119,9 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
 
         expect($first['oauth_refresh_tokens'])->toBe(1)
             ->and($second['oauth_refresh_tokens'])->toBe(0)
+            ->and($first['oauth_refresh_families'])->toBe(1)
+            ->and($second['oauth_refresh_families'])->toBe(0)
+            ->and($connection->select('SELECT id FROM ' . $tables->oauthRefreshFamilies()))->toBe([['id' => 'family-live']])
             ->and($authorizationRows)->toHaveCount(1)
             ->and($replayRows)->toHaveCount(1)
             ->and($expiredRows)->toBe([]);

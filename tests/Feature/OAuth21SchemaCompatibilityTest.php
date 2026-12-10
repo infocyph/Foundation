@@ -32,11 +32,12 @@ it('keeps OAuth tables outside the released base auth table set', function (): v
         ]);
 });
 
-it('installs and rolls back OAuth revisions independently from the base auth schema', function (): void {
+it('installs and rolls back OAuth revisions independently from the base auth schema', function (string $prefix): void {
     DB::purge();
     $connection = DB::addConnection(ConnectionConfig::fromArray([
         'driver' => 'sqlite',
         'database' => ':memory:',
+        'prefix' => $prefix,
     ]));
     $tables = new AuthTables();
     $oauth = new AuthOAuthRevisionSchema($tables);
@@ -61,4 +62,4 @@ it('installs and rolls back OAuth revisions independently from the base auth sch
     } finally {
         DB::purge();
     }
-});
+})->with(['', 'tenant_']);
