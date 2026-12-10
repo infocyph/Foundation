@@ -1600,3 +1600,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Reject non-string, empty or non-list configured audience requirements at construction, preventing malformed requirements from matching malformed claims. Validate with PHP native array_all; retain strict membership, OR audience/AND scope semantics and no grant-list copies.
 - Narrow metadata arrays once before assignment and iteration in both middleware classes, addressing two outstanding Psalm MixedAssignment threads without suppression. Extend resource requirement regression for empty/non-string/non-list configuration. Exact-head hosted QA and thread verification pending. TYPE-01, SEC-01, FLOW-02.
+
+### EP08z — Add durable OAuth refresh-family identity migration
+
+- Add independent forward migration, optional OAuth readiness table, and retained-data backfill using grouped historical family rows. Keep existing token IDs, rows and hashes. Family registry has primary identity, authorization, expiry and revision for later transaction serialization. Multiple historical tokens remain permitted; inconsistent historical family/authorization ownership must fail migration rather than silently merge. Run migration with old workers stopped.
+- Update direct fixture migration lists, exact schema/rollback expectations, and snapshot restoration coverage to exercise backfill of pre-migration OAuth data. No runtime store mutation yet; atomic family claim, revocation and retention integration are next. Exact-head hosted verification pending. DATA-01, SEC-01, CONFIG-02, OPS-07, FLOW-02.

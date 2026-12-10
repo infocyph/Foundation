@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -42,6 +43,7 @@ it('allows exactly one active Epicrypt refresh rotation and revokes the family a
     $runner = new MigrationRunner($factory->connection(), [
         new AuthOAuthRevisionSchema($tables),
         new AuthOAuthEpicryptProtocolSchema($tables),
+        new AuthOAuthRefreshFamilySchema($tables),
     ]);
     $store = new DBLayerEpicryptRefreshTokenStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
 

@@ -67,6 +67,7 @@ use Infocyph\Foundation\Auth\OAuth\Token\OAuthTokenManager;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -169,6 +170,7 @@ final class OAuth21FlowFixture
             new AuthOAuthRevisionSchema($this->tables),
             new AuthOAuthEpicryptRevisionSchema($this->tables),
             new AuthOAuthEpicryptProtocolSchema($this->tables),
+            new AuthOAuthRefreshFamilySchema($this->tables),
         ])->run();
 
         $clientStore = new DBLayerOAuthClientStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);

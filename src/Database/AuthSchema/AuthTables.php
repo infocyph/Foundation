@@ -87,6 +87,7 @@ final class AuthTables
             $this->oauthConsents(),
             $this->oauthAuthorizations(),
             $this->oauthRefreshTokens(),
+            $this->oauthRefreshFamilies(),
             $this->oauthAccessRevocations(),
             $this->oauthAccessStatuses(),
             $this->oauthReplayStates(),
@@ -136,6 +137,11 @@ final class AuthTables
     public function oauthRedirectUris(): string
     {
         return 'auth_oauth_redirect_uris';
+    }
+
+    public function oauthRefreshFamilies(): string
+    {
+        return 'auth_oauth_refresh_families';
     }
 
     public function oauthRefreshTokens(): string

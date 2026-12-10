@@ -8,6 +8,7 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRecordSchema;
@@ -45,7 +46,7 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
         $schema = new SchemaManager($writer);
         expect($schema->hasColumn($tables->passkeyCredentials(), 'credential_record'))->toBeTrue();
         foreach ($tables->oauth() as $table) {
-            expect($schema->hasTable($table))->toBeTrue();
+            expect($schema->hasTable($table))->toBe($table !== $tables->oauthRefreshFamilies());
         }
 
         $now = time();
@@ -147,6 +148,9 @@ it('restores independently created Foundation 4 auth and OAuth state from a veri
         expect(hash_file('sha256', $working))->toBe($snapshotHash);
 
         $restored = new Connection($config);
+        $familyMigration = new AuthOAuthRefreshFamilySchema($tables);
+        expect((new MigrationRunner($restored, [...$migrations, $familyMigration]))->run())->toBe([$familyMigration->id()])
+            ->and($restored->select('SELECT id FROM ' . $tables->oauthRefreshFamilies()))->toBe([['id' => 'f4-oauth-family']]);
         expect($restored->select(
             'SELECT id FROM ' . $tables->accounts() . ' WHERE id = ?',
             ['post-snapshot'],

@@ -135,6 +135,7 @@ final readonly class AuthSchemaInstaller
                 $this->oauthSchema(),
                 new AuthOAuthEpicryptRevisionSchema($this->tables),
                 new AuthOAuthEpicryptProtocolSchema($this->tables),
+                new AuthOAuthRefreshFamilySchema($this->tables),
             ] : []),
             ...($this->personalAccessTokensEnabled ? [$this->personalAccessTokenSchema()] : []),
         ];
