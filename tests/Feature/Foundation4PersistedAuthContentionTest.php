@@ -316,6 +316,10 @@ it('commits one persisted auth transition across independent competing processes
         }))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($reset->wasConsumed('rollback'))->toBeFalse()
             ->and($db->table($fixture->tables->accounts())->where('id', '=', 'owner')->value('password_hash'))->toBe($before);
+        $reset->consume('rollback');
+        expect($reset->wasConsumed('rollback'))->toBeTrue()
+            ->and(fn() => $reset->save(new PasswordResetRequest('rollback', 'owner', $now, $now + 300)))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($reset->wasConsumed('rollback'))->toBeTrue();
 
         $credentials = $fixture->store('passkey');
         // Explicit native parameter budget covers opaque credentials plus audit JSON.
@@ -414,6 +418,9 @@ it('commits one persisted auth transition across independent competing processes
         }))->toBeTrue()
             ->and($emailRequests->find('cas-success')?->isConsumed())->toBeTrue()
             ->and($accounts->findById('email-cas-pending')?->status())->toBe(AccountStatus::ACTIVE);
+        expect(fn() => $emailRequests->save(new EmailVerificationRequest('cas-success', 'email-cas-pending', 'pending-cas@example.test', $now, $now + 300)))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($emailRequests->find('cas-success')?->isConsumed())->toBeTrue();
 
         $accounts->save(new Account(
             'email-cas-stale',

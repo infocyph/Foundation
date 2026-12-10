@@ -79,7 +79,7 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
     #[\Override]
     public function save(EmailVerificationRequest $request): void
     {
-        $this->upsertRecord('emailVerifications', 'id', [
+        $this->insertRecord('emailVerifications', [
             'id' => $request->id,
             'account_id' => $request->accountId,
             'email' => $request->email,

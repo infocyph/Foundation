@@ -17,6 +17,7 @@ final class InMemoryPasswordResetStore extends AbstractInMemoryConsumableStore i
         return $request instanceof PasswordResetRequest ? $request : null;
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(PasswordResetRequest $request): void
     {

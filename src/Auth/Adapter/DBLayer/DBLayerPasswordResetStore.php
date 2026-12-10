@@ -62,7 +62,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
     #[\Override]
     public function save(PasswordResetRequest $request): void
     {
-        $this->upsertRecord('passwordResets', 'id', [
+        $this->insertRecord('passwordResets', [
             'id' => $request->id,
             'account_id' => $request->accountId,
             'requested_at' => $request->requestedAt,

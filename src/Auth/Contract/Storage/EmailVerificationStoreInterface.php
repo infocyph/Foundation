@@ -15,5 +15,6 @@ interface EmailVerificationStoreInterface
 
     public function find(string $requestId): ?EmailVerificationRequest;
 
+    /** Insert a new request; reject duplicate identities without replacing consumed state. */
     public function save(EmailVerificationRequest $request): void;
 }

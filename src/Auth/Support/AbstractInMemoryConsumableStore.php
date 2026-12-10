@@ -58,8 +58,13 @@ abstract class AbstractInMemoryConsumableStore
         return $this->requests[$requestId] ?? null;
     }
 
+    /** @throws \LogicException */
     protected function saveStored(AbstractConsumableRequest $request): void
     {
+        if (isset($this->requests[$request->id])) {
+            throw new \LogicException('Duplicate one-time request identity.');
+        }
+
         $this->requests[$request->id] = $request;
     }
 }

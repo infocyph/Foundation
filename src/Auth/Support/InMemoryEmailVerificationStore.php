@@ -21,6 +21,7 @@ final class InMemoryEmailVerificationStore extends AbstractInMemoryConsumableSto
         return $request;
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(EmailVerificationRequest $request): void
     {

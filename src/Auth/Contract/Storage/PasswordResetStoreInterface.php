@@ -15,6 +15,7 @@ interface PasswordResetStoreInterface
 
     public function find(string $requestId): ?PasswordResetRequest;
 
+    /** Insert a new request; reject duplicate identities without replacing consumed state. */
     public function save(PasswordResetRequest $request): void;
 
     public function wasConsumed(string $requestId): bool;

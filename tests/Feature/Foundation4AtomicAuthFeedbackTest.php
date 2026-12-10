@@ -40,6 +40,8 @@ it('atomically consumes a password reset once and restores it when account mutat
     }))->toBeTrue()
         ->and($store->consumeAndApply('reset', static function (): void {}))->toBeFalse()
         ->and($count)->toBe(1);
+    expect(fn() => $store->save(new PasswordResetRequest('reset', 'account', $now, $now + 300)))->toThrow(\LogicException::class)
+        ->and($store->wasConsumed('reset'))->toBeTrue();
 
     $store->save(new PasswordResetRequest('retry', 'account', $now, $now + 300));
     expect(fn() => $store->consumeAndApply('retry', static function (): void {
@@ -60,6 +62,8 @@ it('prevents duplicate email verification consumption and rolls back failed muta
         ->and($store->find('email')?->isConsumed())->toBeFalse()
         ->and($store->consumeAndApply('email', static function (): void {}))->toBeTrue()
         ->and($store->consumeAndApply('email', static function (): void {}))->toBeFalse();
+    expect(fn() => $store->save(new EmailVerificationRequest('email', 'account', 'a@example.test', $now, $now + 300)))->toThrow(\LogicException::class)
+        ->and($store->find('email')?->isConsumed())->toBeTrue();
 });
 
 it('rejects application refresh replay after an atomic rotation', function (): void {
