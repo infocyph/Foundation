@@ -1041,6 +1041,15 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         expect($status->find('issuer', 'first')?->revokedAt)->toBeNull()
             ->and($status->revoke('issuer', 'missing', 1_700_000_003))->toBeNull();
 
+        expect(fn() => $authorizations->revoke('authorization-1', 1_699_999_999))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($authorizations->find('authorization-1')?->revokedAt)->toBeNull()
+            ->and($authorizations->find('AUTHORIZATION-1'))->toBeNull();
+        $database->table($tables->oauthAuthorizations())->where('id', '=', 'authorization-1')->update(['account_id' => null]);
+        expect(fn() => $authorizations->revoke('authorization-1', 1_700_000_003))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
+        $database->table($tables->oauthAuthorizations())->where('id', '=', 'authorization-1')->update(['account_id' => 'subject']);
+        expect($authorizations->find('authorization-1')?->revokedAt)->toBeNull()
+            ->and($authorizations->revoke('unknown-authorization', 1_700_000_003))->toBeNull();
+
         $clientStore = new DBLayerOAuthClientStore($services, $tables);
         $client = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], true, 1_700_000_000, 1_700_000_000);
         $uris = ['https://client.example.test/a', 'https://client.example.test/b'];
@@ -1084,7 +1093,9 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($refresh->inspect($second, 1_700_000_006))->toBe(RefreshTokenInspectionStatus::REVOKED)
             ->and($refresh->revokeAuthorization('authorization-1', 1_700_000_006))->toBe(0)
             ->and($status->revoke('issuer', 'first', 1_700_000_005)?->revokedAt)->toBe(1_700_000_005)
-            ->and($status->revoke('issuer', 'first', 1_700_000_006)?->revokedAt)->toBe(1_700_000_005);
+            ->and($status->revoke('issuer', 'first', 1_700_000_006)?->revokedAt)->toBe(1_700_000_005)
+            ->and($authorizations->revoke('authorization-1', 1_700_000_005)?->revokedAt)->toBe(1_700_000_005)
+            ->and($authorizations->revoke('authorization-1', 1_700_000_006)?->revokedAt)->toBe(1_700_000_005);
     } finally {
         if ($created) {
             foreach (array_reverse($tables->oauth()) as $table) {

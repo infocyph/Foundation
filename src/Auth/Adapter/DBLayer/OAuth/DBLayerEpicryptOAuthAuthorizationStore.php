@@ -61,15 +61,16 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     public function revoke(string $authorizationId, int $revokedAt): ?OAuthAuthorizationRecord
     {
         $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): ?OAuthAuthorizationRecord {
-            $transaction->execute(
-                sprintf(
-                    'UPDATE %s SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',
-                    $this->table('oauthAuthorizations'),
-                ),
-                [$revokedAt, $authorizationId],
-            );
+            $affected = $transaction->table($this->table('oauthAuthorizations'))
+                ->where('id', '=', $authorizationId)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => $revokedAt]);
+            $record = $this->findUsing($transaction, $authorizationId);
+            if ($affected > 0 && $record === null) {
+                throw new \RuntimeException('Updated OAuth authorization has no matching protocol record.');
+            }
 
-            return $this->findUsing($transaction, $authorizationId);
+            return $record;
         });
 
         return $result instanceof OAuthAuthorizationRecord ? $result : null;
@@ -82,14 +83,8 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
      */
     private function findUsing(Connection $connection, string $authorizationId): ?OAuthAuthorizationRecord
     {
-        $row = $connection->select(
-            sprintf(
-                'SELECT id, client_id, account_id, scopes, audiences, created_at, expires_at, revoked_at FROM %s WHERE id = ?',
-                $this->table('oauthAuthorizations'),
-            ),
-            [$authorizationId],
-        )[0] ?? null;
-        if (!is_array($row)) {
+        $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->first();
+        if ($row === null || ($row['id'] ?? null) !== $authorizationId) {
             return null;
         }
 
