@@ -184,7 +184,20 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
         expect($approved->getStatusCode())->toBe(302)
             ->and($approved->getHeaderLine('Location'))->toContain('code=')
             ->not->toContain('error=');
-        expect($fixture->consents->hasConsent($fresh, $fixture->requests->validate($successParams)))->toBeTrue();
+        $approvedRequest = $fixture->requests->validate($successParams);
+        expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeTrue();
+        $approvedConsent = $fixture->consents->grant($fresh, $approvedRequest);
+        $fixture->factory->connection()->table($fixture->tables->oauthConsents())
+            ->where('id', '=', $approvedConsent->id)
+            ->update(['scopes' => json_encode(['openid'], JSON_THROW_ON_ERROR)]);
+
+        expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeFalse()
+            ->and(fn() => $fixture->consents->grant($fresh, $approvedRequest))
+            ->toThrow(\LogicException::class, 'Stored OAuth consent does not match');
+        $fixture->factory->connection()->table($fixture->tables->oauthConsents())
+            ->where('id', '=', $approvedConsent->id)
+            ->update(['scopes' => json_encode($approvedConsent->scopes, JSON_THROW_ON_ERROR)]);
+        expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeTrue();
 
         $principals->set($stale);
         $invalidCsrf = Request::fake(

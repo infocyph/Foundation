@@ -27,8 +27,13 @@ final readonly class ConsentManager
         $this->assertPermissions($principal, $request);
         $fingerprint = $this->fingerprint($request->scopes, $request->audiences);
         $existing = $this->consents->find($accountId, $request->client->clientId, $fingerprint);
-        if ($existing instanceof OAuthConsent && $existing->revokedAt === null) {
-            return $existing;
+        if ($existing instanceof OAuthConsent) {
+            if (!$this->matches($existing, $accountId, $request->client->clientId, $fingerprint)) {
+                throw new \LogicException('Stored OAuth consent does not match its authorization identity.');
+            }
+            if ($existing->active()) {
+                return $existing;
+            }
         }
 
         $consent = new OAuthConsent(
@@ -56,11 +61,12 @@ final readonly class ConsentManager
             return false;
         }
 
-        return $this->consents->findActive(
-            $accountId,
-            $request->client->clientId,
-            $this->fingerprint($request->scopes, $request->audiences),
-        ) instanceof OAuthConsent;
+        $fingerprint = $this->fingerprint($request->scopes, $request->audiences);
+        $consent = $this->consents->findActive($accountId, $request->client->clientId, $fingerprint);
+
+        return $consent instanceof OAuthConsent
+            && $consent->active()
+            && $this->matches($consent, $accountId, $request->client->clientId, $fingerprint);
     }
 
     /**
@@ -111,6 +117,14 @@ final readonly class ConsentManager
         sort($audiences, SORT_STRING);
 
         return hash('sha256', implode("\0", $scopes) . "\0\0" . implode("\0", $audiences));
+    }
+
+    private function matches(OAuthConsent $consent, string $accountId, string $clientId, string $fingerprint): bool
+    {
+        return $consent->accountId === $accountId
+            && $consent->clientId === $clientId
+            && hash_equals($fingerprint, $consent->scopeFingerprint)
+            && hash_equals($fingerprint, $this->fingerprint($consent->scopes, $consent->audiences));
     }
 
     private function permissionsAllowed(PrincipalInterface $principal, AuthorizationRequest $request): bool
