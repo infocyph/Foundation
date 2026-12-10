@@ -969,7 +969,16 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
 
         $clientStore = new DBLayerOAuthClientStore($services, $tables);
         $client = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], true, 1_700_000_000, 1_700_000_000);
-        $clientStore->register($client, [], []);
+        $uris = ['https://client.example.test/a', 'https://client.example.test/b'];
+        $clientStore->register($client, $uris, ['profile.read', 'profile.write']);
+        expect($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris)
+            ->and($clientStore->scopes('client'))->toBe(['profile.read', 'profile.write']);
+        expect(fn() => $clientStore->replaceRedirectUris('client', [$uris[0], $uris[0]], 1_700_000_001))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris);
+        expect(fn() => $clientStore->replaceRedirectUris('client', ["https://client.example.test/\0"], 1_700_000_001))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris);
+        $clientStore->replaceScopes('client', [], 1_700_000_001);
+        expect($clientStore->scopes('client'))->toBe([]);
         $recent = new DBLayerOAuthAuthorizationStore($services, $tables);
         expect($clientStore->list(1)[0]->clientId)->toBe('client')
             ->and($recent->recent(1, 'client')[0]->id)->toBe('authorization-1')

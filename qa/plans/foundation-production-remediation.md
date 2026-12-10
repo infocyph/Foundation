@@ -1493,3 +1493,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - DBLayer 6.4 MySQL compiler still intentionally implements general UPSERT with ON DUPLICATE KEY UPDATE, which can update a row selected by an unrelated unique constraint. In the seven known multi-key auth tables using the shared save helper, use an exact-key UPDATE within the owning transaction, distinguish no-op from absence, and use a native exact claim only when absent; other drivers and single-key native UPSERT remain unchanged. Secondary-key failures propagate, not cross-identity updates. No schema or API changes.
 - Add role/permission name collision and unchanged-save regressions to existing native assignment tests, including MariaDB. Test coverage and hosted verification pending. Retain native strict creation and transactional rotation semantics elsewhere.
+
+### EP08u / EP07r — Batch native OAuth policy writes and reject ambiguous redirect identities
+
+- Use DBLayer's native multi-row strict INSERT and safe parameter splitting for nonempty redirect/scope collections in the existing registration and replacement transactions. Manager bounds are 20 redirect URIs and 64 scopes. This removes per-row query-builder allocations and round trips without introducing conflict-ignore semantics. Reject embedded NUL in redirect identity components before hashing; valid persisted SHA3-256 IDs unchanged. Failed strict inserts abort the owning transaction.
+- Extend five-engine OAuth regression with multiple redirect/scope rows, duplicate replacement rollback, malformed NUL rollback, and empty replacement. Source changes are not throughput proof; performance qualification remains deferred. Exact-head hosted QA pending.

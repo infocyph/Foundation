@@ -196,20 +196,34 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
 
     /**
      * @param list<string> $redirectUris
+     * @throws \InvalidArgumentException
      * @throws \RuntimeException
      * @throws \LogicException
      * @throws \Throwable
      */
     private function insertRedirectUris(Connection $connection, string $clientId, array $redirectUris, int $createdAt): void
     {
+        if ($redirectUris === []) {
+            return;
+        }
+
+        $rows = [];
         foreach ($redirectUris as $uri) {
-            $connection->table($this->table('oauthRedirectUris'))->insert([
+            if (str_contains($clientId, "\0") || str_contains($uri, "\0")) {
+                throw new \InvalidArgumentException('OAuth redirect identity components must not contain NUL bytes.');
+            }
+
+            $rows[] = [
                 'id' => hash('sha3-256', "foundation.oauth.redirect-uri\0" . $clientId . "\0" . $uri),
                 'client_id' => $clientId,
                 'redirect_uri_hash' => hash('sha3-256', "foundation.oauth.redirect-uri-value\0" . $uri),
                 'redirect_uri' => $uri,
                 'created_at' => $createdAt,
-            ]);
+            ];
+        }
+
+        if (!$connection->table($this->table('oauthRedirectUris'))->insert($rows)) {
+            throw new \RuntimeException('OAuth redirect policy was not persisted.');
         }
     }
 
@@ -221,12 +235,18 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      */
     private function insertScopes(Connection $connection, string $clientId, array $scopes, int $createdAt): void
     {
-        foreach ($scopes as $scope) {
-            $connection->table($this->table('oauthClientScopes'))->insert([
-                'client_id' => $clientId,
-                'scope' => $scope,
-                'created_at' => $createdAt,
-            ]);
+        if ($scopes === []) {
+            return;
+        }
+
+        $rows = array_map(static fn(string $scope): array => [
+            'client_id' => $clientId,
+            'scope' => $scope,
+            'created_at' => $createdAt,
+        ], $scopes);
+
+        if (!$connection->table($this->table('oauthClientScopes'))->insert($rows)) {
+            throw new \RuntimeException('OAuth scope policy was not persisted.');
         }
     }
 
