@@ -35,19 +35,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
     #[\Override]
     public function consumeAndApply(string $requestId, callable $apply): bool
     {
-        return $this->connection()->transaction(function () use ($requestId, $apply): bool {
-            $now = $this->now();
-            $updated = $this->query('passwordResets')
-                ->whereRaw('id = ? AND consumed_at IS NULL AND expires_at > ?', [$requestId, $now])
-                ->update(['consumed_at' => $now]);
-            if ($updated !== 1) {
-                return false;
-            }
-
-            $apply();
-
-            return true;
-        }, attempts: 3) === true;
+        return $this->consumeRequestAndApply('passwordResets', $requestId, $apply);
     }
 
     /**

@@ -21,7 +21,7 @@ abstract class AbstractInMemoryConsumableStore
     {
         $request = $this->requests[$requestId] ?? null;
 
-        if ($request === null) {
+        if ($request === null || $request->isConsumed()) {
             return;
         }
 

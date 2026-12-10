@@ -301,6 +301,13 @@ it('commits one persisted auth transition across independent competing processes
 
         $reset = $fixture->store('reset');
         $reset->save(new PasswordResetRequest('rollback', 'owner', $now, $now + 300));
+        $reset->consume('ROLLBACK');
+        expect($reset->find('ROLLBACK'))->toBeNull()
+            ->and($reset->wasConsumed('ROLLBACK'))->toBeFalse()
+            ->and($reset->consumeAndApply('ROLLBACK', static function (): void {
+                throw new RuntimeException('Wrong-case reset must not apply.');
+            }))->toBeFalse()
+            ->and($reset->wasConsumed('rollback'))->toBeFalse();
         $before = $db->table($fixture->tables->accounts())->where('id', '=', 'owner')->value('password_hash');
         expect(fn(): mixed => $reset->consumeAndApply('rollback', static function () use ($db, $fixture): void {
             $db->table($fixture->tables->accounts())->where('id', '=', 'owner')->update(['password_hash' => 'uncommitted']);
@@ -394,6 +401,12 @@ it('commits one persisted auth transition across independent competing processes
             $now,
             $now + 300,
         ));
+        $emailRequests->consume('CAS-SUCCESS');
+        expect($emailRequests->find('CAS-SUCCESS'))->toBeNull()
+            ->and($emailRequests->consumeAndApply('CAS-SUCCESS', static function (): void {
+                throw new RuntimeException('Wrong-case verification must not apply.');
+            }))->toBeFalse()
+            ->and($emailRequests->find('cas-success')?->isConsumed())->toBeFalse();
         expect($emailRequests->consumeAndApply('cas-success', static function () use ($accounts, $now): void {
             if (!$accounts->markVerifiedForEmail('email-cas-pending', 'pending-cas@example.test', $now)) {
                 throw new EmailDestinationChanged('Unexpected trusted destination rejection.');
