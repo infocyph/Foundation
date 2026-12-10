@@ -758,9 +758,15 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         // A collation-equivalent assignment may be distinct or conflict depending
         // on the database. It must never resolve to a different exact target.
         foreach ([
-            fn() => $roles->assignRole('owner', 'READER'),
-            fn() => $permissions->assignPermissionToAccount('owner', 'READ'),
-            fn() => $permissions->assignPermissionToRole('reader', 'READ'),
+            function () use ($roles): void {
+                $roles->assignRole('owner', 'READER');
+            },
+            function () use ($permissions): void {
+                $permissions->assignPermissionToAccount('owner', 'READ');
+            },
+            function () use ($permissions): void {
+                $permissions->assignPermissionToRole('reader', 'READ');
+            },
         ] as $assign) {
             try {
                 $assign();

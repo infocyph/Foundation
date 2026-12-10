@@ -2014,3 +2014,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08ba — Validate native assignment conflicts against exact identity
 
 - Extend existing insertAssignment to validate native composite claim conflicts under transaction lock. Exact duplicate remains idempotent without changing created_at; collation-equivalent conflict rejects rather than reporting a different tuple as assigned. Keep existing typed column contract and bounded DBLayer retry. Five-engine fixture permits a truly distinct case-sensitive row or the explicit conflict rejection, verifies no extra authorization through a mismatched target and removes the distinct test rows before existing cardinality/contention checks. No new methods/types. Exact-head hosted verification pending. Additional native locking and transaction overhead require qualification. SEC-01, DATA-03.
+
+### EP12aw — Resolve exact assignment analyzer diagnostics
+
+- Exact 5d23f55 run 48582322709: all three analysis lanes failed; 18 mandatory passes and three QA lanes still running at inspection. PHPStan reports insertAssignment complexity 13; Psalm reports three missing return types in assignment fixture closures. Share the exact tuple comparison between claim and revoke, reducing complexity and duplicated checks. Use explicit void fixture closures. No suppression, threshold or gate changes. Exact-head hosted verification pending.

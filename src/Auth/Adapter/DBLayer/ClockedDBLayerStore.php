@@ -54,13 +54,8 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
             }
 
             $row = $query->lockForUpdate()->first();
-            if ($row === null) {
-                throw new \RuntimeException('Authorization assignment conflict has no matching identity.');
-            }
-            foreach ($identity as $column => $value) {
-                if (($row[$column] ?? null) !== $value) {
-                    throw new \RuntimeException('Authorization assignment conflicts with a different exact identity.');
-                }
+            if ($row === null || !$this->matchesAssignment($row, $identity)) {
+                throw new \RuntimeException('Authorization assignment conflicts with a different exact identity.');
             }
         }, 3);
     }
@@ -83,16 +78,24 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
             }
 
             $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null) {
-                return;
+            if ($row !== null && $this->matchesAssignment($row, $identity)) {
+                $query->delete();
             }
-            foreach ($identity as $column => $value) {
-                if (($row[$column] ?? null) !== $value) {
-                    return;
-                }
-            }
-
-            $query->delete();
         }, 3);
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @param array<non-empty-string,string> $identity
+     */
+    private function matchesAssignment(array $row, array $identity): bool
+    {
+        foreach ($identity as $column => $value) {
+            if (($row[$column] ?? null) !== $value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
