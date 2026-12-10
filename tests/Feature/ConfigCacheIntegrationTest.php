@@ -223,6 +223,8 @@ PHP,
         $loader->writeCache($config, $directory, ConfigLoader::TYPE_SHARDED);
         expect(configCacheNamespaceArtifact($directory, 'app'))->toBeFile()
             ->and(configCacheFlatIndexArtifact($directory))->toBeFile()
+            ->and(configCacheNamespaceArtifact($directory, 'config'))->not->toBeFile()
+            ->and(configCacheNamespaceArtifact($directory, '__manifest'))->not->toBeFile()
             ->and($directory . '/config.php')->not->toBeFile();
     } finally {
         configCacheRemoveDirectory($project);
@@ -685,6 +687,36 @@ it('preserves root scalar null and deferred values in sharded compiled configura
             ConfigLoader::TYPE_SHARDED,
             $project,
         ))->toThrow(InvalidArgumentException::class, 'use single mode');
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
+it('removes obsolete namespaces from a complete native generation without deleting older generations', function (): void {
+    $project = configCacheProject(['config/app.php' => "<?php return ['name' => 'source'];"]);
+    $loader = new ConfigLoader();
+    $directory = $project . '/bootstrap/cache/config';
+
+    try {
+        $loader->writeCache(new ConfigRepository([
+            'app' => ['name' => 'first'],
+            'obsolete' => ['marker' => 'retired'],
+        ]), $directory, ConfigLoader::TYPE_SHARDED, $project);
+        $oldDirectory = configCacheActiveDirectory($directory);
+        $old = $loader->load(['base_path' => $project]);
+        expect($old->get('app.name'))->toBe('first')
+            ->and($oldDirectory . '/obsolete.php')->toBeFile();
+
+        $loader->writeCache(new ConfigRepository([
+            'app' => ['name' => 'second'],
+        ]), $directory, ConfigLoader::TYPE_SHARDED, $project);
+        $current = $loader->load(['base_path' => $project]);
+        expect($current->isCompiled())->toBeTrue()
+            ->and($current->get('app.name'))->toBe('second')
+            ->and($current->get('obsolete.marker', 'missing'))->toBe('missing')
+            ->and(configCacheNamespaceArtifact($directory, 'obsolete'))->not->toBeFile()
+            ->and($oldDirectory . '/obsolete.php')->toBeFile()
+            ->and($old->get('obsolete.marker'))->toBe('retired');
     } finally {
         configCacheRemoveDirectory($project);
     }

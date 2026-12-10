@@ -55,13 +55,32 @@ final class ArrayKitConfigCache
         }
         sort($namespaces);
 
-        new LazyFileConfig(
+        $native = new LazyFileConfig(
             directory: $directory,
             items: array_intersect_key($config, array_fill_keys($namespaces, true)),
             namespaceCacheDirectory: $directory,
-        )->warmNamespaceCache($namespaces);
+        );
+        $native->warmNamespaceCache($namespaces);
 
         $active = $this->activeCacheDirectory($directory);
+        $files = glob($active . DIRECTORY_SEPARATOR . '*.php');
+        if ($files === false) {
+            throw new \RuntimeException('Unable to enumerate the compiled configuration generation.');
+        }
+        $stale = [];
+        foreach ($files as $file) {
+            $namespace = pathinfo($file, PATHINFO_FILENAME);
+            if (!in_array($namespace, $namespaces, true)) {
+                $stale[] = $namespace;
+            }
+        }
+        if ($stale !== []) {
+            // Native warming is incremental; a complete Foundation cache must
+            // not retain namespaces removed from its new manifest.
+            $native->flushNamespaceCache($stale);
+            $active = $this->activeCacheDirectory($directory);
+        }
+
         foreach ($namespaces as $namespace) {
             $this->validateNamespace($active, $namespace);
         }
