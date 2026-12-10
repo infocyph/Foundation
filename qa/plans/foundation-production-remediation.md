@@ -2074,3 +2074,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bi — Native any-unique passkey creation claim
 
 - Use DBLayer 6.4 insertIfAbsentAny for revision-zero passkey claims so both internal and opaque credential uniqueness conflicts return false rather than throwing a database conflict; memory store already follows this contract. Preserve checked insert-only save behavior, unrelated database failure propagation and terminal revocation. Extend existing native factor/passkey claim fixture to assert false on secondary collision and both revoked-identity collisions. No new production method or class. DATA-03, SEC-01, STRUCT-11: implementation pending exact-head hosted QA; native claim cost unmeasured. No gate changes.
+
+### EP12ba — Correct redundant MFA fixture assertion
+
+- Exact c2adc02 Security & Standards run 48591600169: 15 mandatory passes, three analysis failures, six QA lanes running and six deferred at inspection. PHP 8.6 analysis job 149313228357 reports one Psalm RedundantConditionGivenDocblockType at OtpRecoveryCodeAtomicityTest.php:241:5; Pest toBeInstanceOf already establishes the type. Remove only the redundant assert; preserve the actual runtime expectation and compare-and-delete regression. FLOW-02, TYPE-01: exact-head hosted revalidation pending. No detector, threshold or production change.

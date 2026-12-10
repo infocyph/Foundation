@@ -238,7 +238,6 @@ it('rejects invalid recovery timestamps and reserved factor identity without mut
 
     $wrong = new MfaFactor($id, 'owner', MfaFactorType::TOTP->value, 'wrong', false, 100);
     expect($original)->toBeInstanceOf(MfaFactor::class);
-    assert($original instanceof MfaFactor);
     expect($factors->remove($original))->toBeTrue();
     $factors->save($wrong);
     expect(fn() => $codes->metadata('account:owner'))->toThrow(RuntimeException::class, 'factor identity')
