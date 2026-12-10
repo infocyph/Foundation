@@ -1790,3 +1790,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08am — Independent native authorization-code contention regression
 
 - Extend the existing SQLite two-process code redemption harness to exercise both the retained Foundation store and the current Epicrypt protocol store. Each contender signals readiness before bounded barrier release. Expect exactly one consumed and one replayed/reused result, clean exits and exactly one persisted consumption timestamp. Use native projected verification; no duplicate test harness or new production abstraction. Exact-head hosted verification pending; network-engine concurrent workload and throughput qualification remain open. DATA-01, OPS-02, COMPAT-02.
+
+### EP12ah — Resolve exact authorization identity analyzer finding
+
+- Run 48544643728 on 6b9032f: PHPStan reports redundant null coalescing at DBLayerEpicryptOAuthAuthorizationStore:98 after exact ID comparison. Reuse the already validated typed authorization ID; do not weaken identity comparison or introduce suppression. Psalm passed in inspected analysis lanes. QA lanes remained in progress when inspected. Exact-head hosted verification pending.

@@ -95,7 +95,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
         }
 
         return new OAuthAuthorizationRecord(
-            authorizationId: $this->string($row['id'] ?? ''),
+            authorizationId: $authorizationId,
             subject: $subject,
             clientId: $this->string($row['client_id'] ?? ''),
             scopes: DBLayerJson::decodeStringList($row['scopes'] ?? null),
