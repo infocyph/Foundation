@@ -2126,3 +2126,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP03ah — P2 native audit insertion
 
 - Replace the sole remaining DBLayerStore execute wrapper caller (audit insertion) with the existing checked native insertRecord path, preserving all event columns, metadata encoding and propagation of persistence failures. Remove unused execute wrapper. Existing Foundation4AuthAuditPersistenceTest provides regression coverage; no new types or methods. STRUCT-11, DATA-03: hosted exact-head QA pending; no performance gain claimed without measurement. No gate/dependency changes.
+
+### B16R02 / EP08bs / EP03ai — P1 prefixed authorization joins and P2 remove raw read wrapper
+
+- Exact 00b652b run 48598876840: 23 mandatory successes, six deferred, one infrastructure failure (PHP 8.5 prefer-lowest, job 149339346244; Ubuntu 26.04 msodbcsql18 dependency installation could not resolve unixodbc/odbcinst). Preserve all SQL Server gates. Role/permission raw joins now resolve validated physical table names with the scoped connection and use its select directly; preserve bound IDs, exact-case filtering, JSON metadata and deduplication without DISTINCT p.*. Add prefixed SQLite authorization regression. Remove sole remaining generic all helper, one fewer production method; retain raw joins deliberately rather than change join/compiler semantics without cross-engine parity. SEC-01, DATA-03, STRUCT-11: exact-head QA pending, no suppression or dependency change.

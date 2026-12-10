@@ -281,3 +281,26 @@ it('does not delete expired lockouts during reads and unlocks only exact account
     $store->unlock('owner');
     expect($store->isLocked('owner'))->toBeFalse();
 });
+
+it('resolves role and permission joins using the configured physical table prefix', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'prefixed-auth',
+        'connections' => ['prefixed-auth' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => 'tenant_']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $tables = new AuthTables();
+    new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $clock = new SystemClock();
+    $roles = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore($state, $tables, $clock);
+    $permissions = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore($state, $tables, $clock);
+    $roles->save(new \Infocyph\Foundation\Auth\Authorization\Role\Role('reader', 'reader'));
+    $permissions->save(new \Infocyph\Foundation\Auth\Authorization\Permission\Permission('read', 'reports:read', ['policy' => 'local']));
+    $roles->assignRole('owner', 'reader');
+    $permissions->assignPermissionToAccount('owner', 'read');
+    $permissions->assignPermissionToRole('reader', 'read');
+    expect($roles->rolesForAccount('owner'))->toHaveCount(1)
+        ->and($permissions->permissionsForAccount('owner'))->toHaveCount(1)
+        ->and($permissions->permissionsForRoles(['reader', 'reader']))->toHaveCount(1)
+        ->and($permissions->permissionsForRoles(['READER']))->toBe([]);
+});

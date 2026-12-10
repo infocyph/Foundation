@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionAssignmentStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionStoreInterface;
+use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 
 final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implements PermissionAssignmentStoreInterface, PermissionStoreInterface
 {
@@ -46,10 +47,11 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
     #[\Override]
     public function permissionsForAccount(string $accountId): array
     {
-        $rows = $this->all(
-            sprintf('SELECT p.*, ap.account_id AS assigned_owner, ap.permission_id AS assigned_permission FROM %s p INNER JOIN %s ap ON ap.permission_id = p.id WHERE ap.account_id = ?', $this->table('permissions'), $this->table('accountPermissions')),
+        $connection = $this->connection();
+        $rows = array_values($connection->select(
+            sprintf('SELECT p.*, ap.account_id AS assigned_owner, ap.permission_id AS assigned_permission FROM %s p INNER JOIN %s ap ON ap.permission_id = p.id WHERE ap.account_id = ?', AuthTables::physicalName($connection, $this->tables->permissions()), AuthTables::physicalName($connection, $this->tables->accountPermissions())),
             [$accountId],
-        );
+        ));
 
         return $this->mapAssignments($rows, [$accountId]);
     }
@@ -70,10 +72,11 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
 
         $placeholders = implode(', ', array_fill(0, count($roleIds), '?'));
 
-        $rows = $this->all(
-            sprintf('SELECT p.*, rp.role_id AS assigned_owner, rp.permission_id AS assigned_permission FROM %s p INNER JOIN %s rp ON rp.permission_id = p.id WHERE rp.role_id IN (%s)', $this->table('permissions'), $this->table('rolePermissions'), $placeholders),
+        $connection = $this->connection();
+        $rows = array_values($connection->select(
+            sprintf('SELECT p.*, rp.role_id AS assigned_owner, rp.permission_id AS assigned_permission FROM %s p INNER JOIN %s rp ON rp.permission_id = p.id WHERE rp.role_id IN (%s)', AuthTables::physicalName($connection, $this->tables->permissions()), AuthTables::physicalName($connection, $this->tables->rolePermissions()), $placeholders),
             $roleIds,
-        );
+        ));
 
         return $this->mapAssignments($rows, $roleIds);
     }
