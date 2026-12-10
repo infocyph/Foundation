@@ -52,7 +52,6 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         $this->createClients($schema);
         $this->createRedirectsAndScopes($schema);
         $this->createAuthorizations($schema);
-        $this->createAuthorizationCodes($schema);
         $this->createConsents($schema);
         $this->createRefreshTokens($schema);
         $this->createAccessRevocations($schema);
@@ -76,34 +75,6 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $table->bigInteger('expires_at')->index();
             $table->bigInteger('revoked_at')->index();
             $table->string('reason', 128)->nullable();
-            $table->json('metadata')->nullable();
-        });
-    }
-
-    /**
-     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
-     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \LogicException
-     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
-     * @throws \Throwable
-     */
-    private function createAuthorizationCodes(SchemaManager $schema): void
-    {
-        $schema->create($this->tables->oauthAuthorizationCodes(), static function (Blueprint $table): void {
-            $table->string('id', 64)->primary();
-            $table->string('code_hash', 64)->unique();
-            $table->string('client_id', 64)->index();
-            $table->string('account_id', 64)->index();
-            $table->string('authorization_id', 64)->index();
-            $table->string('redirect_uri_hash', 64);
-            $table->string('pkce_challenge', 128);
-            $table->string('pkce_method', 16);
-            $table->json('scopes');
-            $table->json('audiences');
-            $table->bigInteger('issued_at');
-            $table->bigInteger('expires_at')->index();
-            $table->bigInteger('consumed_at')->nullable();
             $table->json('metadata')->nullable();
         });
     }
@@ -242,7 +213,6 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $this->tables->oauthClients(),
             $this->tables->oauthRedirectUris(),
             $this->tables->oauthClientScopes(),
-            $this->tables->oauthAuthorizationCodes(),
             $this->tables->oauthConsents(),
             $this->tables->oauthAuthorizations(),
             $this->tables->oauthRefreshTokens(),

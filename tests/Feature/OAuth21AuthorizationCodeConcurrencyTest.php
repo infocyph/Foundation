@@ -8,8 +8,6 @@ use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationCodeStore;
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorizationCode;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
@@ -21,7 +19,7 @@ use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
 use Throwable;
 
-it('allows exactly one authorization-code redemption across two independent processes', function (string $mode): void {
+it('allows exactly one authorization-code redemption across two independent processes', function (): void {
     DB::purge();
     $root = dirname(__DIR__, 2);
     $directory = sys_get_temp_dir() . '/foundation-oauth-code-race-' . bin2hex(random_bytes(6));
@@ -34,10 +32,8 @@ it('allows exactly one authorization-code redemption across two independent proc
     $script = $directory . '/consume.php';
     $resultA = $directory . '/a.result';
     $resultB = $directory . '/b.result';
-    $clientId = 'oc_concurrent';
     $redirectHash = hash('sha256', 'https://client.example.test/callback');
-    $challenge = str_repeat('A', 43);
-    $codeHash = $mode === 'epicrypt' ? str_repeat('A', 32) : hash('sha256', 'authorization-code-concurrency-sentinel');
+    $codeHash = str_repeat('A', 32);
     $now = time();
 
     $config = new ConfigRepository([
@@ -62,7 +58,6 @@ require $argv[1] . '/vendor/autoload.php';
 use Infocyph\DBLayer\DB;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationCodeStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
@@ -70,7 +65,7 @@ use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 
-[$database, $barrier, $result, $name, $codeHash, $clientId, $redirectHash, $challenge, $now, $mode] = array_slice($argv, 2);
+[$database, $barrier, $result, $name, $codeHash, $redirectHash, $now] = array_slice($argv, 2);
 DB::purge();
 $config = new ConfigRepository([
     'database' => [
@@ -85,12 +80,10 @@ $tables = new AuthTables();
 try {
     touch($result . '.ready');
     AuthContentionFixture::waitFor($barrier);
-    $status = $mode === 'epicrypt'
-        ? strtolower(new DBLayerEpicryptAuthorizationCodeStore($services, $tables)->consume(
-            new AuthorizationCodeRecord($codeHash, 'authorization-1', (int) $now + 300, $redirectHash),
-            (int) $now,
-        )->name)
-        : new DBLayerOAuthAuthorizationCodeStore($services, $tables)->consume($codeHash, $clientId, $redirectHash, $challenge, (int) $now)->status->value;
+    $status = strtolower(new DBLayerEpicryptAuthorizationCodeStore($services, $tables)->consume(
+        new AuthorizationCodeRecord($codeHash, 'authorization-1', (int) $now + 300, $redirectHash),
+        (int) $now,
+    )->name);
     file_put_contents($result, $status);
 } catch (Throwable $exception) {
     file_put_contents($result, 'error:' . $exception::class . ':' . $exception->getMessage());
@@ -102,35 +95,18 @@ PHP;
 
     try {
         $runner->run();
-        if ($mode === 'epicrypt') {
-            $store = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
-            expect($store->create(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash)))->toBeTrue();
-        } else {
-            $legacy = new DBLayerOAuthAuthorizationCodeStore($services, $tables);
-            $legacy->save(new OAuthAuthorizationCode(
-                id: 'code-1',
-                codeHash: $codeHash,
-                clientId: $clientId,
-                accountId: 'account-1',
-                authorizationId: 'authorization-1',
-                redirectUriHash: $redirectHash,
-                pkceChallenge: $challenge,
-                scopes: ['profile.read'],
-                audiences: ['https://api.example.test'],
-                issuedAt: $now - 10,
-                expiresAt: $now + 300,
-            ));
-        }
+        $store = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
+        expect($store->create(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash)))->toBeTrue();
         DB::purge();
         file_put_contents($script, $child);
 
         $processA = oauth21StartContentionProcess([
             PHP_BINARY, $script, $root, $database, $barrier, $resultA, 'contender-a',
-            $codeHash, $clientId, $redirectHash, $challenge, (string) $now, $mode,
+            $codeHash, $redirectHash, (string) $now,
         ]);
         $processB = oauth21StartContentionProcess([
             PHP_BINARY, $script, $root, $database, $barrier, $resultB, 'contender-b',
-            $codeHash, $clientId, $redirectHash, $challenge, (string) $now, $mode,
+            $codeHash, $redirectHash, (string) $now,
         ]);
 
         AuthContentionFixture::waitFor($resultA . '.ready');
@@ -145,7 +121,7 @@ PHP;
         sort($statuses, SORT_STRING);
 
         expect([$exitA, $exitB])->toBe([0, 0])
-            ->and($statuses)->toBe(['consumed', $mode === 'epicrypt' ? 'replayed' : 'reused']);
+            ->and($statuses)->toBe(['consumed', 'replayed']);
 
         $verify = new DBLayerFactory(new DatabaseConnectionResolver(new ConfigRepository([
             'database' => [
@@ -153,9 +129,9 @@ PHP;
                 'connections' => ['verify' => ['driver' => 'sqlite', 'database' => $database]],
             ],
         ])), RuntimeStateContainer::execution());
-        $rows = $verify->connection()->table($mode === 'epicrypt' ? $tables->oauthAuthorizationCodeStates() : $tables->oauthAuthorizationCodes())
+        $rows = $verify->connection()->table($tables->oauthAuthorizationCodeStates())
             ->select('consumed_at')
-            ->where($mode === 'epicrypt' ? 'id' : 'code_hash', '=', $codeHash)
+            ->where('id', '=', $codeHash)
             ->get();
         expect($rows)->toHaveCount(1)
             ->and($rows[0]['consumed_at'] ?? null)->not->toBeNull();
@@ -173,7 +149,7 @@ PHP;
             $database . '-wal',
         ], $directory);
     }
-})->with(['legacy', 'epicrypt']);
+});
 
 /**
  * @throws \RuntimeException

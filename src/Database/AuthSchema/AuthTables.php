@@ -96,7 +96,6 @@ final class AuthTables
             $this->oauthClients(),
             $this->oauthRedirectUris(),
             $this->oauthClientScopes(),
-            $this->oauthAuthorizationCodes(),
             $this->oauthAuthorizationCodeStates(),
             $this->oauthConsents(),
             $this->oauthAuthorizations(),
@@ -116,11 +115,6 @@ final class AuthTables
     public function oauthAccessStatuses(): string
     {
         return 'auth_oauth_access_statuses';
-    }
-
-    public function oauthAuthorizationCodes(): string
-    {
-        return 'auth_oauth_authorization_codes';
     }
 
     public function oauthAuthorizationCodeStates(): string

@@ -90,8 +90,8 @@ final readonly class AuthPruner
         ];
 
         if ($this->oauthEnabled) {
-            $counts['oauth_authorization_codes'] = $db->delete(
-                'DELETE FROM ' . $table($this->tables->oauthAuthorizationCodes()) . ' WHERE expires_at < ?',
+            $counts['oauth_authorization_code_states'] = $db->delete(
+                'DELETE FROM ' . $table($this->tables->oauthAuthorizationCodeStates()) . ' WHERE expires_at < ?',
                 [$now],
             );
             // Rotated/revoked refresh rows are deliberately retained until expiry so replay detection remains authoritative.

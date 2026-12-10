@@ -92,6 +92,11 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             ['id' => 'family-expired', 'authorization_id' => 'authorization-active', 'expires_at' => $now - 1, 'revision' => 0, 'revoked_at' => $now - 7000],
         ]);
 
+        $connection->table($tables->oauthAuthorizationCodeStates())->insert([
+            ['id' => 'code-live', 'authorization_id' => 'authorization-active', 'expires_at' => $now + 3600, 'state_digest' => hash('sha256', 'live'), 'consumed_at' => $now - 10],
+            ['id' => 'code-expired', 'authorization_id' => 'authorization-active', 'expires_at' => $now - 1, 'state_digest' => hash('sha256', 'expired'), 'consumed_at' => $now - 100],
+        ]);
+
         expect(fn() => $pruner->prune(retentionHours: -1))->toThrow(\InvalidArgumentException::class)
             ->and(fn() => $pruner->prune(retentionHours: PHP_INT_MAX))->toThrow(\InvalidArgumentException::class)
             ->and($connection->table($tables->oauthRefreshTokens())->count())->toBe(2)
@@ -113,7 +118,11 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             ['refresh-expired'],
         );
 
-        expect($first['oauth_refresh_tokens'])->toBe(1)
+        expect($first['oauth_authorization_code_states'])->toBe(1)
+            ->and($second['oauth_authorization_code_states'])->toBe(0)
+            ->and($connection->table($tables->oauthAuthorizationCodeStates())->count())->toBe(1)
+            ->and($connection->table($tables->oauthAuthorizationCodeStates())->where('id', '=', 'code-live')->count())->toBe(1)
+            ->and($first['oauth_refresh_tokens'])->toBe(1)
             ->and($second['oauth_refresh_tokens'])->toBe(0)
             ->and($first['oauth_refresh_families'])->toBe(1)
             ->and($second['oauth_refresh_families'])->toBe(0)
