@@ -1677,3 +1677,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 - Reviewed all four xxh3 call sites in ModuleFeatureCommandSnapshot. These are integrity guards controlling stale-plan rejection before changing dependency ownership and activation; unlike a disposable cache hint, equality authorizes the next mutation. Use collision-resistant SHA3-256 for the transient Composer/configuration/activation fingerprints. No persisted identity, release manifest, or request-path hash change; old ephemeral plans must be recaptured.
 - Treat glob enumeration failure as a hard error rather than an empty source set. Use GLOB_ERR and preserve a successful empty enumeration. Existing changed-Composer and changed-configuration regressions remain; assert precise new digest encoding in the capture fixture.
 - All six d57266b QA logs now checked: Pest passed in each, and the same OperationsSystemCommand Pint finding was reported; no database-install failure. EP12aa correction remains pending exact-head hosted verification. SEC-05, SEC-06, CONFIG-04, OPS-12, FLOW-02.
+
+### EP10o — Preserve fresh-project module configuration discovery
+
+- Hosted 88e832d consumer jobs 149023159111 and 149023159174 confirmed that GLOB_ERR also returns false for a legitimately absent config directory during fresh application setup. Distinguish an absent directory from a failed existing-directory enumeration or invalid file path, while retaining symlink refusal and collision-resistant snapshots.
+- Add direct fresh-project capture coverage with the empty configuration and activation digest contracts. No gate adjustment. CONFIG-04, COMPAT-02, FLOW-02; exact-head revalidation pending.

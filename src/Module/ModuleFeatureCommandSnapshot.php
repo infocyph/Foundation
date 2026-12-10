@@ -131,7 +131,10 @@ final readonly class ModuleFeatureCommandSnapshot
             throw new \RuntimeException('Module configuration directory must not be symlinked.');
         }
         $sources = [];
-        $files = glob($directory . '/*.php', GLOB_ERR);
+        $files = is_dir($directory) ? glob($directory . '/*.php', GLOB_ERR) : [];
+        if ($files === [] && file_exists($directory) && !is_dir($directory)) {
+            throw new \RuntimeException('Module configuration path must be a directory.');
+        }
         if ($files === false) {
             throw new \RuntimeException('Unable to enumerate module configuration sources.');
         }

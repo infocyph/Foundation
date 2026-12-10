@@ -169,3 +169,19 @@ it('reloads changed application policy and rejects a plan captured before that c
         foundationB6Clean($path);
     }
 });
+
+it('accepts a fresh project without a configuration directory when capturing the module plan', function (): void {
+    $path = foundationB6Project();
+    try {
+        unlink($path . '/config/database.php');
+        rmdir($path . '/config');
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $snapshot = new ModuleFeatureCommandSnapshot($app)->capture();
+
+        expect($snapshot['root_known'])->toBeTrue()
+            ->and($snapshot['configuration_fingerprint'])->toBe(hash('sha3-256', serialize([])))
+            ->and($snapshot['activation_fingerprint'])->toBe(hash('sha3-256', serialize(null)));
+    } finally {
+        foundationB6Clean($path);
+    }
+});
