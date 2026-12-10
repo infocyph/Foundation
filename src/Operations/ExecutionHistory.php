@@ -123,18 +123,22 @@ final readonly class ExecutionHistory
 
         return $this->withLock(false, function () use ($limit, $kind, $name): array {
             $records = [];
+            $next = 0;
             foreach ($this->storage()->allRecords() as $record) {
                 if (!$this->matches($record, $kind, $name)) {
                     continue;
                 }
 
-                $records[] = $record;
-                if (count($records) > $limit) {
-                    array_shift($records);
-                }
+                $records[$next] = $record;
+                $next = ($next + 1) % $limit;
             }
 
-            return array_reverse($records);
+            $recent = [];
+            for ($offset = 0, $count = count($records); $offset < $count; ++$offset) {
+                $recent[] = $records[($next + $limit - 1 - $offset) % $limit];
+            }
+
+            return $recent;
         });
     }
 
@@ -279,7 +283,7 @@ final readonly class ExecutionHistory
 
     private function storage(): ExecutionHistoryStorage
     {
-        return new ExecutionHistoryStorage($this->application);
+        return new ExecutionHistoryStorage($this->path(), $this->retainedFiles());
     }
 
     /**

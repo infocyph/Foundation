@@ -6,6 +6,7 @@ use Infocyph\Foundation\Command\CommandDispatcher;
 use Infocyph\Foundation\Command\CommandIO;
 use Infocyph\Foundation\Command\ExitCode;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Operations\RuntimeControl;
 use Infocyph\Foundation\Operations\RuntimeProcessRegistry;
 
@@ -363,3 +364,41 @@ function foundationOperationsRemove(string $directory): void
 
     rmdir($directory);
 }
+
+
+it('retains bounded newest history records across rotations and filters', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-history-ring-' . bin2hex(random_bytes(6));
+    mkdir($basePath, 0775, true);
+
+    try {
+        $app = Foundation::cli([
+            'base_path' => $basePath,
+            '_config_cache' => false,
+            'operations' => [
+                'history' => ['enabled' => true, 'path' => 'history.jsonl', 'retained_files' => 2],
+            ],
+        ])->boot();
+        $history = new ExecutionHistory($app);
+        $path = $history->path();
+        for ($file = 2; $file >= 0; --$file) {
+            $payload = '';
+            for ($offset = 1; $offset <= 5; ++$offset) {
+                $id = (2 - $file) * 5 + $offset;
+                $payload .= json_encode([
+                    'execution_id' => (string) $id,
+                    'kind' => $id % 2 === 0 ? 'worker' : 'command',
+                    'name' => 'jobs',
+                ], JSON_THROW_ON_ERROR) . "\n";
+            }
+            file_put_contents($file === 0 ? $path : $path . '.' . $file, $payload);
+        }
+
+        expect(array_column($history->recent(4), 'execution_id'))->toBe(['15', '14', '13', '12'])
+            ->and(array_column($history->recent(3, 'worker', 'jobs'), 'execution_id'))->toBe(['14', '12', '10'])
+            ->and(array_column($history->recent(20, 'worker'), 'execution_id'))->toBe(['14', '12', '10', '8', '6', '4', '2'])
+            ->and($history->latest('worker')['execution_id'] ?? null)->toBe('14')
+            ->and($history->recent(1, 'unknown'))->toBe([]);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+});

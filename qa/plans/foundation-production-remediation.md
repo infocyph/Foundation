@@ -1571,3 +1571,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12v — Close remaining hosted PHPCS diagnostic
 
 - Exact head 15a637d run 48494366394: 18 mandatory jobs passed, six QA lanes failed, six extended jobs skipped. All three analysis lanes green. Inspected stable lane passed Pest, Pint, Rector, Deptrac and other gates; sole PHPCS warning is an unused interface-mandated request parameter in the principal projection fixture. Explicitly discard the parameter, matching existing fixture conventions. No suppressions or production behavior changes. New-head QA pending.
+
+### EP03k / EP05l / EP06j / EP11h — Bounded history selection and single configuration owner
+
+- ExecutionHistory::recent overwrites a bounded circular array instead of shifting up to 1,000 records on each match. Newest-first lists, filters and retention order unchanged. Internal storage receives the resolved path and retention limit, removing two duplicate configuration methods and default. Retain reader as cohesive stream owner.
+- Add regression for three history generations, wraparound, partial fill, filters, latest and empty selection. Selection work O(matches + limit) instead of O(matches × limit); no benchmark claim. Hosted verification pending.
