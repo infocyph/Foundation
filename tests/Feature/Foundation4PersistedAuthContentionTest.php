@@ -7,7 +7,9 @@ namespace Infocyph\Foundation\Tests\Feature;
 use FilesystemIterator;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
+use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenInspectionStatus;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord;
@@ -20,7 +22,9 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenS
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
@@ -31,6 +35,7 @@ use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
@@ -872,23 +877,40 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             expect($schema->hasTable($table))->toBeFalse();
         }
         $created = true;
-        new MigrationRunner($database, [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptProtocolSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
+        new MigrationRunner($database, [new AuthOAuthRevisionSchema($tables), new AuthOAuthEpicryptRevisionSchema($tables), new AuthOAuthEpicryptProtocolSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $replay = new DBLayerEpicryptJwtReplayStore($services, $tables);
         $status = new DBLayerEpicryptAccessTokenStatusStore($services, $tables);
         $record = new OAuthAccessTokenStatusRecord('issuer', 'first', 'subject', 'client', 1_700_000_100);
         $refresh = new DBLayerEpicryptRefreshTokenStore($services, $tables);
+        $codes = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
+        $authorizations = new DBLayerEpicryptOAuthAuthorizationStore($services, $tables);
+        $code = new AuthorizationCodeRecord(str_repeat('D', 32), 'authorization-1', 1_700_000_100, hash('sha256', 'claim-code-state'));
+        $authorization = new OAuthAuthorizationRecord(
+            authorizationId: 'authorization-1',
+            subject: 'subject',
+            clientId: 'client',
+            scopes: ['profile.read'],
+            audiences: ['https://api.example.test'],
+            authorizedAt: 1_700_000_000,
+            expiresAt: 1_700_000_100,
+        );
         $grant = new RefreshTokenGrant('authorization-1', 'subject', 'client', ['https://api.example.test'], ['profile.read'], 1_700_000_100);
         $first = new RefreshTokenRecord(str_repeat('A', 32), str_repeat('F', 43), $grant, 1_700_000_000, 1_700_000_099);
         $second = new RefreshTokenRecord(str_repeat('B', 32), str_repeat('F', 43), $grant, 1_700_000_001, 1_700_000_099);
 
-        $database->transaction(function () use ($replay, $status, $record, $refresh, $first, $second): void {
+        $database->transaction(function () use ($replay, $status, $record, $refresh, $first, $second, $codes, $code, $authorizations, $authorization): void {
             expect($replay->consume('issuer', 'first', $record->expiresAt))->toBeTrue()
                 ->and($replay->consume('issuer', 'first', $record->expiresAt))->toBeFalse()
                 ->and($status->create($record))->toBeTrue()
                 ->and($status->create($record))->toBeFalse()
                 ->and($replay->consume('issuer', 'second', $record->expiresAt))->toBeTrue()
                 ->and($status->find('issuer', 'first')?->subject)->toBe('subject')
+                ->and($codes->create($code))->toBeTrue()
+                ->and($codes->create($code))->toBeFalse()
+                ->and($authorizations->create($authorization))->toBeTrue()
+                ->and($authorizations->create($authorization))->toBeFalse()
+                ->and($authorizations->find('authorization-1')?->subject)->toBe('subject')
                 ->and($refresh->create($first))->toBeTrue()
                 ->and($refresh->create($first))->toBeFalse()
                 ->and($refresh->create($second))->toBeTrue()
@@ -898,6 +920,16 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         expect($replay->isRevoked('issuer', 'second', $record->expiresAt))->toBeTrue()
             ->and($status->find('issuer', 'first')?->revokedAt)->toBeNull()
             ->and($database->transactionLevel())->toBe(0);
+
+        // Force an unrelated secondary unique-key conflict without changing
+        // the new record's ID. It must propagate, not return a duplicate ID.
+        $third = new RefreshTokenRecord(str_repeat('C', 32), $first->familyId, $grant, 1_700_000_002, 1_700_000_099);
+        $database->table($tables->oauthRefreshTokens())
+            ->where('id', '=', $second->tokenId)
+            ->update(['token_hash' => hash('sha256', "epicrypt-refresh\0" . $third->tokenId)]);
+        expect(fn() => $refresh->create($third))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($refresh->inspect($third, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::INVALID)
+            ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE);
     } finally {
         if ($created) {
             foreach (array_reverse($tables->oauth()) as $table) {

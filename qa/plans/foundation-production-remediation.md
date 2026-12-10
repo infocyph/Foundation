@@ -1461,3 +1461,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08n — Five-engine mandatory OAuth atomic claim regression
 
 - Expand existing owning-transaction replay/access-status test to SQLite, MySQL, MariaDB, PostgreSQL and SQL Server with real DBLayer migrations. Include refresh issuance against the existing primary ID + unique token_hash table, repeated issuance and successful subsequent write/read within the same transaction. Extend fixture connection resolution using the PHPForge hosted service environment (SQL Server primary DSN). No skips: add MariaDB and SQL Server services and pdo_sqlsrv to the mandatory QA matrix, matching the upstream DBLayer 6.4 integration service contract. This is a correctness regression, not extended performance/HTTP qualification; those remain deferred. Exact-head QA pending.
+
+### EP08o — Verify all five OAuth claim stores and exact secondary-key rejection
+
+- Extend the five-engine mandatory regression with authorization-code and authorization creation and duplicate behavior. Force a distinct refresh ID to collide only with the stored secondary token_hash; require a DBLayer exception rather than false, verify no new record and no mutation of the original active token. This specifically checks 6.4 multi-key conflict attribution and SQL Server bounded string keys in the Foundation schema. Hosted verification pending.
