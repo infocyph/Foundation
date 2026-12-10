@@ -60,7 +60,7 @@ final readonly class OAuthClientManager
     {
         $client = $this->clients->find($clientId);
 
-        return $client instanceof OAuthClient && $client->enabled && $client->disabledAt === null
+        return $client instanceof OAuthClient && $client->clientId === $clientId && $client->enabled && $client->disabledAt === null
             ? $client
             : null;
     }
@@ -164,7 +164,7 @@ final readonly class OAuthClientManager
     public function setEnabled(string $clientId, bool $enabled): bool
     {
         $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient) {
+        if (!$client instanceof OAuthClient || $client->clientId !== $clientId) {
             return false;
         }
 

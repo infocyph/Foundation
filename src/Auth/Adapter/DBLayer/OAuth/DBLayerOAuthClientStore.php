@@ -210,7 +210,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
                 continue;
             }
             $value = $this->stringOrNull($row['scope'] ?? null);
-            if ($value !== null && $value !== '0') {
+            if ($value !== null) {
                 $values[] = $value;
             }
         }

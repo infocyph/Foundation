@@ -1062,6 +1062,8 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         }
         expect($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris)
             ->and($clientStore->scopes('client'))->toBe(['profile.read', 'profile.write']);
+        $clientStore->replaceScopes('client', ['0', 'profile.read'], 1_700_000_001);
+        expect($clientStore->scopes('client'))->toBe(['0', 'profile.read']);
         $clientStore->replaceScopes('client', [], 1_700_000_001);
         expect($clientStore->scopes('client'))->toBe([]);
         expect($clientStore->list(1)[0]->clientId)->toBe('client')
