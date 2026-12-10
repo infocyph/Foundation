@@ -41,24 +41,7 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
             throw new \LogicException('Invalid authorization assignment columns.');
         }
 
-        $connection = $this->connection();
-        $tableName = $this->table($table);
-        $record = $identity + ['created_at' => $this->now()];
-
-        if (in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
-            // DBLayer 6.2 requires a nonempty UPSERT update list on MySQL-family
-            // drivers. A self-assignment preserves both existing key spellings
-            // (including collations that compare case-insensitively) and time.
-            $connection->statement(sprintf(
-                'INSERT INTO %s (%s, created_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE created_at = created_at',
-                $tableName,
-                implode(', ', $columns),
-            ), array_values($record));
-
-            return;
-        }
-
-        $connection->table($tableName)->upsert($record, $columns, []);
+        $this->query($table)->insertIfAbsent($identity + ['created_at' => $this->now()], $columns);
     }
 
     protected function now(): int

@@ -1465,3 +1465,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08o — Verify all five OAuth claim stores and exact secondary-key rejection
 
 - Extend the five-engine mandatory regression with authorization-code and authorization creation and duplicate behavior. Force a distinct refresh ID to collide only with the stored secondary token_hash; require a DBLayer exception rather than false, verify no new record and no mutation of the original active token. This specifically checks 6.4 multi-key conflict attribution and SQL Server bounded string keys in the Foundation schema. Hosted verification pending.
+
+### EP08p — Native permission and PAT identity claims
+
+- Replace assignment no-op UPSERT/dialect SQL with DBLayer 6.4 exact composite-key atomic claims. Retain assignment allowlist and original timestamp/key spellings. PAT issuance uses exact token_id claim instead of a pre-read + insert, closing the cross-subject duplicate race; retain owning transaction and subject revision increment. Subject row initialization uses exact subject_hash claim; the unconditional subsequent UPDATE remains the serialization point for issue/revokeAll. No persisted hash/schema change.
+- Add duplicate token ID with different subject regression and expand PAT transaction/revision checks to all five hosted engines. Existing assignment contention coverage retained. Native catalog overhead remains deferred to performance qualification. Exact-head QA pending; no gate changes.

@@ -30,11 +30,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     {
         $result = $this->connection()->transaction(function (Connection $connection) use ($record): bool {
             $this->serializeSubject($connection, $record->subject);
-            if ($this->findUsing($connection, $record->tokenId) instanceof PersonalAccessTokenRecord) {
-                return false;
-            }
-
-            $connection->table($this->table('personalAccessTokens'))->insert([
+            return $connection->table($this->table('personalAccessTokens'))->insertIfAbsent([
                 'token_id' => $record->tokenId,
                 'subject_hash' => $this->subjectHash($record->subject),
                 'subject' => $record->subject,
@@ -44,9 +40,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
                 'expires_at' => $record->expiresAt,
                 'revoked_at' => $record->revokedAt,
                 'last_used_at' => null,
-            ]);
-
-            return true;
+            ], ['token_id']);
         }, self::TRANSACTION_ATTEMPTS);
 
         return $result === true;
@@ -263,12 +257,12 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     {
         $hash = $this->subjectHash($subject);
 
-        // The unique subject key is the only conflict target. Keep its revision
-        // intact on conflict, then increment under the same transaction lock.
-        $connection->table($this->table('personalAccessTokenSubjects'))->upsert([
+        // Establish the subject row if absent; the following UPDATE acquires
+        // the serialization lock and increments the revision in this transaction.
+        $connection->table($this->table('personalAccessTokenSubjects'))->insertIfAbsent([
             'subject_hash' => $hash,
             'revision' => 0,
-        ], ['subject_hash'], ['subject_hash']);
+        ], ['subject_hash']);
 
         $connection->execute(
             sprintf(

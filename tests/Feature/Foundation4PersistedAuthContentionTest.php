@@ -760,11 +760,14 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         $first = new PersonalAccessTokenRecord(str_repeat('A', 32), 'owner', 'first', ['reports.read'], 100);
         $second = new PersonalAccessTokenRecord(str_repeat('B', 32), 'owner', 'second', ['reports.read'], 101);
         $other = new PersonalAccessTokenRecord(str_repeat('C', 32), 'other', 'other', ['reports.read'], 102);
+        $conflictingSubject = new PersonalAccessTokenRecord($first->tokenId, 'other', 'duplicate', ['reports.read'], 103);
 
         expect($store->create($first))->toBeTrue()
             ->and($store->create($first))->toBeFalse()
             ->and($store->create($second))->toBeTrue()
             ->and($store->create($other))->toBeTrue()
+            ->and($store->create($conflictingSubject))->toBeFalse()
+            ->and($store->find($first->tokenId)?->subject)->toBe('owner')
             ->and($store->revokeAll('owner', 200))->toBe(2)
             ->and($store->revokeAll('owner', 201))->toBe(0)
             ->and($store->find($first->tokenId)?->revokedAt)->toBe(200)
@@ -796,7 +799,7 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         }
         rmdir($directory);
     }
-})->with(['sqlite', 'mysql', 'pgsql']);
+})->with(['sqlite', 'mysql', 'mariadb', 'pgsql', 'mssql']);
 
 it('upgrades legacy MFA identity width and retains recovery records across repeated migration', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-mfa-width-' . bin2hex(random_bytes(6));
