@@ -65,7 +65,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         if (!$stored->sameState($record)) {
             return RefreshTokenInspectionStatus::INVALID;
         }
-        if ($this->intOrNull($row['revoked_at'] ?? null) !== null) {
+        if ($this->intOrNull($row['family_revoked_at'] ?? null) !== null
+            || $this->intOrNull($row['revoked_at'] ?? null) !== null) {
             return RefreshTokenInspectionStatus::REVOKED;
         }
         if ($this->intOrNull($row['rotated_at'] ?? null) !== null) {
@@ -88,27 +89,28 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function revokeAuthorization(string $authorizationId, int $revokedAt): int
     {
-        $connection = $this->connection();
-        $families = $connection->select(
-            sprintf(
-                'SELECT DISTINCT family_id FROM %s WHERE authorization_id = ? AND revoked_at IS NULL',
-                $this->table('oauthRefreshTokens'),
-            ),
-            [$authorizationId],
-        );
-        if ($families === []) {
-            return 0;
-        }
+        $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): int {
+            $families = $this->table('oauthRefreshFamilies');
+            $tokens = $this->table('oauthRefreshTokens');
+            $count = $transaction->table($families)
+                ->where('authorization_id', '=', $authorizationId)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => $revokedAt]);
 
-        $connection->execute(
-            sprintf(
-                'UPDATE %s SET revoked_at = ? WHERE authorization_id = ? AND revoked_at IS NULL',
-                $this->table('oauthRefreshTokens'),
-            ),
-            [$revokedAt, $authorizationId],
-        );
+            if ($count > 0) {
+                // Only families marked revoked by the durable registry may be mirrored.
+                $transaction->execute(sprintf(
+                    'UPDATE %s SET revoked_at = ? WHERE authorization_id = ? AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM %s f WHERE f.id = %s.family_id AND f.revoked_at = ?)',
+                    $tokens,
+                    $families,
+                    $tokens,
+                ), [$revokedAt, $authorizationId, $revokedAt]);
+            }
 
-        return count($families);
+            return $count;
+        }, self::ROTATION_TRANSACTION_ATTEMPTS);
+
+        return is_int($result) ? $result : throw new \RuntimeException('OAuth family revocation returned an invalid count.');
     }
 
     /**
@@ -121,20 +123,16 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function revokeFamily(string $tokenId, int $revokedAt): bool
     {
-        $row = $this->findRow($this->connection(), $tokenId);
-        if ($row === null) {
-            return false;
-        }
-        $familyId = $this->string($row['family_id'] ?? '');
-        $this->connection()->execute(
-            sprintf(
-                'UPDATE %s SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL',
-                $this->table('oauthRefreshTokens'),
-            ),
-            [$revokedAt, $familyId],
-        );
+        return $this->connection()->transaction(function (Connection $transaction) use ($tokenId, $revokedAt): bool {
+            $row = $this->findRow($transaction, $tokenId);
+            if ($row === null) {
+                return false;
+            }
 
-        return true;
+            $this->revokeFamilyUsing($transaction, $this->string($row['family_id'] ?? ''), $revokedAt);
+
+            return true;
+        }, self::ROTATION_TRANSACTION_ATTEMPTS) === true;
     }
 
     /**
@@ -181,14 +179,16 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \LogicException
      * @throws \Throwable
      */
-    private function findRow(Connection $connection, string $tokenId): ?array
+    private function findRow(Connection $connection, string $tokenId, bool $forUpdate = false): ?array
     {
-        $row = $connection->select(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('oauthRefreshTokens')),
-            [$tokenId],
-        )[0] ?? null;
+        $query = $connection->table($this->table('oauthRefreshTokens'))
+            ->as('t')
+            ->joinAs($this->table('oauthRefreshFamilies'), 'f', 't.family_id', '=', 'f.id')
+            ->addSelectAs('f.revoked_at', 'family_revoked_at')
+            ->addSelect('t.*')
+            ->where('t.id', '=', $tokenId);
 
-        return is_array($row) ? $row : null;
+        return ($forUpdate ? $query->lockForUpdate() : $query)->first();
     }
 
     /**
@@ -224,6 +224,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      */
     private function revokeFamilyUsing(Connection $connection, string $familyId, int $revokedAt): void
     {
+        $connection->table($this->table('oauthRefreshFamilies'))
+            ->where('id', '=', $familyId)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => $revokedAt]);
         $connection->execute(
             sprintf(
                 'UPDATE %s SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL',
@@ -247,7 +251,17 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         ?string $dpopKeyThumbprint,
         int $now,
     ): RefreshTokenRotationStatus {
-        $row = $this->findRow($transaction, $current->tokenId);
+        // Write-lock the durable family before reading any token state. SQLite's
+        // native SELECT lock is a no-op, so a real mutation is required here.
+        $locked = $transaction->execute(
+            sprintf('UPDATE %s SET revision = revision + 1 WHERE id = ?', $this->table('oauthRefreshFamilies')),
+            [$current->familyId],
+        )->rowCount();
+        if ($locked !== 1) {
+            return RefreshTokenRotationStatus::INVALID;
+        }
+
+        $row = $this->findRow($transaction, $current->tokenId, true);
         if ($row === null) {
             return RefreshTokenRotationStatus::INVALID;
         }
@@ -256,7 +270,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         if (!$stored->sameState($current)) {
             return RefreshTokenRotationStatus::INVALID;
         }
-        if ($this->intOrNull($row['revoked_at'] ?? null) !== null) {
+        if ($this->intOrNull($row['family_revoked_at'] ?? null) !== null
+            || $this->intOrNull($row['revoked_at'] ?? null) !== null) {
             return RefreshTokenRotationStatus::REVOKED;
         }
         if ($this->intOrNull($row['rotated_at'] ?? null) !== null) {
@@ -268,8 +283,14 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         if ($invalid !== null) {
             return $invalid;
         }
-        if ($this->findRow($transaction, $replacement->tokenId) !== null) {
-            return RefreshTokenRotationStatus::CONFLICT;
+        // Claim the replacement before consuming its predecessor. A collision
+        // can now return CONFLICT without leaving the predecessor consumed.
+        if (!$transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($replacement), ['id'])) {
+            if ($this->findRow($transaction, $replacement->tokenId, true) !== null) {
+                return RefreshTokenRotationStatus::CONFLICT;
+            }
+
+            throw new \RuntimeException('OAuth refresh replacement was not inserted.');
         }
 
         $affected = $transaction->execute(
@@ -280,11 +301,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             [$now, $current->tokenId],
         )->rowCount();
         if ($affected !== 1) {
-            return RefreshTokenRotationStatus::CONFLICT;
-        }
-
-        if (!$transaction->table($this->table('oauthRefreshTokens'))->insert($this->values($replacement))) {
-            throw new \RuntimeException('OAuth refresh replacement was not inserted.');
+            throw new \RuntimeException('Locked OAuth refresh predecessor was not consumed.');
         }
 
         return RefreshTokenRotationStatus::ROTATED;

@@ -39,11 +39,12 @@ final readonly class AuthOAuthRefreshFamilySchema implements Migration
                 $table->string('authorization_id', 64)->index();
                 $table->bigInteger('expires_at')->index();
                 $table->bigInteger('revision')->default(0);
+                $table->bigInteger('revoked_at')->nullable();
             });
         }
 
         $schema->connection()->statement(sprintf(
-            'INSERT INTO %s (id, authorization_id, expires_at, revision) SELECT t.family_id, t.authorization_id, MAX(t.expires_at), 0 FROM %s t WHERE NOT EXISTS (SELECT 1 FROM %s f WHERE f.id = t.family_id) GROUP BY t.family_id, t.authorization_id',
+            'INSERT INTO %s (id, authorization_id, expires_at, revision, revoked_at) SELECT t.family_id, t.authorization_id, MAX(t.expires_at), 0, MIN(t.revoked_at) FROM %s t WHERE NOT EXISTS (SELECT 1 FROM %s f WHERE f.id = t.family_id) GROUP BY t.family_id, t.authorization_id',
             $families,
             $this->tables->oauthRefreshTokens(),
             $families,
