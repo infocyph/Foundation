@@ -239,3 +239,33 @@ it('rejects derived tier namespace collisions before opening any cache backend',
     expect($tiered->set('marker', 'tiered'))->toBeTrue()
         ->and($independent->get('marker'))->toBeNull();
 });
+
+it('validates node references and PDO transport policy using runtime driver normalization', function (): void {
+    $config = new ConfigRepository([
+        'app' => ['base_path' => sys_get_temp_dir()],
+        'paths' => ['cache' => 'foundation-cache-topology-validation'],
+        'database' => ['connections' => ['shared' => ['driver' => 'sqlite']]],
+        'cache' => [
+            'stores' => ['node' => ['database' => 'foundation-cache-topology-validation/node.sqlite']],
+            'clusters' => ['events' => [
+                'node_id' => 'node-1',
+                'transport_identity' => 'events-v1',
+                'store' => 'node',
+                'transport' => 'shared',
+            ]],
+            'transports' => ['shared' => ['driver' => 'PDO', 'connection' => 'shared']],
+            'counters' => ['rate' => ['driver' => 'REDIS']],
+        ],
+    ]);
+    $validator = new \Infocyph\Foundation\Config\Internal\CacheTopologyValidator($config);
+    $issues = $validator->validate();
+    expect($issues)->toHaveCount(1)
+        ->and($issues[0]->key ?? null)->toBe('cache.transports.shared');
+
+    $config->set('database.connections.shared.driver', 'mysql');
+    $config->set('cache.stores.node.driver', 'NODE');
+    expect($validator->validate())->toBe([]);
+
+    $config->set('cache.stores.node.database', 'outside.sqlite');
+    expect($validator->validate())->toHaveCount(1);
+});

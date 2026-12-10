@@ -62,10 +62,13 @@ final readonly class CacheTopologyValidator
     /** @param array<string,mixed> $stores */
     private function referencesNodeStore(mixed $name, array $stores): bool
     {
-        return is_string($name)
-            && isset($stores[$name])
-            && is_array($stores[$name])
-            && ($stores[$name]['driver'] ?? null) === 'node';
+        if (!is_string($name) || !is_array($stores[$name] ?? null)) {
+            return false;
+        }
+
+        $driver = is_string($stores[$name]['driver'] ?? null) ? $stores[$name]['driver'] : $name;
+
+        return strtolower($driver) === 'node';
     }
 
     /** @param array<string,mixed> $transports */
@@ -140,7 +143,7 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($counters as $name => $counter) {
-            if (!is_array($counter) || !in_array($counter['driver'] ?? null, ['redis', 'valkey'], true)) {
+            if (!is_array($counter) || !in_array(strtolower(ValueNormalizer::string($counter['driver'] ?? null)), ['redis', 'valkey'], true)) {
                 $issues[] = new ConfigIssue(
                     sprintf('cache.counters.%s must use Redis or Valkey for atomic increments.', $name),
                     'cache.counters.' . $name,
@@ -159,7 +162,7 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($stores as $name => $store) {
-            if (!is_array($store) || strtolower(ValueNormalizer::string($store['driver'] ?? null)) !== 'node') {
+            if (!is_array($store) || !$this->referencesNodeStore($name, $stores)) {
                 continue;
             }
 
@@ -183,7 +186,7 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($transports as $name => $transport) {
-            if (!is_array($transport) || ($transport['driver'] ?? null) !== 'pdo') {
+            if (!is_array($transport) || strtolower(ValueNormalizer::string($transport['driver'] ?? null)) !== 'pdo') {
                 continue;
             }
 

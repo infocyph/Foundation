@@ -1734,3 +1734,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Extend the existing selected-store namespace validation to include all logical tier claims, within the selected store and between selected store/tiers and other configured stores/tiers. Stream descriptor identities without connecting to backends. Reject when either colliding identity was derived; preserve deliberate explicit-to-explicit sharing and existing persisted namespace encoding. Keep unrelated stores lazy rather than globally refusing every configuration conflict.
 - Regression covers two tier indexes normalized to the same name, a tier versus a standalone store in both construction orders, and explicit distinct configuration. No hash format change or new type. Scope is configured cache stores, not external applications or separately configured counters/locks; those have their own ownership contracts. Hosted verification pending. SEC-05, DATA-06, CONFIG-04, FLOW-02.
+
+### EP10r — Align cache topology readiness with normalized runtime drivers
+
+- Reuse node-store reference recognition for node path checks, accepting runtime's case-insensitive driver and missing-driver store-name fallback. Apply runtime-equivalent case normalization to counter and PDO transport checks; uppercase PDO must not bypass the shared database restriction. No changes to the native backend factory.
+- Direct readiness regression covers implicit and uppercase node driver, uppercase Redis counter, uppercase PDO rejection on SQLite, acceptance on configured MySQL, and path rejection. Hosted verification pending. CONFIG-04, DATA-06, SEC-01, FLOW-02.
