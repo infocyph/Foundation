@@ -46,7 +46,10 @@ final class ArrayKitConfigCache
         $this->assertNativeGenerationsSafe($directory);
         $namespaces = [];
         foreach ($config as $namespace => $value) {
-            if (is_array($value) && preg_match('/^[A-Za-z0-9_-]+$/', $namespace) === 1) {
+            if (preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
+                throw new \InvalidArgumentException(sprintf('Configuration namespace "%s" is not supported by the sharded cache; use single mode.', $namespace));
+            }
+            if (is_array($value)) {
                 $namespaces[] = $namespace;
             }
         }

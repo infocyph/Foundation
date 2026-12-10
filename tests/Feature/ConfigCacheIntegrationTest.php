@@ -655,3 +655,37 @@ function configCacheRemoveDirectory(string $directory): void
 
     rmdir($directory);
 }
+
+it('preserves root scalar null and deferred values in sharded compiled configuration', function (): void {
+    $project = configCacheProject([]);
+    $loader = new ConfigLoader();
+    $directory = $project . '/bootstrap/cache/config';
+
+    try {
+        $config = $loader->load([
+            'base_path' => $project,
+            '_config_cache' => false,
+            'root_flag' => false,
+            'root_null' => null,
+            'root_number' => 17,
+            'root_deferred' => static fn(): string => 'materialized',
+        ]);
+        $loader->writeCache($config, $directory, ConfigLoader::TYPE_SHARDED);
+        $cached = $loader->load(['base_path' => $project, 'root_number' => 19]);
+        expect($cached->isCompiled())->toBeTrue()
+            ->and($cached->get('root_flag', true))->toBeFalse()
+            ->and($cached->get('root_null', 'missing'))->toBeNull()
+            ->and($cached->get('root_number'))->toBe(19)
+            ->and($cached->get('root_deferred'))->toBe('materialized')
+            ->and($cached->all())->toHaveKey('root_flag');
+
+        expect(fn() => $loader->writeCache(
+            new ConfigRepository(['__manifest' => ['unsafe' => true]]),
+            $directory,
+            ConfigLoader::TYPE_SHARDED,
+            $project,
+        ))->toThrow(InvalidArgumentException::class, 'use single mode');
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});

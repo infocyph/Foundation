@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Config;
 
+use Infocyph\ArrayKit\Config\Config;
 use Infocyph\ArrayKit\Config\ConfigMerge;
 use Infocyph\ArrayKit\Config\Support\Environment;
 use Infocyph\Foundation\Filesystem\PathManager;
@@ -17,7 +18,7 @@ final class ConfigLoader
 
     public const string TYPE_SINGLE = 'single';
 
-    private const int CACHE_FORMAT = 6;
+    private const int CACHE_FORMAT = 7;
 
     /**
      * @param array<string, mixed> $inline
@@ -57,12 +58,12 @@ final class ConfigLoader
         }
 
         if ($cacheDirectory !== null && $cached !== null && $cached['type'] === self::TYPE_SHARDED) {
-            /** @psalm-var array{type:'sharded',namespaces:list<string>,complete:bool} $cached */
+            /** @psalm-var array{type:'sharded',namespaces:list<string>,complete:bool,root:array<string,mixed>} $cached */
             return ConfigRepository::fromLazyFiles(
                 directory: $cacheDirectory,
                 cacheDirectory: $cacheDirectory,
                 fallback: $cached['complete'] ? [] : $this->defaults(),
-                overrides: $overrides,
+                overrides: $this->mergeConfigLayers([$cached['root'], $overrides]),
                 namespaces: $cached['namespaces'],
                 compiled: true,
             );
@@ -213,7 +214,7 @@ final class ConfigLoader
     }
 
     /**
-     * @return array{type:'single',file:string}|array{type:'sharded',namespaces:list<string>,complete:bool}|null
+     * @return array{type:'single',file:string}|array{type:'sharded',namespaces:list<string>,complete:bool,root:array<string,mixed>}|null
      */
     private function loadCacheManifest(string $directory): ?array
     {
@@ -244,7 +245,12 @@ final class ConfigLoader
         }
 
         $namespaces = $this->validatedNamespaces($payload['_namespaces']);
-        if ($namespaces === null) {
+        $root = $payload['_root'] ?? null;
+        if ($namespaces === null || !is_array($root)) {
+            return null;
+        }
+        $root = $this->map($root);
+        if (!ConfigExportValidator::isExportable($root)) {
             return null;
         }
 
@@ -252,6 +258,7 @@ final class ConfigLoader
             'type' => self::TYPE_SHARDED,
             'namespaces' => $namespaces,
             'complete' => ($payload['_complete'] ?? false) === true,
+            'root' => $root,
         ];
     }
 
@@ -336,7 +343,7 @@ final class ConfigLoader
 
     /**
      * @param array<string, mixed> $items
-     * @return array{_format:int,_schema:string,_source:string,_type:string,_namespaces:list<string>,_complete:bool}
+     * @return array{_format:int,_schema:string,_source:string,_type:string,_namespaces:list<string>,_complete:bool,_root:array<string,mixed>}
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
      */
@@ -354,6 +361,7 @@ final class ConfigLoader
             '_type' => self::TYPE_SHARDED,
             '_namespaces' => $namespaces,
             '_complete' => true,
+            '_root' => array_diff_key($items, array_fill_keys($namespaces, true)),
         ];
     }
 
@@ -419,13 +427,13 @@ final class ConfigLoader
     {
         $namespaces = [];
         foreach ($values as $namespace) {
-            if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/', $namespace) !== 1) {
+            if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
                 return null;
             }
             $namespaces[$namespace] = true;
         }
 
-        return array_keys($namespaces);
+        return array_map(static fn(int|string $namespace): string => (string) $namespace, array_keys($namespaces));
     }
 
     /** @param array<array-key,mixed> $payload */
@@ -453,12 +461,17 @@ final class ConfigLoader
         }
 
         try {
-            $content = "<?php\n\nreturn " . var_export($payload, true) . ";\n";
-            if (file_put_contents($temporary, $content, LOCK_EX) === false || !rename($temporary, $target)) {
-                throw new \RuntimeException(sprintf('Unable to publish config cache manifest "%s".', $target));
+            $native = new Config();
+            if (!$native->loadArray($payload) || !$native->exportCache($temporary)) {
+                throw new \RuntimeException('Unable to materialize config cache manifest.');
             }
-            if (!chmod($target, 0640)) {
-                throw new \RuntimeException('Unable to secure config cache manifest.');
+            $materialized = new ArrayKitConfigCache()->loadSingle($temporary);
+            if ($materialized === null) {
+                throw new \RuntimeException('Unable to validate config cache manifest.');
+            }
+            ConfigExportValidator::assertExportable($materialized);
+            if (!chmod($temporary, 0640) || !rename($temporary, $target)) {
+                throw new \RuntimeException(sprintf('Unable to publish config cache manifest "%s".', $target));
             }
         } finally {
             if (is_file($temporary)) {
