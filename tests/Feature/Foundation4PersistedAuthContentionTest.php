@@ -357,9 +357,13 @@ it('commits one persisted auth transition across independent competing processes
             metadata: ['email' => 'previous-cas@example.test', 'label' => 'preserved'],
         ));
 
-        expect($accounts->markVerifiedForEmail('email-cas-direct', 'attacker@example.test', $now))->toBeFalse()
+        $accounts->markVerified('EMAIL-CAS-DIRECT', $now);
+        expect($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::PENDING_VERIFICATION)
+            ->and($accounts->markVerifiedForEmail('EMAIL-CAS-DIRECT', 'direct-cas@example.test', $now))->toBeFalse()
+            ->and($accounts->markVerifiedForEmail('email-cas-direct', 'attacker@example.test', $now))->toBeFalse()
             ->and($accounts->markVerifiedForEmail('email-cas-direct', 'DIRECT-CAS@example.test', $now))->toBeTrue()
             ->and($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::ACTIVE)
+            ->and($accounts->markVerifiedForEmail('email-cas-direct', 'direct-cas@example.test', $now))->toBeTrue()
             ->and($accounts->markVerifiedForEmail('email-cas-username', 'attacker@example.test', $now))->toBeFalse();
 
         $accounts->updateMetadata('email-cas-username', [

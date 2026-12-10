@@ -53,27 +53,11 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function markVerified(string $accountId, int $verifiedAt): void
     {
-        $account = $this->findById($accountId);
-        if ($account === null) {
-            return;
-        }
-
-        $metadata = $account->metadata();
-        $metadata['verified_at'] = $verifiedAt;
-        $status = $account->status() === AccountStatus::PENDING_VERIFICATION
-            ? AccountStatus::ACTIVE
-            : $account->status();
-
-        $this->execute(
-            sprintf('UPDATE %s SET status = ?, metadata = ? WHERE id = ?', $this->table('accounts')),
-            [$status->value, DBLayerJson::encode($metadata), $accountId],
-        );
+        $this->verifyExact($accountId, $verifiedAt);
     }
 
     /**
-     * Compare the original database row at the update boundary. The email may
-     * live in a username account's JSON metadata, so a separate email-column
-     * comparison is insufficient.
+     * Validate the authoritative destination while holding the account row lock.
      *
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -84,53 +68,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function markVerifiedForEmail(string $accountId, string $email, int $verifiedAt): bool
     {
-        $row = $this->first(
-            sprintf('SELECT identifier, status, metadata FROM %s WHERE id = ?', $this->table('accounts')),
-            [$accountId],
-        );
-        if ($row === null) {
-            return false;
-        }
-
-        $identifier = $this->string($row['identifier'] ?? null);
-        $originalMetadata = $row['metadata'] ?? null;
-        $metadata = DBLayerJson::decode($originalMetadata);
-        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false
-            ? $identifier
-            : ($metadata['email'] ?? null);
-        if (!is_string($storedEmail)
-            || filter_var($storedEmail, FILTER_VALIDATE_EMAIL) === false
-            || strcasecmp($storedEmail, $email) !== 0
-        ) {
-            return false;
-        }
-
-        $status = AccountStatus::from($this->string($row['status'] ?? null));
-        $metadata['verified_at'] = $verifiedAt;
-        $where = 'id = ? AND identifier = ? AND status = ?';
-        $bindings = [$accountId, $identifier, $status->value];
-        if ($originalMetadata === null) {
-            $where .= ' AND metadata IS NULL';
-        } elseif (is_string($originalMetadata)) {
-            $condition = match ($this->connection()->getDriverName()) {
-                'pgsql' => 'CAST(metadata AS TEXT) = ?',
-                'mysql', 'mariadb' => 'CAST(metadata AS BINARY) = CAST(? AS BINARY)',
-                'mssql' => 'CONVERT(VARBINARY(MAX), metadata) = CONVERT(VARBINARY(MAX), CONVERT(NVARCHAR(MAX), ?))',
-                'sqlite' => 'metadata = ?',
-                default => throw new \LogicException('Atomic account email verification requires a supported database driver.'),
-            };
-            $where .= ' AND ' . $condition;
-            $bindings[] = $originalMetadata;
-        } else {
-            return false;
-        }
-
-        return $this->query('accounts')->whereRaw($where, $bindings)->update([
-            'status' => $status === AccountStatus::PENDING_VERIFICATION
-                ? AccountStatus::ACTIVE->value
-                : $status->value,
-            'metadata' => DBLayerJson::encode($metadata),
-        ]) === 1;
+        return $this->verifyExact($accountId, $verifiedAt, $email);
     }
 
     /**
@@ -218,5 +156,36 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
                 $query->update($values);
             }
         }, 3);
+    }
+
+    /** @throws \Throwable */
+    private function verifyExact(string $accountId, int $verifiedAt, ?string $email = null): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($accountId, $verifiedAt, $email): bool {
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $accountId) {
+                return false;
+            }
+
+            $account = $this->mapAccount($row);
+            $metadata = $account->metadata();
+            if ($email !== null) {
+                $identifier = $account->identifier();
+                $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : ($metadata['email'] ?? null);
+                if (!is_string($storedEmail) || filter_var($storedEmail, FILTER_VALIDATE_EMAIL) === false || strcasecmp($storedEmail, $email) !== 0) {
+                    return false;
+                }
+            }
+
+            $status = $account->status() === AccountStatus::PENDING_VERIFICATION ? AccountStatus::ACTIVE : $account->status();
+            if ($status === $account->status() && ($metadata['verified_at'] ?? null) === $verifiedAt) {
+                return true;
+            }
+
+            $metadata['verified_at'] = $verifiedAt;
+
+            return $query->update(['status' => $status->value, 'metadata' => DBLayerJson::encode($metadata)]) === 1;
+        }, 3) === true;
     }
 }
