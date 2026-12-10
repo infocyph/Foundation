@@ -24,7 +24,7 @@ final readonly class GrantResolver
         $matches = [];
 
         foreach ($this->grants->grantsForPrincipal($principalId) as $grant) {
-            if (!$this->eligible($grant, $ability, $now)) {
+            if ($grant->principalId !== $principalId || !$this->eligible($grant, $ability, $now)) {
                 continue;
             }
 

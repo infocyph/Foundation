@@ -1978,3 +1978,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08ax — Device exact identity and terminal revocation
 
 - Replace device raw reads with native QueryBuilder and exact device/account identity filtering. Consolidate active device mutations into one native locked transaction helper; trust/touch cannot mutate revoked devices, repeated revocation preserves the first timestamp, and activity never regresses. Align in-memory behavior and add exact identity/terminal-state assertions to existing multi-engine role/consent fixture. Generic device save remains for the separate creation-contract review. One shared private helper, no new types. Lock cost remains unmeasured; exact-head hosted verification pending. SEC-01, DATA-03, STRUCT-11.
+
+### B16R02 / EP07as — Exact delegated grant ownership and revocation
+
+- Replace delegated grant raw lookup and revocation with native DBLayer operations; filter exact principal identity before mapping, lock exact grant ID before revocation, retain idempotent revocation and native retry. GrantResolver independently rejects mismatched principal IDs from custom stores. Add wrong-case read/revoke and repeated exact revocation assertions to the existing multi-engine role/consent fixture. No new production methods or types. Generic grant creation/save contract remains under review; native lock cost unmeasured. Exact-head hosted verification pending. SEC-01, DATA-03, STRUCT-11.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Authorization\Grant\AccessGrant;
 use Infocyph\Foundation\Auth\Authorization\Grant\GrantStoreInterface;
 
@@ -19,11 +20,14 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
     #[\Override]
     public function grantsForPrincipal(string $principalId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT * FROM %s WHERE principal_id = ?', $this->table('grants')),
-            $this->mapGrant(...),
-            [$principalId],
-        );
+        $grants = [];
+        foreach ($this->query('grants')->where('principal_id', '=', $principalId)->get() as $row) {
+            if (($row['principal_id'] ?? null) === $principalId) {
+                $grants[] = $this->mapGrant($row);
+            }
+        }
+
+        return $grants;
     }
 
     /**
@@ -36,7 +40,13 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
     #[\Override]
     public function revoke(string $grantId): void
     {
-        $this->updateWhere('grants', ['revoked_at' => $this->now()], 'id = ? AND revoked_at IS NULL', [$grantId]);
+        $this->connection()->transaction(function (Connection $connection) use ($grantId): void {
+            $query = $connection->table($this->table('grants'))->where('id', '=', $grantId)->whereNull('revoked_at');
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row !== null && ($row['id'] ?? null) === $grantId) {
+                $query->update(['revoked_at' => $this->now()]);
+            }
+        }, 3);
     }
 
     /**

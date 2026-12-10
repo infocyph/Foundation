@@ -703,6 +703,19 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         expect($revoked?->isRevoked())->toBeTrue()
             ->and($devices->find('device-exact'))->toEqual($revoked);
 
+        $grantStore = new DBLayerGrantStore($services, $tables, $clock);
+        $grant = new \Infocyph\Foundation\Auth\Authorization\Grant\AccessGrant('grant-exact', 'grant-owner', 'reports:read');
+        $grantStore->save($grant);
+        expect($grantStore->grantsForPrincipal('GRANT-OWNER'))->toBe([])
+            ->and($grantStore->grantsForPrincipal('grant-owner'))->toEqual([$grant]);
+        $grantStore->revoke('GRANT-EXACT');
+        expect($grantStore->grantsForPrincipal('grant-owner'))->toEqual([$grant]);
+        $grantStore->revoke('grant-exact');
+        $revokedGrants = $grantStore->grantsForPrincipal('grant-owner');
+        expect($revokedGrants[0]->isRevoked())->toBeTrue();
+        $grantStore->revoke('grant-exact');
+        expect($grantStore->grantsForPrincipal('grant-owner'))->toEqual($revokedGrants);
+
         $roles = new DBLayerRoleStore($services, $tables, $clock);
         $permissions = new DBLayerPermissionStore($services, $tables, $clock);
         foreach (['reader', 'editor', 'unrelated'] as $role) {
