@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 
@@ -41,11 +42,9 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function find(string $sessionId): ?AuthSession
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('sessions')),
-            $this->mapSession(...),
-            [$sessionId],
-        );
+        $row = $this->query('sessions')->where('id', '=', $sessionId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $sessionId ? $this->mapSession($row) : null;
     }
 
     /**
@@ -97,8 +96,8 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             return false;
         }
 
-        return $this->connection()->transaction(function () use ($current, $replacement, $now): bool {
-            $query = $this->query('sessions')
+        return $this->connection()->transaction(function (Connection $connection) use ($current, $replacement, $now): bool {
+            $query = $connection->table($this->table('sessions'))
                 ->where('id', '=', $current->id)
                 ->where('account_id', '=', $current->accountId)
                 ->where('created_at', '=', $current->createdAt)
@@ -108,8 +107,14 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             foreach (['device_id' => $current->deviceId, 'recent_auth_at' => $current->recentAuthAt] as $column => $value) {
                 $value === null ? $query->whereNull($column) : $query->where($column, '=', $value);
             }
-            $deleted = $query->delete();
-            if ($deleted !== 1) {
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $current->id || ($row['account_id'] ?? null) !== $current->accountId
+                || $this->stringOrNull($row['device_id'] ?? null) !== $current->deviceId
+            ) {
+                return false;
+            }
+
+            if ($query->delete() !== 1) {
                 return false;
             }
 

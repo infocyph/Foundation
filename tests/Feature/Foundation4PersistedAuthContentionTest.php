@@ -259,6 +259,18 @@ it('commits one persisted auth transition across independent competing processes
         // The child has already read the source when another connection revokes it.
         $sessions = $fixture->store('session');
         $sessions->create(new AuthSession('source', 'owner', null, $now, $now, $now + 300));
+        expect($sessions->find('SOURCE'))->toBeNull()
+            ->and($sessions->rotate(
+                new AuthSession('SOURCE', 'owner', null, $now, $now, $now + 300),
+                new AuthSession('wrong-case-session', 'owner', null, $now, $now, $now + 300),
+                $now,
+            ))->toBeFalse()
+            ->and($sessions->rotate(
+                new AuthSession('source', 'OWNER', null, $now, $now, $now + 300),
+                new AuthSession('wrong-case-owner', 'OWNER', null, $now, $now, $now + 300),
+                $now,
+            ))->toBeFalse()
+            ->and($sessions->find('source'))->not->toBeNull();
         $processes[] = startPersistedAuthWorker($directory, 'session', 'first', $now);
         AuthContentionFixture::waitFor($directory . '/ready-first');
         $sessions->revokeAllForAccount('owner');
