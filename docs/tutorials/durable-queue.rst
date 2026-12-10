@@ -6,7 +6,7 @@ Tutorial: operate a durable message queue
 Use this walkthrough when an application has work that must
 survive a web request, be retried after a transient failure,
 and be inspected operationally. It focuses on
-**Foundation 4 + Omnibus 3.0.3** integration without inventing
+**Foundation 4 + Omnibus 4.1** integration without inventing
 a second Foundation queue engine.
 
 A background queue needs more than a ``dispatch()`` call:
@@ -234,6 +234,28 @@ or third-party side effect might already have occurred before
 a worker was interrupted. Use operation identifiers and
 idempotency policy at the actual side-effect owner.
 A visibility timeout is not a transactional guarantee.
+
+For database-backed messaging, the application execution connection and
+Foundation's durable infrastructure connection are deliberately separate.
+Dispatch through the application bus is not automatically rolled back
+with an arbitrary application transaction.
+
+Use Omnibus's native ``AfterCommitDispatcher`` for work that should be
+published only after the application transaction commits. A rolled-back
+transaction must discard its pending callbacks; publication after commit
+is still a separate effect, not an atomic SQL outbox.
+
+When a SQL outbox relay must settle its outbox marker and enqueue work
+atomically, construct the native ``DBLayerTransport`` with the actual
+active DBLayer transaction connection, the configured
+``EnvelopeSerializer``, an Omnibus clock and the same configured message
+table. Lock the eligible outbox rows, enqueue the corresponding messages
+and mark those rows sent in that one transaction. A retry after rollback
+must see the unsent rows again; a retry after a confirmed commit must not
+publish them twice. An uncertain commit must be reconciled against
+durable records, not blindly replayed. Workers still need idempotent
+effect ownership because reservation and redelivery are not exactly-once
+delivery guarantees.
 
 Step 7 — coordinate generation changes
 ---------------------------------------

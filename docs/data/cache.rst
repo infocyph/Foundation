@@ -96,10 +96,23 @@ Distinct store names can normalize to the same physical namespace (for
 example, ``auth:state`` and ``auth.state``). Foundation rejects an ambiguous
 derived namespace when resolving a named store. Set distinct explicit
 ``namespace`` values, or explicitly configure both stores with the same
-namespace if sharing is intentional. Across independent applications and
-tier descriptors, operators must still assign unique namespace ownership
-for state that must remain isolated. Existing unambiguous derived namespaces
-are not renamed.
+namespace if sharing is intentional. The same ambiguity check includes
+configured tier identities, both within one store and across different
+stores. Existing unambiguous derived namespaces are not renamed.
+Independent applications and separately configured locks and counters
+still require their own namespace ownership policy.
+
+Native tier descriptors accept either ``driver`` or ``type``, with
+``driver`` taking precedence when supplied. Descriptor keys must be
+strings. Foundation resolves relative file paths and configured
+connections before passing the descriptors to CacheLayer.
+
+A node-cache SQLite file must be inside the configured cache directory,
+not the directory itself. Dot traversal, symbolic links at or below
+that directory, and control characters are rejected during both
+configuration validation and store construction. The directory and
+its ancestors must be controlled by the deployment operator; these
+point-in-time checks are not a race-proof filesystem sandbox.
 
 ``CacheManager::store()`` constructs the configured
 named store lazily. For a route that never uses
