@@ -97,6 +97,25 @@ final readonly class AuthContentionFixture
             return true;
         }
 
+        if ($kind === 'refresh-family' || $kind === 'remember-family') {
+            $store = $kind === 'refresh-family' ? $this->store('refresh') : $this->store('remember');
+            $current = $store->find('source');
+            if ($current === null) {
+                throw new RuntimeException('Missing family contention source record.');
+            }
+            touch($directory . '/ready-' . $worker);
+            self::waitFor($directory . '/start');
+            if ($worker === 'second') {
+                $store->revokeFamily('family');
+
+                return true;
+            }
+
+            return $kind === 'refresh-family'
+                ? $this->apply('refresh', $current, $worker, $now)
+                : $this->apply('remember', $current, $worker, $now);
+        }
+
         $current = match ($kind) {
             'reset' => $this->store('reset')->find('source'),
             'email' => $this->store('email')->find('source'),

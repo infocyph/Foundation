@@ -286,6 +286,57 @@ it('commits one persisted auth transition across independent competing processes
             }
         }
 
+        // Race a successor rotation against revocation of the entire family.
+        // Both orders must end with every family member revoked.
+        foreach (['refresh', 'remember'] as $kind) {
+            $store = $kind === 'refresh' ? $fixture->store('refresh') : $fixture->store('remember');
+            // The earlier single-winner race leaves a rotated source and one successor.
+            $tokenTable = $kind === 'refresh' ? $fixture->tables->refreshTokens() : $fixture->tables->rememberTokens();
+            $db->table($tokenTable)->delete();
+            $db->table($fixture->tables->tokenFamilies())
+                ->where('kind', '=', $kind === 'refresh' ? 'refreshTokens' : 'rememberTokens')->delete();
+            if ($kind === 'refresh') {
+                $fixture->store('refresh')->save(AuthContentionFixture::token('refresh', 'source', $now));
+            } else {
+                $fixture->store('remember')->save(AuthContentionFixture::token('remember', 'source', $now));
+            }
+
+            foreach (['first', 'second'] as $worker) {
+                $processes[] = startPersistedAuthWorker($directory, $kind . '-family', $worker, $now);
+            }
+            AuthContentionFixture::waitFor($directory . '/ready-first');
+            AuthContentionFixture::waitFor($directory . '/ready-second');
+            touch($directory . '/start');
+            foreach ($processes as $index => [$process, $stdout, $stderr]) {
+                $output = stream_get_contents($stdout);
+                $error = stream_get_contents($stderr);
+                fclose($stdout);
+                fclose($stderr);
+                $exit = proc_close($process);
+                unset($processes[$index]);
+                if ($output === false || $error === false || $exit !== 0) {
+                    throw new RuntimeException('Family contention worker failed: ' . $kind . ' ' . $error . $output);
+                }
+            }
+            $processes = [];
+            $rotation = json_decode((string) file_get_contents($directory . '/result-first'), true, flags: JSON_THROW_ON_ERROR);
+            $revocation = json_decode((string) file_get_contents($directory . '/result-second'), true, flags: JSON_THROW_ON_ERROR);
+            if (!is_array($rotation) || !is_bool($rotation['changed'] ?? null)) {
+                throw new RuntimeException('Malformed family rotation result.');
+            }
+            expect($revocation)->toBe(['changed' => true])
+                ->and($store->wasFamilyRevoked('family'))->toBeTrue()
+                ->and($store->find('source')?->isRevoked())->toBeTrue()
+                ->and($db->table($tokenTable)->whereNull('revoked_at')->count())->toBe(0)
+                ->and($db->table($tokenTable)->count())->toBe($rotation['changed'] ? 2 : 1);
+            if ($rotation['changed']) {
+                expect($store->find('first')?->isRevoked())->toBeTrue();
+            }
+            foreach (['ready-first', 'ready-second', 'result-first', 'result-second', 'start'] as $signal) {
+                unlink($directory . '/' . $signal);
+            }
+        }
+
         // The child has already read the source when another connection revokes it.
         $sessions = $fixture->store('session');
         $sessions->create(new AuthSession('source', 'owner', null, $now, $now, $now + 300));
