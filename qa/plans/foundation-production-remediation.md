@@ -1529,3 +1529,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP10k follow-up — Single-layout snapshot signature alignment
 
 - Source reinspection of 3b0e786 identified the single-layout private payload signature was not migrated alongside its call and body. Align it to the validated array snapshot, matching the sharded path. Exact-head QA pending.
+
+### EP09c / EP07s — Keep permission failures scoped and redact internal errors
+
+- PermissionMiddleware previously executed downstream handlers inside the authorizer catch, converting unrelated application failures to auth responses and bypassing normal error handling. Restrict the catch to the authorization decision, matching PolicyMiddleware. AuthExceptionMapper now uses a fixed public message for HTTP 500 rather than returning arbitrary exception messages in plaintext or JSON; mapped public auth statuses retain their existing contract.
+- Extend native OAuth principal/permission integration coverage with downstream exception propagation and unknown-error response redaction for both representations. No new wrappers or dependencies; deliberate 500 message compatibility correction. Hosted verification pending.

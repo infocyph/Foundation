@@ -45,11 +45,13 @@ final readonly class PermissionMiddleware
 
         foreach ($this->abilities as $ability) {
             try {
-                if ($this->authorizer->can($principal, $ability)->allowed) {
-                    return $next($request);
-                }
+                $allowed = $this->authorizer->can($principal, $ability)->allowed;
             } catch (\Throwable $e) {
                 return $this->exceptions->toResponse($request, $e);
+            }
+
+            if ($allowed) {
+                return $next($request);
             }
         }
 

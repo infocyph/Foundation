@@ -105,6 +105,15 @@ it('resolves account and service OAuth bearer tokens into the existing principal
             ->and($authorizer->seen[0]['ability'])->toBe('resource.read')
             ->and($authorizer->seen[1]['principal'])->toBe($service)
             ->and($authorizer->seen[1]['ability'])->toBe('resource.read');
+
+        expect(fn() => $permission(Request::fake(), static fn(Request $request): never => throw new \RuntimeException('downstream failure')))
+            ->toThrow(\RuntimeException::class, 'downstream failure');
+        foreach ([Request::fake(), Request::fake(headers: ['Accept' => 'application/json'])] as $request) {
+            $response = $exceptions->toResponse($request, new \RuntimeException('internal-secret-marker'));
+            expect($response->getStatusCode())->toBe(500)
+                ->and((string) $response->getBody())->toContain('An unexpected error occurred.')
+                ->not->toContain('internal-secret-marker');
+        }
     } finally {
         $fixture->close();
     }
