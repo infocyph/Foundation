@@ -39,7 +39,7 @@ final readonly class MfaManager
      */
     public function activateFactor(string $accountId, string $factorId, array $context = []): MfaEnrollmentResult
     {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
 
         if ($factor === null) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found', context: $context);
@@ -134,7 +134,7 @@ final readonly class MfaManager
         ?string $factorId = null,
         array $context = [],
     ): MfaChallengeResult {
-        $factor = $factorId !== null ? $this->findFactor($accountId, $factorId) : $this->firstEnabledFactor($accountId);
+        $factor = $factorId !== null ? $this->factors->findFactor($accountId, $factorId) : $this->firstEnabledFactor($accountId);
 
         if ($factor === null || !$this->isPrimaryFactor($factor) || !$factor->enabled) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_factor_not_available', context: $context);
@@ -175,7 +175,7 @@ final readonly class MfaManager
     /** @param array<string, mixed> $context */
     public function removeFactor(string $accountId, string $factorId, array $context = []): MfaEnrollmentResult
     {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
 
         if ($factor === null) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found', context: $context);
@@ -239,7 +239,7 @@ final readonly class MfaManager
             MfaStatus::VERIFIED,
             $challenge,
             $verification,
-            $challenge->factorId !== null ? $this->findFactor($challenge->accountId, $challenge->factorId) : null,
+            $challenge->factorId !== null ? $this->factors->findFactor($challenge->accountId, $challenge->factorId) : null,
             'mfa_verified',
             $context,
         );
@@ -292,17 +292,6 @@ final readonly class MfaManager
     private function challengeKey(string $challengeId): string
     {
         return 'mfa:challenge:' . $challengeId;
-    }
-
-    private function findFactor(string $accountId, string $factorId): ?MfaFactor
-    {
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $factorId) {
-                return $factor;
-            }
-        }
-
-        return null;
     }
 
     private function firstEnabledFactor(string $accountId): ?MfaFactor

@@ -40,6 +40,14 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
     }
 
     #[\Override]
+    public function findFactor(string $accountId, string $factorId): ?MfaFactor
+    {
+        $factor = $this->factors[$factorId] ?? null;
+
+        return $factor !== null && $factor->accountId === $accountId ? $factor : null;
+    }
+
+    #[\Override]
     public function findForAccount(string $accountId): array
     {
         return array_values(array_filter(

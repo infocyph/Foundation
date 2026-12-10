@@ -35,6 +35,12 @@ it('preserves recovery-code tombstones and winner-only CAS across competing cons
         }
 
         #[\Override]
+        public function findFactor(string $accountId, string $factorId): ?MfaFactor
+        {
+            return $this->factors->findFactor($accountId, $factorId);
+        }
+
+        #[\Override]
         public function findForAccount(string $accountId): array
         {
             return $this->factors->findForAccount($accountId);

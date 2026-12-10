@@ -1794,3 +1794,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ah — Resolve exact authorization identity analyzer finding
 
 - Run 48544643728 on 6b9032f: PHPStan reports redundant null coalescing at DBLayerEpicryptOAuthAuthorizationStore:98 after exact ID comparison. Reuse the already validated typed authorization ID; do not weaken identity comparison or introduce suppression. Psalm passed in inspected analysis lanes. QA lanes remained in progress when inspected. Exact-head hosted verification pending.
+
+### B16R02 / EP03n — Indexed MFA factor lookup
+
+- Exact a0638e3 Security & Standards 48545325444 completed 24 mandatory passes, six deferred, zero failures; prior OAuth batches verified. Add findFactor to the existing CAS contract (custom store migration required), native indexed account/ID lookup and exact PHP identity checks before secret mapping; in-memory keyed lookup; native account listing with exact owner filtering. Remove duplicate private scans from manager and verifier, use indexed lookup in recovery storage. Update both known test doubles including cancellation hook and docs; five-engine fixture checks exact case and owner boundaries. No persisted ID/hash change. Exact-head hosted verification pending. STRUCT-05, STRUCT-11, DATA-01, SEC-01.

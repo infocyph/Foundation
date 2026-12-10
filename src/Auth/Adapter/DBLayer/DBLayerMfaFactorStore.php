@@ -56,15 +56,28 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
      * @throws \Throwable
      */
     #[\Override]
+    public function findFactor(string $accountId, string $factorId): ?MfaFactor
+    {
+        $row = $this->query('mfaFactors')->where('id', '=', $factorId)->where('account_id', '=', $accountId)->first();
+        if ($row === null || ($row['id'] ?? null) !== $factorId || ($row['account_id'] ?? null) !== $accountId) {
+            return null;
+        }
+
+        return $this->mapFactor($row);
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
     public function findForAccount(string $accountId): array
     {
-        return array_map(
-            $this->mapFactor(...),
-            $this->all(
-                sprintf('SELECT * FROM %s WHERE account_id = ?', $this->table('mfaFactors')),
-                [$accountId],
-            ),
-        );
+        $factors = [];
+        foreach ($this->query('mfaFactors')->where('account_id', '=', $accountId)->get() as $row) {
+            if (($row['account_id'] ?? null) === $accountId) {
+                $factors[] = $this->mapFactor($row);
+            }
+        }
+
+        return $factors;
     }
 
     /**

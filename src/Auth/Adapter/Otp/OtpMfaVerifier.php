@@ -45,7 +45,7 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
             return new MfaVerificationResult(false, reason: 'mfa_factor_missing');
         }
 
-        $factor = $this->findFactor($challenge->accountId, $challenge->factorId);
+        $factor = $this->factors->findFactor($challenge->accountId, $challenge->factorId);
         if ($factor === null) {
             return new MfaVerificationResult(false, factorId: $challenge->factorId, reason: 'mfa_factor_not_found');
         }
@@ -118,17 +118,6 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
     private function factorBinding(MfaFactor $factor, string $generationSecret): string
     {
         return hash('sha256', "foundation:otp-factor:v1\0{$factor->id}\0{$generationSecret}");
-    }
-
-    private function findFactor(string $accountId, string $factorId): ?MfaFactor
-    {
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $factorId) {
-                return $factor;
-            }
-        }
-
-        return null;
     }
 
     /**

@@ -177,14 +177,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
 
     private function find(string $accountId): ?MfaFactor
     {
-        $expectedId = $this->factorId($accountId);
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $expectedId) {
-                return $factor;
-            }
-        }
-
-        return null;
+        return $this->factors->findFactor($accountId, $this->factorId($accountId));
     }
 
     /**

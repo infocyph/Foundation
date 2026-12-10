@@ -1173,6 +1173,10 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($passkeys->findForAccount('other'))->toBe([])
             ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1)
             ->and($factors->findForAccount('owner')[0]->revision)->toBe(1)
+            ->and($factors->findFactor('owner', 'factor-1')?->revision)->toBe(1)
+            ->and($factors->findFactor('OWNER', 'factor-1'))->toBeNull()
+            ->and($factors->findFactor('owner', 'FACTOR-1'))->toBeNull()
+            ->and($factors->findForAccount('OWNER'))->toBe([])
             ->and($database->transactionLevel())->toBe(0);
 
         $passkeys->revoke($credential->credentialId);

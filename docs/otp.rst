@@ -228,6 +228,10 @@ activation now use the atomic ``MfaFactorCompareAndSwapStoreInterface`` contract
 - update only when persisted ``id + revision`` match the expected factor;
 - replacement advances the revision exactly once.
 
+Custom CAS stores must implement ``findFactor(accountId, factorId)`` with exact
+account and factor identity checks. Named-factor verification and recovery-code
+storage use this indexed lookup instead of loading all account factors.
+
 HOTP/counter-OCRA counter transitions use the same rule. A stale verifier cannot
 overwrite newer factor state.
 

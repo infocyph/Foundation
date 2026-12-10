@@ -17,4 +17,7 @@ interface MfaFactorCompareAndSwapStoreInterface extends MfaFactorStoreInterface
      * @param MfaFactor $updated Replacement factor to persist.
      */
     public function compareAndSwap(?MfaFactor $expected, MfaFactor $updated): bool;
+
+    /** Retrieve one factor belonging to the exact account and factor identity. */
+    public function findFactor(string $accountId, string $factorId): ?MfaFactor;
 }

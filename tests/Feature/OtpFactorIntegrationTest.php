@@ -377,15 +377,21 @@ it('rejects recovery consumption when cancellation arrives after state read but 
         }
 
         #[\Override]
-        public function findForAccount(string $accountId): array
+        public function findFactor(string $accountId, string $factorId): ?MfaFactor
         {
-            $found = $this->backing->findForAccount($accountId);
+            $found = $this->backing->findFactor($accountId, $factorId);
             if ($this->cancelOnFind) {
                 $this->cancelOnFind = false;
                 $this->request->cancel(CancellationReason::HOST_CANCELLED);
             }
 
             return $found;
+        }
+
+        #[\Override]
+        public function findForAccount(string $accountId): array
+        {
+            return $this->backing->findForAccount($accountId);
         }
 
         #[\Override]
