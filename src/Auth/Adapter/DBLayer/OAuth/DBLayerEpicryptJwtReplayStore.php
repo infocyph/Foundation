@@ -23,29 +23,7 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
             'token_id' => $tokenId,
             'expires_at' => $expiresAt,
         ];
-        $connection = $this->connection();
-        if (in_array($connection->getDriverName(), ['pgsql', 'sqlite', 'mysql', 'mariadb'], true)) {
-            return $connection->table($this->table('oauthReplayStates'))->insertIfAbsent($values, ['id']);
-        }
-
-        try {
-            $this->insertRecord('oauthReplayStates', $values);
-
-            return true;
-        } catch (\Infocyph\DBLayer\Exceptions\DBException $exception) {
-            if (!$exception->isNativeUniqueViolation($connection->getDriverName())) {
-                throw $exception;
-            }
-
-            if ($this->first(
-                sprintf('SELECT id FROM %s WHERE id = ?', $this->table('oauthReplayStates')),
-                [$id],
-            ) !== null) {
-                return false;
-            }
-
-            throw $exception;
-        }
+        return $this->query('oauthReplayStates')->insertIfAbsent($values, ['id']);
     }
 
     /**

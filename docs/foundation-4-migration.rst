@@ -623,18 +623,24 @@ The default policy is also driver-aware: native bcrypt rejects incompatible
 byte lengths before hashing, while the generic policy retains its configured
 character limits.
 
-DBLayer 6.3 atomic claims
+DBLayer 6.4 atomic claims
 -------------------------
 
-Database-backed OAuth access status, replay, authorization and authorization-code
-state use native single-row atomic claims on PostgreSQL, SQLite and MySQL-family
-engines. The underlying schema must satisfy DBLayer's claim eligibility rules:
-SQLite 3.37+, enabled constraints, ordinary trigger-free tables and, on
-MySQL/MariaDB, strict InnoDB tables with a sole matching unique key and provable
-TRIGGER metadata visibility. Unsupported schemas fail explicitly; do not disable
-constraints or retry an uncertain claim. SQL Server string keys are not eligible
-for the new API and retain the existing insert path with native uniqueness-error
-classification. Refresh-token state has an additional unique hash and is handled
-separately. Native claims include metadata preflight round trips; performance
-qualification remains necessary. DBLayer 6.3 also rotates query-result cache
-identities; quiesce older workers and invalidate obsolete result caches at cutover.
+Database-backed OAuth access status, replay, authorization, authorization-code
+and refresh-token issuance use native explicit-target single-row atomic claims
+on all five supported SQL engines. The target is the persisted ID: a conflict
+on an unrelated unique key must not be reported as a duplicate ID. Refresh-token
+rotation continues to use a strict insert in the owning transaction.
+
+The underlying schema must satisfy DBLayer's claim eligibility rules: SQLite
+3.37+, enabled constraints and ordinary trigger-free tables; MySQL/MariaDB
+strict InnoDB tables with provable TRIGGER metadata visibility and, for
+multi-unique-key tables, exact catalog-verified key attribution from an English
+native diagnostic. SQL Server requires eligible nonnullable bounded character
+keys, with printable ASCII values within the catalog width, or other supported
+native key types. Unsupported schemas and ambiguous native diagnostics fail
+explicitly. Do not disable constraints or retry an uncertain claim.
+
+Catalog preflight remains live; performance qualification is still required.
+DBLayer 6.3 introduced versioned query-result cache identities; quiesce older
+workers and invalidate obsolete result caches at cutover from pre-6.3 versions.

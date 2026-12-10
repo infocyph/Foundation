@@ -542,7 +542,7 @@ it('keeps production requirements limited to the Foundation runtime core', funct
     }
     expect($composer['minimum-stability'] ?? null)->toBe('stable')
         ->and($composer['require-dev'])->not->toHaveKey('infocyph/cachelayer')
-        ->and($composer['require-dev']['infocyph/dblayer'] ?? null)->toBe('^6.2')
+        ->and($composer['require-dev']['infocyph/dblayer'] ?? null)->toBe('^6.4')
         ->and($composer['require-dev']['infocyph/epicrypt'] ?? null)->toBe('^3.4')
         ->and($composer['require-dev']['infocyph/omnibus'] ?? null)->toBe('^4.1')
         ->and($composer['require-dev']['infocyph/otp'] ?? null)->toBe('^7.1')

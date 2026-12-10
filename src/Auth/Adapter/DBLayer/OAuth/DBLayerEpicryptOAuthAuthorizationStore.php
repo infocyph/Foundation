@@ -29,29 +29,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             'revoked_at' => $record->revokedAt,
             'metadata' => null,
         ];
-        $connection = $this->connection();
-        if (in_array($connection->getDriverName(), ['pgsql', 'sqlite', 'mysql', 'mariadb'], true)) {
-            return $connection->table($this->table('oauthAuthorizations'))->insertIfAbsent($values, ['id']);
-        }
-
-        try {
-            $this->insertRecord('oauthAuthorizations', $values);
-
-            return true;
-        } catch (\Infocyph\DBLayer\Exceptions\DBException $exception) {
-            if (!$exception->isNativeUniqueViolation($connection->getDriverName())) {
-                throw $exception;
-            }
-
-            if ($this->exists(
-                sprintf('SELECT id FROM %s WHERE id = ?', $this->table('oauthAuthorizations')),
-                [$record->authorizationId],
-            )) {
-                return false;
-            }
-
-            throw $exception;
-        }
+        return $this->query('oauthAuthorizations')->insertIfAbsent($values, ['id']);
     }
 
     /**

@@ -23,23 +23,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
-        $connection = $this->connection();
-        $query = $connection->table($this->table('oauthRefreshTokens'));
-        $values = $this->values($record);
-        if (in_array($connection->getDriverName(), ['pgsql', 'sqlite'], true)) {
-            return $query->insertIfAbsent($values, ['id']);
-        }
-
-        try {
-            return $query->insert($values);
-        } catch (\Infocyph\DBLayer\Exceptions\DBException $exception) {
-            if ($exception->isNativeUniqueViolation($connection->getDriverName())
-                && $this->findRow($connection, $record->tokenId) !== null) {
-                return false;
-            }
-
-            throw $exception;
-        }
+        return $this->query('oauthRefreshTokens')->insertIfAbsent($this->values($record), ['id']);
     }
 
     /**

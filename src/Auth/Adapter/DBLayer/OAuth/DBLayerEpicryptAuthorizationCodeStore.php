@@ -95,31 +95,6 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
             'state_digest' => $record->stateDigest,
             'consumed_at' => null,
         ];
-        $connection = $this->connection();
-        if (in_array($connection->getDriverName(), ['pgsql', 'sqlite', 'mysql', 'mariadb'], true)) {
-            return $connection->table($this->table('oauthAuthorizationCodeStates'))->insertIfAbsent($values, ['id']);
-        }
-
-        try {
-            $this->insertRecord('oauthAuthorizationCodeStates', $values);
-
-            return true;
-        } catch (\Infocyph\DBLayer\Exceptions\DBException $exception) {
-            if (!$exception->isNativeUniqueViolation($connection->getDriverName())) {
-                throw $exception;
-            }
-
-            if ($this->exists(
-                sprintf(
-                    'SELECT id FROM %s WHERE id = ?',
-                    $this->table('oauthAuthorizationCodeStates'),
-                ),
-                [$record->codeId],
-            )) {
-                return false;
-            }
-
-            throw $exception;
-        }
+        return $this->query('oauthAuthorizationCodeStates')->insertIfAbsent($values, ['id']);
     }
 }
