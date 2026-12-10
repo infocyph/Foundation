@@ -37,12 +37,12 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
     #[\Override]
     public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
     {
-        $row = $this->first(
-            sprintf('SELECT expires_at FROM %s WHERE id = ?', $this->table('oauthReplayStates')),
-            [$this->id($namespace, $tokenId)],
-        );
+        $row = $this->query('oauthReplayStates')
+            ->select('expires_at')
+            ->where('id', '=', $this->id($namespace, $tokenId))
+            ->first();
 
-        return is_array($row) && $this->int($row['expires_at'] ?? 0) === $expiresAt;
+        return $row !== null && $this->int($row['expires_at'] ?? 0) === $expiresAt;
     }
 
     /** @throws \InvalidArgumentException */

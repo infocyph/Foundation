@@ -1029,6 +1029,12 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         });
 
         expect($replay->isRevoked('issuer', 'second', $record->expiresAt))->toBeTrue()
+            ->and($replay->isRevoked('issuer', 'second', $record->expiresAt + 1))->toBeFalse()
+            ->and($replay->isRevoked('issuer', 'SECOND', $record->expiresAt))->toBeFalse()
+            ->and($replay->isRevoked('other-issuer', 'second', $record->expiresAt))->toBeFalse()
+            ->and($replay->consume('issuer', 'second', $record->expiresAt + 1))->toBeFalse()
+            ->and($replay->consume('other-issuer', 'second', $record->expiresAt))->toBeTrue()
+            ->and($replay->isRevoked('other-issuer', 'second', $record->expiresAt))->toBeTrue()
             ->and($status->find('issuer', 'first')?->revokedAt)->toBeNull()
             ->and($database->transactionLevel())->toBe(0);
 
