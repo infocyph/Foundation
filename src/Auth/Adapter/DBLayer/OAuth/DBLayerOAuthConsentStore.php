@@ -51,6 +51,25 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
         return $consent instanceof OAuthConsent && $consent->revokedAt === null ? $consent : null;
     }
 
+    /** @throws \Throwable */
+    #[\Override]
+    public function grant(OAuthConsent $consent): OAuthConsent
+    {
+        if (!$consent->active() || !hash_equals($consent->scopeFingerprint, OAuthConsent::fingerprint($consent->scopes, $consent->audiences))) {
+            throw new \InvalidArgumentException('OAuth consent grant requires an active matching scope and audience identity.');
+        }
+
+        $result = $this->connection()->transaction(
+            fn(Connection $connection): OAuthConsent => $this->grantUsing($connection, $consent),
+            3,
+        );
+        if (!$result instanceof OAuthConsent) {
+            throw new \RuntimeException('OAuth consent grant returned an invalid result.');
+        }
+
+        return $result;
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -95,18 +114,11 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
         return $result;
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    #[\Override]
-    public function save(OAuthConsent $consent): void
+    /** @throws \Throwable */
+    private function grantUsing(Connection $connection, OAuthConsent $consent): OAuthConsent
     {
-        $this->upsertRecord('oauthConsents', 'id', [
+        $table = $this->table('oauthConsents');
+        $values = [
             'id' => $consent->id,
             'account_id' => $consent->accountId,
             'client_id' => $consent->clientId,
@@ -114,9 +126,55 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
             'scopes' => DBLayerJson::encodeList($consent->scopes),
             'audiences' => DBLayerJson::encodeList($consent->audiences),
             'granted_at' => $consent->grantedAt,
-            'revoked_at' => $consent->revokedAt,
+            'revoked_at' => null,
             'metadata' => DBLayerJson::encode($consent->metadata),
-        ]);
+        ];
+        if ($connection->table($table)->insertIfAbsentAny($values)) {
+            return $consent;
+        }
+
+        $row = $connection->table($table)
+            ->where('account_id', '=', $consent->accountId)
+            ->where('client_id', '=', $consent->clientId)
+            ->where('scope_fingerprint', '=', $consent->scopeFingerprint)
+            ->lockForUpdate()
+            ->first();
+        if ($row === null) {
+            throw new \RuntimeException('OAuth consent claim conflicted with an unrelated identity.');
+        }
+
+        $existing = $this->mapConsent($row);
+        if ($existing->accountId !== $consent->accountId
+            || $existing->clientId !== $consent->clientId
+            || $existing->scopeFingerprint !== $consent->scopeFingerprint
+            || !hash_equals($consent->scopeFingerprint, OAuthConsent::fingerprint($existing->scopes, $existing->audiences))
+        ) {
+            throw new \RuntimeException('Stored OAuth consent does not match its authorization identity.');
+        }
+        if ($existing->revokedAt === null) {
+            return $existing;
+        }
+        if ($consent->grantedAt < $existing->revokedAt) {
+            throw new \RuntimeException('OAuth consent grant predates its revocation.');
+        }
+
+        $affected = $connection->table($table)->where('id', '=', $existing->id)
+            ->where('revoked_at', '=', $existing->revokedAt)
+            ->update(['granted_at' => $consent->grantedAt, 'revoked_at' => null]);
+        if ($affected !== 1) {
+            throw new \RuntimeException('Locked OAuth consent was not regranted.');
+        }
+
+        return new OAuthConsent(
+            id: $existing->id,
+            accountId: $existing->accountId,
+            clientId: $existing->clientId,
+            scopeFingerprint: $existing->scopeFingerprint,
+            scopes: $existing->scopes,
+            audiences: $existing->audiences,
+            grantedAt: $consent->grantedAt,
+            metadata: $existing->metadata,
+        );
     }
 
     /** @param array<string, mixed> $row */

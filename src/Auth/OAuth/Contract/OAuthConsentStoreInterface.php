@@ -12,7 +12,8 @@ interface OAuthConsentStoreInterface
 
     public function findActive(string $accountId, string $clientId, string $scopeFingerprint): ?OAuthConsent;
 
-    public function revoke(string $accountId, string $clientId, int $revokedAt): int;
+    /** Atomically grant or regrant an exact consent identity, returning the persisted record. */
+    public function grant(OAuthConsent $consent): OAuthConsent;
 
-    public function save(OAuthConsent $consent): void;
+    public function revoke(string $accountId, string $clientId, int $revokedAt): int;
 }

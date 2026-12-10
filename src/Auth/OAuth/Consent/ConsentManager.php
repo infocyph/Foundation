@@ -25,28 +25,19 @@ final readonly class ConsentManager
     {
         $accountId = $this->accountId($principal);
         $this->assertPermissions($principal, $request);
-        $fingerprint = $this->fingerprint($request->scopes, $request->audiences);
-        $existing = $this->consents->find($accountId, $request->client->clientId, $fingerprint);
-        if ($existing instanceof OAuthConsent) {
-            if (!$this->matches($existing, $accountId, $request->client->clientId, $fingerprint)) {
-                throw new \LogicException('Stored OAuth consent does not match its authorization identity.');
-            }
-            if ($existing->active()) {
-                return $existing;
-            }
-        }
-
-        $consent = new OAuthConsent(
-            id: $existing instanceof OAuthConsent ? $existing->id : bin2hex(random_bytes(16)),
+        $fingerprint = OAuthConsent::fingerprint($request->scopes, $request->audiences);
+        $consent = $this->consents->grant(new OAuthConsent(
+            id: bin2hex(random_bytes(16)),
             accountId: $accountId,
             clientId: $request->client->clientId,
             scopeFingerprint: $fingerprint,
             scopes: $request->scopes,
             audiences: $request->audiences,
             grantedAt: $this->clock->now(),
-            metadata: $existing instanceof OAuthConsent ? $existing->metadata : [],
-        );
-        $this->consents->save($consent);
+        ));
+        if (!$consent->active() || !$this->matches($consent, $accountId, $request->client->clientId, $fingerprint)) {
+            throw new \LogicException('Stored OAuth consent does not match its authorization identity.');
+        }
 
         return $consent;
     }
@@ -61,7 +52,7 @@ final readonly class ConsentManager
             return false;
         }
 
-        $fingerprint = $this->fingerprint($request->scopes, $request->audiences);
+        $fingerprint = OAuthConsent::fingerprint($request->scopes, $request->audiences);
         $consent = $this->consents->findActive($accountId, $request->client->clientId, $fingerprint);
 
         return $consent instanceof OAuthConsent
@@ -100,31 +91,12 @@ final readonly class ConsentManager
         }
     }
 
-    /**
-     * @param list<string> $scopes
-     * @param list<string> $audiences
-     * @throws \InvalidArgumentException
-     */
-    private function fingerprint(array $scopes, array $audiences): string
-    {
-        foreach ([$scopes, $audiences] as $values) {
-            if (array_any($values, static fn(string $value): bool => $value === '' || str_contains($value, "\0"))) {
-                throw new \InvalidArgumentException('OAuth consent scopes and audiences must be non-empty and cannot contain NUL bytes.');
-            }
-        }
-
-        sort($scopes, SORT_STRING);
-        sort($audiences, SORT_STRING);
-
-        return hash('sha256', implode("\0", $scopes) . "\0\0" . implode("\0", $audiences));
-    }
-
     private function matches(OAuthConsent $consent, string $accountId, string $clientId, string $fingerprint): bool
     {
         return $consent->accountId === $accountId
             && $consent->clientId === $clientId
             && hash_equals($fingerprint, $consent->scopeFingerprint)
-            && hash_equals($fingerprint, $this->fingerprint($consent->scopes, $consent->audiences));
+            && hash_equals($fingerprint, OAuthConsent::fingerprint($consent->scopes, $consent->audiences));
     }
 
     private function permissionsAllowed(PrincipalInterface $principal, AuthorizationRequest $request): bool

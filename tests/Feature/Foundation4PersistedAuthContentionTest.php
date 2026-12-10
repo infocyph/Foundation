@@ -750,6 +750,9 @@ it('resolves native JSON permissions once across overlapping roles and honors re
             ->and($consentStore->revoke('consent-owner', 'CLIENT-1', $now))->toBe(0);
         expect($consents->hasConsent($principal, $allowed))->toBeTrue()
             ->and($consents->grant($principal, $allowed)->id)->toBe($granted->id)
+            ->and($consentStore->revoke('consent-owner', 'client-1', $now))->toBe(1)
+            ->and($consents->grant($principal, $allowed)->id)->toBe($granted->id)
+            ->and($consents->hasConsent($principal, $allowed))->toBeTrue()
             ->and($consents->hasConsent($otherPrincipal, $allowed))->toBeFalse()
             ->and($consents->hasConsent($principal, $request($otherClient, 'reports.read')))->toBeFalse()
             ->and($consents->hasConsent($principal, $denied))->toBeFalse()

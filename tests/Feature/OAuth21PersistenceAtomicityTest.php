@@ -61,7 +61,7 @@ it('regrants revoked consent and rolls back partial client registration atomical
     try {
         $runner->run();
         $clients->register($client, ['https://client.example.test/callback'], $scopes);
-        $consents->save(new OAuthConsent(
+        $consents->grant(new OAuthConsent(
             id: 'consent-existing-id',
             accountId: 'account-1',
             clientId: $client->clientId,
@@ -69,9 +69,10 @@ it('regrants revoked consent and rolls back partial client registration atomical
             scopes: $scopes,
             audiences: $audiences,
             grantedAt: $now - 50,
-            revokedAt: $now - 10,
             metadata: ['source' => 'existing'],
         ));
+
+        expect($consents->revoke('account-1', $client->clientId, $now - 10))->toBe(1);
 
         $clock = new readonly class($now) implements ClockInterface {
             public function __construct(private int $now) {}

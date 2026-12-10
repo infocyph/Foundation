@@ -512,3 +512,9 @@ OAuth client registration is insert-only. Use the explicit client store operatio
 whole-client ``save`` operation is removed; it could overwrite a concurrent
 secret rotation or enablement update. Custom store implementations must provide
 the explicit operations and enforce exact client identity and atomic updates.
+
+Consent persistence uses an atomic ``grant`` operation returning the stored
+consent. Custom consent stores must implement idempotent grant/regrant with
+exact account, client and scope/audience identity. The unrestricted ``save``
+operation has been removed. Existing consent identity and metadata are retained
+when regranting a revoked record.
