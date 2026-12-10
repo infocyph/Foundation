@@ -185,7 +185,10 @@ final class ArrayKitConfigCache
         if (is_link($pointer)) {
             throw new \RuntimeException('ArrayKit generation pointer cannot be a symbolic link.');
         }
-        if (is_file($pointer)) {
+        if (file_exists($pointer)) {
+            if (!is_file($pointer)) {
+                throw new \RuntimeException('ArrayKit generation pointer must be a regular file.');
+            }
             $this->activeCacheDirectory($root);
         }
     }
@@ -197,7 +200,11 @@ final class ArrayKitConfigCache
         $this->assertNativeGenerationPointer($root);
 
         $generations = glob($root . DIRECTORY_SEPARATOR . '.arraykit-gen-*');
-        foreach ($generations === false ? [] : $generations as $generation) {
+        if ($generations === false) {
+            throw new \RuntimeException('Unable to enumerate ArrayKit cache generations.');
+        }
+
+        foreach ($generations as $generation) {
             $this->assertNativeGenerationDirectory($generation);
         }
     }
@@ -224,7 +231,11 @@ final class ArrayKitConfigCache
         ], true);
 
         $files = glob(rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '*.php');
-        foreach ($files === false ? [] : $files as $file) {
+        if ($files === false) {
+            throw new \RuntimeException('Unable to enumerate stale configuration cache artifacts.');
+        }
+
+        foreach ($files as $file) {
             if (!isset($keep[pathinfo($file, PATHINFO_FILENAME)]) && !unlink($file)) {
                 throw new \RuntimeException(sprintf(
                     'Unable to remove stale config cache artifact "%s".',

@@ -717,3 +717,25 @@ it('removes obsolete namespaces from a complete native generation without deleti
         configCacheRemoveDirectory($project);
     }
 });
+
+it('refuses a non-file native generation pointer before replacing configuration artifacts', function (string $type): void {
+    $project = configCacheProject(['config/app.php' => "<?php return ['name' => 'source'];"]);
+    $directory = $project . '/bootstrap/cache/config';
+    $pointer = $directory . '/.arraykit-generation';
+    mkdir($pointer, 0700, true);
+    file_put_contents($directory . '/config.php', "<?php return ['previous' => true];");
+
+    try {
+        expect(fn() => new ConfigLoader()->writeCache(
+            new ConfigRepository(['app' => ['name' => 'candidate']]),
+            $directory,
+            $type,
+            $project,
+        ))->toThrow(RuntimeException::class, 'generation pointer must be a regular file');
+        expect(is_dir($pointer))->toBeTrue()
+            ->and(file_get_contents($directory . '/config.php'))->toBe("<?php return ['previous' => true];")
+            ->and($directory . '/__manifest.php')->not->toBeFile();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([ConfigLoader::TYPE_SINGLE, ConfigLoader::TYPE_SHARDED]);

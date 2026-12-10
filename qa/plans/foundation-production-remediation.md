@@ -1906,3 +1906,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP11n / EP03w — Reuse bounded CLI integer parsing for OAuth
 
 - OAuth administration duplicated decimal parsing and cast strings before validating the range. Extend the existing shared unsignedInt parser with an optional maximum (existing callers keep PHP_INT_MAX), then use it for the OAuth list limit, preserving the default 100, bounds 1–500 and leading-zero semantics. Existing enabled native CLI fixture now rejects zero, above-limit and overflow values before producing list output. No new production methods, classes or gate changes. Exact-head verification pending. TYPE-01, STRUCT-11, OPS-12.
+
+### EP10w / EP08ap — Fail closed on invalid native generation metadata
+
+- Both native configuration cache write modes now reject an existing non-file generation pointer before writing artifacts. Generation and stale-artifact enumeration failures are errors, not empty directory inventories. Preserve native ArrayKit generation ownership and existing symlink checks. Add both-mode regression using a directory at the pointer path, verifying the prior file remains unchanged and no manifest is published. This is trusted deployment-root validation, not a race-proof filesystem boundary. No new production type or method. Exact-head hosted verification pending. CONFIG-04, CONFIG-06, DATA-01.
