@@ -96,14 +96,13 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             throw new \InvalidArgumentException('Personal-access-token list limit must be between 1 and 100.');
         }
 
-        $rows = $this->all(
-            sprintf(
-                'SELECT * FROM %s WHERE subject_hash = ? AND subject = ? ORDER BY created_at DESC, token_id ASC LIMIT %d',
-                $this->table('personalAccessTokens'),
-                $limit,
-            ),
-            [$this->subjectHash($subject), $subject],
-        );
+        $rows = $this->query('personalAccessTokens')
+            ->where('subject_hash', '=', $this->subjectHash($subject))
+            ->where('subject', '=', $subject)
+            ->orderBy('created_at', 'desc')
+            ->orderBy('token_id', 'asc')
+            ->limit($limit)
+            ->get();
 
         return array_map($this->map(...), $rows);
     }

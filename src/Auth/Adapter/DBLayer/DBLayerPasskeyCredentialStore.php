@@ -82,11 +82,12 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function revoke(string $credentialId): void
     {
-        $this->updateWhere(
-            'passkeyCredentials',
-            ['revoked_at' => $this->now()],
-            '(credential_id_hash = ? OR id = ?) AND revoked_at IS NULL',
-            [hash('sha3-256', $credentialId), $credentialId],
+        $this->execute(
+            sprintf(
+                'UPDATE %s SET revoked_at = ?, revision = revision + 1 WHERE (credential_id_hash = ? OR id = ?) AND revoked_at IS NULL',
+                $this->table('passkeyCredentials'),
+            ),
+            [$this->now(), hash('sha3-256', $credentialId), $credentialId],
         );
     }
 

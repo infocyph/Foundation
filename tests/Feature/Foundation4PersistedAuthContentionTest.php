@@ -775,7 +775,8 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($store->revokeAll('owner', 201))->toBe(0)
             ->and($store->find($first->tokenId)?->revokedAt)->toBe(200)
             ->and($store->find($second->tokenId)?->revokedAt)->toBe(200)
-            ->and($store->find($other->tokenId)?->revokedAt)->toBeNull();
+            ->and($store->find($other->tokenId)?->revokedAt)->toBeNull()
+            ->and(array_map(static fn(PersonalAccessTokenRecord $record): string => $record->tokenId, $store->listForSubject('owner', 1)))->toBe([$second->tokenId]);
 
         $hash = hash('sha3-256', "foundation.personal-access-token.subject\0owner");
         $revision = \foundationFixtureInteger($database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision'));
@@ -999,6 +1000,12 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1)
             ->and($factors->findForAccount('owner')[0]->revision)->toBe(1)
             ->and($database->transactionLevel())->toBe(0);
+
+        $passkeys->revoke($credential->credentialId);
+        $passkeys->revoke($credential->credentialId);
+        expect($passkeys->compareAndSwap($updatedCredential, $updatedCredential->used(2, 102)))->toBeFalse()
+            ->and($passkeys->findByCredentialId($credential->credentialId))->toBeNull()
+            ->and(\foundationFixtureInteger($database->table($tables->passkeyCredentials())->where('id', '=', $credential->id)->value('revision')))->toBe(2);
     } finally {
         if ($created) {
             foreach (array_reverse($tables->all()) as $table) {

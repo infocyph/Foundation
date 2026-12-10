@@ -1475,3 +1475,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Replace both remaining auth CAS creation catch-all/lookup patterns with exact ID native claims, retaining revision-zero creation and guarded one-step replacement. Secondary passkey credential-hash uniqueness remains an error, not a duplicate ID. No security digest or persisted schema changes.
 - Add SQLite/MySQL/PostgreSQL hosted owning-transaction regression for absent and stale revisions, duplicate IDs, valid subsequent updates and unrelated passkey hash conflicts. Remaining engine-specific integration proof and native metadata performance are pending. Existing mandatory gates unchanged.
+
+### EP08r — Revocation revision integrity and portable PAT listing
+
+- Passkey revocation now advances the persisted revision atomically with the revoked timestamp, matching in-memory behavior. Previously a stale usage CAS could overwrite revoked_at after a successful revocation. Repeated revoke remains idempotent. Add stale usage rejection and exactly-once revision advancement checks to native CAS regression.
+- PAT subject listing delegates ordering/limit to DBLayer's native compiler instead of raw LIMIT (not portable to SQL Server). Retain validated bound, subject hash and full identity filters, stable ordering; cover latest-first bounded list in the five-engine PAT regression. Exact-head hosted verification pending.
