@@ -1036,7 +1036,10 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         $uris = ['https://client.example.test/a', 'https://client.example.test/b'];
         $clientStore->register($client, $uris, ['profile.read', 'profile.write']);
         expect($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris)
-            ->and($clientStore->scopes('client'))->toBe(['profile.read', 'profile.write']);
+            ->and($clientStore->scopes('client'))->toBe(['profile.read', 'profile.write'])
+            ->and($clientStore->find('CLIENT'))->toBeNull()
+            ->and($clientStore->redirectUris('CLIENT'))->toBe([])
+            ->and($clientStore->scopes('CLIENT'))->toBe([]);
         expect(fn() => $clientStore->replaceRedirectUris('client', [$uris[0], $uris[0]], 1_700_000_001))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris);
         expect(fn() => $clientStore->replaceRedirectUris('client', ["https://client.example.test/\0"], 1_700_000_001))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)

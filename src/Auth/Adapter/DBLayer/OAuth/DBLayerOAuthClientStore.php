@@ -25,11 +25,9 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     #[\Override]
     public function find(string $clientId): ?OAuthClient
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE client_id = ?', $this->table('oauthClients')),
-            $this->mapClient(...),
-            [$clientId],
-        );
+        $row = $this->query('oauthClients')->where('client_id', '=', $clientId)->first();
+
+        return $row !== null && ($row['client_id'] ?? null) === $clientId ? $this->mapClient($row) : null;
     }
 
     /**
@@ -66,15 +64,24 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     #[\Override]
     public function redirectUris(string $clientId): array
     {
-        $rows = $this->all(
-            sprintf('SELECT redirect_uri FROM %s WHERE client_id = ? ORDER BY id ASC', $this->table('oauthRedirectUris')),
-            [$clientId],
-        );
+        $rows = $this->query('oauthRedirectUris')
+            ->addSelect('client_id')
+            ->addSelect('redirect_uri')
+            ->where('client_id', '=', $clientId)
+            ->orderBy('id', 'asc')
+            ->get();
+        $values = [];
+        foreach ($rows as $row) {
+            if (($row['client_id'] ?? null) !== $clientId) {
+                continue;
+            }
+            $value = $this->stringOrNull($row['redirect_uri'] ?? null);
+            if ($value !== null && $value !== '0') {
+                $values[] = $value;
+            }
+        }
 
-        return array_values(array_filter(array_map(
-            fn(array $row): ?string => $this->stringOrNull($row['redirect_uri'] ?? null),
-            $rows,
-        )));
+        return $values;
     }
 
     /**
@@ -164,15 +171,24 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     #[\Override]
     public function scopes(string $clientId): array
     {
-        $rows = $this->all(
-            sprintf('SELECT scope FROM %s WHERE client_id = ? ORDER BY scope ASC', $this->table('oauthClientScopes')),
-            [$clientId],
-        );
+        $rows = $this->query('oauthClientScopes')
+            ->addSelect('client_id')
+            ->addSelect('scope')
+            ->where('client_id', '=', $clientId)
+            ->orderBy('scope', 'asc')
+            ->get();
+        $values = [];
+        foreach ($rows as $row) {
+            if (($row['client_id'] ?? null) !== $clientId) {
+                continue;
+            }
+            $value = $this->stringOrNull($row['scope'] ?? null);
+            if ($value !== null && $value !== '0') {
+                $values[] = $value;
+            }
+        }
 
-        return array_values(array_filter(array_map(
-            fn(array $row): ?string => $this->stringOrNull($row['scope'] ?? null),
-            $rows,
-        )));
+        return $values;
     }
 
     /** @return array<string, mixed> */

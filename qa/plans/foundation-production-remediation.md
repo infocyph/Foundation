@@ -1910,3 +1910,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP10w / EP08ap — Fail closed on invalid native generation metadata
 
 - Both native configuration cache write modes now reject an existing non-file generation pointer before writing artifacts. Generation and stale-artifact enumeration failures are errors, not empty directory inventories. Preserve native ArrayKit generation ownership and existing symlink checks. Add both-mode regression using a directory at the pointer path, verifying the prior file remains unchanged and no manifest is published. This is trusted deployment-root validation, not a race-proof filesystem boundary. No new production type or method. Exact-head hosted verification pending. CONFIG-04, CONFIG-06, DATA-01.
+
+### B16R02 / EP07an — Exact OAuth client identity on read boundaries
+
+- DBLayerOAuthClientStore previously used database collation equivalence for client lookup, redirect policy and scope policy reads. Replace raw reads with native QueryBuilder, check exact client identity before mapping credentials or accepting associated policy, and project only the required fields for policy reads. Preserve ordering and existing empty-value filtering. Add five-engine case-distinct client lookup, redirect and scope regressions. Mutation/upsert and parent identity locking are separate follow-on review; do not claim full client-store acceptance. No new production method or type. Exact-head hosted verification pending. SEC-01, DATA-01, STRUCT-11.
