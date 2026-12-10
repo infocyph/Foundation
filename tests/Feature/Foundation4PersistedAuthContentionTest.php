@@ -20,6 +20,7 @@ use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerGrantStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
@@ -31,18 +32,27 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthoriza
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthClientStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthConsentStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
+use Infocyph\Foundation\Auth\Authorization\Gate\PermissionAuthorizer;
+use Infocyph\Foundation\Auth\Authorization\Grant\GrantResolver;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
+use Infocyph\Foundation\Auth\OAuth\Authorization\AuthorizationRequest;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
+use Infocyph\Foundation\Auth\OAuth\Consent\ConsentManager;
+use Infocyph\Foundation\Auth\OAuth\Scope\OAuthScopeResolver;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientAuthenticationMethod;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientType;
+use Infocyph\Foundation\Auth\OAuth\Value\OAuthGrantType;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
+use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRefreshFamilySchema;
@@ -670,7 +680,7 @@ it('resolves native JSON permissions once across overlapping roles and honors re
     try {
         expect($schema->hasTable($tables->accounts()))->toBeFalse();
         $created = true;
-        new MigrationRunner($database, [new AuthSchema($tables)], table: 'foundation_role_permission_migrations')->run();
+        new MigrationRunner($database, [new AuthSchema($tables), new AuthOAuthRevisionSchema($tables)], table: 'foundation_role_permission_migrations')->run();
 
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $clock = new SystemClock();
@@ -726,12 +736,53 @@ it('resolves native JSON permissions once across overlapping roles and honors re
             ->and($resolved[0]->name)->toBe('reports:read')
             ->and($resolved[0]->metadata)->toEqual($metadata);
 
+        $roles->assignRole('consent-owner', 'reader');
+        $roles->assignRole('consent-owner', 'editor');
+        $roles->assignRole('other-consent-owner', 'reader');
+        $consents = new ConsentManager(
+            new DBLayerOAuthConsentStore($services, $tables),
+            new PermissionAuthorizer($permissions, $roles, new GrantResolver(new DBLayerGrantStore($services, $tables, $clock), $clock)),
+            $clock,
+        );
+        $clients = new DBLayerOAuthClientStore($services, $tables);
+        $scopes = new OAuthScopeResolver($clients, new ConfigRepository([
+            'auth' => ['oauth' => ['scope_permissions' => ['reports.read' => 'reports:read', 'reports.admin' => 'reports:admin']]],
+        ]));
+        $now = $clock->now();
+        $client = new OAuthClient('client-1', 'client-1', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [OAuthGrantType::AuthorizationCode], ['reports'], true, $now, $now);
+        $otherClient = new OAuthClient('client-2', 'client-2', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [OAuthGrantType::AuthorizationCode], ['reports'], true, $now, $now);
+        foreach ([$client, $otherClient] as $registered) {
+            $clients->save($registered);
+            $clients->replaceScopes($registered->clientId, ['reports.read', 'reports.admin'], $now);
+        }
+        $request = static function (OAuthClient $selectedClient, string $scope) use ($scopes): AuthorizationRequest {
+            $selection = $scopes->resolve($selectedClient, [$scope], ['reports']);
+
+            return new AuthorizationRequest($selectedClient, 'https://client.example.test/callback', str_repeat('a', 43), $selection->scopes, $selection->audiences, $selection->permissions);
+        };
+        $principal = new Principal('consent-principal', accountId: 'consent-owner');
+        $otherPrincipal = new Principal('other-consent-principal', accountId: 'other-consent-owner');
+        $allowed = $request($client, 'reports.read');
+        $denied = $request($client, 'reports.admin');
+        expect($consents->hasConsent($principal, $allowed))->toBeFalse();
+        $granted = $consents->grant($principal, $allowed);
+        expect($consents->hasConsent($principal, $allowed))->toBeTrue()
+            ->and($consents->grant($principal, $allowed)->id)->toBe($granted->id)
+            ->and($consents->hasConsent($otherPrincipal, $allowed))->toBeFalse()
+            ->and($consents->hasConsent($principal, $request($otherClient, 'reports.read')))->toBeFalse()
+            ->and($consents->hasConsent($principal, $denied))->toBeFalse()
+            ->and(fn() => $consents->grant($principal, $denied))->toThrow(\LogicException::class, 'permission policy denied');
+
         $permissions->revokePermissionFromRole('reader', 'read');
-        expect($permissions->permissionsForRoles(['reader']))->toBe([])
+        expect($consents->hasConsent($principal, $allowed))->toBeTrue()
+            ->and($permissions->permissionsForRoles(['reader']))->toBe([])
             ->and($permissions->permissionsForRoles(['reader', 'editor']))->toHaveCount(1);
         $permissions->revokePermissionFromRole('editor', 'read');
         expect($permissions->permissionsForRoles(['reader', 'editor']))->toBe([])
-            ->and($permissions->permissionsForRoles(['unrelated']))->toHaveCount(1);
+            ->and($permissions->permissionsForRoles(['unrelated']))->toHaveCount(1)
+            ->and($consents->hasConsent($principal, $allowed))->toBeFalse()
+            ->and(fn() => $consents->grant($principal, $allowed))->toThrow(\LogicException::class, 'permission policy denied')
+            ->and($database->table($tables->oauthConsents())->count())->toBe(1);
         file_put_contents($directory . '/connection.json', json_encode(persistedAuthConnection($driver, $directory), JSON_THROW_ON_ERROR));
         foreach (['first', 'second'] as $worker) {
             $processes[] = startPersistedAuthWorker($directory, 'assignments', $worker, time());
