@@ -26,33 +26,9 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         int $now,
     ): AuthorizationCodeConsumeStatus {
         $result = $this->connection()->transaction(function (Connection $transaction) use ($record, $now): AuthorizationCodeConsumeStatus {
-            $affected = $transaction->execute(
-                sprintf(
-                    'UPDATE %s SET consumed_at = ? WHERE id = ? AND authorization_id = ? AND expires_at = ? AND state_digest = ? AND consumed_at IS NULL AND expires_at > ?',
-                    $this->table('oauthAuthorizationCodeStates'),
-                ),
-                [
-                    $now,
-                    $record->codeId,
-                    $record->authorizationId,
-                    $record->expiresAt,
-                    $record->stateDigest,
-                    $now,
-                ],
-            )->rowCount();
-
-            if ($affected === 1) {
-                return AuthorizationCodeConsumeStatus::CONSUMED;
-            }
-
-            $row = $transaction->select(
-                sprintf(
-                    'SELECT id, authorization_id, expires_at, state_digest, consumed_at FROM %s WHERE id = ?',
-                    $this->table('oauthAuthorizationCodeStates'),
-                ),
-                [$record->codeId],
-            )[0] ?? null;
-            if (!is_array($row)) {
+            $table = $this->table('oauthAuthorizationCodeStates');
+            $row = $transaction->table($table)->where('id', '=', $record->codeId)->lockForUpdate()->first();
+            if ($row === null) {
                 return AuthorizationCodeConsumeStatus::INVALID;
             }
 
@@ -72,8 +48,20 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
                 return AuthorizationCodeConsumeStatus::EXPIRED;
             }
 
-            return AuthorizationCodeConsumeStatus::INVALID;
-        });
+            $affected = $transaction->table($table)
+                ->where('id', '=', $record->codeId)
+                ->where('authorization_id', '=', $record->authorizationId)
+                ->where('expires_at', '=', $record->expiresAt)
+                ->where('state_digest', '=', $record->stateDigest)
+                ->whereNull('consumed_at')
+                ->where('expires_at', '>', $now)
+                ->update(['consumed_at' => $now]);
+            if ($affected !== 1) {
+                throw new \RuntimeException('Locked OAuth authorization code was not consumed.');
+            }
+
+            return AuthorizationCodeConsumeStatus::CONSUMED;
+        }, 3);
 
         if (!$result instanceof AuthorizationCodeConsumeStatus) {
             throw new \RuntimeException('OAuth authorization-code transaction returned an invalid result.');

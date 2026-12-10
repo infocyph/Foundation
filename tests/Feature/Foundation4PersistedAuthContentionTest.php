@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Tests\Feature;
 use FilesystemIterator;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
+use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeConsumeStatus;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
@@ -1055,6 +1056,14 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         $database->table($tables->oauthAuthorizations())->where('id', '=', 'authorization-1')->update(['account_id' => 'subject']);
         expect($authorizations->find('authorization-1')?->revokedAt)->toBeNull()
             ->and($authorizations->revoke('unknown-authorization', 1_700_000_003))->toBeNull();
+
+        $caseCode = new AuthorizationCodeRecord(strtolower($code->codeId), $code->authorizationId, $code->expiresAt, $code->stateDigest);
+        $caseAuthorization = new AuthorizationCodeRecord($code->codeId, strtoupper($code->authorizationId), $code->expiresAt, $code->stateDigest);
+        expect($codes->consume($caseCode, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::INVALID)
+            ->and($codes->consume($caseAuthorization, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::INVALID)
+            ->and($codes->consume($code, $code->expiresAt))->toBe(AuthorizationCodeConsumeStatus::EXPIRED)
+            ->and($codes->consume($code, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::CONSUMED)
+            ->and($codes->consume($code, 1_700_000_004))->toBe(AuthorizationCodeConsumeStatus::REPLAYED);
 
         $clientStore = new DBLayerOAuthClientStore($services, $tables);
         $client = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], true, 1_700_000_000, 1_700_000_000);
