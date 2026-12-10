@@ -19,5 +19,6 @@ interface SessionStoreInterface
     /** Atomically replace an unchanged, live session; return false after revocation or contention. */
     public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool;
 
-    public function touch(string $sessionId, int $lastSeenAt): void;
+    /** Return the authoritative live session with monotonic usage, or null. */
+    public function touch(string $sessionId, int $lastSeenAt): ?AuthSession;
 }

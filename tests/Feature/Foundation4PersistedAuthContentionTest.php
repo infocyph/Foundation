@@ -351,8 +351,9 @@ it('commits one persisted auth transition across independent competing processes
                 $now,
             ))->toBeFalse()
             ->and($sessions->find('source'))->not->toBeNull();
-        $sessions->touch('SOURCE', $now + 10);
-        $sessions->touch('source', $now - 1);
+        expect($sessions->touch('SOURCE', $now + 10))->toBeNull()
+            ->and($sessions->touch('source', $now - 1)?->lastSeenAt)->toBe($now)
+            ->and($sessions->touch('source', $now + 300))->toBeNull();
         $sessions->revoke('SOURCE');
         $sessions->revokeAllForAccount('OWNER');
         expect($sessions->find('source')?->lastSeenAt)->toBe($now);

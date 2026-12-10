@@ -66,14 +66,17 @@ final class InMemorySessionStore implements SessionStoreInterface
     }
 
     #[\Override]
-    public function touch(string $sessionId, int $lastSeenAt): void
+    public function touch(string $sessionId, int $lastSeenAt): ?AuthSession
     {
         $session = $this->sessions[$sessionId] ?? null;
-
-        if ($session === null) {
-            return;
+        if ($session === null || $session->isExpiredAt($lastSeenAt)) {
+            return null;
         }
 
-        $this->sessions[$sessionId] = $session->seenAt($lastSeenAt);
+        if ($lastSeenAt <= $session->lastSeenAt) {
+            return $session;
+        }
+
+        return $this->sessions[$sessionId] = $session->seenAt($lastSeenAt);
     }
 }

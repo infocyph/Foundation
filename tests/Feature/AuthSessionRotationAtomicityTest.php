@@ -119,9 +119,9 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
         }
 
         #[\Override]
-        public function touch(string $sessionId, int $lastSeenAt): void
+        public function touch(string $sessionId, int $lastSeenAt): ?AuthSession
         {
-            $this->store->touch($sessionId, $lastSeenAt);
+            return $this->store->touch($sessionId, $lastSeenAt);
         }
     };
     $now = time();
@@ -227,4 +227,20 @@ it('preserves the selected string session identity during account-wide revocatio
     $store->revokeAllForAccount('owner');
     expect($store->find('1'))->toBeNull()
         ->and($store->find('2'))->toEqual($foreign);
+})->with(['memory', 'sqlite']);
+
+it('returns only authoritative live sessions and preserves monotonic activity', function (string $backend): void {
+    $store = atomicAuthSessionStore($backend);
+    $now = time();
+    $session = new AuthSession('activity', 'owner', null, $now, $now, $now + 300);
+    $store->create($session);
+
+    expect($store->touch('ACTIVITY', $now + 1))->toBeNull()
+        ->and($store->touch('activity', $now + 2)?->lastSeenAt)->toBe($now + 2)
+        ->and($store->touch('activity', $now + 1)?->lastSeenAt)->toBe($now + 2)
+        ->and($store->touch('activity', $now + 300))->toBeNull()
+        ->and($store->find('activity')?->lastSeenAt)->toBe($now + 2);
+    $store->revoke('activity');
+    expect($store->touch('activity', $now + 3))->toBeNull()
+        ->and($store->find('activity'))->toBeNull();
 })->with(['memory', 'sqlite']);

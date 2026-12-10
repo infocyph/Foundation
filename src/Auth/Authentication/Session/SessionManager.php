@@ -101,16 +101,7 @@ final readonly class SessionManager
 
     public function touch(string $sessionId): ?AuthSession
     {
-        $session = $this->sessions->find($sessionId);
-
-        if ($session === null) {
-            return null;
-        }
-
-        $now = $this->clock->now();
-        $this->sessions->touch($sessionId, $now);
-
-        return $session->seenAt($now);
+        return $this->sessions->touch($sessionId, $this->clock->now());
     }
 
     /** @param array<string, mixed> $metadata */

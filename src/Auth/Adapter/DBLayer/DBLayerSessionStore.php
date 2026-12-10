@@ -148,15 +148,28 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Throwable
      */
     #[\Override]
-    public function touch(string $sessionId, int $lastSeenAt): void
+    public function touch(string $sessionId, int $lastSeenAt): ?AuthSession
     {
-        $this->connection()->transaction(function (Connection $connection) use ($sessionId, $lastSeenAt): void {
+        $result = $this->connection()->transaction(function (Connection $connection) use ($sessionId, $lastSeenAt): ?AuthSession {
             $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
-            if ($row !== null && ($row['id'] ?? null) === $sessionId) {
-                $query->where('last_seen_at', '<', $lastSeenAt)->update(['last_seen_at' => $lastSeenAt]);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $sessionId) {
+                return null;
             }
+
+            $session = $this->mapSession($row);
+            if ($session->isExpiredAt($lastSeenAt)) {
+                return null;
+            }
+
+            if ($lastSeenAt <= $session->lastSeenAt) {
+                return $session;
+            }
+
+            return $query->update(['last_seen_at' => $lastSeenAt]) === 1 ? $session->seenAt($lastSeenAt) : null;
         }, 3);
+
+        return $result instanceof AuthSession ? $result : null;
     }
 
     /**
