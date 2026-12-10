@@ -46,11 +46,6 @@ final class RuntimeSystemCommand extends SystemCommand
         };
     }
 
-    private static function tableValue(mixed $value): bool|float|int|string|null
-    {
-        return $value === null || is_scalar($value) ? $value : json_encode($value, JSON_THROW_ON_ERROR);
-    }
-
     /**
      * @throws \InvalidArgumentException
      */
