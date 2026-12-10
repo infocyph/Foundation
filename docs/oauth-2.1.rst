@@ -502,3 +502,13 @@ release decision before they are advertised.
 Browser-based clients should also evaluate the current browser OAuth best
 practices applicable to their deployment; Foundation's protocol implementation
 does not replace client-side/browser architecture guidance.
+
+Client persistence contract
+---------------------------
+
+OAuth client registration is insert-only. Use the explicit client store operations
+``replaceSecretHash`` and ``setEnabled`` for security-state changes and
+``replaceRedirectUris`` and ``replaceScopes`` for policy replacement. The old
+whole-client ``save`` operation is removed; it could overwrite a concurrent
+secret rotation or enablement update. Custom store implementations must provide
+the explicit operations and enforce exact client identity and atomic updates.

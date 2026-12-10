@@ -729,7 +729,7 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $client = new OAuthClient('client-1', 'client-1', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [OAuthGrantType::AuthorizationCode], ['reports'], true, $now, $now);
         $otherClient = new OAuthClient('client-2', 'client-2', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [OAuthGrantType::AuthorizationCode], ['reports'], true, $now, $now);
         foreach ([$client, $otherClient] as $registered) {
-            $clients->save($registered);
+            $clients->register($registered, [], []);
             $clients->replaceScopes($registered->clientId, ['reports.read', 'reports.admin'], $now);
         }
         $request = static function (OAuthClient $selectedClient, string $scope) use ($scopes): AuthorizationRequest {
@@ -1044,12 +1044,11 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($clientStore->find('CLIENT'))->toBeNull()
             ->and($clientStore->redirectUris('CLIENT'))->toBe([])
             ->and($clientStore->scopes('CLIENT'))->toBe([]);
-        $clientStore->save($client);
         $wrongIdentity = new OAuthClient('other-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], false, 1_700_000_000, 1_700_000_001);
         $wrongCase = new OAuthClient('client-row', 'CLIENT', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], false, 1_700_000_000, 1_700_000_001);
         $wrongCreatedAt = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], false, 1_700_000_001, 1_700_000_001);
-        foreach ([$wrongIdentity, $wrongCase, $wrongCreatedAt] as $wrongRecord) {
-            expect(fn() => $clientStore->save($wrongRecord))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
+        foreach ([$client, $wrongIdentity, $wrongCase, $wrongCreatedAt] as $wrongRecord) {
+            expect(fn() => $clientStore->register($wrongRecord, [], []))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
         }
         expect($clientStore->find('client')?->id)->toBe('client-row')
             ->and($clientStore->find('client')?->enabled)->toBeTrue()

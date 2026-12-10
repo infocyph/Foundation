@@ -31,8 +31,6 @@ interface OAuthClientStoreInterface
     /** Replace only the secret hash of the still-enabled matching client snapshot. */
     public function replaceSecretHash(OAuthClient $expected, #[\SensitiveParameter] string $hash, int $updatedAt): bool;
 
-    public function save(OAuthClient $client): void;
-
     /** @return list<string> */
     public function scopes(string $clientId): array;
 

@@ -257,7 +257,7 @@ abstract readonly class DBLayerStore
         unset($updates[$keyColumn]);
 
         // MySQL-family UPSERT cannot restrict conflicts to the supplied key.
-        if (in_array($table, ['accounts', 'roles', 'permissions', 'passkeyCredentials', 'rememberTokens', 'refreshTokens', 'oauthClients', 'oauthConsents'], true)
+        if (in_array($table, ['accounts', 'roles', 'permissions', 'passkeyCredentials', 'rememberTokens', 'refreshTokens', 'oauthConsents'], true)
             && in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
             $connection->transaction(static function (Connection $transaction) use ($tableName, $keyColumn, $record, $updates, $identity): void {
                 $query = $transaction->table($tableName)->where($keyColumn, '=', $identity);

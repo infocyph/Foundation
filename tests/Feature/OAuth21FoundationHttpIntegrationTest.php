@@ -508,12 +508,6 @@ final class FoundationOAuthClientStoreProbe implements OAuthClientStoreInterface
     }
 
     #[\Override]
-    public function save(OAuthClient $client): void
-    {
-        $this->inner->save($client);
-    }
-
-    #[\Override]
     public function scopes(string $clientId): array
     {
         ++$this->scopeReads;

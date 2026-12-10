@@ -175,41 +175,6 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     }
 
     /**
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    #[\Override]
-    public function save(OAuthClient $client): void
-    {
-        $record = $this->clientRecord($client);
-        $this->connection()->transaction(function (Connection $connection) use ($client, $record): void {
-            $table = $this->table('oauthClients');
-            // Either unique key may identify a conflict; the locked read below
-            // accepts only the complete, exact persisted client identity.
-            if ($connection->table($table)->insertIfAbsentAny($record)) {
-                return;
-            }
-
-            $row = $this->lockedClient($connection, $client->clientId);
-            if ($row === null
-                || ($row['id'] ?? null) !== $client->id
-                || ($row['client_id'] ?? null) !== $client->clientId
-                || $this->intOrNull($row['created_at'] ?? null) !== $client->createdAt
-            ) {
-                throw new \RuntimeException('OAuth client save cannot replace its persisted identity.');
-            }
-
-            $updates = $record;
-            unset($updates['id'], $updates['client_id'], $updates['created_at']);
-            $connection->table($table)->where('client_id', '=', $client->clientId)->update($updates);
-        }, 3);
-    }
-
-    /**
      * @throws \RuntimeException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
