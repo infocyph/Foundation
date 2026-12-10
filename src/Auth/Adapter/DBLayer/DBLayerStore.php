@@ -251,29 +251,22 @@ abstract readonly class DBLayerStore
         }
 
         $identity = $record[$keyColumn];
-        $connection = $this->connection();
         $tableName = $this->table($table);
         $updates = $record;
         unset($updates[$keyColumn]);
 
-        // MySQL-family UPSERT cannot restrict conflicts to the supplied key.
-        if (in_array($table, ['accounts', 'roles', 'permissions', 'passkeyCredentials', 'rememberTokens', 'refreshTokens'], true)
-            && in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
-            $connection->transaction(static function (Connection $transaction) use ($tableName, $keyColumn, $record, $updates, $identity): void {
-                $query = $transaction->table($tableName)->where($keyColumn, '=', $identity);
-                if ($query->update($updates) > 0
-                    || $query->addSelectAs($keyColumn, 'record_identity')->lockForUpdate()->first() !== null) {
-                    return;
-                }
+        $this->connection()->transaction(static function (Connection $connection) use ($tableName, $keyColumn, $record, $updates, $identity): void {
+            if ($connection->table($tableName)->insertIfAbsentAny($record)) {
+                return;
+            }
 
-                if (!$transaction->table($tableName)->insertIfAbsent($record, [$keyColumn])) {
-                    $transaction->table($tableName)->where($keyColumn, '=', $identity)->update($updates);
-                }
-            });
+            $query = $connection->table($tableName)->where($keyColumn, '=', $identity);
+            $row = $query->cloneBuilder()->addSelectAs($keyColumn, 'record_identity')->lockForUpdate()->first();
+            if ($row === null || ($row['record_identity'] ?? null) !== $identity) {
+                throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
+            }
 
-            return;
-        }
-
-        $connection->table($tableName)->upsert($record, [$keyColumn], array_keys($updates));
+            $query->update($updates);
+        }, 3);
     }
 }

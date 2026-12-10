@@ -350,6 +350,8 @@ it('commits one persisted auth transition across independent competing processes
             ->and($accounts->findById('different-account'))->toBeNull()
             ->and($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::PENDING_VERIFICATION);
         $accounts->save(new Account('email-cas-direct', 'direct-cas@example.test', AccountStatus::PENDING_VERIFICATION));
+        expect(fn() => $accounts->save(new Account('EMAIL-CAS-DIRECT', 'direct-cas@example.test', AccountStatus::ACTIVE)))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::PENDING_VERIFICATION);
         $accounts->save(new Account(
             'email-cas-username',
             'username-cas',
@@ -748,6 +750,8 @@ it('resolves native JSON permissions once across overlapping roles and honors re
             ->and($database->table($tables->permissions())->where('id', '=', 'different-permission')->exists())->toBeFalse();
         // Re-saving an unchanged row must not be mistaken for absence.
         $permissions->save(new Permission('read', 'reports:read', $metadata));
+        expect(fn() => $roles->save(new Role('READER', 'reader', ['altered' => true])))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $permissions->save(new Permission('READ', 'reports:read', ['altered' => true])))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $permissions->assignPermissionToRole('reader', 'read');
         $permissions->assignPermissionToRole('editor', 'read');
         $permissions->assignPermissionToRole('unrelated', 'admin');
