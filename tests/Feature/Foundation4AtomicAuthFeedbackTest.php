@@ -76,12 +76,16 @@ it('rejects application refresh replay after an atomic rotation', function (): v
             throw new LogicException('Expected a newly issued refresh token.');
         }
 
+        expect($tokens->verifyRefreshToken($issued->token ?? '')->successful())->toBeTrue();
         $first = $tokens->rotateRefreshToken($old);
-        expect($first->successful())->toBeTrue();
+        expect($first->successful())->toBeTrue()
+            ->and($tokens->verifyRefreshToken($issued->token ?? '')->failed())->toBeTrue()
+            ->and($tokens->verifyRefreshToken($first->token ?? '')->successful())->toBeTrue();
         $stored = $app->make(RefreshTokenStoreInterface::class)->find($old->id);
         expect($stored?->rotatedAt)->not->toBeNull()
             ->and($tokens->rotateRefreshToken($old)->failed())->toBeTrue()
-            ->and($tokens->rotateRefreshToken($stored ?? $old)->failed())->toBeTrue();
+            ->and($tokens->rotateRefreshToken($stored ?? $old)->failed())->toBeTrue()
+            ->and($tokens->verifyRefreshToken($first->token ?? '')->failed())->toBeTrue();
     });
 });
 

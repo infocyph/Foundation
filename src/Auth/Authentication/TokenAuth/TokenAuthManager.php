@@ -9,6 +9,7 @@ use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface;
+use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RefreshTokenStoreInterface;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
@@ -174,6 +175,9 @@ final readonly class TokenAuthManager
     public function verifyRefreshToken(string $token, array $metadata = []): TokenAuthResult
     {
         $verification = $this->refreshTokenService->verify($token);
+        if ($verification->verified && !$this->refreshTokenIsActive($token, $verification)) {
+            $verification = new TokenVerificationResult(false, failureReason: 'invalid_token');
+        }
 
         return new TokenAuthResult(
             TokenType::REFRESH,
@@ -182,6 +186,21 @@ final readonly class TokenAuthManager
             code: $verification->verified ? 'refresh_token_verified' : ($verification->failureReason ?? 'refresh_token_invalid'),
             context: $metadata,
         );
+    }
+
+    private function refreshTokenIsActive(#[\SensitiveParameter] string $token, TokenVerificationResult $verification): bool
+    {
+        $record = $verification->tokenId === null ? null : $this->refreshTokens->find($verification->tokenId);
+
+        return $record !== null
+            && $record->accountId === $verification->subjectId
+            && $record->familyId === ($verification->claims['fam'] ?? null)
+            && $record->expiresAt === $verification->expiresAt
+            && hash_equals($record->tokenHash, hash('sha256', $token))
+            && $record->rotatedAt === null
+            && !$record->isRevoked()
+            && !$record->isExpiredAt($this->clock->now())
+            && !$this->refreshTokens->wasFamilyRevoked($record->familyId);
     }
 
     /**

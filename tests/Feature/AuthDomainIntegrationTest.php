@@ -161,8 +161,11 @@ it('composes the complete credential and token lifecycle without eager sibling s
         $rotation = $services->tokens()->rotateRefreshToken($refreshRecord);
 
         expect($rotation->successful())->toBeTrue()
+            ->and($services->tokens()->verifyRefreshToken($refresh->token ?? '')->failed())->toBeTrue()
+            ->and($services->tokens()->verifyRefreshToken($rotation->token ?? '')->successful())->toBeTrue()
             ->and($services->tokens()->revokeRefreshFamily($refreshRecord->familyId)->successful())->toBeTrue()
-            ->and($services->tokens()->rotateRefreshToken($rotation->record ?? $refreshRecord)->failed())->toBeTrue();
+            ->and($services->tokens()->rotateRefreshToken($rotation->record ?? $refreshRecord)->failed())->toBeTrue()
+            ->and($services->tokens()->verifyRefreshToken($rotation->token ?? '')->failed())->toBeTrue();
 
         $notifier = $app->make(AuthNotifierInterface::class);
         if (!$notifier instanceof CollectingAuthNotifier) {
