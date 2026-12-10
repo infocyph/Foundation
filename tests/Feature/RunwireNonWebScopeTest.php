@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Foundation\Runtime\NativeRunwireOperation;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -257,4 +258,23 @@ it('does not attach an ambient Runwire request to a borrowed synchronous executi
     } finally {
         $request->complete();
     }
+});
+
+
+it('rejects foreign process ambient Runwire ownership at specialist operation boundaries', function (): void {
+    $runtime = RuntimeContext::fromCapabilities(
+        new RuntimeCapabilities(RuntimeDriver::NATIVE),
+        'foreign-operation',
+        pid: (int) getmypid() + 1,
+    );
+    CacheRunwire::share(null, null, static function (): void {
+        expect(fn() => NativeRunwireOperation::current())->toThrow(LogicException::class, 'different process');
+    }, $runtime);
+
+    expect(CacheRunwire::current())->toBeNull()
+        ->and(NativeRunwireOperation::current())->toBeNull();
+    $local = RuntimeContext::standalone();
+    CacheRunwire::share(null, null, static function () use ($local): void {
+        expect(NativeRunwireOperation::current()?->runtime)->toBe($local);
+    }, $local);
 });

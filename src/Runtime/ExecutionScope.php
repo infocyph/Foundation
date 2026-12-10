@@ -174,6 +174,10 @@ final readonly class ExecutionScope
             throw new \LogicException('Borrowed synchronous execution cannot inherit an unrelated Runwire context.');
         }
 
+        if ($native !== null && $native->runtime->pid !== getmypid()) {
+            throw new \LogicException('Borrowed Foundation execution belongs to a different process.');
+        }
+
         return $native;
     }
 

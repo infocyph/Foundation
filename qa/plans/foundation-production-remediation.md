@@ -1553,3 +1553,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Remove four private profile lookup methods that merely forward unchanged keys to the same application profile resolver. Preserve public HTTP/gRPC/webhook factories, native TalkingBytes configuration and production TLS/replay/secret policy.
 - Reuse the inbound worker's per-execution callback rather than allocate a new closure on every accept/poll. Dispatcher lookup remains inside each native execution scope; do not retain scoped handlers or change dynamic idle-delay behavior. Existing fresh-scope and cancellation regressions retained. No public API change; exact-head hosted verification pending.
+
+### EP11g / EP07u — Reject foreign process native operation ownership
+
+- CacheLayer 4.2 native shared Runwire binding validates request identity and cancellation but does not enforce runtime PID. Foundation already checks PID at owned-scope entry; apply the same check to borrowed scope attachment and the native specialist operation boundary, preventing reuse of a fork-inherited host runtime. No new state, process or native lifecycle ownership.
+- Extend host scope regression with explicitly foreign runtime bound through native CacheLayer share, plus local and absent context success. Borrowed PID guard source-reviewed; separate real-fork acceptance remains pending. Hosted verification pending.
