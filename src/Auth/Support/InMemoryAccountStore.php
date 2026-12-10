@@ -35,6 +35,10 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         ) {
             return false;
         }
+        if ($sessions->find($session->id) !== null) {
+            return false;
+        }
+
         $sessions->create($session);
         if ($rehash !== null) {
             $this->accounts[$expected->id()] = $actual->withPasswordHash($rehash);

@@ -445,6 +445,15 @@ it('commits one persisted auth transition across independent competing processes
         expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
             ->and($sessions->find($loginSession->id))->toBeNull();
         $accounts->updatePasswordHash('login-cas', 'verified');
+        $sessions->create(new AuthSession($loginSession->id, 'owner', null, $now, $now, $now + 300));
+        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified')
+            ->and($sessions->find($loginSession->id)?->accountId)->toBe('owner');
+        $sessions->revoke($loginSession->id);
+        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, new \Infocyph\Foundation\Auth\Support\InMemorySessionStore(), 'rehash'))
+            ->toThrow(\LogicException::class)
+            ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified');
         expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeTrue()
             ->and($sessions->find($loginSession->id)?->accountId)->toBe('login-cas')
             ->and($accounts->findById('login-cas')?->passwordHash())->toBe('rehash');
