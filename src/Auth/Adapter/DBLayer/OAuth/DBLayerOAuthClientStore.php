@@ -160,7 +160,32 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     #[\Override]
     public function save(OAuthClient $client): void
     {
-        $this->upsertRecord('oauthClients', 'client_id', $this->clientRecord($client));
+        $record = $this->clientRecord($client);
+        $this->connection()->transaction(function (Connection $connection) use ($client, $record): void {
+            $table = $this->table('oauthClients');
+            if ($connection->table($table)->insertIfAbsent($record, ['client_id'])) {
+                return;
+            }
+
+            $row = $connection->table($table)
+                ->addSelect('id')
+                ->addSelect('client_id')
+                ->addSelect('created_at')
+                ->where('client_id', '=', $client->clientId)
+                ->lockForUpdate()
+                ->first();
+            if ($row === null
+                || ($row['id'] ?? null) !== $client->id
+                || ($row['client_id'] ?? null) !== $client->clientId
+                || $this->intOrNull($row['created_at'] ?? null) !== $client->createdAt
+            ) {
+                throw new \RuntimeException('OAuth client save cannot replace its persisted identity.');
+            }
+
+            $updates = $record;
+            unset($updates['id'], $updates['client_id'], $updates['created_at']);
+            $connection->table($table)->where('client_id', '=', $client->clientId)->update($updates);
+        }, 3);
     }
 
     /**

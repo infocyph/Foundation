@@ -1040,6 +1040,16 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($clientStore->find('CLIENT'))->toBeNull()
             ->and($clientStore->redirectUris('CLIENT'))->toBe([])
             ->and($clientStore->scopes('CLIENT'))->toBe([]);
+        $clientStore->save($client);
+        $wrongIdentity = new OAuthClient('other-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], false, 1_700_000_000, 1_700_000_001);
+        $wrongCase = new OAuthClient('client-row', 'CLIENT', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], false, 1_700_000_000, 1_700_000_001);
+        $wrongCreatedAt = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], false, 1_700_000_001, 1_700_000_001);
+        foreach ([$wrongIdentity, $wrongCase, $wrongCreatedAt] as $wrongRecord) {
+            expect(fn() => $clientStore->save($wrongRecord))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
+        }
+        expect($clientStore->find('client')?->id)->toBe('client-row')
+            ->and($clientStore->find('client')?->enabled)->toBeTrue()
+            ->and($clientStore->find('client')?->createdAt)->toBe(1_700_000_000);
         expect(fn() => $clientStore->replaceRedirectUris('client', [$uris[0], $uris[0]], 1_700_000_001))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($clientStore->redirectUris('client'))->toEqualCanonicalizing($uris);
         expect(fn() => $clientStore->replaceRedirectUris('client', ["https://client.example.test/\0"], 1_700_000_001))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
