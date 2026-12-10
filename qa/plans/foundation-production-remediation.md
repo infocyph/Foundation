@@ -2034,3 +2034,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ax — Narrow authoritative email metadata at the native boundary
 
 - Live review 24760 reports Psalm MixedAssignment in matchesEmail. Apply the existing nullable string normalizer before assigning the metadata email, preserving the existing rejection of null, non-string and invalid email destinations and exact account identity checks. No added method, suppression or relaxed gate. Exact-head hosted verification pending.
+
+### EP12ay — Resolve current assignment Rector and request adapter Psalm findings
+
+- Exact d3e2fc3 run 48584764344 completed 15 passes, eight failures and seven skips. Inspected PHP 8.6 analysis reports only missing LogicException documentation in the email verification test adapter; inspected PHP 8.6 lowest QA passes Pest, Pint, PHPCS, Deptrac and other detectors but fails Rector ForeachToArrayAllRector. Use the native typed static predicate and document the duplicate-request exception. No change to security semantics or mandatory gates. Exact-head verification pending.

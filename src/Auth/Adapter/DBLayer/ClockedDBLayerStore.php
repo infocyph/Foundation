@@ -90,12 +90,6 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
      */
     private function matchesAssignment(array $row, array $identity): bool
     {
-        foreach ($identity as $column => $value) {
-            if (($row[$column] ?? null) !== $value) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($identity, static fn(string $value, string $column): bool => ($row[$column] ?? null) === $value);
     }
 }
