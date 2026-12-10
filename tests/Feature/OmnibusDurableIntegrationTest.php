@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -13,6 +14,7 @@ use Infocyph\Foundation\Messaging\MessagingDatabaseSchema;
 use Infocyph\Foundation\Messaging\OmnibusWorkerFactory;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
+use Infocyph\Omnibus\Clock\SystemClock;
 use Infocyph\Omnibus\Envelope\Envelope;
 use Infocyph\Omnibus\Integration\DBLayer\AfterCommitDispatcher;
 use Infocyph\Omnibus\Integration\DBLayer\DBLayerFailureStore;
@@ -481,6 +483,82 @@ it('preserves durable receipts and retries on selected production SQL engines', 
         // Per-test tables avoid modifying any shared selected CI database schema.
         foreach (['workflow_items', 'workflows', 'failures', 'messages'] as $name) {
             $connection->statement("DROP TABLE IF EXISTS {$tables[$name]}");
+        }
+        unset($app);
+        foundationOmnibusRemoveDatabase($database);
+    }
+})->with([
+    'MySQL' => ['mysql', 'IC_MYSQL_DSN', 'IC_MYSQL_USER', 'IC_MYSQL_PASSWORD'],
+    'PostgreSQL' => ['pgsql', 'IC_POSTGRES_DSN', 'IC_POSTGRES_USER', 'IC_POSTGRES_PASSWORD'],
+]);
+
+it('commits connected relay outbox and queue effects together on selected production SQL engines', function (
+    string $driver,
+    string $dsnVariable,
+    string $usernameVariable,
+    string $passwordVariable,
+): void {
+    $databaseConfig = foundationOmnibusSelectedDatabaseConfig($driver, $dsnVariable, $usernameVariable, $passwordVariable);
+    $prefix = 'f4relay_' . bin2hex(random_bytes(5));
+    $tables = [
+        'messages' => $prefix . '_messages',
+        'failures' => $prefix . '_failures',
+        'workflows' => $prefix . '_workflows',
+        'workflow_items' => $prefix . '_items',
+    ];
+    $outbox = $prefix . '_outbox';
+    [$app, $database] = foundationOmnibusDurableApp(databaseConfig: $databaseConfig, durableTables: $tables);
+    $factory = $app->make(DBLayerFactory::class);
+    $infrastructure = $factory->infrastructureConnection('main');
+
+    try {
+        $app->make(MessagingDatabaseSchema::class)->install();
+        $infrastructure->statement("CREATE TABLE {$outbox} (id VARCHAR(64) PRIMARY KEY, sent INTEGER NOT NULL)");
+        $infrastructure->table($outbox)->insert(['id' => 'relay-1', 'sent' => 0]);
+        $transport = $app->make(DBLayerTransport::class);
+        $serializer = $app->make(EnvelopeSerializer::class);
+
+        $relay = static function (bool $abort) use ($app, $factory, $infrastructure, $serializer, $tables, $outbox): void {
+            $app->execution()->run(static function () use ($factory, $infrastructure, $serializer, $tables, $outbox, $abort): void {
+                $connection = $factory->connection('main');
+                expect($connection)->not->toBe($infrastructure);
+
+                $connection->transaction(static function (Connection $active) use ($serializer, $tables, $outbox, $abort): void {
+                    $queue = new DBLayerTransport($active, $serializer, new SystemClock(), $tables['messages']);
+                    $rows = $active->table($outbox)->where('sent', '=', 0)->lockForUpdate()->get();
+                    foreach ($rows as $row) {
+                        $id = $row['id'] ?? null;
+                        \PHPUnit\Framework\Assert::assertIsString($id);
+                        $queue->send(new Envelope(new FoundationOmnibusDurableMessage($id)), 'work');
+                        expect($active->table($outbox)->where('id', '=', $id)->where('sent', '=', 0)->update(['sent' => 1]))->toBe(1);
+                    }
+                    if ($abort) {
+                        expect($rows)->toHaveCount(1);
+
+                        throw new RuntimeException('intentional connected relay rollback');
+                    }
+                });
+            });
+        };
+
+        expect(fn() => $relay(true))->toThrow(RuntimeException::class, 'intentional connected relay rollback')
+            ->and($transport->size('work'))->toBe(0)
+            ->and($infrastructure->table($outbox)->where('sent', '=', 0)->count())->toBe(1);
+
+        $relay(false);
+        $relay(false);
+        expect($transport->size('work'))->toBe(1)
+            ->and($infrastructure->table($outbox)->where('sent', '=', 1)->count())->toBe(1);
+
+        $result = $app->make(ConsumerFactory::class)->make('database')->run('work');
+        expect($result->received)->toBe(1)
+            ->and($result->succeeded)->toBe(1)
+            ->and($result->failed)->toBe(0)
+            ->and(FoundationOmnibusDurableHandler::$handled)->toBe(['relay-1'])
+            ->and($transport->size('work'))->toBe(0);
+    } finally {
+        foreach ([$outbox, $tables['workflow_items'], $tables['workflows'], $tables['failures'], $tables['messages']] as $table) {
+            $infrastructure->statement("DROP TABLE IF EXISTS {$table}");
         }
         unset($app);
         foundationOmnibusRemoveDatabase($database);

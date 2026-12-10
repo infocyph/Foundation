@@ -1739,3 +1739,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Reuse node-store reference recognition for node path checks, accepting runtime's case-insensitive driver and missing-driver store-name fallback. Apply runtime-equivalent case normalization to counter and PDO transport checks; uppercase PDO must not bypass the shared database restriction. No changes to the native backend factory.
 - Direct readiness regression covers implicit and uppercase node driver, uppercase Redis counter, uppercase PDO rejection on SQLite, acceptance on configured MySQL, and path rejection. Hosted verification pending. CONFIG-04, DATA-06, SEC-01, FLOW-02.
+
+### B09c — Direct connected-relay ownership regression on PostgreSQL and MySQL
+
+- Exact a2f8f1f run 48536312458 completed 24 mandatory jobs successfully, six intentionally skipped, zero unresolved threads. EP12ae, EP07ad/B16R03n and EP10r now have mandatory hosted acceptance.
+- Re-read original FND-005 feedback and the playground ConnectedOrders::relay correction. Transfer its critical invariant into existing OmnibusDurableIntegrationTest: explicit transaction-owned native transport using Foundation's configured serializer, independent provider connection, lock selected outbox rows, queue insertion and sent-marker update in the same transaction. Verify intentional rollback leaves both untouched, commit plus repeated relay produces one queue entry, one handler effect and empty queue afterward. Unique fixture tables, native MySQL/PostgreSQL selected database dataset; no new production wrapper or provider behavior change.
+- This directly tests rollback/commit and sequential replay; the original connected concurrent relay, hard-kill recovery, uncertain commit and document/inventory reconciliation workloads still need external acceptance. No exactly-once delivery claim. Hosted verification pending. FND-005, DATA-01, DATA-03, OPS-02, FLOW-02.
