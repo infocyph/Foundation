@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
+use Infocyph\DBLayer\DB;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface as EpicryptAuthorizationStore;
+use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientAuthenticationMethod;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientType;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthGrantType;
@@ -14,6 +19,8 @@ use Infocyph\Foundation\Command\CommandIO;
 use Infocyph\Foundation\Command\CommandRegistry;
 use Infocyph\Foundation\Command\ExitCode;
 use Infocyph\Foundation\Command\System\OAuthSystemCommand;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller;
+use Infocyph\Foundation\Foundation;
 
 final class OAuth21CliTestIO implements CommandIO
 {
@@ -207,4 +214,80 @@ it('never serializes stored client secret hashes through the OAuth CLI client vi
     expect($data)->not->toHaveKey('secret_hash')
         ->and($data)->not->toHaveKey('id')
         ->and($encoded)->not->toContain('stored-secret-hash-must-never-be-output');
+});
+
+it('lists and revokes actual OAuth authorizations through the native CLI graph', function (): void {
+    DB::purge();
+    $root = sys_get_temp_dir() . '/foundation-oauth-cli-' . bin2hex(random_bytes(8));
+    mkdir($root, 0700);
+    $keys = KeyPairGenerator::ec()->generate();
+    $private = $root . '/private.pem';
+    $public = $root . '/public.pem';
+    file_put_contents($private, $keys['private']);
+    file_put_contents($public, $keys['public']);
+    $config = [
+        'base_path' => $root,
+        '_config_cache' => false,
+        'app' => ['env' => 'testing'],
+        'auth' => [
+            'oauth' => [
+                'enabled' => true,
+                'issuer' => 'https://issuer.example.test',
+                'signing' => [
+                    'algorithm' => 'ES256',
+                    'active_key_id' => 'cli-key',
+                    'private_key' => $private,
+                    'public_keys' => [['id' => 'cli-key', 'path' => $public, 'status' => 'active']],
+                ],
+            ],
+        ],
+        'database' => [
+            'default' => 'oauth',
+            'connections' => ['oauth' => ['driver' => 'sqlite', 'database' => $root . '/oauth.sqlite']],
+        ],
+        'cache' => ['default' => 'memory', 'stores' => ['memory' => ['driver' => 'memory']]],
+        'session' => ['driver' => 'array'],
+    ];
+
+    try {
+        $app = Foundation::cli($config)->boot();
+        $app->execution()->run(static function () use ($app): void {
+            $app->make(AuthSchemaInstaller::class)->install();
+            $store = $app->make(OAuthAuthorizationStoreInterface::class);
+            expect($store)->toBe($app->make(EpicryptAuthorizationStore::class));
+            $now = time();
+            expect($store->create(new OAuthAuthorizationRecord(
+                'cli-authorization', 'cli-subject', 'cli-client',
+                ['profile.read'], ['https://api.example.test'], $now - 10, $now + 3600,
+            )))->toBeTrue();
+        });
+        DB::purge();
+        $dispatcher = new CommandDispatcher($config, new CommandRegistry());
+        $list = new OAuth21CliTestIO();
+        expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:list', '--client=cli-client', '--limit=1'], $list))
+            ->toBe(ExitCode::SUCCESS)
+            ->and($list->payloads[0] ?? null)->toMatchArray(['count' => 1]);
+        $first = new OAuth21CliTestIO();
+        expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:revoke', 'cli-authorization', '--force'], $first))
+            ->toBe(ExitCode::SUCCESS)
+            ->and($first->payloads[0] ?? null)->toMatchArray(['revoked' => true, 'changed' => true]);
+        $again = new OAuth21CliTestIO();
+        expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:revoke', 'cli-authorization', '--force'], $again))
+            ->toBe(ExitCode::SUCCESS)
+            ->and($again->payloads[0] ?? null)->toMatchArray(['revoked' => true, 'changed' => false]);
+    } finally {
+        DB::purge();
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($files as $file) {
+            if (!$file instanceof SplFileInfo) {
+                throw new UnexpectedValueException('Unexpected OAuth CLI fixture entry.');
+            }
+            if ($file->isDir()) {
+                rmdir($file->getPathname());
+            } else {
+                unlink($file->getPathname());
+            }
+        }
+        rmdir($root);
+    }
 });
