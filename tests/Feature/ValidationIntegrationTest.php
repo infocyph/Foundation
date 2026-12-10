@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Validation\FormRequest;
 use Infocyph\Foundation\Validation\ValidatorFactory;
@@ -11,6 +12,9 @@ use Infocyph\ReqShield\Exceptions\InputLimitException;
 use Infocyph\ReqShield\Exceptions\InvalidValidatorProfileException;
 use Infocyph\ReqShield\Schema\SchemaRegistry;
 use Infocyph\ReqShield\Support\ValidationContext;
+use Infocyph\Runwire\Runtime\Enum\RuntimeDriver;
+use Infocyph\Runwire\RuntimeCapabilities;
+use Infocyph\Runwire\RuntimeContext;
 use Infocyph\Webrick\Request\Request;
 
 final class FoundationValidationUserData
@@ -365,4 +369,35 @@ it('uses the same canonical schema name for native rules and Foundation profile 
 
     expect($factory->make(' users.strict ')->validate($input)->errors())->toHaveKey('extra')
         ->and($factory->compile(' users.strict ')->validate($input)->errors())->toHaveKey('extra');
+});
+
+
+it('rejects foreign native validation ownership before application rule hooks run', function (): void {
+    $app = Foundation::web()->boot();
+    $form = new class ($app->make(ValidatorFactory::class)) extends FormRequest {
+        public int $calls = 0;
+
+        #[\Override]
+        protected function rules(Request $request): array
+        {
+            unset($request);
+            ++$this->calls;
+
+            return ['email' => 'required|email'];
+        }
+    };
+    $request = Request::fake(post: ['email' => 'ada@example.test'], method: 'POST');
+    $foreign = RuntimeContext::fromCapabilities(
+        new RuntimeCapabilities(RuntimeDriver::NATIVE),
+        'foreign-validation',
+        pid: (int) getmypid() + 1,
+    );
+
+    RunwireIntegration::share(null, null, static function () use ($form, $request): void {
+        expect(fn() => $form->validate($request))->toThrow(LogicException::class, 'different process')
+            ->and($form->calls)->toBe(0);
+    }, $foreign);
+
+    expect($form->validate($request)->passes())->toBeTrue()
+        ->and($form->calls)->toBe(1);
 });

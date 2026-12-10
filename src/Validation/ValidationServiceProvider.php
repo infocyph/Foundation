@@ -139,9 +139,9 @@ final class ValidationServiceProvider extends ServiceProvider
         }
 
         $normalized = [];
-        foreach (array_keys($schemas) as $name) {
-            if (is_string($name) && $name !== '' && is_array($schemas[$name])) {
-                $normalized[$name] = $schemas[$name];
+        foreach ($schemas as $name => $schema) {
+            if (is_string($name) && $name !== '' && is_array($schema)) {
+                $normalized[$name] = $schema;
             }
         }
 

@@ -93,9 +93,9 @@ final readonly class ValidatorFactory
     /** @return array<string, mixed> */
     private function overrides(string $schema): array
     {
-        $configured = ValueNormalizer::associativeArray($this->config->get('validation.overrides', []));
+        $configured = $this->config->get('validation.overrides', []);
 
-        return ValueNormalizer::associativeArray($configured[$schema] ?? null);
+        return ValueNormalizer::associativeArray(is_array($configured) ? ($configured[$schema] ?? null) : null);
     }
 
     /**

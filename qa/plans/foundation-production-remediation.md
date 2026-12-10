@@ -1558,3 +1558,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - CacheLayer 4.2 native shared Runwire binding validates request identity and cancellation but does not enforce runtime PID. Foundation already checks PID at owned-scope entry; apply the same check to borrowed scope attachment and the native specialist operation boundary, preventing reuse of a fork-inherited host runtime. No new state, process or native lifecycle ownership.
 - Extend host scope regression with explicitly foreign runtime bound through native CacheLayer share, plus local and absent context success. Borrowed PID guard source-reviewed; separate real-fork acceptance remains pending. Hosted verification pending.
+
+### EP04k / EP05k / EP07v — Native validation ownership before application hooks
+
+- Resolve and validate the Runwire host context before building ReqShield validators or invoking application rules/options/input hooks. Foreign or cancelled host ownership must not execute these hooks. Keep native synchronous/Runwire validation and per-request profile semantics. Named schema overrides now normalize only the selected profile rather than copying the entire overrides map; preserve literal dotted schema keys. Avoid array_keys materialization in schema registration.
+- Add native ambient foreign-process rejection regression with hook invocation count and valid synchronous reuse. Existing schema freeze, compiled profile, DTO, validation isolation and native input boundary suites remain enabled. Hosted verification pending.

@@ -54,9 +54,9 @@ abstract class FormRequest
      */
     final public function validate(Request $request): ValidationResult
     {
+        $context = NativeRunwireOperation::current();
         $validator = $this->validators->makeRules($this->rules($request), $this->options($request));
         $data = $this->input($request);
-        $context = NativeRunwireOperation::current();
 
         return $context === null
             ? $validator->validate($data)
