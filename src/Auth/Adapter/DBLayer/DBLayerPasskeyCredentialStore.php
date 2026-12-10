@@ -21,7 +21,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
                 return false;
             }
 
-            return $this->query('passkeyCredentials')->insertIfAbsent($this->record($updated), ['id']);
+            return $this->query('passkeyCredentials')->insertIfAbsentAny($this->record($updated));
         }
 
         if (!$updated->matchesIdentity($expected) || $updated->revision !== $expected->revision + 1 || $expected->isRevoked()) {

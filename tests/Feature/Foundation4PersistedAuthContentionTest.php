@@ -1381,7 +1381,7 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1);
 
         $collision = new PasskeyCredential('passkey-2', 'other', $credential->credentialId, null, 'other-key', 0, [], 100);
-        expect(fn() => $passkeys->compareAndSwap(null, $collision))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+        expect($passkeys->compareAndSwap(null, $collision))->toBeFalse()
             ->and($passkeys->findForAccount('other'))->toBe([])
             ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1)
             ->and($factors->findForAccount('owner')[0]->revision)->toBe(1)
@@ -1399,7 +1399,9 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
         $passkeys->revoke($credential->credentialId);
         $passkeys->revoke($credential->credentialId);
         expect(fn() => $passkeys->save($credential))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
-        expect($passkeys->compareAndSwap($updatedCredential, $updatedCredential->used(2, 102)))->toBeFalse()
+        expect($passkeys->compareAndSwap(null, $credential))->toBeFalse()
+            ->and($passkeys->compareAndSwap(null, $collision))->toBeFalse()
+            ->and($passkeys->compareAndSwap($updatedCredential, $updatedCredential->used(2, 102)))->toBeFalse()
             ->and($passkeys->findByCredentialId($credential->credentialId))->toBeNull()
             ->and(\foundationFixtureInteger($database->table($tables->passkeyCredentials())->where('id', '=', $credential->id)->value('revision')))->toBe(2);
     } finally {
