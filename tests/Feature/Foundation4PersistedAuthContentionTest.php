@@ -28,6 +28,8 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationC
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthClientStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
@@ -35,6 +37,9 @@ use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
+use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
+use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientAuthenticationMethod;
+use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientType;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
@@ -954,6 +959,14 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         expect($replay->isRevoked('issuer', 'second', $record->expiresAt))->toBeTrue()
             ->and($status->find('issuer', 'first')?->revokedAt)->toBeNull()
             ->and($database->transactionLevel())->toBe(0);
+
+        $clientStore = new DBLayerOAuthClientStore($services, $tables);
+        $client = new OAuthClient('client-row', 'client', OAuthClientType::Public, OAuthClientAuthenticationMethod::None, null, [], [], true, 1_700_000_000, 1_700_000_000);
+        $clientStore->register($client, [], []);
+        $recent = new DBLayerOAuthAuthorizationStore($services, $tables);
+        expect($clientStore->list(1)[0]->clientId)->toBe('client')
+            ->and($recent->recent(1, 'client')[0]->id)->toBe('authorization-1')
+            ->and($recent->recent(1, 'unrelated'))->toBe([]);
 
         // Force an unrelated secondary unique-key conflict without changing
         // the new record's ID. It must propagate, not return a duplicate ID.

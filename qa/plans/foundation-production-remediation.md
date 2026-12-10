@@ -1484,3 +1484,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12r — Hosted SQL Server provisioning and analyzer/format corrections
 
 - Exact-head 297ae04 run 48488326437: standalone SQL Server service starts without the configured user database; two integration cases failed at login (PAT/OAuth). Provision the validated configured database via the test-only master connection before migrations. Extract SQL Server fixture setup to reduce cognitive complexity and remove risky truthiness checks. Correct five reported Pint blank-line diagnostics. No production configuration or quality-gate weakening. All other reported Pest cases in inspected stable lane passed. New head verification pending.
+
+### EP08s — Portable OAuth administration reads
+
+- Replace remaining raw LIMIT clauses in OAuth client listing and authorization history with DBLayer native ordering/limit compilation, keeping bounded input, stable order and optional client filter. Extend existing five-engine OAuth regression with actual client registration and bounded administration reads. No new abstractions, no schema changes. Verification pending.

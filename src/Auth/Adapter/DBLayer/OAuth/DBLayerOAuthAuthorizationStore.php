@@ -42,15 +42,15 @@ final readonly class DBLayerOAuthAuthorizationStore extends DBLayerStore impleme
         if ($limit < 1 || $limit > 500) {
             throw new \InvalidArgumentException('OAuth authorization list limit must be between 1 and 500.');
         }
-        $sql = sprintf('SELECT * FROM %s', $this->table('oauthAuthorizations'));
-        $bindings = [];
+        $query = $this->query('oauthAuthorizations');
         if (is_string($clientId) && $clientId !== '') {
-            $sql .= ' WHERE client_id = ?';
-            $bindings[] = $clientId;
+            $query->where('client_id', '=', $clientId);
         }
-        $sql .= sprintf(' ORDER BY created_at DESC, id ASC LIMIT %d', $limit);
 
-        return array_map($this->mapAuthorization(...), $this->all($sql, $bindings));
+        return array_map(
+            $this->mapAuthorization(...),
+            $query->orderBy('created_at', 'desc')->orderBy('id', 'asc')->limit($limit)->get(),
+        );
     }
 
     /**

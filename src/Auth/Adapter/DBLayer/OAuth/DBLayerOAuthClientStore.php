@@ -47,11 +47,11 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
             throw new \InvalidArgumentException('OAuth client list limit must be between 1 and 500.');
         }
 
-        $rows = $this->all(sprintf(
-            'SELECT * FROM %s ORDER BY created_at DESC, client_id ASC LIMIT %d',
-            $this->table('oauthClients'),
-            $limit,
-        ));
+        $rows = $this->query('oauthClients')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('client_id', 'asc')
+            ->limit($limit)
+            ->get();
 
         return array_map($this->mapClient(...), $rows);
     }
