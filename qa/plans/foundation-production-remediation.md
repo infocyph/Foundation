@@ -1806,3 +1806,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP07aj — Enforce OTP recovery factor and timestamp invariants
 
 - Reject negative issuance and use timestamps before writes, matching Foundation's existing persisted metadata validation; reject mismatched account/ID/type returned under the reserved recovery factor ID before interpretation or mutation. Keep OTP 7.1 keyed SHA-256 digest semantics, constant-time digest matching, generation/tombstone and CAS policies. Remove redundant digest length test (anchored regex already checks length). Add regression for invalid timestamps, wrong factor type and no mutation; racing fixture fails if recovery storage enumerates all account factors. Exact-head hosted verification pending. SEC-01, DATA-01, STRUCT-11.
+
+### B16R02 / EP03o — Reuse indexed factor lookup in OTP enrollment
+
+- OTP manager still scanned the complete account factor list in its own private method. Switch its constructor and compiled registrar recipe to the existing CAS store (already the target of the base-store alias), use the new exact indexed lookup directly at all five call sites, remove the private scan. Existing OTP factor/enrollment and graph integration tests exercise these entry points. No new class, method, or dependency. Custom direct constructor callers must supply the CAS-capable store, which Foundation's OTP graph already requires. Exact-head hosted verification pending. STRUCT-05, STRUCT-11, DATA-01.

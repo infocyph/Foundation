@@ -10,7 +10,7 @@ use Infocyph\Foundation\Auth\Mfa\MfaChallengePurpose;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengeResult;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
-use Infocyph\Foundation\Auth\Mfa\MfaFactorStoreInterface;
+use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorType;
 use Infocyph\Foundation\Auth\Mfa\MfaManager;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
@@ -35,7 +35,7 @@ final readonly class OtpManager
 {
     public function __construct(
         private MfaManager $mfa,
-        private MfaFactorStoreInterface $factors,
+        private MfaFactorCompareAndSwapStoreInterface $factors,
         private OtpProvisioningService $provisioning,
         private OtpMfaVerifier $verifier,
     ) {}
@@ -83,7 +83,7 @@ final readonly class OtpManager
         AotpResponse $response,
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
         if (!$factor instanceof MfaFactor) {
             return $this->missingFactorConfirmation($context);
         }
@@ -113,7 +113,7 @@ final readonly class OtpManager
         string $code,
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
         if (!$factor instanceof MfaFactor) {
             return $this->missingFactorConfirmation($context);
         }
@@ -144,7 +144,7 @@ final readonly class OtpManager
         string $response,
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
         if (!$factor instanceof MfaFactor) {
             return $this->missingFactorConfirmation($context);
         }
@@ -406,22 +406,11 @@ final readonly class OtpManager
 
     private function activeFactor(string $accountId, string $factorId, MfaFactorType $type): ?MfaFactor
     {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
 
         return $factor instanceof MfaFactor && $factor->type === $type->value && $factor->enabled
             ? $factor
             : null;
-    }
-
-    private function findFactor(string $accountId, string $factorId): ?MfaFactor
-    {
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $factorId) {
-                return $factor;
-            }
-        }
-
-        return null;
     }
 
     /** @param array<string, mixed> $context */
@@ -459,7 +448,7 @@ final readonly class OtpManager
      */
     private function requireFactor(string $accountId, string $factorId, MfaFactorType $type): MfaFactor
     {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
         if (!$factor instanceof MfaFactor) {
             throw new \InvalidArgumentException('MFA factor was not found for the requested account.');
         }

@@ -41,7 +41,6 @@ use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
 use Infocyph\Foundation\Auth\Driver\AuthTokenDriver;
 use Infocyph\Foundation\Auth\Mfa\{
     MfaFactorCompareAndSwapStoreInterface,
-    MfaFactorStoreInterface,
     MfaManager,
     MfaVerifierInterface,
     RecoveryCodeServiceInterface
@@ -139,7 +138,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
         ], LifetimeEnum::Scoped);
         if ($drivers->mfa() === AuthMfaDriver::OTP) {
             $this->recipe(OtpManager::class, OtpManager::class, [
-                $this->ref(MfaManager::class), $this->ref(MfaFactorStoreInterface::class),
+                $this->ref(MfaManager::class), $this->ref(MfaFactorCompareAndSwapStoreInterface::class),
                 $this->ref(OtpProvisioningService::class), $this->ref(OtpMfaVerifier::class),
             ], LifetimeEnum::Scoped);
         }
