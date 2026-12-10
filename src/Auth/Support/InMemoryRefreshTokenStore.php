@@ -39,6 +39,7 @@ final class InMemoryRefreshTokenStore extends AbstractInMemoryFamilyTokenStore i
         return $this->rotateStoredIfActive($current, $replacement);
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(RefreshTokenRecord $record): void
     {

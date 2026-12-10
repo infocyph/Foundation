@@ -20,6 +20,7 @@ interface RememberTokenStoreInterface
 
     public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement): bool;
 
+    /** Insert a new token; never replace an existing identity or terminal state. */
     public function save(RememberTokenRecord $record): void;
 
     public function wasFamilyRevoked(string $familyId): bool;

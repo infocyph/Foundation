@@ -132,7 +132,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     #[\Override]
     public function save(RememberTokenRecord $record): void
     {
-        $this->upsertRecord('rememberTokens', 'id', $this->record($record));
+        $this->insertRecord('rememberTokens', $this->record($record));
     }
 
     /**

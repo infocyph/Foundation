@@ -2038,3 +2038,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ay — Resolve current assignment Rector and request adapter Psalm findings
 
 - Exact d3e2fc3 run 48584764344 completed 15 passes, eight failures and seven skips. Inspected PHP 8.6 analysis reports only missing LogicException documentation in the email verification test adapter; inspected PHP 8.6 lowest QA passes Pest, Pint, PHPCS, Deptrac and other detectors but fails Rector ForeachToArrayAllRector. Use the native typed static predicate and document the duplicate-request exception. No change to security semantics or mandatory gates. Exact-head verification pending.
+
+### B16R02 / EP03ac — Insert-only application refresh and remember-token issuance
+
+- Application token managers use save only for issuance; rotations use dedicated atomic transitions. Replace both DBLayer upserts with existing checked native insert; shared in-memory issuance rejects duplicates. Remember-token activity updates now mutate the known existing in-memory record directly rather than calling issuance helper. Preserve method names and document insert-only contract (intentional semantic break). Extend SQLite native rollback and revocation regressions with duplicate resurrection rejection. Remove two further generic upsert consumers, no new methods/types. Epicrypt OAuth refresh adapter remains separately owned. Exact-head hosted verification pending; full family rotation/revocation synchronization remains a follow-on review. SEC-01, DATA-03, STRUCT-11.

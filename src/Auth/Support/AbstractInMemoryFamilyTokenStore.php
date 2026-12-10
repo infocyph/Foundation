@@ -70,8 +70,13 @@ abstract class AbstractInMemoryFamilyTokenStore
         return true;
     }
 
+    /** @throws \LogicException */
     protected function saveStored(AbstractFamilyTokenRecord $record): void
     {
+        if (isset($this->records[$record->id])) {
+            throw new \LogicException('Duplicate token identity.');
+        }
+
         $this->records[$record->id] = $record;
     }
 }

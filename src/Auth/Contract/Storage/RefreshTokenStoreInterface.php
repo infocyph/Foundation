@@ -16,6 +16,7 @@ interface RefreshTokenStoreInterface
 
     public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement): bool;
 
+    /** Insert a new token; never replace an existing identity or terminal state. */
     public function save(RefreshTokenRecord $record): void;
 
     public function wasFamilyRevoked(string $familyId): bool;

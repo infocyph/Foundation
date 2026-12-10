@@ -177,7 +177,9 @@ it('persists single-use reset and refresh transitions through native DBLayer tra
             ->and($refresh->find($replacement->id)?->id)->toBe($replacement->id);
 
         $refresh->revokeFamily('family-db');
-        expect($refresh->wasFamilyRevoked('family-db'))->toBeTrue();
+        expect($refresh->wasFamilyRevoked('family-db'))->toBeTrue()
+            ->and(fn() => $refresh->save($current))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($refresh->find($current->id)?->isRevoked())->toBeTrue();
     } finally {
         DB::purge();
     }
@@ -206,6 +208,9 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($store->find('source')?->rotatedAt)->toBeNull()
             ->and($store->find('occupied'))->toEqual($occupied);
+        $store->revokeFamily('family');
+        expect(fn() => $store->save($current))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($store->find('source')?->isRevoked())->toBeTrue();
     } else {
         $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRememberTokenStore($state, $tables, $clock);
         $make = static fn(string $id, string $account, string $family): \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord
@@ -227,5 +232,8 @@ it('rolls back token rotation instead of overwriting an existing replacement ide
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($store->find('source')?->rotatedAt)->toBeNull()
             ->and($store->find('occupied'))->toEqual($occupied);
+        $store->revokeFamily('family');
+        expect(fn() => $store->save($current))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($store->find('source')?->isRevoked())->toBeTrue();
     }
 })->with(['refresh', 'remember']);

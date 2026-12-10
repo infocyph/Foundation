@@ -38,7 +38,7 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
             return;
         }
 
-        $this->saveStored($record->withLastUsedAt($usedAt));
+        $this->records[$recordId] = $record->withLastUsedAt($usedAt);
     }
 
     /**
@@ -59,6 +59,7 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
         return $this->rotateStoredIfActive($current, $replacement);
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(RememberTokenRecord $record): void
     {
