@@ -1709,3 +1709,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - e1e900f run 48515991109 completed 15 passed, nine failed, six deferred. All nine failures trace to the missed RuntimeSystemCommand private tableValue overriding the new final protected base method; PHPStan child fatal also caused invalid SARIF without a location, Psalm reported three inheritance diagnostics, Pest aborted. This was introduced by EP03m, not a detector or infrastructure defect.
 - Enumerated all nine concrete SystemCommand subclasses from the exact branch tree and inspected each declaration. Remove the remaining identical RuntimeSystemCommand implementation; inherited conversion preserves scalar/null and compound JSON behavior across all three callers. No visibility relaxation or new abstraction. Exact-head hosted verification required. STRUCT-05, STRUCT-11, FLOW-02.
+
+### EP11m — Apply exact numeric parsing to runtime command budgets
+
+- RuntimeSystemCommand was the remaining unbounded positive-integer cast path after EP11l. Delegate its parser to existing SystemCommand::unsignedInt, retain command-specific maximum enforcement for queue limits, and prevent overflow from silently saturating scheduler sleep, iteration and session pruning budgets. No new helper or class.
+- Cover both overflowing scheduler options with CLI failure and no registered scheduler process. Other bounded messaging/OAuth parsers already reject saturated values above their finite maxima; retain their diagnostics for now. Hosted verification pending. TYPE-01, OPS-06, OPS-12, STRUCT-11, FLOW-02.

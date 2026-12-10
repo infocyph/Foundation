@@ -426,6 +426,22 @@ it('skips overlapping scheduled work under shared CacheLayer ownership and recor
     }
 });
 
+it('rejects overflowing scheduler iteration and sleep budgets before executing work', function (string $option): void {
+    $project = foundationSchedulerProject();
+
+    try {
+        $config = foundationSchedulerConfig($project);
+        $dispatcher = CommandDispatcher::project($config, displayName: 'Foundation Scheduler Test');
+        $io = new FoundationSchedulerRuntimeIO();
+        expect($dispatcher->run(['infbyte', 'schedule:work', $option . '=' . PHP_INT_MAX . '0'], $io))
+            ->toBe(ExitCode::FAILURE);
+        $app = Foundation::scheduler($config);
+        expect(new RuntimeProcessRegistry($app)->all('schedule', 'default'))->toBe([]);
+    } finally {
+        foundationSchedulerRemove($project);
+    }
+})->with(['--sleep', '--max-iterations']);
+
 it('interrupts schedule work on schedule or runtime control changes and cleans the process registry', function (): void {
     foreach (['schedule', 'runtime'] as $scope) {
         $project = foundationSchedulerProject();

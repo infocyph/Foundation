@@ -134,10 +134,7 @@ final class RuntimeSystemCommand extends SystemCommand
      */
     private function positiveInt(string $name, string $value, ?int $maximum = null): int
     {
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1) {
-            throw new \InvalidArgumentException(sprintf('--%s must be a positive integer.', $name));
-        }
-        $resolved = (int) $value;
+        $resolved = $this->unsignedInt($name, $value, 1);
         if ($maximum !== null && $resolved > $maximum) {
             throw new \InvalidArgumentException(sprintf('--%s must not exceed %d.', $name, $maximum));
         }
