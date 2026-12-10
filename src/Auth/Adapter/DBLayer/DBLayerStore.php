@@ -37,26 +37,6 @@ abstract readonly class DBLayerStore
     }
 
     /**
-     * @template TResult
-     * @param callable(array<string, mixed>): TResult $mapper
-     * @param list<mixed> $bindings
-     * @return list<TResult>
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\DBLayer\Exceptions\QueryException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \Throwable
-     */
-    protected function allMapped(string $sql, callable $mapper, array $bindings = []): array
-    {
-        return array_map($mapper, $this->all($sql, $bindings));
-    }
-
-    /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -71,19 +51,6 @@ abstract readonly class DBLayerStore
         }
 
         return $database->connection($this->connection);
-    }
-
-    /**
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    protected function deleteWhere(string $table, string $where, array $bindings = []): void
-    {
-        $this->query($table)->whereRaw($where, $bindings)->delete();
     }
 
     /**
@@ -119,28 +86,6 @@ abstract readonly class DBLayerStore
     protected function first(string $sql, array $bindings = []): ?array
     {
         return $this->all($sql, $bindings)[0] ?? null;
-    }
-
-    /**
-     * @template TResult
-     * @param callable(array<string, mixed>): TResult $mapper
-     * @param list<mixed> $bindings
-     * @return TResult|null
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\DBLayer\Exceptions\QueryException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \Throwable
-     */
-    protected function firstMapped(string $sql, callable $mapper, array $bindings = []): mixed
-    {
-        $row = $this->first($sql, $bindings);
-
-        return $row === null ? null : $mapper($row);
     }
 
     /**
@@ -215,20 +160,6 @@ abstract readonly class DBLayerStore
             is_string($value) => in_array(strtolower($value), ['1', 'true', 'yes'], true),
             default => false,
         };
-    }
-
-    /**
-     * @param array<string, mixed> $values
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    protected function updateWhere(string $table, array $values, string $where, array $bindings = []): void
-    {
-        $this->query($table)->whereRaw($where, $bindings)->update($values);
     }
 
     /**

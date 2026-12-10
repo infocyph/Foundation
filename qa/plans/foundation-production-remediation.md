@@ -2106,3 +2106,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bp — P1 remove destructive lockout reads
 
 - Native lockout reads now validate exact account identity and evaluate expiration without deleting records, eliminating the stale-read/new-lock deletion race. Explicit unlock locks and validates exact account identity before deletion. Existing AuthPruner owns expired-record cleanup. Native SQLite regression checks expired-row retention, subsequent lock and case mismatch isolation. No new production class or method; removes raw first/delete helper consumers. SEC-01, DATA-03: hosted exact-head QA and multi-engine concurrency acceptance pending. No gate change.
+
+### B16R02 / EP03af — P2 remove unused generic auth persistence methods
+
+- Inspect all 27 native Auth DBLayer adapter files at ddd55e4 for direct helper usage, including OAuth/PAT and inherited stores. Remove allMapped, firstMapped, deleteWhere and updateWhere: no remaining production caller following exact domain-owned mutations. Retain all/first/execute and upsertRecord because actual callers remain; do not remove their semantics without evidence. Four fewer production methods, no new type, dependency or gate. STRUCT-11, CORE-01, PERF-01: exact-head hosted QA pending; no measured throughput gain claimed. P1 verification remains outstanding; this isolated no-caller cleanup does not waive P1 gates.
