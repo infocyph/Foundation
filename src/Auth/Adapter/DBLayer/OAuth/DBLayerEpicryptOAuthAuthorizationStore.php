@@ -44,7 +44,9 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     #[\Override]
     public function find(string $authorizationId): ?OAuthAuthorizationRecord
     {
-        return $this->findUsing($this->connection(), $authorizationId);
+        $row = $this->query('oauthAuthorizations')->where('id', '=', $authorizationId)->first();
+
+        return $row !== null ? $this->map($row, $authorizationId) : null;
     }
 
     /** @throws \Throwable */
@@ -99,18 +101,10 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     #[\Override]
     public function revokeWithResult(string $authorizationId, int $revokedAt): array
     {
-        $result = $this->connection()->transaction(function (Connection $transaction) use ($authorizationId, $revokedAt): array {
-            $affected = $transaction->table($this->table('oauthAuthorizations'))
-                ->where('id', '=', $authorizationId)
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => $revokedAt]);
-            $record = $this->findUsing($transaction, $authorizationId);
-            if ($affected > 0 && $record === null) {
-                throw new \RuntimeException('Updated OAuth authorization has no matching protocol record.');
-            }
-
-            return ['record' => $record, 'changed' => $affected === 1];
-        });
+        $result = $this->connection()->transaction(
+            fn(Connection $transaction): array => $this->revokeUsing($transaction, $authorizationId, $revokedAt),
+            3,
+        );
 
         if (!is_array($result)
             || !is_bool($result['changed'] ?? null)
@@ -122,18 +116,6 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
         }
 
         return ['record' => $result['record'], 'changed' => $result['changed']];
-    }
-
-    /**
-     * @throws \RuntimeException
-     * @throws \LogicException
-     * @throws \Throwable
-     */
-    private function findUsing(Connection $connection, string $authorizationId): ?OAuthAuthorizationRecord
-    {
-        $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->first();
-
-        return $row !== null ? $this->map($row, $authorizationId) : null;
     }
 
     /**
@@ -162,5 +144,33 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             expiresAt: $expiresAt,
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
         );
+    }
+
+    /**
+     * @return array{record:?OAuthAuthorizationRecord,changed:bool}
+     * @throws \Throwable
+     */
+    private function revokeUsing(Connection $connection, string $authorizationId, int $revokedAt): array
+    {
+        $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId);
+        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        if ($row === null || ($row['id'] ?? null) !== $authorizationId) {
+            return ['record' => null, 'changed' => false];
+        }
+
+        $record = $this->map($row, $authorizationId);
+        if ($record === null) {
+            throw new \RuntimeException('Stored OAuth authorization has no valid protocol record.');
+        }
+        if ($record->revokedAt !== null) {
+            return ['record' => $record, 'changed' => false];
+        }
+
+        $revoked = $record->revoked($revokedAt);
+        if ($query->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]) !== 1) {
+            throw new \RuntimeException('Locked OAuth authorization was not revoked.');
+        }
+
+        return ['record' => $revoked, 'changed' => true];
     }
 }

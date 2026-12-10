@@ -1021,7 +1021,9 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
 
         expect(fn() => $authorizations->revoke('authorization-1', 1_699_999_999))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($authorizations->find('authorization-1')?->revokedAt)->toBeNull()
-            ->and($authorizations->find('AUTHORIZATION-1'))->toBeNull();
+            ->and($authorizations->find('AUTHORIZATION-1'))->toBeNull()
+            ->and($authorizations->revokeWithResult('AUTHORIZATION-1', 1_700_000_003))->toBe(['record' => null, 'changed' => false])
+            ->and($authorizations->find('authorization-1')?->revokedAt)->toBeNull();
         foreach (['account_id', 'expires_at'] as $requiredColumn) {
             expect(fn() => $database->table($tables->oauthAuthorizations())->where('id', '=', 'authorization-1')->update([$requiredColumn => null]))
                 ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
