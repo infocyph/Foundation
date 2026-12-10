@@ -88,6 +88,21 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
         }
         expect((int) ($row['revision']))->toBe(3)
             ->and($record->revokedAt === null || $record->revokedAt === 1_700_000_100)->toBeTrue();
+
+        $id = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+        expect($store->create(new \Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord(
+            tokenId: $id, subject: 'account-1', name: 'exact', abilities: ['orders.read'],
+            createdAt: 1_700_000_101, expiresAt: 1_700_003_600,
+        )))->toBeTrue()
+            ->and($store->find(strtolower($id)))->toBeNull()
+            ->and($store->touch(strtolower($id), 'account-1', 1_700_000_200, 0))->toBeNull()
+            ->and($store->revoke(strtolower($id), 'account-1', 1_700_000_200))->toBeNull()
+            ->and($store->lastUsedAt($id, 'account-1'))->toBeNull()
+            ->and($store->touch($id, 'ACCOUNT-1', 1_700_000_200, 0))->toBeNull()
+            ->and($store->touch($id, 'account-1', 1_700_000_200, 0))->toBe(1_700_000_200)
+            ->and($store->touch($id, 'account-1', 1_700_000_199, 0))->toBe(1_700_000_200)
+            ->and($store->find($id)?->revokedAt)->toBeNull()
+            ->and($store->revoke($id, 'account-1', 1_700_000_201)?->revokedAt)->toBe(1_700_000_201);
     } finally {
         $files = glob($root . '/*');
         if ($files === false) {

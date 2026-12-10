@@ -71,24 +71,6 @@ abstract readonly class DBLayerStore
     }
 
     /**
-     * @param list<mixed> $bindings
-     * @return array<string, mixed>|null
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     * @throws \Infocyph\DBLayer\Exceptions\QueryException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \Throwable
-     */
-    protected function first(string $sql, array $bindings = []): ?array
-    {
-        return $this->all($sql, $bindings)[0] ?? null;
-    }
-
-    /**
      * @param array<string, mixed> $record
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface

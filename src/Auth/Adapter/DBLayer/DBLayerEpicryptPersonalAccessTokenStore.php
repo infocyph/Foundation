@@ -71,15 +71,11 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     #[\Override]
     public function lastUsedAt(string $tokenId, string $subject): ?int
     {
-        $row = $this->first(
-            sprintf(
-                'SELECT last_used_at FROM %s WHERE token_id = ? AND subject_hash = ? AND subject = ?',
-                $this->table('personalAccessTokens'),
-            ),
-            [$tokenId, $this->subjectHash($subject), $subject],
-        );
+        $row = $this->query('personalAccessTokens')->where('token_id', '=', $tokenId)
+            ->where('subject_hash', '=', $this->subjectHash($subject))->first();
 
-        return is_array($row) ? $this->intOrNull($row['last_used_at'] ?? null) : null;
+        return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
+            ? $this->intOrNull($row['last_used_at'] ?? null) : null;
     }
 
     /**
@@ -105,7 +101,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             ->limit($limit)
             ->get();
 
-        return array_map($this->map(...), $rows);
+        return array_map($this->map(...), array_values(array_filter($rows, static fn(array $row): bool => ($row['subject'] ?? null) === $subject)));
     }
 
     /**
@@ -122,19 +118,21 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     public function revoke(string $tokenId, string $subject, int $revokedAt): ?PersonalAccessTokenRecord
     {
         $result = $this->connection()->transaction(function (Connection $connection) use ($tokenId, $subject, $revokedAt): ?PersonalAccessTokenRecord {
-            $connection->execute(
-                sprintf(
-                    'UPDATE %s SET revoked_at = ? WHERE token_id = ? AND subject_hash = ? AND subject = ? AND revoked_at IS NULL',
-                    $this->table('personalAccessTokens'),
-                ),
-                [$revokedAt, $tokenId, $this->subjectHash($subject), $subject],
-            );
+            $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
+                ->where('subject_hash', '=', $this->subjectHash($subject));
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['token_id'] ?? null) !== $tokenId || ($row['subject'] ?? null) !== $subject) {
+                return null;
+            }
 
-            $record = $this->findUsing($connection, $tokenId);
+            if (($row['revoked_at'] ?? null) === null) {
+                if ($query->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]) !== 1) {
+                    return null;
+                }
+                $row['revoked_at'] = $revokedAt;
+            }
 
-            return $record instanceof PersonalAccessTokenRecord && hash_equals($record->subject, $subject)
-                ? $record
-                : null;
+            return $this->map($row);
         }, self::TRANSACTION_ATTEMPTS);
 
         return $result instanceof PersonalAccessTokenRecord ? $result : null;
@@ -191,28 +189,19 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             $usedAt,
             $minimumIntervalSeconds,
         ): ?int {
-            $connection->execute(
-                sprintf(
-                    'UPDATE %s SET last_used_at = ? WHERE token_id = ? AND subject_hash = ? AND subject = ? AND revoked_at IS NULL AND (last_used_at IS NULL OR last_used_at <= ?)',
-                    $this->table('personalAccessTokens'),
-                ),
-                [
-                    $usedAt,
-                    $tokenId,
-                    $this->subjectHash($subject),
-                    $subject,
-                    $usedAt - $minimumIntervalSeconds,
-                ],
-            );
-            $row = $connection->select(
-                sprintf(
-                    'SELECT last_used_at FROM %s WHERE token_id = ? AND subject_hash = ? AND subject = ?',
-                    $this->table('personalAccessTokens'),
-                ),
-                [$tokenId, $this->subjectHash($subject), $subject],
-            )[0] ?? null;
+            $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
+                ->where('subject_hash', '=', $this->subjectHash($subject));
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['token_id'] ?? null) !== $tokenId || ($row['subject'] ?? null) !== $subject) {
+                return null;
+            }
 
-            return is_array($row) ? $this->intOrNull($row['last_used_at'] ?? null) : null;
+            $lastUsedAt = $this->intOrNull($row['last_used_at'] ?? null);
+            if (($row['revoked_at'] ?? null) !== null || ($lastUsedAt !== null && ($usedAt <= $lastUsedAt || $lastUsedAt > $usedAt - $minimumIntervalSeconds))) {
+                return $lastUsedAt;
+            }
+
+            return $query->whereNull('revoked_at')->update(['last_used_at' => $usedAt]) === 1 ? $usedAt : $lastUsedAt;
         }, self::TRANSACTION_ATTEMPTS);
 
         return is_int($result) ? $result : null;
@@ -225,12 +214,11 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      */
     private function findUsing(Connection $connection, string $tokenId): ?PersonalAccessTokenRecord
     {
-        $row = $connection->select(
-            sprintf('SELECT * FROM %s WHERE token_id = ?', $this->table('personalAccessTokens')),
-            [$tokenId],
-        )[0] ?? null;
+        $row = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)->first();
 
-        return is_array($row) ? $this->map($row) : null;
+        return $row !== null && ($row['token_id'] ?? null) === $tokenId
+            && ($row['subject_hash'] ?? null) === $this->subjectHash($this->string($row['subject'] ?? null))
+            ? $this->map($row) : null;
     }
 
     /**
