@@ -302,6 +302,10 @@ final class DatabaseSystemCommand extends SystemCommand
      */
     private function rollback(): int
     {
+        if (!$this->authorizeDestructive('migrate:rollback')) {
+            return ExitCode::FAILURE;
+        }
+
         $runner = $this->migrations->runner($this->connectionName());
         $batch = $this->option('batch');
         $migrations = $batch !== null

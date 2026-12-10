@@ -1651,3 +1651,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - Exact e027669 run 48505674780: all three analysis lanes passed. PHP 8.4 lowest and PHP 8.6 stable QA logs show Pest, syntax, integrity, duplicate/comment policy, PHPCS, Deptrac and Rector passed; Pint alone reported two source files. Correct public-static/private method ordering using PHPForge's explicit ordered_class_elements configuration. PHP 8.4 stable failed before tests during Microsoft ODBC package dependency resolution (unixodbc/odbcinst unavailable); retain SQL Server coverage and rerun hosted QA rather than weakening the gate.
 - Five remaining informational mixed-boundary threads received source-specific dispositions and were resolved: schemaMap, forkUnsafe, namedArrays, access-status transaction and refresh authorization-revocation transaction. Zero unresolved threads at inspection. No suppressions or scanner dismissals. Final exact-head verification remains required. FLOW-02, TYPE-01, STRUCT-01.
+
+### EP11j — Require explicit authorization for destructive migration rollback
+
+- OPS-12 review found migrate:rollback was the only destructive database migration command missing the existing production/noninteractive approval guard. Reuse the existing catalog decorator and authorizeDestructive boundary before constructing the runner or mutating data. No new abstraction or broad privilege change.
+- Test denial and retained data in noninteractive testing and interactive production, then explicitly authorized rollback. Document the intentional CLI behavior change; migration engine semantics remain unchanged. Hosted verification pending. OPS-12, SEC-01, COMPAT-02, FLOW-02.

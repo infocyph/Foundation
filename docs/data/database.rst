@@ -184,7 +184,9 @@ After approval and a recoverable snapshot:
    php infbyte db:seed
 
 ``migrate:rollback`` supports explicit batches
-when part of a rehearsed rollback procedure.
+when part of a rehearsed rollback procedure. Like other destructive
+migration commands, it requires ``--force`` in production or non-interactive
+execution; interactive non-production execution requires confirmation.
 Destructive ``migrate:fresh``, ``migrate:reset``,
 ``migrate:refresh`` and ``db:wipe`` are **not**
 generic production repair commands. Their

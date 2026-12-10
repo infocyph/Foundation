@@ -266,6 +266,34 @@ it('refuses migrate:refresh non-interactively without force and only rebuilds af
     }
 });
 
+it('requires explicit authorization for migration rollback and preserves rows when denied', function (string $environment): void {
+    [$basePath, $databasePath, $dispatcher] = foundationDestructiveCommandFixture('rollback', $environment);
+
+    try {
+        foundationDestructiveCommandMigrate($dispatcher);
+        foundationDestructiveCommandInsertMarker($databasePath, 'rollback-marker');
+        $production = $environment === 'production';
+        $denied = new FoundationDestructiveCommandIO(interactiveMode: $production, confirmation: $production);
+        $message = $production
+            ? 'migrate:rollback is destructive in production; rerun with --force after explicit approval.'
+            : 'migrate:rollback requires --force in non-interactive mode.';
+        expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback'], $denied))
+            ->toBe(ExitCode::FAILURE)
+            ->and($denied->confirmations)->toBe(0)
+            ->and($denied->errors)->toContain($message)
+            ->and(foundationDestructiveCommandMarkerCount($databasePath))->toBe(1);
+
+        $forced = new FoundationDestructiveCommandIO();
+        expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback', '--force', '-n'], $forced))
+            ->toBe(ExitCode::SUCCESS)
+            ->and($forced->confirmations)->toBe(0)
+            ->and(foundationDestructiveCommandTableExists($databasePath, 'foundation_destructive_probe'))->toBeFalse();
+    } finally {
+        DB::purge();
+        foundationDestructiveCommandRemove($basePath);
+    }
+})->with(['testing', 'production']);
+
 it('requires force for destructive database commands in production even when confirmation would succeed', function (): void {
     [$basePath, $databasePath, $dispatcher] = foundationDestructiveCommandFixture('production', 'production');
     $pdo = foundationDestructiveCommandPdo($databasePath);

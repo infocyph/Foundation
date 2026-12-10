@@ -134,7 +134,7 @@ final class CommandCatalog
             $destructive(new CommandDefinition('migrate:fresh', 'Drop schema and rerun migrations.', 'Database', capabilities: ['db'])),
             $destructive(new CommandDefinition('migrate:refresh', 'Rollback and rerun migrations.', 'Database', capabilities: ['db'])),
             $destructive(new CommandDefinition('migrate:reset', 'Rollback all migrations.', 'Database', capabilities: ['db'])),
-            $connection(
+            $destructive(
                 new CommandDefinition('migrate:rollback', 'Rollback migration batches.', 'Database', capabilities: ['db'])
                     ->option('batches', 'Number of latest migration batches to roll back.', acceptsValue: true)
                     ->option('batch', 'Exact migration batch number to roll back.', acceptsValue: true),
