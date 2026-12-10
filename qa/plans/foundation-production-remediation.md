@@ -1534,3 +1534,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - PermissionMiddleware previously executed downstream handlers inside the authorizer catch, converting unrelated application failures to auth responses and bypassing normal error handling. Restrict the catch to the authorization decision, matching PolicyMiddleware. AuthExceptionMapper now uses a fixed public message for HTTP 500 rather than returning arbitrary exception messages in plaintext or JSON; mapped public auth statuses retain their existing contract.
 - Extend native OAuth principal/permission integration coverage with downstream exception propagation and unknown-error response redaction for both representations. No new wrappers or dependencies; deliberate 500 message compatibility correction. Hosted verification pending.
+
+### EP09d / EP05i / EP07t — Remove OAuth grant-list copies and validate challenge tokens
+
+- Scope/audience authorization now tests exact nonempty string requirements directly against an array-valued metadata field. Strict membership already excludes all malformed/nonstring values, so remove two redundant filter/reindex methods and their per-request array copies; non-array metadata still denies. Scope requirements must be valid printable OAuth scope tokens (exclude space, quote, backslash and controls) before being interpolated into WWW-Authenticate. Valid requirements and denial statuses unchanged; invalid configured scopes now fail at construction.
+- Add direct scoped-principal regression for mixed metadata, scalar denial and malformed challenge token rejection. Existing account/service bearer integration remains enabled. No Epicrypt internal API dependency or benchmark claim; hosted verification pending.

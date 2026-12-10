@@ -16,6 +16,8 @@ use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Http\Middleware\AuthMiddleware;
+use Infocyph\Foundation\Http\Middleware\OAuthAudienceMiddleware;
+use Infocyph\Foundation\Http\Middleware\OAuthScopeMiddleware;
 use Infocyph\Foundation\Http\Middleware\PermissionMiddleware;
 use Infocyph\Foundation\Http\Resolver\OAuthBearerTokenPrincipalResolver;
 use Infocyph\Foundation\Http\Response\AuthExceptionMapper;
@@ -191,3 +193,32 @@ function oauth21ServiceBearerToken(OAuth21FlowFixture $fixture, string $audience
         $registration->secret,
     ))->accessToken;
 }
+
+
+it('checks OAuth resource requirements without coercion or unsafe challenge scope syntax', function (): void {
+    $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
+    $scope = new OAuthScopeMiddleware($context, ['profile.read']);
+    $audience = new OAuthAudienceMiddleware($context, ['resource']);
+    $request = Request::fake();
+    $next = static fn(Request $request): Response => Response::json(['ok' => true]);
+
+    $context->set(new Principal('subject', metadata: [
+        'auth_via' => 'oauth_bearer',
+        'oauth_scopes' => [true, 1, '', 'profile.read'],
+        'oauth_audiences' => [false, 'resource'],
+    ]));
+    expect($scope($request, $next)->getStatusCode())->toBe(200)
+        ->and($audience($request, $next)->getStatusCode())->toBe(200);
+
+    $context->set(new Principal('subject', metadata: [
+        'auth_via' => 'oauth_bearer',
+        'oauth_scopes' => 'profile.read',
+        'oauth_audiences' => [true, 1],
+    ]));
+    expect($scope($request, $next)->getStatusCode())->toBe(403)
+        ->and($audience($request, $next)->getStatusCode())->toBe(401);
+
+    foreach (['', 'two scopes', 'quote"', "line\nbreak", 'back\\slash'] as $invalid) {
+        expect(fn() => new OAuthScopeMiddleware($context, [$invalid]))->toThrow(\InvalidArgumentException::class);
+    }
+});

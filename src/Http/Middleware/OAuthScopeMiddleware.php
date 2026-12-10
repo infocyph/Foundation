@@ -27,7 +27,7 @@ final readonly class OAuthScopeMiddleware
             throw new \InvalidArgumentException('OAuth scope middleware requires at least one scope.');
         }
         foreach ($this->requiredScopes as $scope) {
-            if ($scope === '') {
+            if (preg_match('/\A[\x21\x23-\x5B\x5D-\x7E]+\z/D', $scope) !== 1) {
                 throw new \InvalidArgumentException('OAuth scope middleware received an invalid scope.');
             }
         }
@@ -48,9 +48,9 @@ final readonly class OAuthScopeMiddleware
             return $this->unauthorized('An OAuth bearer token is required.');
         }
 
-        $granted = $this->stringList($metadata['oauth_scopes'] ?? null);
+        $granted = $metadata['oauth_scopes'] ?? null;
         foreach ($this->requiredScopes as $required) {
-            if (!in_array($required, $granted, true)) {
+            if (!is_array($granted) || !in_array($required, $granted, true)) {
                 return $this->insufficientScope();
             }
         }
@@ -78,15 +78,6 @@ final readonly class OAuthScopeMiddleware
         );
     }
 
-    /** @return list<string> */
-    private function stringList(mixed $value): array
-    {
-        if (!is_array($value)) {
-            return [];
-        }
-
-        return array_values(array_filter($value, static fn(mixed $item): bool => is_string($item) && $item !== ''));
-    }
 
     /**
      * @throws \InvalidArgumentException

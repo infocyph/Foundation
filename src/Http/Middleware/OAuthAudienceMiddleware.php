@@ -48,9 +48,9 @@ final readonly class OAuthAudienceMiddleware
             return $this->invalidToken('An OAuth bearer token is required.');
         }
 
-        $granted = $this->stringList($metadata['oauth_audiences'] ?? null);
+        $granted = $metadata['oauth_audiences'] ?? null;
         foreach ($this->requiredAudiences as $required) {
-            if (in_array($required, $granted, true)) {
+            if (is_array($granted) && in_array($required, $granted, true)) {
                 return $next($request);
             }
         }
@@ -73,15 +73,5 @@ final readonly class OAuthAudienceMiddleware
                 'WWW-Authenticate' => 'Bearer error="invalid_token"',
             ],
         );
-    }
-
-    /** @return list<string> */
-    private function stringList(mixed $value): array
-    {
-        if (!is_array($value)) {
-            return [];
-        }
-
-        return array_values(array_filter($value, static fn(mixed $item): bool => is_string($item) && $item !== ''));
     }
 }
