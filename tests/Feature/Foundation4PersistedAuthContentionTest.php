@@ -677,6 +677,13 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $metadata = ['policy' => ['region' => 'local', 'enabled' => true]];
         $permissions->save(new Permission('read', 'reports:read', $metadata));
         $permissions->save(new Permission('admin', 'reports:admin'));
+        // A conflicting secondary name must not update another identity.
+        expect(fn() => $roles->save(new Role('different-role', 'reader', ['altered' => true])))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $permissions->save(new Permission('different-permission', 'reports:read', ['altered' => true])))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->roles())->where('id', '=', 'different-role')->exists())->toBeFalse()
+            ->and($database->table($tables->permissions())->where('id', '=', 'different-permission')->exists())->toBeFalse();
+        // Re-saving an unchanged row must not be mistaken for absence.
+        $permissions->save(new Permission('read', 'reports:read', $metadata));
         $permissions->assignPermissionToRole('reader', 'read');
         $permissions->assignPermissionToRole('editor', 'read');
         $permissions->assignPermissionToRole('unrelated', 'admin');
@@ -769,7 +776,7 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         }
         rmdir($directory);
     }
-})->with(['sqlite', 'mysql', 'pgsql']);
+})->with(['sqlite', 'mysql', 'mariadb', 'pgsql']);
 
 it('preserves PAT subject revision and transaction usability on repeated issuance and revocation', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-pat-subject-' . bin2hex(random_bytes(6));

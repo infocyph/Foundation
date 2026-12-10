@@ -265,7 +265,29 @@ abstract readonly class DBLayerStore
             ));
         }
 
-        $updateColumns = array_values(array_diff(array_keys($record), [$keyColumn]));
-        $this->query($table)->upsert($record, [$keyColumn], $updateColumns);
+        $connection = $this->connection();
+        $tableName = $this->table($table);
+        $updates = $record;
+        unset($updates[$keyColumn]);
+
+        // MySQL-family UPSERT cannot restrict conflicts to the supplied key.
+        if (in_array($table, ['roles', 'permissions', 'passkeyCredentials', 'rememberTokens', 'refreshTokens', 'oauthClients', 'oauthConsents'], true)
+            && in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $connection->transaction(static function (Connection $transaction) use ($tableName, $keyColumn, $record, $updates): void {
+                $identity = $record[$keyColumn];
+                $query = $transaction->table($tableName)->where($keyColumn, '=', $identity);
+                if ($query->update($updates) > 0 || $query->exists()) {
+                    return;
+                }
+
+                if (!$transaction->table($tableName)->insertIfAbsent($record, [$keyColumn])) {
+                    $transaction->table($tableName)->where($keyColumn, '=', $identity)->update($updates);
+                }
+            });
+
+            return;
+        }
+
+        $connection->table($tableName)->upsert($record, [$keyColumn], array_keys($updates));
     }
 }

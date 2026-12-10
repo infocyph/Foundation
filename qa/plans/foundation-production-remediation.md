@@ -1488,3 +1488,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08s — Portable OAuth administration reads
 
 - Replace remaining raw LIMIT clauses in OAuth client listing and authorization history with DBLayer native ordering/limit compilation, keeping bounded input, stable order and optional client filter. Extend existing five-engine OAuth regression with actual client registration and bounded administration reads. No new abstractions, no schema changes. Verification pending.
+
+### EP08t — Preserve exact identities on MySQL-family multi-key saves
+
+- DBLayer 6.4 MySQL compiler still intentionally implements general UPSERT with ON DUPLICATE KEY UPDATE, which can update a row selected by an unrelated unique constraint. In the seven known multi-key auth tables using the shared save helper, use an exact-key UPDATE within the owning transaction, distinguish no-op from absence, and use a native exact claim only when absent; other drivers and single-key native UPSERT remain unchanged. Secondary-key failures propagate, not cross-identity updates. No schema or API changes.
+- Add role/permission name collision and unchanged-save regressions to existing native assignment tests, including MariaDB. Test coverage and hosted verification pending. Retain native strict creation and transactional rotation semantics elsewhere.
