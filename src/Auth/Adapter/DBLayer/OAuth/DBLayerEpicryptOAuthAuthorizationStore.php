@@ -66,23 +66,17 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             /** @param list<array<string,mixed>> $rows */
             function (array $rows) use (&$records, $clientId, $limit): bool {
                 foreach ($rows as $row) {
-                    if ($clientId !== null && ($row['client_id'] ?? null) !== $clientId) {
-                        continue;
-                    }
-                    $record = $this->map($row, $this->string($row['id'] ?? ''));
+                    $record = $this->map($row, $this->string($row['id'] ?? ''), $clientId);
                     if ($record !== null) {
                         $records[] = $record;
-                        if (count($records) === $limit) {
-                            return false;
-                        }
                     }
                 }
 
-                return true;
+                return count($records) < $limit;
             },
         );
 
-        return $records;
+        return array_slice($records, 0, $limit);
     }
 
     /**
@@ -146,9 +140,9 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
      * @param array<string,mixed> $row
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
-    private function map(array $row, string $authorizationId): ?OAuthAuthorizationRecord
+    private function map(array $row, string $authorizationId, ?string $clientId = null): ?OAuthAuthorizationRecord
     {
-        if (($row['id'] ?? null) !== $authorizationId) {
+        if (($row['id'] ?? null) !== $authorizationId || ($clientId !== null && ($row['client_id'] ?? null) !== $clientId)) {
             return null;
         }
 

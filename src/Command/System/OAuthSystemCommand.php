@@ -232,6 +232,7 @@ final class OAuthSystemCommand extends SystemCommand
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
     private function clientRotateSecret(): int
     {
