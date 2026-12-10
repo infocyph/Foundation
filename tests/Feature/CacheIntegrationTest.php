@@ -99,7 +99,7 @@ it('passes CacheLayer-native tier descriptors and applies Foundation lock policy
                     'tiers' => [
                         ['driver' => 'memory'],
                         [
-                            'driver' => 'file',
+                            'type' => 'file',
                             'dir' => 'storage/cache/tiered/file',
                         ],
                     ],
@@ -129,6 +129,16 @@ it('passes CacheLayer-native tier descriptors and applies Foundation lock policy
     $pools = $chainReflection->getProperty('pools')->getValue($adapter);
 
     expect($pools)->toHaveCount(2);
+});
+
+it('rejects malformed native tier descriptor keys rather than discarding them', function (): void {
+    $resolver = new \Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver(
+        new \Infocyph\Foundation\Config\ConfigRepository([]),
+        static fn(?string $name): never => throw new \LogicException('Unexpected database resolution.'),
+    );
+
+    expect(fn() => $resolver->resolve('tiered', ['tiers' => [['driver' => 'memory', 'unexpected']]]))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'descriptor keys must be strings');
 });
 
 it('exposes the configured CacheLayer lock provider directly', function (): void {

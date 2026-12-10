@@ -1714,3 +1714,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - RuntimeSystemCommand was the remaining unbounded positive-integer cast path after EP11l. Delegate its parser to existing SystemCommand::unsignedInt, retain command-specific maximum enforcement for queue limits, and prevent overflow from silently saturating scheduler sleep, iteration and session pruning budgets. No new helper or class.
 - Cover both overflowing scheduler options with CLI failure and no registered scheduler process. Other bounded messaging/OAuth parsers already reject saturated values above their finite maxima; retain their diagnostics for now. Hosted verification pending. TYPE-01, OPS-06, OPS-12, STRUCT-11, FLOW-02.
+
+### B16R03m / EP10p — Preserve CacheLayer-native tier descriptor contract
+
+- Read CacheLayer 4.2 TieredPoolFactory::descriptorToPool and normalizeDescriptor. Native descriptors permit driver or type, with driver precedence, and reject non-string keys. Foundation previously rejected the type alias and silently discarded non-string keys before native validation. Preserve the native alias through Foundation path/connection adaptation and reject discarded keys before provider construction.
+- Existing tiered cache integration now exercises the native file type alias and relative path; direct resolver regression checks malformed key rejection without opening a backend. Do not change existing derived namespaces or intentional explicit sharing. Cross-tier namespace collision policy and Node path containment remain separate review items. CONFIG-04, DATA-06, COMPAT-02, TYPE-01.

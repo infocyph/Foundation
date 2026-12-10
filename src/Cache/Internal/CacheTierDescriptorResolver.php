@@ -145,7 +145,14 @@ final readonly class CacheTierDescriptorResolver
         }
 
         $descriptor = ValueNormalizer::associativeArray($tier);
-        $driver = strtolower(ValueNormalizer::string($descriptor['driver'] ?? null));
+        if (count($descriptor) !== count($tier)) {
+            throw new ConfigurationException(sprintf(
+                'Tiered cache store "%s" tier %s descriptor keys must be strings.',
+                $name,
+                (string) $index,
+            ));
+        }
+        $driver = strtolower(ValueNormalizer::string($descriptor['driver'] ?? $descriptor['type'] ?? null));
         if ($driver === '') {
             throw new ConfigurationException(sprintf(
                 'Tiered cache store "%s" tier %s requires driver.',
