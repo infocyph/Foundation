@@ -213,6 +213,9 @@ it('commits one persisted auth transition across independent competing processes
                 expect($refresh->find('SOURCE'))->toBeNull()
                     ->and($refresh->rotateIfActive($wrongCase, AuthContentionFixture::token('refresh', 'wrong-case', $now)))->toBeFalse()
                     ->and($refresh->find('source')?->rotatedAt)->toBeNull();
+                $refresh->revokeFamily('FAMILY');
+                expect($refresh->wasFamilyRevoked('FAMILY'))->toBeFalse()
+                    ->and($refresh->find('source')?->isRevoked())->toBeFalse();
             }
             if ($record instanceof \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord) {
                 $remember = $fixture->store('remember');
@@ -223,6 +226,14 @@ it('commits one persisted auth transition across independent competing processes
                     ->and($remember->findBySelector('SOURCE'))->toBeNull()
                     ->and($remember->rotateIfActive($wrongCaseRemember, AuthContentionFixture::token('remember', 'wrong-case', $now)))->toBeFalse()
                     ->and($remember->find('source')?->rotatedAt)->toBeNull();
+                $remember->revokeFamily('FAMILY');
+                $remember->markUsed('SOURCE', $now + 10);
+                expect($remember->wasFamilyRevoked('FAMILY'))->toBeFalse()
+                    ->and($remember->find('source')?->isRevoked())->toBeFalse()
+                    ->and($remember->find('source')?->lastUsedAt)->toBeNull();
+                $remember->markUsed('source', $now);
+                $remember->markUsed('source', $now - 1);
+                expect($remember->find('source')?->lastUsedAt)->toBe($now);
             }
             foreach (['first', 'second'] as $worker) {
                 $processes[] = startPersistedAuthWorker($directory, $kind, $worker, $now);

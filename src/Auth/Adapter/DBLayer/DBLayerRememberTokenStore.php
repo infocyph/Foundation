@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
 use Infocyph\Foundation\Auth\Contract\Storage\RememberTokenStoreInterface;
 
@@ -54,7 +55,18 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     #[\Override]
     public function markUsed(string $recordId, int $usedAt): void
     {
-        $this->updateWhere('rememberTokens', ['last_used_at' => $usedAt], 'id = ? AND revoked_at IS NULL', [$recordId]);
+        $this->connection()->transaction(function (Connection $connection) use ($recordId, $usedAt): void {
+            $query = $connection->table($this->table('rememberTokens'))->where('id', '=', $recordId)->whereNull('revoked_at');
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->addSelectAs('last_used_at', 'last_used_at')->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $recordId) {
+                return;
+            }
+
+            $lastUsedAt = $this->intOrNull($row['last_used_at'] ?? null);
+            if ($lastUsedAt === null || $usedAt > $lastUsedAt) {
+                $query->update(['last_used_at' => $usedAt]);
+            }
+        }, 3);
     }
 
     /**

@@ -17,7 +17,20 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      */
     protected function revokeTokenFamily(string $table, string $familyId): void
     {
-        $this->updateWhere($table, ['revoked_at' => $this->now()], 'family_id = ? AND revoked_at IS NULL', [$familyId]);
+        $this->connection()->transaction(function (Connection $connection) use ($table, $familyId): void {
+            $tableName = $this->table($table);
+            $now = $this->now();
+            $rows = $connection->table($tableName)
+                ->addSelectAs('id', 'id')->addSelectAs('family_id', 'family_id')
+                ->where('family_id', '=', $familyId)->whereNull('revoked_at')
+                ->orderBy('id', 'asc')->lockForUpdate()->get();
+            foreach ($rows as $row) {
+                $id = $this->string($row['id'] ?? null);
+                if ($id !== '' && ($row['family_id'] ?? null) === $familyId) {
+                    $connection->table($tableName)->where('id', '=', $id)->whereNull('revoked_at')->update(['revoked_at' => $now]);
+                }
+            }
+        }, 3);
     }
 
     /**
@@ -79,11 +92,13 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      */
     protected function tokenFamilyWasRevoked(string $table, string $familyId): bool
     {
-        return $this->query($table)
-            ->select('id')
+        $rows = $this->query($table)
+            ->addSelectAs('family_id', 'family_id')
             ->where('family_id', '=', $familyId)
             ->whereNotNull('revoked_at')
-            ->first() !== null;
+            ->get();
+
+        return array_any($rows, static fn(array $row): bool => ($row['family_id'] ?? null) === $familyId);
     }
 
     /**

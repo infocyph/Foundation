@@ -34,7 +34,7 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
     {
         $record = $this->find($recordId);
 
-        if ($record === null || $record->isRevoked()) {
+        if ($record === null || $record->isRevoked() || ($record->lastUsedAt !== null && $usedAt <= $record->lastUsedAt)) {
             return;
         }
 

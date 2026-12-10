@@ -28,7 +28,7 @@ abstract class AbstractInMemoryFamilyTokenStore
 
         $now = $this->clock->now();
         foreach ($this->records as $recordId => $record) {
-            if ($record->familyId !== $familyId) {
+            if ($record->familyId !== $familyId || $record->isRevoked()) {
                 continue;
             }
 
