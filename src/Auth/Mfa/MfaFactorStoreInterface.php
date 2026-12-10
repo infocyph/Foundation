@@ -13,5 +13,6 @@ interface MfaFactorStoreInterface
 
     public function remove(string $factorId): void;
 
+    /** Insert a new factor; existing factors require a revision-checked update. */
     public function save(MfaFactor $factor): void;
 }

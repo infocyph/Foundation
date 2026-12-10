@@ -53,6 +53,7 @@ it('preserves recovery-code tombstones and winner-only CAS across competing cons
             $this->factors->remove($factorId);
         }
 
+        /** @throws \LogicException */
         #[\Override]
         public function save(MfaFactor $factor): void
         {
@@ -187,9 +188,9 @@ it('distinguishes malformed persisted OTP digests from a legitimately exhausted 
     $digest = hash('sha256', 'recovery-code');
     $codes->replace('account:owner', [$digest], $issued);
     $factor = $factors->findForAccount('owner')[0];
-    $factors->save($factor->withMetadata([
+    expect($factors->compareAndSwap($factor, $factor->withMetadata([
         'otp_recovery' => ['hashes' => null, 'total' => 1, 'issued_at' => $issued->getTimestamp()],
-    ]));
+    ])))->toBeTrue();
 
     expect(fn() => $codes->metadata('account:owner'))->toThrow(RuntimeException::class, 'digests are malformed')
         ->and(fn() => $codes->consume('account:owner', $digest, $issued))->toThrow(RuntimeException::class, 'digests are malformed');
@@ -214,6 +215,8 @@ it('preserves exact immutable MFA identities during in-memory compare-and-swap',
         ->and($factors->findFactor('owner', $factor->id))->toBe($factor)
         ->and($factors->findFactor('OWNER', $factor->id))->toBeNull()
         ->and($factors->compareAndSwap($factor, $factor->activated()))->toBeTrue();
+    expect(fn() => $factors->save($factor))->toThrow(\LogicException::class)
+        ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1);
 });
 
 it('rejects invalid recovery timestamps and reserved factor identity without mutation', function (): void {
@@ -230,6 +233,7 @@ it('rejects invalid recovery timestamps and reserved factor identity without mut
         ->and($factors->findFactor('owner', $id))->toBe($original);
 
     $wrong = new MfaFactor($id, 'owner', MfaFactorType::TOTP->value, 'wrong', false, 100);
+    $factors->remove($id);
     $factors->save($wrong);
     expect(fn() => $codes->metadata('account:owner'))->toThrow(RuntimeException::class, 'factor identity')
         ->and(fn() => $codes->replace('account:owner', [$digest], $issued))->toThrow(RuntimeException::class, 'factor identity')

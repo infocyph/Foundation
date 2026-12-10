@@ -114,7 +114,13 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     #[\Override]
     public function remove(string $factorId): void
     {
-        $this->deleteWhere('mfaFactors', 'id = ?', [$factorId]);
+        $this->connection()->transaction(function (Connection $connection) use ($factorId): void {
+            $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $factorId);
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row !== null && ($row['id'] ?? null) === $factorId) {
+                $query->delete();
+            }
+        }, 3);
     }
 
     /**
@@ -128,7 +134,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     #[\Override]
     public function save(MfaFactor $factor): void
     {
-        $this->upsertRecord('mfaFactors', 'id', $this->record($factor));
+        $this->insertRecord('mfaFactors', $this->record($factor));
     }
 
     /**

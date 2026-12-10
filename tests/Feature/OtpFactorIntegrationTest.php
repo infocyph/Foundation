@@ -400,6 +400,7 @@ it('rejects recovery consumption when cancellation arrives after state read but 
             $this->backing->remove($factorId);
         }
 
+        /** @throws \LogicException */
         #[\Override]
         public function save(MfaFactor $factor): void
         {

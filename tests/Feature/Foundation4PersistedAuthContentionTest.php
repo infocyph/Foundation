@@ -1365,6 +1365,10 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1)
             ->and($factors->findForAccount('other'))->toBe([]);
 
+        $factors->remove('FACTOR-1');
+        expect(fn() => $factors->save($factor))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1);
+
         $foreignCredential = new PasskeyCredential($credential->id, 'other', $credential->credentialId, null, $credential->publicKey, 1, [], 100, revision: 1);
         $wrongCaseCredential = new PasskeyCredential('PASSKEY-1', 'owner', $credential->credentialId, null, $credential->publicKey, 1, [], 100, revision: 1);
         $changedKey = new PasskeyCredential($credential->id, 'owner', $credential->credentialId, null, 'replacement-key', 2, [], 100, revision: 2);

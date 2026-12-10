@@ -68,9 +68,14 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
         unset($this->factors[$factorId]);
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(MfaFactor $factor): void
     {
+        if (isset($this->factors[$factor->id])) {
+            throw new \LogicException('Duplicate MFA factor identity.');
+        }
+
         $this->factors[$factor->id] = $factor;
     }
 }
