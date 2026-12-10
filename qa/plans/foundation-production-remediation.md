@@ -1576,3 +1576,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - ExecutionHistory::recent overwrites a bounded circular array instead of shifting up to 1,000 records on each match. Newest-first lists, filters and retention order unchanged. Internal storage receives the resolved path and retention limit, removing two duplicate configuration methods and default. Retain reader as cohesive stream owner.
 - Add regression for three history generations, wraparound, partial fill, filters, latest and empty selection. Selection work O(matches + limit) instead of O(matches × limit); no benchmark claim. Hosted verification pending.
+
+### EP09f / EP07w — Enforce JSON dispatch envelope and token boundaries
+
+- Apply the same body-bearing 2xx guard to normal and paginated success envelopes, before pagination transformations execute. Reject terminal newline in vendor and issue-code tokens using absolute end matching; previously the regex dollar anchor accepted a final newline. Existing valid JSON dispatch/native paginator behavior remains unchanged. Add invalid-status, nonexecuted-transform and invalid-token regressions. Hosted verification pending.

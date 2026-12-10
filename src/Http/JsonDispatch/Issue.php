@@ -20,7 +20,7 @@ final readonly class Issue implements JsonSerializable
         public array $source = [],
         public array $meta = [],
     ) {
-        if (preg_match('/^[A-Z][A-Z0-9_]*$/', $code) !== 1) {
+        if (preg_match('/^[A-Z][A-Z0-9_]*$/D', $code) !== 1) {
             throw new \InvalidArgumentException('JsonDispatch issue codes must use upper snake case.');
         }
         if ($title === '') {

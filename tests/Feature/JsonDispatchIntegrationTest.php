@@ -132,6 +132,21 @@ it('preserves DBLayer cursor tokens and replaces existing cursor query values', 
 it('rejects invalid issue and status combinations before rendering', function (): void {
     $factory = new JsonDispatchResponseFactory();
 
+    $paginator = new CursorPaginator(items: [['id' => 1]], perPage: 2, cursor: null, nextCursor: null, hasMore: false);
+    $transformed = false;
+    $transform = static function (mixed $item) use (&$transformed): mixed {
+        $transformed = true;
+
+        return $item;
+    };
+
+    expect(fn() => new JsonDispatchResponseFactory("example\n"))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new Issue("BROKEN\n", 'Broken'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $factory->paginated($paginator, '/users', $transform, 204))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $factory->paginated($paginator, '/users', $transform, 205))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $factory->paginated($paginator, '/users', $transform, 400))->toThrow(InvalidArgumentException::class)
+        ->and($transformed)->toBeFalse();
+
     expect(fn() => $factory->success([], 204))
         ->toThrow(InvalidArgumentException::class)
         ->and(fn() => $factory->fail([], 422))
