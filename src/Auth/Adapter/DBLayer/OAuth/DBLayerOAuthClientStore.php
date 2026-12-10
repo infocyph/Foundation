@@ -65,8 +65,8 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     public function redirectUris(string $clientId): array
     {
         $rows = $this->query('oauthRedirectUris')
-            ->addSelect('client_id')
-            ->addSelect('redirect_uri')
+            ->addSelectAs('client_id', 'client_id')
+            ->addSelectAs('redirect_uri', 'redirect_uri')
             ->where('client_id', '=', $clientId)
             ->orderBy('id', 'asc')
             ->get();
@@ -163,14 +163,16 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
         $record = $this->clientRecord($client);
         $this->connection()->transaction(function (Connection $connection) use ($client, $record): void {
             $table = $this->table('oauthClients');
-            if ($connection->table($table)->insertIfAbsent($record, ['client_id'])) {
+            // Either unique key may identify a conflict; the locked read below
+            // accepts only the complete, exact persisted client identity.
+            if ($connection->table($table)->insertIfAbsentAny($record)) {
                 return;
             }
 
             $row = $connection->table($table)
-                ->addSelect('id')
-                ->addSelect('client_id')
-                ->addSelect('created_at')
+                ->addSelectAs('id', 'id')
+                ->addSelectAs('client_id', 'client_id')
+                ->addSelectAs('created_at', 'created_at')
                 ->where('client_id', '=', $client->clientId)
                 ->lockForUpdate()
                 ->first();
@@ -199,8 +201,8 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     public function scopes(string $clientId): array
     {
         $rows = $this->query('oauthClientScopes')
-            ->addSelect('client_id')
-            ->addSelect('scope')
+            ->addSelectAs('client_id', 'client_id')
+            ->addSelectAs('scope', 'scope')
             ->where('client_id', '=', $clientId)
             ->orderBy('scope', 'asc')
             ->get();
@@ -222,7 +224,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
     private function assertClientIdentity(Connection $connection, string $clientId): void
     {
         $row = $connection->table($this->table('oauthClients'))
-            ->addSelect('client_id')
+            ->addSelectAs('client_id', 'client_id')
             ->where('client_id', '=', $clientId)
             ->lockForUpdate()
             ->first();
