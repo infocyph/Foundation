@@ -218,6 +218,10 @@ it('checks OAuth resource requirements without coercion or unsafe challenge scop
     expect($scope($request, $next)->getStatusCode())->toBe(403)
         ->and($audience($request, $next)->getStatusCode())->toBe(401);
 
+    foreach ([[''], [true], [1], ['resource' => 'resource']] as $invalidAudiences) {
+        expect(fn() => new OAuthAudienceMiddleware($context, $invalidAudiences))->toThrow(\InvalidArgumentException::class);
+    }
+
     foreach (['', 'two scopes', 'quote"', "line\nbreak", 'back\\slash'] as $invalid) {
         expect(fn() => new OAuthScopeMiddleware($context, [$invalid]))->toThrow(\InvalidArgumentException::class);
     }

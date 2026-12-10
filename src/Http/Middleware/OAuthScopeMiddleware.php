@@ -48,9 +48,13 @@ final readonly class OAuthScopeMiddleware
             return $this->unauthorized('An OAuth bearer token is required.');
         }
 
-        $granted = $metadata['oauth_scopes'] ?? null;
+        if (!is_array($metadata['oauth_scopes'] ?? null)) {
+            return $this->insufficientScope();
+        }
+
+        $granted = $metadata['oauth_scopes'];
         foreach ($this->requiredScopes as $required) {
-            if (!is_array($granted) || !in_array($required, $granted, true)) {
+            if (!in_array($required, $granted, true)) {
                 return $this->insufficientScope();
             }
         }
