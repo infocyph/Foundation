@@ -56,7 +56,7 @@ final readonly class ModuleFeatureCommandSnapshot
             }
         }
         $metadata = $this->composerMetadata();
-        $fingerprint = hash('xxh3', serialize($metadata));
+        $fingerprint = hash('sha3-256', serialize($metadata));
         $root = $this->rootRequirements($metadata['composer.json']);
         $installed = $this->installedVersions($metadata['vendor/composer/installed.json']);
         if ($fingerprint !== $this->composerFingerprint()) {
@@ -85,14 +85,14 @@ final readonly class ModuleFeatureCommandSnapshot
     }
 
     /**
-     * Change detector, not a security signature. Both the CLI and the locked
-     * activation path read the same authoritative Composer root/lock/install data.
+     * Collision-resistant change detector, not a security signature. Both the CLI
+     * and locked activation path read the same authoritative Composer metadata.
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \RuntimeException
      */
     private function composerFingerprint(): string
     {
-        return hash('xxh3', serialize($this->composerMetadata()));
+        return hash('sha3-256', serialize($this->composerMetadata()));
     }
 
     /**
@@ -131,8 +131,11 @@ final readonly class ModuleFeatureCommandSnapshot
             throw new \RuntimeException('Module configuration directory must not be symlinked.');
         }
         $sources = [];
-        $files = glob($directory . '/*.php');
-        foreach ($files === false ? [] : $files as $file) {
+        $files = glob($directory . '/*.php', GLOB_ERR);
+        if ($files === false) {
+            throw new \RuntimeException('Unable to enumerate module configuration sources.');
+        }
+        foreach ($files as $file) {
             if (is_link($file)) {
                 throw new \RuntimeException('Module configuration sources must not be symlinked.');
             }
@@ -147,8 +150,8 @@ final readonly class ModuleFeatureCommandSnapshot
         ksort($sources);
 
         return [
-            'sources' => hash('xxh3', serialize($sources)),
-            'activation' => hash('xxh3', serialize($activation)),
+            'sources' => hash('sha3-256', serialize($sources)),
+            'activation' => hash('sha3-256', serialize($activation)),
         ];
     }
 

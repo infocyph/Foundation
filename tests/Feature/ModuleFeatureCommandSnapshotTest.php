@@ -53,7 +53,10 @@ it('reads a fresh root Composer and selected-feature project snapshot for the v2
         $state = new ModuleFeatureCommandSnapshot($app)->capture();
         $plan = new ModuleFeaturePlanner()->plan('install', ['data.database'], $state);
 
-        expect($state['root_known'])->toBeTrue()
+        expect($state['composer_fingerprint'])->toMatch('/^[a-f0-9]{64}$/D')
+            ->and($state['configuration_fingerprint'])->toMatch('/^[a-f0-9]{64}$/D')
+            ->and($state['activation_fingerprint'])->toMatch('/^[a-f0-9]{64}$/D')
+            ->and($state['root_known'])->toBeTrue()
             ->and($state['root_requirements'])->toBe(['infocyph/dblayer' => '^6.4'])
             ->and($state['installed']['infocyph/dblayer'] ?? null)->toBe('6.4.0.0')
             ->and($state['enabled'])->toBe(['data.database'])

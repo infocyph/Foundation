@@ -1671,3 +1671,9 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - d57266b run 48507610781 completed: 18 mandatory jobs passed, all six QA lanes failed, six extended jobs skipped. Inspected 8.4 lowest and 8.6 stable logs: Pest and all non-Pint QA gates passed; the only reported style file is OperationsSystemCommand. All three analysis lanes passed, zero unresolved threads. ODBC installation succeeded across these lanes.
 - Replace the nonnegative option guard with the same simple nullable-default expression used by the adjacent typed option parser. No semantics change. Exact-head hosted revalidation pending; no quality gate changes. FLOW-02, COMPAT-03, STRUCT-01.
+
+### EP07aa / EP10n — Protect CLI plan freshness and distinguish enumeration errors
+
+- Reviewed all four xxh3 call sites in ModuleFeatureCommandSnapshot. These are integrity guards controlling stale-plan rejection before changing dependency ownership and activation; unlike a disposable cache hint, equality authorizes the next mutation. Use collision-resistant SHA3-256 for the transient Composer/configuration/activation fingerprints. No persisted identity, release manifest, or request-path hash change; old ephemeral plans must be recaptured.
+- Treat glob enumeration failure as a hard error rather than an empty source set. Use GLOB_ERR and preserve a successful empty enumeration. Existing changed-Composer and changed-configuration regressions remain; assert precise new digest encoding in the capture fixture.
+- All six d57266b QA logs now checked: Pest passed in each, and the same OperationsSystemCommand Pint finding was reported; no database-install failure. EP12aa correction remains pending exact-head hosted verification. SEC-05, SEC-06, CONFIG-04, OPS-12, FLOW-02.
