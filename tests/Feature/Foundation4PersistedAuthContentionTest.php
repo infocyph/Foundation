@@ -755,6 +755,25 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         // Repeated assignments from a second real connection preserve the original row.
         $roles->assignRole('owner', 'reader');
         $permissions->assignPermissionToAccount('owner', 'read');
+        // A collation-equivalent assignment may be distinct or conflict depending
+        // on the database. It must never resolve to a different exact target.
+        foreach ([
+            fn() => $roles->assignRole('owner', 'READER'),
+            fn() => $permissions->assignPermissionToAccount('owner', 'READ'),
+            fn() => $permissions->assignPermissionToRole('reader', 'READ'),
+        ] as $assign) {
+            try {
+                $assign();
+            } catch (\Infocyph\DBLayer\Exceptions\TransactionException $exception) {
+                expect($exception->getMessage())->toContain('different exact identity');
+            }
+        }
+        expect($roles->rolesForAccount('owner'))->toHaveCount(1)
+            ->and($permissions->permissionsForAccount('owner'))->toHaveCount(1)
+            ->and($permissions->permissionsForRoles(['reader']))->toHaveCount(1);
+        $roles->revokeRole('owner', 'READER');
+        $permissions->revokePermissionFromAccount('owner', 'READ');
+        $permissions->revokePermissionFromRole('reader', 'READ');
         $roles->revokeRole('OWNER', 'reader');
         $roles->revokeRole('owner', 'READER');
         $permissions->revokePermissionFromAccount('OWNER', 'read');

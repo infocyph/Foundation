@@ -23,7 +23,7 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
     /**
      * Insert a unique assignment without changing the original identity or timestamp.
      *
-     * @param array<string, string> $identity
+     * @param array<non-empty-string, string> $identity
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -42,7 +42,27 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
             throw new \LogicException('Invalid authorization assignment columns.');
         }
 
-        $this->query($table)->insertIfAbsent($identity + ['created_at' => $this->now()], $columns);
+        $this->connection()->transaction(function (Connection $connection) use ($table, $identity, $columns): void {
+            $tableName = $this->table($table);
+            if ($connection->table($tableName)->insertIfAbsent($identity + ['created_at' => $this->now()], $columns)) {
+                return;
+            }
+
+            $query = $connection->table($tableName);
+            foreach ($identity as $column => $value) {
+                $query->where($column, '=', $value);
+            }
+
+            $row = $query->lockForUpdate()->first();
+            if ($row === null) {
+                throw new \RuntimeException('Authorization assignment conflict has no matching identity.');
+            }
+            foreach ($identity as $column => $value) {
+                if (($row[$column] ?? null) !== $value) {
+                    throw new \RuntimeException('Authorization assignment conflicts with a different exact identity.');
+                }
+            }
+        }, 3);
     }
 
     protected function now(): int
