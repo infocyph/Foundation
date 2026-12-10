@@ -338,6 +338,14 @@ it('commits one persisted auth transition across independent competing processes
             $fixture->tables,
         );
         $accounts->save(new Account('email-cas-direct', 'direct-cas@example.test', AccountStatus::PENDING_VERIFICATION));
+        expect($accounts->findById('EMAIL-CAS-DIRECT'))->toBeNull()
+            ->and($accounts->findByIdentifier('DIRECT-CAS@example.test'))->toBeNull();
+        $accounts->updateStatus('EMAIL-CAS-DIRECT', AccountStatus::ACTIVE);
+        $accounts->updatePasswordHash('EMAIL-CAS-DIRECT', 'wrong-case-hash');
+        $accounts->updateMetadata('EMAIL-CAS-DIRECT', ['wrong' => true]);
+        expect($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::PENDING_VERIFICATION)
+            ->and($accounts->findById('email-cas-direct')?->passwordHash())->toBeNull()
+            ->and($accounts->findById('email-cas-direct')?->metadata())->toBe([]);
         expect(fn() => $accounts->save(new Account('different-account', 'direct-cas@example.test')))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($accounts->findById('different-account'))->toBeNull()
             ->and($accounts->findById('email-cas-direct')?->status())->toBe(AccountStatus::PENDING_VERIFICATION);

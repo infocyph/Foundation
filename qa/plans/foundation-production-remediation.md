@@ -1990,3 +1990,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12au — Finish grant contract formatting
 
 - Exact 1940eb7 run 48577378197 completed 17 mandatory passes, seven failures and six deferred jobs. All three analysis lanes passed. PHP 8.6 stable QA reports only two Pint style issues (GrantStoreInterface and InMemoryGrantStore trailing class whitespace); remove surplus blank lines. Isolated risk host failed its installation step with exit 100, not an application assertion. No source semantics or quality gate changes. Exact-head hosted verification pending.
+
+### B16R02 / EP07at — Exact account identity for reads and narrow writes
+
+- Native DBLayer account lookup validates exact ID/identifier before mapping (same semantics as the in-memory provider; email destination verification retains its explicit case-insensitive comparison). Consolidate metadata/password/status updates in one locked exact-ID helper, preventing case-equivalent writes. Extend existing database-backed account fixture with wrong-case lookup and no-op mutation assertions. Account save and email verification remain separate follow-on work. Added one private helper; removed five raw query call sites, no new production type. Locking overhead and nested transaction qualification remain open. Exact-head hosted verification pending. SEC-01, DATA-03, STRUCT-11.

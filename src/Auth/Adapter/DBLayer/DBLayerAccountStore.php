@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
@@ -22,12 +23,9 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function findById(string $id): ?AccountInterface
     {
-        $row = $this->first(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('accounts')),
-            [$id],
-        );
+        $row = $this->query('accounts')->where('id', '=', $id)->first();
 
-        return $row === null ? null : $this->mapAccount($row);
+        return $row !== null && ($row['id'] ?? null) === $id ? $this->mapAccount($row) : null;
     }
 
     /**
@@ -40,12 +38,9 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function findByIdentifier(string $identifier): ?AccountInterface
     {
-        $row = $this->first(
-            sprintf('SELECT * FROM %s WHERE identifier = ?', $this->table('accounts')),
-            [$identifier],
-        );
+        $row = $this->query('accounts')->where('identifier', '=', $identifier)->first();
 
-        return $row === null ? null : $this->mapAccount($row);
+        return $row !== null && ($row['identifier'] ?? null) === $identifier ? $this->mapAccount($row) : null;
     }
 
     /**
@@ -167,10 +162,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function updateMetadata(string $accountId, array $metadata): void
     {
-        $this->execute(
-            sprintf('UPDATE %s SET metadata = ? WHERE id = ?', $this->table('accounts')),
-            [DBLayerJson::encode($metadata), $accountId],
-        );
+        $this->updateExact($accountId, ['metadata' => DBLayerJson::encode($metadata)]);
     }
 
     /**
@@ -183,10 +175,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function updatePasswordHash(string $accountId, string $passwordHash): void
     {
-        $this->execute(
-            sprintf('UPDATE %s SET password_hash = ? WHERE id = ?', $this->table('accounts')),
-            [$passwordHash, $accountId],
-        );
+        $this->updateExact($accountId, ['password_hash' => $passwordHash]);
     }
 
     /**
@@ -199,10 +188,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function updateStatus(string $accountId, AccountStatus $status): void
     {
-        $this->execute(
-            sprintf('UPDATE %s SET status = ? WHERE id = ?', $this->table('accounts')),
-            [$status->value, $accountId],
-        );
+        $this->updateExact($accountId, ['status' => $status->value]);
     }
 
     /**
@@ -217,5 +203,20 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             passwordHash: $this->stringOrNull($row['password_hash'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
         );
+    }
+
+    /**
+     * @param array<string,mixed> $values
+     * @throws \Throwable
+     */
+    private function updateExact(string $accountId, array $values): void
+    {
+        $this->connection()->transaction(function (Connection $connection) use ($accountId, $values): void {
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row !== null && ($row['id'] ?? null) === $accountId) {
+                $query->update($values);
+            }
+        }, 3);
     }
 }
