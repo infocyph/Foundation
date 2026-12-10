@@ -188,21 +188,6 @@ final readonly class TokenAuthManager
         );
     }
 
-    private function refreshTokenIsActive(#[\SensitiveParameter] string $token, TokenVerificationResult $verification): bool
-    {
-        $record = $verification->tokenId === null ? null : $this->refreshTokens->find($verification->tokenId);
-
-        return $record !== null
-            && $record->accountId === $verification->subjectId
-            && $record->familyId === ($verification->claims['fam'] ?? null)
-            && $record->expiresAt === $verification->expiresAt
-            && hash_equals($record->tokenHash, hash('sha256', $token))
-            && $record->rotatedAt === null
-            && !$record->isRevoked()
-            && !$record->isExpiredAt($this->clock->now())
-            && !$this->refreshTokens->wasFamilyRevoked($record->familyId);
-    }
-
     /**
      * @param array<string, mixed> $metadata
      */
@@ -237,5 +222,20 @@ final readonly class TokenAuthManager
             severity: $severity,
             deviceId: $deviceId,
         );
+    }
+
+    private function refreshTokenIsActive(#[\SensitiveParameter] string $token, TokenVerificationResult $verification): bool
+    {
+        $record = $verification->tokenId === null ? null : $this->refreshTokens->find($verification->tokenId);
+
+        return $record !== null
+            && $record->accountId === $verification->subjectId
+            && $record->familyId === ($verification->claims['fam'] ?? null)
+            && $record->expiresAt === $verification->expiresAt
+            && hash_equals($record->tokenHash, hash('sha3-256', $token))
+            && $record->rotatedAt === null
+            && !$record->isRevoked()
+            && !$record->isExpiredAt($this->clock->now())
+            && !$this->refreshTokens->wasFamilyRevoked($record->familyId);
     }
 }

@@ -2114,3 +2114,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12bb — Correct remember-token transaction result type
 
 - Exact 097eee4 run 48595300489: 15 mandatory passes, three analysis failures, six cancelled and six deferred. PHP 8.6 job 149327814314 reports PHPStan return.type at DBLayerRememberTokenStore.php:60: native transaction returns mixed. Narrow the result to RememberTokenRecord or null at the adapter boundary, preserving fail-closed manager semantics. FLOW-02, TYPE-01: exact-head hosted revalidation pending; no suppression or gate changes.
+
+### EP12bc / EP08bq — P1 align application refresh digest and hosted source ordering
+
+- Exact 890d8e3 run 48596840688 PHP 8.4 prefer-lowest / PHP 8.6 prefer-stable: 1195 Pest passes and one FoundationOwnedSha256BoundaryTest failure; Pint ordered_class_elements failures in DBLayerFamilyTokenStore and TokenAuthManager. Change both application refresh issuers and manager digest verification consistently to SHA3-256 (clean break; existing SHA-256 refresh records must be invalidated/reissued). Preserve JWT algorithms and unrelated protocol digests; do not widen the architecture guard. Add issued digest regression and migration note. Alphabetize methods within visibility per PHPForge Pint. SEC-01, DATA-03, STRUCT-11: hosted exact-head revalidation pending. No suppression or gate change.

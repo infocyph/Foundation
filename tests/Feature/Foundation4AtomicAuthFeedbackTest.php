@@ -76,7 +76,8 @@ it('rejects application refresh replay after an atomic rotation', function (): v
             throw new LogicException('Expected a newly issued refresh token.');
         }
 
-        expect($tokens->verifyRefreshToken($issued->token ?? '')->successful())->toBeTrue();
+        expect($old->tokenHash)->toBe(hash('sha3-256', $issued->token ?? ''))
+            ->and($tokens->verifyRefreshToken($issued->token ?? '')->successful())->toBeTrue();
         $first = $tokens->rotateRefreshToken($old);
         expect($first->successful())->toBeTrue()
             ->and($tokens->verifyRefreshToken($issued->token ?? '')->failed())->toBeTrue()

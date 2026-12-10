@@ -9,6 +9,54 @@ use Infocyph\DBLayer\Connection\Connection;
 abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
 {
     /**
+     * @param array<string, mixed> $row
+     * @throws \Throwable
+     */
+    protected function hasFamilyOwner(string $table, array $row): bool
+    {
+        $familyId = $this->string($row['family_id'] ?? null);
+        $accountId = $this->string($row['account_id'] ?? null);
+        if ($familyId === '' || $accountId === '') {
+            return false;
+        }
+
+        return $this->matchesFamily($this->familyQuery($this->connection(), $table, $familyId)->first(), $table, $familyId, $accountId);
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @throws \Throwable
+     */
+    protected function issueToken(string $table, string $familyId, string $accountId, array $record): void
+    {
+        $created = $this->connection()->transaction(function (Connection $connection) use ($table, $familyId, $accountId, $record): bool {
+            if (!$connection->table($this->table('tokenFamilies'))->insertIfAbsent([
+                'id' => hash('sha3-256', $table . ':' . $familyId),
+                'account_id' => $accountId,
+                'family_id' => $familyId,
+                'kind' => $table,
+            ], ['id'])) {
+                return false;
+            }
+
+            $this->insertRecord($table, $record);
+
+            return true;
+        }, 3);
+        if ($created !== true) {
+            throw new \LogicException('Token family identity already exists.');
+        }
+    }
+
+    /** @throws \Throwable */
+    protected function lockActiveFamily(Connection $connection, string $table, string $familyId, string $accountId): bool
+    {
+        $owner = $this->familyQuery($connection, $table, $familyId)->lockForUpdate()->first();
+
+        return $this->matchesFamily($owner, $table, $familyId, $accountId) && ($owner['revoked_at'] ?? null) === null;
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -111,27 +159,11 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         return $owner !== null && (!$this->matchesFamily($owner, $table, $familyId) || ($owner['revoked_at'] ?? null) !== null);
     }
 
-    /**
-     * @param array<string, mixed> $row
-     * @throws \Throwable
-     */
-    protected function hasFamilyOwner(string $table, array $row): bool
-    {
-        $familyId = $this->string($row['family_id'] ?? null);
-        $accountId = $this->string($row['account_id'] ?? null);
-        if ($familyId === '' || $accountId === '') {
-            return false;
-        }
-
-        return $this->matchesFamily($this->familyQuery($this->connection(), $table, $familyId)->first(), $table, $familyId, $accountId);
-    }
-
     /** @throws \Throwable */
-    protected function lockActiveFamily(Connection $connection, string $table, string $familyId, string $accountId): bool
+    private function familyQuery(Connection $connection, string $table, string $familyId): \Infocyph\DBLayer\Query\QueryBuilder
     {
-        $owner = $this->familyQuery($connection, $table, $familyId)->lockForUpdate()->first();
-
-        return $this->matchesFamily($owner, $table, $familyId, $accountId) && ($owner['revoked_at'] ?? null) === null;
+        return $connection->table($this->table('tokenFamilies'))
+            ->where('id', '=', hash('sha3-256', $table . ':' . $familyId));
     }
 
     /** @param array<string, mixed>|null $owner */
@@ -141,38 +173,6 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             && ($owner['kind'] ?? null) === $table
             && ($owner['family_id'] ?? null) === $familyId
             && ($accountId === null || ($owner['account_id'] ?? null) === $accountId);
-    }
-
-    /**
-     * @param array<string, mixed> $record
-     * @throws \Throwable
-     */
-    protected function issueToken(string $table, string $familyId, string $accountId, array $record): void
-    {
-        $created = $this->connection()->transaction(function (Connection $connection) use ($table, $familyId, $accountId, $record): bool {
-            if (!$connection->table($this->table('tokenFamilies'))->insertIfAbsent([
-                'id' => hash('sha3-256', $table . ':' . $familyId),
-                'account_id' => $accountId,
-                'family_id' => $familyId,
-                'kind' => $table,
-            ], ['id'])) {
-                return false;
-            }
-
-            $this->insertRecord($table, $record);
-
-            return true;
-        }, 3);
-        if ($created !== true) {
-            throw new \LogicException('Token family identity already exists.');
-        }
-    }
-
-    /** @throws \Throwable */
-    private function familyQuery(Connection $connection, string $table, string $familyId): \Infocyph\DBLayer\Query\QueryBuilder
-    {
-        return $connection->table($this->table('tokenFamilies'))
-            ->where('id', '=', hash('sha3-256', $table . ':' . $familyId));
     }
 
     /**

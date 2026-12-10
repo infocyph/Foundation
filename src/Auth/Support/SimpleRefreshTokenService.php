@@ -52,7 +52,7 @@ final readonly class SimpleRefreshTokenService implements RefreshTokenServiceInt
 
         return new IssuedRefreshToken(
             value: $token,
-            tokenHash: hash('sha256', $token),
+            tokenHash: hash('sha3-256', $token),
             tokenId: $issued->tokenId,
             familyId: $claims->familyId,
             expiresAt: $issued->expiresAt,

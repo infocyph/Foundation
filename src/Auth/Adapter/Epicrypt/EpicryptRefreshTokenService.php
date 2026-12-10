@@ -46,7 +46,7 @@ final readonly class EpicryptRefreshTokenService implements RefreshTokenServiceI
 
         return new IssuedRefreshToken(
             value: $token,
-            tokenHash: hash('sha256', $token),
+            tokenHash: hash('sha3-256', $token),
             tokenId: $claims->tokenId,
             familyId: $claims->familyId,
             expiresAt: $claims->expiresAt,
