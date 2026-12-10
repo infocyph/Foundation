@@ -1168,6 +1168,17 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
                 ->and($passkeys->compareAndSwap($credential, $updatedCredential))->toBeFalse();
         });
 
+        $foreignFactor = new MfaFactor($factor->id, 'other', $factor->type, $factor->label, true, 100, revision: 2);
+        $forgedFactor = new MfaFactor($factor->id, 'OWNER', $factor->type, $factor->label, true, 100, revision: 1);
+        $changedType = new MfaFactor($factor->id, 'owner', 'hotp', $factor->label, true, 100, revision: 2);
+        $changedCreatedAt = new MfaFactor($factor->id, 'owner', $factor->type, $factor->label, true, 101, revision: 2);
+        expect($factors->compareAndSwap($updatedFactor, $foreignFactor))->toBeFalse()
+            ->and($factors->compareAndSwap($forgedFactor, $forgedFactor->activated()))->toBeFalse()
+            ->and($factors->compareAndSwap($updatedFactor, $changedType))->toBeFalse()
+            ->and($factors->compareAndSwap($updatedFactor, $changedCreatedAt))->toBeFalse()
+            ->and($factors->findFactor('owner', $factor->id)?->revision)->toBe(1)
+            ->and($factors->findForAccount('other'))->toBe([]);
+
         $collision = new PasskeyCredential('passkey-2', 'other', $credential->credentialId, null, 'other-key', 0, [], 100);
         expect(fn() => $passkeys->compareAndSwap(null, $collision))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($passkeys->findForAccount('other'))->toBe([])

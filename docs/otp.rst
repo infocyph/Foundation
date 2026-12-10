@@ -225,7 +225,8 @@ Every ``MfaFactor`` carries a non-negative scalar ``revision``. Creation and
 activation now use the atomic ``MfaFactorCompareAndSwapStoreInterface`` contract:
 
 - create only when the factor ID is absent and revision is zero;
-- update only when persisted ``id + revision`` match the expected factor;
+- update only when the persisted exact ID, account, type, creation time and
+  revision match the expected factor; identity fields remain immutable;
 - replacement advances the revision exactly once.
 
 Custom CAS stores must implement ``findFactor(accountId, factorId)`` with exact

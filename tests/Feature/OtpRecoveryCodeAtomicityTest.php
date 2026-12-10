@@ -197,3 +197,20 @@ it('distinguishes malformed persisted OTP digests from a legitimately exhausted 
     expect($codes->consume('account:owner', $digest, $issued)['consumed'])->toBeTrue()
         ->and($codes->metadata('account:owner'))->toMatchArray(['total' => 1, 'remaining' => 0]);
 });
+
+it('preserves exact immutable MFA identities during in-memory compare-and-swap', function (): void {
+    $factors = new InMemoryMfaFactorStore();
+    $factor = new MfaFactor('factor-1', 'owner', 'totp', 'first', false, 100);
+    $foreign = new MfaFactor($factor->id, 'other', $factor->type, $factor->label, false, 100);
+    $changedType = new MfaFactor($factor->id, 'owner', 'hotp', $factor->label, true, 100, revision: 1);
+    $changedCreatedAt = new MfaFactor($factor->id, 'owner', $factor->type, $factor->label, true, 101, revision: 1);
+
+    expect($factors->compareAndSwap(null, $factor))->toBeTrue()
+        ->and($factors->compareAndSwap($factor, $foreign->activated()))->toBeFalse()
+        ->and($factors->compareAndSwap($foreign, $foreign->activated()))->toBeFalse()
+        ->and($factors->compareAndSwap($factor, $changedType))->toBeFalse()
+        ->and($factors->compareAndSwap($factor, $changedCreatedAt))->toBeFalse()
+        ->and($factors->findFactor('owner', $factor->id))->toBe($factor)
+        ->and($factors->findFactor('OWNER', $factor->id))->toBeNull()
+        ->and($factors->compareAndSwap($factor, $factor->activated()))->toBeTrue();
+});

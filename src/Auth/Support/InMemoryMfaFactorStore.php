@@ -28,6 +28,12 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
         $current = $this->factors[$expected->id] ?? null;
         if (!$current instanceof MfaFactor
             || $updated->id !== $expected->id
+            || $current->accountId !== $expected->accountId
+            || $updated->accountId !== $expected->accountId
+            || $current->type !== $expected->type
+            || $updated->type !== $expected->type
+            || $current->createdAt !== $expected->createdAt
+            || $updated->createdAt !== $expected->createdAt
             || $current->revision !== $expected->revision
             || $updated->revision !== $expected->revision + 1
         ) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
@@ -35,17 +36,41 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
             return $this->query('mfaFactors')->insertIfAbsent($this->record($updated), ['id']);
         }
 
-        if ($updated->id !== $expected->id || $updated->revision !== $expected->revision + 1) {
+        if ($updated->id !== $expected->id
+            || $updated->accountId !== $expected->accountId
+            || $updated->type !== $expected->type
+            || $updated->createdAt !== $expected->createdAt
+            || $updated->revision !== $expected->revision + 1
+        ) {
             return false;
         }
 
         $record = $this->record($updated);
-        unset($record['id']);
+        unset($record['id'], $record['account_id'], $record['type'], $record['created_at']);
+        $result = $this->connection()->transaction(function (Connection $transaction) use ($expected, $record): bool {
+            $table = $this->table('mfaFactors');
+            $row = $transaction->table($table)
+                ->select('id', 'account_id', 'type', 'created_at', 'revision')
+                ->where('id', '=', $expected->id)
+                ->lockForUpdate()
+                ->first();
+            if ($row === null
+                || ($row['id'] ?? null) !== $expected->id
+                || ($row['account_id'] ?? null) !== $expected->accountId
+                || ($row['type'] ?? null) !== $expected->type
+                || $this->int($row['created_at'] ?? null) !== $expected->createdAt
+                || $this->int($row['revision'] ?? null) !== $expected->revision
+            ) {
+                return false;
+            }
 
-        return $this->query('mfaFactors')
-            ->where('id', '=', $expected->id)
-            ->where('revision', '=', $expected->revision)
-            ->update($record) === 1;
+            return $transaction->table($table)
+                ->where('id', '=', $expected->id)
+                ->where('revision', '=', $expected->revision)
+                ->update($record) === 1;
+        }, 3);
+
+        return $result === true;
     }
 
     /**
