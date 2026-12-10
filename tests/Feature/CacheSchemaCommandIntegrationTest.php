@@ -262,8 +262,7 @@ it('uses the installed SQLite cache schema for the selected path and custom tabl
         $pdo = new PDO('sqlite:' . $base . '/selected.sqlite');
         $statement = $pdo->query('SELECT COUNT(*) FROM custom_entries');
         expect($statement === false ? false : $statement->fetchColumn())->toBe(1);
-        $statement = null;
-        $pdo = null;
+        unset($statement, $pdo);
     } finally {
         foundationCacheSchemaCommandRemoveDirectory($base);
     }

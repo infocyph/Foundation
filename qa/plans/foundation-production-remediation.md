@@ -1834,3 +1834,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12aj — Close Redis and MFA transaction analyzer reports
 
 - Intermediate 314241a run 48550337617 reports Psalm MissingThrowsDocblock in CacheLayerFactory::redisCache after explicit missing-connection validation. Document ConfigurationException. The existing Code Scanning thread 24709 reports MixedAssignment on the MFA CAS transaction result: compare directly to true at return, preserving the existing strict boolean check and retry contract. No suppression. Review threads 24709/24712 require exact-head confirmation before closure. Hosted verification pending.
+
+### EP12ak — Close SQLite schema analysis findings
+
+- Exact e6ebbfd run 48551019177: three analyzer lanes failed with missing RuntimeException documentation at cachePdo and two unused null assignments in the new schema regression. Document the propagated exception and explicitly unset PDO handles before directory cleanup. Previous review findings 24709/24712 are no longer unresolved. Two QA lanes failed ODBC package provisioning (unixodbc/odbcinst unavailable), before tests. Preserve SQL Server coverage; retry on new head. Exact-head verification pending.
