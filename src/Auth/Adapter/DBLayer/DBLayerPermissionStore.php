@@ -86,10 +86,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
     #[\Override]
     public function revokePermissionFromAccount(string $accountId, string $permissionId): void
     {
-        $this->execute(
-            sprintf('DELETE FROM %s WHERE account_id = ? AND permission_id = ?', $this->table('accountPermissions')),
-            [$accountId, $permissionId],
-        );
+        $this->revokeAssignment('accountPermissions', ['account_id' => $accountId, 'permission_id' => $permissionId]);
     }
 
     /**
@@ -102,10 +99,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
     #[\Override]
     public function revokePermissionFromRole(string $roleId, string $permissionId): void
     {
-        $this->execute(
-            sprintf('DELETE FROM %s WHERE role_id = ? AND permission_id = ?', $this->table('rolePermissions')),
-            [$roleId, $permissionId],
-        );
+        $this->revokeAssignment('rolePermissions', ['role_id' => $roleId, 'permission_id' => $permissionId]);
     }
 
     /**

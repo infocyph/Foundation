@@ -33,10 +33,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
     #[\Override]
     public function revokeRole(string $accountId, string $roleId): void
     {
-        $this->execute(
-            sprintf('DELETE FROM %s WHERE account_id = ? AND role_id = ?', $this->table('accountRoles')),
-            [$accountId, $roleId],
-        );
+        $this->revokeAssignment('accountRoles', ['account_id' => $accountId, 'role_id' => $roleId]);
     }
 
     /**

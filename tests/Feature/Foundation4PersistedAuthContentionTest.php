@@ -755,6 +755,15 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         // Repeated assignments from a second real connection preserve the original row.
         $roles->assignRole('owner', 'reader');
         $permissions->assignPermissionToAccount('owner', 'read');
+        $roles->revokeRole('OWNER', 'reader');
+        $roles->revokeRole('owner', 'READER');
+        $permissions->revokePermissionFromAccount('OWNER', 'read');
+        $permissions->revokePermissionFromAccount('owner', 'READ');
+        $permissions->revokePermissionFromRole('READER', 'read');
+        $permissions->revokePermissionFromRole('reader', 'READ');
+        expect($database->table($tables->accountRoles())->count())->toBe(1)
+            ->and($database->table($tables->accountPermissions())->count())->toBe(1)
+            ->and($database->table($tables->rolePermissions())->count())->toBe(3);
         foreach ([$tables->accountRoles(), $tables->accountPermissions(), $tables->rolePermissions()] as $assignmentTable) {
             $database->table($assignmentTable)->where('created_at', '>', 0)->update(['created_at' => 123]);
         }

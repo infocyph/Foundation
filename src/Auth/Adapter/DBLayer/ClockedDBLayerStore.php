@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Psr\Container\ContainerInterface;
@@ -47,5 +48,31 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
     protected function now(): int
     {
         return $this->clock->now();
+    }
+
+    /**
+     * @param array<string, string> $identity
+     * @throws \Throwable
+     */
+    protected function revokeAssignment(string $table, array $identity): void
+    {
+        $this->connection()->transaction(function (Connection $connection) use ($table, $identity): void {
+            $query = $connection->table($this->table($table));
+            foreach ($identity as $column => $value) {
+                $query->where($column, '=', $value);
+            }
+
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null) {
+                return;
+            }
+            foreach ($identity as $column => $value) {
+                if (($row[$column] ?? null) !== $value) {
+                    return;
+                }
+            }
+
+            $query->delete();
+        }, 3);
     }
 }
