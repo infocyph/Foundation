@@ -1520,3 +1520,8 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12t — Correct refresh conflict regression and exercise actual zero-row rollback
 
 - Exact head 08bf9ba run 48491062829: all three analysis lanes passed; six QA lanes failed on one regression expectation (1,161 other Pest cases passed in inspected stable lane). An already persisted replacement is rejected before the guarded mutation with CONFLICT, not an exception. Assert that contract; additionally inject a SQLite insert-suppression trigger after the conflict check to exercise the strict false-insert path, verify rollback and absent replacement, then drop the trigger and continue the normal rotation/replay regression. No production change or weakened test. New-head QA pending.
+
+### EP06i / EP10k — Reuse validated configuration snapshot and avoid key-array copies
+
+- ConfigLoader publication now materializes the native repository once and uses the same validated snapshot for base/config paths and ArrayKit single/sharded export, instead of repeating full associative-array normalization up to four times. Preserve configured cache type, schema/source fingerprint and delayed ArrayKit materialization. Existing native single/sharded, delayed values, publication and invalid-value regression suites remain enabled.
+- Iterate directly over key/value pairs in fork-safety validation and named-array normalization instead of allocating array_keys and re-indexing. No new APIs or semantics changes. MEM/CONFIG/STRUCT partial, exact-head hosted verification pending; no throughput claim.

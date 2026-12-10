@@ -57,9 +57,9 @@ final class ValueNormalizer
         }
 
         $normalized = [];
-        foreach (array_keys($value) as $key) {
-            if (is_string($key) && is_array($value[$key])) {
-                $normalized[$key] = self::associativeArray($value[$key]);
+        foreach ($value as $key => $entry) {
+            if (is_string($key) && is_array($entry)) {
+                $normalized[$key] = self::associativeArray($entry);
             }
         }
 

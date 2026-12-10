@@ -87,17 +87,18 @@ final class ConfigLoader
         ?string $type = null,
         ?string $basePath = null,
     ): string {
-        ConfigExportValidator::assertCacheable($config->all());
+        $items = $config->all();
+        ConfigExportValidator::assertCacheable($items);
         $this->ensureCacheDirectory($cacheDirectory);
         $cacheType = $this->cacheType($config, $type);
-        $sourceBasePath = $basePath ?? $this->basePath($config->all());
+        $sourceBasePath = $basePath ?? $this->basePath($items);
         $sourceFingerprint = $this->sourceFingerprint(
-            $this->configPath($sourceBasePath, $config->all()),
+            $this->configPath($sourceBasePath, $items),
             $sourceBasePath,
         );
         $payload = $cacheType === self::TYPE_SINGLE
-            ? $this->singleCachePayload($config, $cacheDirectory, $sourceFingerprint)
-            : $this->shardedCachePayload($config, $cacheDirectory, $sourceFingerprint);
+            ? $this->singleCachePayload($items, $cacheDirectory, $sourceFingerprint)
+            : $this->shardedCachePayload($items, $cacheDirectory, $sourceFingerprint);
 
         $this->writeManifest($cacheDirectory, $payload);
 
@@ -334,16 +335,17 @@ final class ConfigLoader
     }
 
     /**
+     * @param array<string, mixed> $items
      * @return array{_format:int,_schema:string,_source:string,_type:string,_namespaces:list<string>,_complete:bool}
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
      */
     private function shardedCachePayload(
-        ConfigRepository $config,
+        array $items,
         string $directory,
         string $sourceFingerprint,
     ): array {
-        $namespaces = new ArrayKitConfigCache()->writeSharded($config->all(), $directory);
+        $namespaces = new ArrayKitConfigCache()->writeSharded($items, $directory);
 
         return [
             '_format' => self::CACHE_FORMAT,
@@ -356,6 +358,7 @@ final class ConfigLoader
     }
 
     /**
+     * @param array<string, mixed> $items
      * @return array{_format:int,_schema:string,_source:string,_type:string,_file:string}
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
@@ -365,7 +368,7 @@ final class ConfigLoader
         string $directory,
         string $sourceFingerprint,
     ): array {
-        new ArrayKitConfigCache()->writeSingle($config->all(), $directory);
+        new ArrayKitConfigCache()->writeSingle($items, $directory);
 
         return [
             '_format' => self::CACHE_FORMAT,
