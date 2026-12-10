@@ -429,6 +429,21 @@ it('commits one persisted auth transition across independent competing processes
             new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
             $fixture->tables,
         );
+        $expectedLogin = new Account('login-cas', 'login-cas@example.test', passwordHash: 'verified');
+        $accounts->save($expectedLogin);
+        $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300);
+        $accounts->updateStatus('login-cas', AccountStatus::DISABLED);
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
+            ->and($sessions->find($loginSession->id))->toBeNull();
+        $accounts->updateStatus('login-cas', AccountStatus::ACTIVE);
+        $accounts->updatePasswordHash('login-cas', 'reset');
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
+            ->and($sessions->find($loginSession->id))->toBeNull();
+        $accounts->updatePasswordHash('login-cas', 'verified');
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeTrue()
+            ->and($sessions->find($loginSession->id)?->accountId)->toBe('login-cas')
+            ->and($accounts->findById('login-cas')?->passwordHash())->toBe('rehash');
+
         $accounts->save(new Account('password-cas', 'password-cas@example.test', passwordHash: 'before'));
         expect($accounts->compareAndSwapPasswordHash('PASSWORD-CAS', 'before', 'wrong'))->toBeFalse()
             ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'before'))->toBeTrue()

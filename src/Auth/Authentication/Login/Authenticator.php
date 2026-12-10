@@ -77,16 +77,19 @@ final readonly class Authenticator implements AuthenticatorInterface
             );
         }
 
+        $session = $this->sessions->createAuthenticated(
+            $this->accountStore,
+            $account,
+            $verification->needsRehash ? $verification->rehash : null,
+            ValueNormalizer::nullableString($request->context['device_id'] ?? null),
+            $request->context,
+        );
+        if ($session === null) {
+            return $this->failure(LoginStatus::INVALID_CREDENTIALS, $account, 'invalid_credentials', $request->context, $feedback);
+        }
         $this->lockouts->clearFailures($account->id());
 
-        if ($verification->needsRehash && $verification->rehash !== null) {
-            if (!$this->accountStore->compareAndSwapPasswordHash($account->id(), $hash, $verification->rehash)) {
-                return $this->failure(LoginStatus::INVALID_CREDENTIALS, $account, 'invalid_credentials', $request->context, $feedback);
-            }
-        }
-
         $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), $account->metadata());
-        $session = $this->sessions->create($account->id(), ValueNormalizer::nullableString($request->context['device_id'] ?? null), $request->context);
 
         AuthEventRecorder::record(
             $this->audit,

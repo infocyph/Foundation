@@ -672,3 +672,22 @@ it('does not replace a newer in-memory account credential from a stale password 
     expect($accounts->compareAndSwapPasswordHash('owner', 'changed', 'rehash'))->toBeFalse()
         ->and($accounts->findById('owner')?->passwordHash())->toBe('reset');
 });
+
+it('commits a login session only against the current verified account snapshot', function (): void {
+    $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
+    $sessions = new \Infocyph\Foundation\Auth\Support\InMemorySessionStore();
+    $expected = new Account('owner', 'owner@example.test', passwordHash: 'verified');
+    $accounts->save($expected);
+    $session = new AuthSession('session', 'owner', null, 100, 100, 200);
+    $accounts->updateStatus('owner', AccountStatus::DISABLED);
+    expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse()
+        ->and($sessions->find('session'))->toBeNull();
+    $accounts->updateStatus('owner', AccountStatus::ACTIVE);
+    $accounts->updatePasswordHash('owner', 'reset');
+    expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse()
+        ->and($sessions->find('session'))->toBeNull();
+    $accounts->updatePasswordHash('owner', 'verified');
+    expect($accounts->commitLogin($expected, $session, $sessions, 'rehash'))->toBeTrue()
+        ->and($sessions->find('session'))->toBe($session)
+        ->and($accounts->findById('owner')?->passwordHash())->toBe('rehash');
+});

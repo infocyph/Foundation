@@ -8,11 +8,48 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
+use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 
 final readonly class DBLayerAccountStore extends DBLayerStore implements AccountProviderInterface, AccountStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, #[\SensitiveParameter] ?string $rehash = null): bool
+    {
+        $connection = $this->connection();
+        if (!$sessions instanceof DBLayerSessionStore || $sessions->connection() !== $connection) {
+            throw new \LogicException('Account and session persistence must share the login transaction.');
+        }
+        if ($expected->id() !== $session->accountId || $expected->status() !== AccountStatus::ACTIVE || $expected->passwordHash() === null) {
+            return false;
+        }
+
+        return $connection->transaction(function (Connection $connection) use ($expected, $session, $sessions, $rehash): bool {
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $expected->id());
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $expected->id()) {
+                return false;
+            }
+            $actual = $this->mapAccount($row);
+            $hash = $actual->passwordHash();
+            if ($actual->status() !== AccountStatus::ACTIVE || $actual->identifier() !== $expected->identifier()
+                || $hash === null || $hash !== $expected->passwordHash() || $actual->metadata() !== $expected->metadata()
+            ) {
+                return false;
+            }
+
+            if ($rehash !== null && $rehash !== $hash && $query->update(['password_hash' => $rehash]) !== 1) {
+                return false;
+            }
+            $sessions->create($session);
+
+            return true;
+        }, 3) === true;
+    }
+
     /** @throws \Throwable */
     #[\Override]
     public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash): bool

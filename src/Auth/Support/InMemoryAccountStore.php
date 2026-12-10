@@ -7,6 +7,8 @@ namespace Infocyph\Foundation\Auth\Support;
 use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
+use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 use Infocyph\Foundation\Auth\Exception\StorageException;
@@ -17,6 +19,28 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
      * @var array<string, AccountInterface>
      */
     private array $accounts = [];
+
+    #[\Override]
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, #[\SensitiveParameter] ?string $rehash = null): bool
+    {
+        if (!$sessions instanceof InMemorySessionStore) {
+            throw new \LogicException('In-memory login requires the in-memory session owner.');
+        }
+        $actual = $this->accounts[$expected->id()] ?? null;
+        if (!$actual instanceof Account || $expected->id() !== $session->accountId
+            || $expected->status() !== AccountStatus::ACTIVE || $actual->status() !== AccountStatus::ACTIVE
+            || $actual->identifier() !== $expected->identifier() || $actual->passwordHash() === null
+            || $actual->passwordHash() !== $expected->passwordHash() || $actual->metadata() !== $expected->metadata()
+        ) {
+            return false;
+        }
+        $sessions->create($session);
+        if ($rehash !== null) {
+            $this->accounts[$expected->id()] = $actual->withPasswordHash($rehash);
+        }
+
+        return true;
+    }
 
     #[\Override]
     public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash): bool

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\Session;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Exception\SessionException;
 use Infocyph\Foundation\Auth\Support\SystemClock;
@@ -24,21 +26,18 @@ final readonly class SessionManager
      */
     public function create(string $accountId, ?string $deviceId = null, array $metadata = []): AuthSession
     {
-        $now = $this->clock->now();
-        $session = new AuthSession(
-            id: $this->ids->sessionId(),
-            accountId: $accountId,
-            deviceId: $deviceId,
-            createdAt: $now,
-            lastSeenAt: $now,
-            expiresAt: $now + $this->config->absoluteTtlSeconds,
-            recentAuthAt: $now,
-            metadata: $metadata,
-        );
-
+        $session = $this->newSession($accountId, $deviceId, $metadata);
         $this->sessions->create($session);
 
         return $session;
+    }
+
+    /** @param array<string, mixed> $metadata */
+    public function createAuthenticated(AccountStoreInterface $accounts, AccountInterface $expected, #[\SensitiveParameter] ?string $rehash, ?string $deviceId = null, array $metadata = []): ?AuthSession
+    {
+        $session = $this->newSession($expected->id(), $deviceId, $metadata);
+
+        return $accounts->commitLogin($expected, $session, $this->sessions, $rehash) ? $session : null;
     }
 
     public function isExpired(AuthSession $session): bool
@@ -112,5 +111,21 @@ final readonly class SessionManager
         $this->sessions->touch($sessionId, $now);
 
         return $session->seenAt($now);
+    }
+
+    /** @param array<string, mixed> $metadata */
+    private function newSession(string $accountId, ?string $deviceId, array $metadata): AuthSession
+    {
+        $now = $this->clock->now();
+        return new AuthSession(
+            id: $this->ids->sessionId(),
+            accountId: $accountId,
+            deviceId: $deviceId,
+            createdAt: $now,
+            lastSeenAt: $now,
+            expiresAt: $now + $this->config->absoluteTtlSeconds,
+            recentAuthAt: $now,
+            metadata: $metadata,
+        );
     }
 }
