@@ -32,8 +32,8 @@ final readonly class ReadinessReport
     public function generate(): array
     {
         $checks = $this->baseChecks();
-        $checks['configuration'] = $this->configurationReadiness();
         $capabilities = new ConfiguredCapabilities($this->application->config());
+        $checks['configuration'] = $this->configurationReadiness($capabilities);
         $checks = [...$checks, ...new CoreCapabilityDiagnostics()->checks($capabilities)];
 
         if ($capabilities->enabled('auth') && $this->oauthEnabled()) {
@@ -49,22 +49,6 @@ final readonly class ReadinessReport
             'ready' => !array_any($checks, static fn(array $check): bool => !$check['ready']),
             'checks' => $checks,
         ];
-    }
-
-    /**
-     * @param array<string,array{ready:bool,detail:string}> $checks
-     * @param list<array{name:string,applicable:bool,installed:bool,state:string,detail:string}> $schemas
-     */
-    private function appendCacheSchemaRows(array &$checks, array $schemas): void
-    {
-        foreach ($schemas as $schema) {
-            if ($schema['applicable']) {
-                $checks['schema:' . $schema['name']] = [
-                    'ready' => $schema['installed'],
-                    'detail' => $schema['state'] . ': ' . $schema['detail'],
-                ];
-            }
-        }
     }
 
     /**
@@ -111,7 +95,7 @@ final readonly class ReadinessReport
         }
 
         if ($capabilities->enabled('cache')) {
-            $this->appendCacheSchemaRows(
+            $this->appendSchemaRows(
                 $checks,
                 new CacheSchemaManager($this->application)->statuses(),
             );
@@ -120,7 +104,7 @@ final readonly class ReadinessReport
 
     /**
      * @param array<string,array{ready:bool,detail:string}> $checks
-     * @param list<array{name:string,module:string,applicable:bool,installed:bool,state:string,detail:string}> $schemas
+     * @param list<array{name:string,module?:string,applicable:bool,installed:bool,state:string,detail:string}> $schemas
      */
     private function appendSchemaRows(array &$checks, array $schemas): void
     {
@@ -167,7 +151,7 @@ final readonly class ReadinessReport
      * @throws \LogicException
      * @throws \RuntimeException
      */
-    private function configurationReadiness(): array
+    private function configurationReadiness(ConfiguredCapabilities $capabilities): array
     {
         $config = $this->application->config();
         $messages = [
@@ -178,7 +162,6 @@ final readonly class ReadinessReport
             ),
         ];
 
-        $capabilities = new ConfiguredCapabilities($config);
         if ($capabilities->enabled('auth') && $config->get('auth.drivers.mfa', 'simple') === 'otp') {
             $messages = [
                 ...$messages,
