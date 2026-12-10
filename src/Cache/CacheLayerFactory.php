@@ -248,6 +248,22 @@ final readonly class CacheLayerFactory
     }
 
     /**
+     * @param array{namespace:string,explicit:bool,label:string}|null $existing
+     * @param array{namespace:string,explicit:bool,label:string} $candidate
+     * @throws ConfigurationException
+     */
+    private function assertNamespaceClaim(?array $existing, array $candidate): void
+    {
+        if ($existing !== null && (!$existing['explicit'] || !$candidate['explicit'])) {
+            throw new ConfigurationException(sprintf(
+                'Cache stores or tiers "%s" and "%s" resolve to the same namespace; configure explicit namespaces.',
+                $existing['label'],
+                $candidate['label'],
+            ));
+        }
+    }
+
+    /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
     private function assertNodePath(string $file, string $name): void
@@ -469,20 +485,17 @@ final readonly class CacheLayerFactory
         $explicit = ValueNormalizer::nullableString($store['namespace'] ?? null);
         $namespace = $explicit ?? CacheNamespace::derive($prefix, $name);
 
+        $claims = [];
+        foreach (CacheNamespace::claims($prefix, $name, $store) as $claim) {
+            $this->assertNamespaceClaim($claims[$claim['namespace']] ?? null, $claim);
+            $claims[$claim['namespace']] = $claim;
+        }
+
         foreach ($this->stores() as $otherName => $otherStore) {
-            if ($otherName === $name) {
-                continue;
-            }
-            $otherExplicit = ValueNormalizer::nullableString($otherStore['namespace'] ?? null);
-            if ($explicit !== null && $otherExplicit !== null) {
-                continue;
-            }
-            if ($namespace === ($otherExplicit ?? CacheNamespace::derive($prefix, $otherName))) {
-                throw new ConfigurationException(sprintf(
-                    'Cache stores "%s" and "%s" resolve to the same namespace; configure explicit namespaces.',
-                    $name,
-                    $otherName,
-                ));
+            if ($otherName !== $name) {
+                foreach (CacheNamespace::claims($prefix, $otherName, $otherStore) as $claim) {
+                    $this->assertNamespaceClaim($claims[$claim['namespace']] ?? null, $claim);
+                }
             }
         }
 

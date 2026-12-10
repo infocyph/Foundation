@@ -196,3 +196,46 @@ it('rejects node cache path traversal and symlink escapes consistently at readin
         rmdir($base);
     }
 });
+
+it('rejects derived tier namespace collisions before opening any cache backend', function (): void {
+    $config = new ConfigRepository([
+        'cache' => [
+            'prefix' => 'foundation:',
+            'stores' => [
+                'tiered' => [
+                    'driver' => 'tiered',
+                    'tiers' => [
+                        'a:b' => ['driver' => 'memory'],
+                        'a.b' => ['driver' => 'memory'],
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $factory = new CacheLayerFactory(
+        $config,
+        new PathManager(sys_get_temp_dir()),
+        static fn(?string $name = null): never => throw new LogicException('Unexpected database: ' . ($name ?? 'default')),
+    );
+
+    expect(fn() => $factory->make('tiered'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'same namespace');
+
+    $config->set('cache.stores', [
+        'tiered' => ['driver' => 'tiered', 'tiers' => [['driver' => 'memory']]],
+        'tiered.tier.0' => ['driver' => 'memory'],
+    ]);
+    expect(fn() => $factory->make('tiered'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'same namespace')
+        ->and(fn() => $factory->make('tiered.tier.0'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'same namespace');
+
+    $config->set('cache.stores', [
+        'tiered' => ['driver' => 'tiered', 'tiers' => [['driver' => 'memory', 'namespace' => 'tier-memory']]],
+        'tiered.tier.0' => ['driver' => 'memory', 'namespace' => 'independent-memory'],
+    ]);
+    $tiered = $factory->make('tiered');
+    $independent = $factory->make('tiered.tier.0');
+    expect($tiered->set('marker', 'tiered'))->toBeTrue()
+        ->and($independent->get('marker'))->toBeNull();
+});
