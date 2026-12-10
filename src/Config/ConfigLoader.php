@@ -361,7 +361,6 @@ final class ConfigLoader
      * @param array<string, mixed> $items
      * @return array{_format:int,_schema:string,_source:string,_type:string,_file:string}
      * @throws \RuntimeException
-     * @throws \InvalidArgumentException
      */
     private function singleCachePayload(
         array $items,

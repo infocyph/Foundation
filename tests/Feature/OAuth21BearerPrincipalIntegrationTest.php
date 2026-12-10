@@ -108,7 +108,7 @@ it('resolves account and service OAuth bearer tokens into the existing principal
             ->and($authorizer->seen[1]['principal'])->toBe($service)
             ->and($authorizer->seen[1]['ability'])->toBe('resource.read');
 
-        expect(fn() => $permission(Request::fake(), static fn(Request $request): never => throw new \RuntimeException('downstream failure')))
+        expect(fn() => $permission(Request::fake(), static fn(): never => throw new \RuntimeException('downstream failure')))
             ->toThrow(\RuntimeException::class, 'downstream failure');
         foreach ([Request::fake(), Request::fake(headers: ['Accept' => 'application/json'])] as $request) {
             $response = $exceptions->toResponse($request, new \RuntimeException('internal-secret-marker'));
@@ -200,7 +200,7 @@ it('checks OAuth resource requirements without coercion or unsafe challenge scop
     $scope = new OAuthScopeMiddleware($context, ['profile.read']);
     $audience = new OAuthAudienceMiddleware($context, ['resource']);
     $request = Request::fake();
-    $next = static fn(Request $request): Response => Response::json(['ok' => true]);
+    $next = static fn(): Response => Response::json(['ok' => true]);
 
     $context->set(new Principal('subject', metadata: [
         'auth_via' => 'oauth_bearer',

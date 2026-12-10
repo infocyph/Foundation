@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
 use Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext;
 use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
@@ -13,7 +15,8 @@ use Infocyph\Foundation\Http\Resolver\PrincipalResolverInterface;
 use Infocyph\Foundation\Http\Resolver\RequestPrincipalResolver;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use Infocyph\Webrick\Request\Request;
-use Infocyph\Webrick\Response\Response;
+use LogicException;
+use RuntimeException;
 
 it('clears OAuth account principal metadata at the persistent execution reset boundary', function (): void {
     $app = Foundation::worker(['app' => ['env' => 'testing']]);
@@ -84,6 +87,7 @@ it('restores the prior principal when request attribute projection fails', funct
     $previous = new Principal('previous');
     $context->set($previous);
     $broken = new class implements PrincipalInterface {
+        /** @throws RuntimeException */
         #[\Override]
         public function accountId(): ?string
         {
@@ -118,13 +122,13 @@ it('restores the prior principal when request attribute projection fails', funct
         }
 
         #[\Override]
-        public function resolve(Request $request): ?PrincipalInterface
+        public function resolve(Request $request): PrincipalInterface
         {
             return $this->principal;
         }
     };
     $middleware = new ResolvePrincipalMiddleware($context, new RequestPrincipalResolver(new ConfigRepository(), ['fixture' => $resolver]));
-    $next = static fn(Request $request): Response => throw new LogicException('Unexpected handler execution.');
+    $next = static fn(): never => throw new LogicException('Unexpected handler execution.');
 
     expect(fn() => $middleware(Request::fake(), $next))->toThrow(RuntimeException::class, 'Principal attribute projection failed.')
         ->and($context->get())->toBe($previous);

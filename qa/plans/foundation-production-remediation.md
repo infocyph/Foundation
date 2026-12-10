@@ -1544,3 +1544,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 
 - ResolvePrincipalMiddleware previously set the current principal before projecting request attributes outside its finally block. A custom principal/attribute projection failure could leave execution-owned state altered. Cover resolution, nullable assignment, attribute projection and downstream handler with one restoration boundary; use CurrentPrincipalContext::set's nullable contract rather than two set/clear branches. Preserve existing successful request attributes and nested execution behavior.
 - Add failure regression with previous principal and empty context. Normalize a residual formatting line from EP09d. Exact-head mandatory QA pending; no gate changes.
+
+### EP12u — Exact-head analyzer contract corrections
+
+- Head 31f9371 run 48493098614: three analysis lanes fail on the same two PHPStan and eight Psalm findings in config publication and new request-boundary regression fixtures. Remove obsolete single-layout throws tag, use exact resolver return contract, align fixture namespace, document deliberately thrown exception, and remove unused closure parameters with never return where appropriate. No production behavior change or suppressions. QA lanes still running at inspection; new-head verification pending.
