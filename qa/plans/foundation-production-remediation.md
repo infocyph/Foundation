@@ -2289,3 +2289,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bz.8b — Durable OAuth authorization epoch anchor
 
 - Add a single security_epoch column to the current OAuth authorization schema, optional readiness verification, and an explicit one-time binding contract on the existing Foundation OAuth authorization store. Epicrypt 3.4 native authorization approval/record has no epoch field; bind only the original authenticated epoch, under account-before-authorization locks, after native issuance and before returning the code. Reject missing/ineligible/stale account, nonidentical/revoked record and any already-bound record. Unbound historical rows remain 0; no upgrade to current epoch. Add native SQLite fixture controls for zero/stale/double binding and no epoch upgrade. This is a staged persistence prerequisite: issuance wiring, shared native find enforcement, introspection/refresh and fixture migration remain pending. No new table, dependency, type or gate changes. Hosted proof pending.
+
+### EP12bn — Current access-token claim fixture contract
+
+- Exact fec8d4d run 48724413152: all three analysis lanes failed; PHP 8.6 job 149778486441 identifies missing mandatory securityEpoch in OAuth21BaselineCompatibilityTest. Update the old released-contract assertion to explicitly require the new subject/actor epochs, preserving all other claim fields and resolver precedence coverage. Clean break previously authorized; no production/gate/dependency changes. Hosted verification pending.
