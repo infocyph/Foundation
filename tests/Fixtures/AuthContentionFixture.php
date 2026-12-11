@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Tests\Fixtures;
 
+use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeConsumeStatus;
+use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord as NativeRefreshTokenRecord;
+use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRotationStatus;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEmailVerificationStore;
@@ -15,6 +20,8 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRefreshTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRememberTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerSessionStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
@@ -50,6 +57,20 @@ final readonly class AuthContentionFixture
         ])), RuntimeStateContainer::execution());
         $this->factory->connection()->setQueryTimeoutMs(5000);
         $this->tables = new AuthTables();
+    }
+
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public static function oauthEpochCode(): AuthorizationCodeRecord
+    {
+        return new AuthorizationCodeRecord(str_repeat('K', 32), 'oauth-code-epoch', 1_700_000_100, hash('sha256', 'epoch-race-code'));
+    }
+
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public static function oauthEpochRefresh(bool $replacement = false): NativeRefreshTokenRecord
+    {
+        $grant = new RefreshTokenGrant('oauth-refresh-epoch', 'oauth-refresh-epoch', 'client', ['https://api.example.test'], ['profile.read'], 1_700_000_100);
+
+        return new NativeRefreshTokenRecord(str_repeat($replacement ? 'L' : 'J', 32), str_repeat('Z', 43), $grant, $replacement ? 1_700_000_003 : 1_700_000_000, 1_700_000_099);
     }
 
     /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
@@ -104,6 +125,10 @@ final readonly class AuthContentionFixture
             $permissions->assignPermissionToRole('reader', 'admin');
 
             return true;
+        }
+
+        if ($kind === 'oauth-code-epoch' || $kind === 'oauth-refresh-epoch') {
+            return $this->competeOAuthEpoch($kind, $directory, $worker);
         }
 
         if ($kind === 'pat-epoch') {
@@ -212,6 +237,36 @@ final readonly class AuthContentionFixture
         return match (true) {
             $current instanceof RefreshTokenRecord => $this->store('refresh')->rotateIfActive($current, self::token('refresh', 'family-first', $now, 'revocation-race')),
             $current instanceof RememberTokenRecord => $this->store('remember')->rotateIfActive($current, self::token('remember', 'family-first', $now, 'revocation-race')),
+        };
+    }
+
+    /** @throws \Throwable */
+    private function competeOAuthEpoch(string $kind, string $directory, string $worker): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        if ($worker === 'second') {
+            new DBLayerAccountStore($services, $this->tables)->updatePasswordHash($kind, 'reset');
+
+            return true;
+        }
+
+        if ($kind === 'oauth-code-epoch') {
+            $status = new DBLayerEpicryptAuthorizationCodeStore($services, $this->tables)->consume(self::oauthEpochCode(), 1_700_000_003);
+
+            return match ($status) {
+                AuthorizationCodeConsumeStatus::CONSUMED => true,
+                AuthorizationCodeConsumeStatus::INVALID => false,
+                default => throw new RuntimeException('Unexpected OAuth code contention result.'),
+            };
+        }
+        $status = new DBLayerEpicryptRefreshTokenStore($services, $this->tables)->rotate(self::oauthEpochRefresh(), self::oauthEpochRefresh(true), 'client', null, 1_700_000_003);
+
+        return match ($status) {
+            RefreshTokenRotationStatus::ROTATED => true,
+            RefreshTokenRotationStatus::REVOKED => false,
+            default => throw new RuntimeException('Unexpected OAuth refresh contention result.'),
         };
     }
 

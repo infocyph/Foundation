@@ -167,6 +167,55 @@ function startPersistedAuthWorker(string $directory, string $kind, string $worke
     return [$process, $pipes[1], $pipes[2]];
 }
 
+/**
+ * @throws \RuntimeException
+ * @throws \UnexpectedValueException
+ * @throws \JsonException
+ */
+function runPersistedAuthEpochRace(string $directory, string $kind): bool
+{
+    $processes = [];
+    try {
+        foreach (['first', 'second'] as $worker) {
+            $processes[] = startPersistedAuthWorker($directory, $kind, $worker, time());
+        }
+        AuthContentionFixture::waitFor($directory . '/ready-first');
+        AuthContentionFixture::waitFor($directory . '/ready-second');
+        touch($directory . '/start');
+        foreach ($processes as $index => [$process, $stdout, $stderr]) {
+            $output = stream_get_contents($stdout);
+            $error = stream_get_contents($stderr);
+            fclose($stdout);
+            fclose($stderr);
+            $exit = proc_close($process);
+            unset($processes[$index]);
+            if ($output === false || $error === false || $exit !== 0) {
+                throw new RuntimeException('Auth epoch worker failed: ' . ($error === false ? '' : $error) . ($output === false ? '' : $output));
+            }
+        }
+        $first = json_decode((string) file_get_contents($directory . '/result-first'), true, flags: JSON_THROW_ON_ERROR);
+        $second = json_decode((string) file_get_contents($directory . '/result-second'), true, flags: JSON_THROW_ON_ERROR);
+        if (!is_array($first) || !is_bool($first['changed'] ?? null) || !is_array($second) || ($second['changed'] ?? null) !== true) {
+            throw new \UnexpectedValueException('Auth epoch worker result is malformed.');
+        }
+
+        return $first['changed'];
+    } finally {
+        foreach ($processes as [$process, $stdout, $stderr]) {
+            proc_terminate($process);
+            fclose($stdout);
+            fclose($stderr);
+            proc_close($process);
+        }
+        foreach (['ready-first', 'ready-second', 'result-first', 'result-second', 'start'] as $name) {
+            $path = $directory . '/' . $name;
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+}
+
 it('commits one persisted auth transition across independent competing processes', function (string $driver): void {
     $directory = sys_get_temp_dir() . '/foundation-auth-process-' . bin2hex(random_bytes(6));
     mkdir($directory, 0700);
@@ -1098,7 +1147,6 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
     $created = false;
-    $processes = [];
 
     try {
         expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
@@ -1145,28 +1193,7 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($accounts->createIfAbsent(new Account('pat-race-owner', 'pat-race@example.test')))->toBeTrue();
         $race = AuthContentionFixture::patEpochRecord();
         expect($store->create($race))->toBeTrue();
-        foreach (['first', 'second'] as $worker) {
-            $processes[] = startPersistedAuthWorker($directory, 'pat-epoch', $worker, time());
-        }
-        AuthContentionFixture::waitFor($directory . '/ready-first');
-        AuthContentionFixture::waitFor($directory . '/ready-second');
-        touch($directory . '/start');
-        foreach ($processes as $index => [$process, $stdout, $stderr]) {
-            $output = stream_get_contents($stdout);
-            $error = stream_get_contents($stderr);
-            fclose($stdout);
-            fclose($stderr);
-            $exit = proc_close($process);
-            unset($processes[$index]);
-            if ($output === false || $error === false || $exit !== 0) {
-                throw new RuntimeException('PAT epoch worker failed: ' . ($error === false ? '' : $error) . ($output === false ? '' : $output));
-            }
-        }
-        $result = json_decode((string) file_get_contents($directory . '/result-first'), true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($result) || !is_bool($result['changed'] ?? null)) {
-            throw new \UnexpectedValueException('PAT epoch worker result is malformed.');
-        }
-        $bound = $result['changed'];
+        $bound = runPersistedAuthEpochRace($directory, 'pat-epoch');
         expect($accounts->findById('pat-race-owner')?->securityEpoch())->toBe(2)
             ->and($store->find($race->tokenId))->toBeNull()
             ->and($store->touch($race->tokenId, 'pat-race-owner', 205, 0))->toBeNull()
@@ -1180,12 +1207,6 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($revision)->toBe(5)
             ->and($database->transactionLevel())->toBe(0);
     } finally {
-        foreach ($processes as [$process, $stdout, $stderr]) {
-            proc_terminate($process);
-            fclose($stdout);
-            fclose($stderr);
-            proc_close($process);
-        }
         if ($created) {
             $schema->dropIfExists($tables->personalAccessTokens());
             $schema->dropIfExists($tables->personalAccessTokenSubjects());
@@ -1266,7 +1287,9 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the OAuth claims fixture.');
     }
-    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $configuration = persistedAuthConnection($driver, $directory);
+    file_put_contents($directory . '/connection.json', json_encode($configuration, JSON_THROW_ON_ERROR));
+    $fixture = new AuthContentionFixture($configuration);
     $database = $fixture->factory->connection();
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
@@ -1454,6 +1477,41 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             ->and($status->revoke('issuer', 'first', 1_700_000_006)?->revokedAt)->toBe(1_700_000_005)
             ->and($authorizations->revoke('authorization-1', 1_700_000_005)?->revokedAt)->toBe(1_700_000_005)
             ->and($authorizations->revoke('authorization-1', 1_700_000_006)?->revokedAt)->toBe(1_700_000_005);
+
+        // Independent connections race code consumption and refresh rotation
+        // against the owning account's password reset in separate ceremonies.
+        foreach (['oauth-code-epoch', 'oauth-refresh-epoch'] as $kind) {
+            expect($accounts->createIfAbsent(new Account($kind, $kind . '@example.test')))->toBeTrue();
+            $epochAuthorization = new OAuthAuthorizationRecord(
+                authorizationId: $kind,
+                subject: $kind,
+                clientId: 'client',
+                scopes: ['profile.read'],
+                audiences: ['https://api.example.test'],
+                authorizedAt: 1_700_000_000,
+                expiresAt: 1_700_000_100,
+            );
+            expect($authorizations->create($epochAuthorization))->toBeTrue()
+                ->and($authorizations->bindAccountEpoch($epochAuthorization, 1, $accounts))->toBeTrue();
+            if ($kind === 'oauth-code-epoch') {
+                $epochCode = AuthContentionFixture::oauthEpochCode();
+                expect($codes->create($epochCode))->toBeTrue();
+                $changed = runPersistedAuthEpochRace($directory, $kind);
+                $consumedAt = $database->table($tables->oauthAuthorizationCodeStates())->where('id', '=', $epochCode->codeId)->value('consumed_at');
+                expect($changed ? \foundationFixtureInteger($consumedAt) : $consumedAt)->toBe($changed ? 1_700_000_003 : null)
+                    ->and($codes->consume($epochCode, 1_700_000_004))->toBe(AuthorizationCodeConsumeStatus::INVALID);
+            } else {
+                $epochRefresh = AuthContentionFixture::oauthEpochRefresh();
+                $replacement = AuthContentionFixture::oauthEpochRefresh(true);
+                expect($refresh->create($epochRefresh))->toBeTrue();
+                $changed = runPersistedAuthEpochRace($directory, $kind);
+                expect($refresh->inspect($epochRefresh, 1_700_000_004))->toBe($changed ? RefreshTokenInspectionStatus::CONSUMED : RefreshTokenInspectionStatus::REVOKED)
+                    ->and($refresh->inspect($replacement, 1_700_000_004))->toBe($changed ? RefreshTokenInspectionStatus::REVOKED : RefreshTokenInspectionStatus::INVALID)
+                    ->and($refresh->rotate($epochRefresh, $replacement, 'client', null, 1_700_000_004))->toBe(RefreshTokenRotationStatus::REVOKED);
+            }
+            expect($accounts->findById($kind)?->securityEpoch())->toBe(2)
+                ->and($authorizations->bindAccountEpoch($epochAuthorization, 2, $accounts))->toBeFalse();
+        }
     } finally {
         if ($created) {
             foreach (array_reverse($tables->oauth()) as $table) {

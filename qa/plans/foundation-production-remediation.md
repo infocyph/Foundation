@@ -2401,3 +2401,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12bx — Resolve remaining MFA fixture typing and formatting
 
 - Exact c61122b run 48740305305: PHP 8.6 analysis 149830922214 passed Psalm/audit; PHPStan retained two diagnostics for the negatively typed closure in Foundation4SecurityFeedbackTest. Call the typed native parser directly with known string-keyed arrays, retaining every negative assertion. Stable QA 149830922452 reported only MfaManager Pint; split nested multiline hash arguments into a typed identity expression and align conditional formatting. No gates, suppression, behavior or dependency changes. Hosted proof pending.
+
+### B16R02 / EP08bz.11a — OAuth account epoch contention across all five SQL engines
+
+- Reuse the PAT independent-process barrier in a shared fixture function; verify both worker outcomes and clean barrier/process resources in finally. Extend five-engine OAuth native persistence fixture with distinct bound authorization owners and independent code-consume/password-reset and refresh-rotate/password-reset races. Require correct status precedence and exact committed consumption/rotation evidence for either valid ordering, reject old credentials and rebinding after reset. No production code, gate, dependency or test exclusion changes. Hosted proof pending.
