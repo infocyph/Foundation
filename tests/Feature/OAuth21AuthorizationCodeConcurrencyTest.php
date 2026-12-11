@@ -23,7 +23,7 @@ use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
 use Throwable;
 
-it('allows exactly one authorization-code redemption across two independent processes', function (): void {
+it('serializes authorization-code redemption and account invalidation across independent processes', function (bool $reset): void {
     DB::purge();
     $root = dirname(__DIR__, 2);
     $directory = sys_get_temp_dir() . '/foundation-oauth-code-race-' . bin2hex(random_bytes(6));
@@ -61,6 +61,7 @@ require $argv[1] . '/vendor/autoload.php';
 
 use Infocyph\DBLayer\DB;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -84,10 +85,15 @@ $tables = new AuthTables();
 try {
     touch($result . '.ready');
     AuthContentionFixture::waitFor($barrier);
-    $status = strtolower(new DBLayerEpicryptAuthorizationCodeStore($services, $tables)->consume(
-        new AuthorizationCodeRecord($codeHash, 'authorization-1', (int) $now + 300, $redirectHash),
-        (int) $now,
-    )->name);
+    if ($name === 'reset') {
+        new DBLayerAccountStore($services, $tables)->updatePasswordHash('code-owner', 'reset');
+        $status = 'reset';
+    } else {
+        $status = strtolower(new DBLayerEpicryptAuthorizationCodeStore($services, $tables)->consume(
+            new AuthorizationCodeRecord($codeHash, 'authorization-1', (int) $now + 300, $redirectHash),
+            (int) $now,
+        )->name);
+    }
     file_put_contents($result, $status);
 } catch (Throwable $exception) {
     file_put_contents($result, 'error:' . $exception::class . ':' . $exception->getMessage());
@@ -115,7 +121,7 @@ PHP;
             $codeHash, $redirectHash, (string) $now,
         ]);
         $processB = oauth21StartContentionProcess([
-            PHP_BINARY, $script, $root, $database, $barrier, $resultB, 'contender-b',
+            PHP_BINARY, $script, $root, $database, $barrier, $resultB, $reset ? 'reset' : 'contender-b',
             $codeHash, $redirectHash, (string) $now,
         ]);
 
@@ -130,8 +136,9 @@ PHP;
         ];
         sort($statuses, SORT_STRING);
 
+        $allowed = $reset ? [['consumed', 'reset'], ['invalid', 'reset']] : [['consumed', 'replayed']];
         expect([$exitA, $exitB])->toBe([0, 0])
-            ->and($statuses)->toBe(['consumed', 'replayed']);
+            ->and(in_array($statuses, $allowed, true))->toBeTrue();
 
         $verify = new DBLayerFactory(new DatabaseConnectionResolver(new ConfigRepository([
             'database' => [
@@ -144,7 +151,15 @@ PHP;
             ->where('id', '=', $codeHash)
             ->get();
         expect($rows)->toHaveCount(1)
-            ->and($rows[0]['consumed_at'] ?? null)->not->toBeNull();
+            ->and(($rows[0]['consumed_at'] ?? null) !== null)->toBe(in_array('consumed', $statuses, true));
+
+        if ($reset) {
+            $verificationServices = new RuntimeStateContainer([DBLayerFactory::class => $verify]);
+            $owner = new DBLayerAccountStore($verificationServices, $tables);
+            $codes = new DBLayerEpicryptAuthorizationCodeStore($verificationServices, $tables);
+            expect($owner->findById('code-owner')?->securityEpoch())->toBe(2)
+                ->and($codes->consume(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash), $now)->name)->toBe('INVALID');
+        }
     } finally {
         DB::purge();
         oauth21CleanupContentionFiles([
@@ -159,7 +174,7 @@ PHP;
             $database . '-wal',
         ], $directory);
     }
-});
+})->with([false, true]);
 
 /**
  * @throws \RuntimeException

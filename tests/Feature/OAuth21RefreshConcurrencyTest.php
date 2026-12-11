@@ -59,6 +59,7 @@ require $argv[1] . '/vendor/autoload.php';
 use Infocyph\DBLayer\DB;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -103,13 +104,18 @@ while (!is_file($barrier)) {
     usleep(1000);
 }
 try {
-    $outcome = match ($operation) {
-        'create' => $store->create($replacement) ? 'created' : 'conflict',
-        'family-revoke' => $store->revokeFamily($currentId, (int) $now) ? 'family_revoked' : 'unknown',
-        'authorization-revoke' => 'authorization_' . $store->revokeAuthorization('authorization-1', (int) $now),
-        'rotate' => strtolower($store->rotate($current, $replacement, 'oc_concurrent', null, (int) $now)->name),
-        default => throw new RuntimeException('Unknown refresh contention operation.'),
-    };
+    if ($operation === 'account-reset') {
+        new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), new AuthTables())->updatePasswordHash('account-1', 'reset');
+        $outcome = 'reset';
+    } else {
+        $outcome = match ($operation) {
+            'create' => $store->create($replacement) ? 'created' : 'conflict',
+            'family-revoke' => $store->revokeFamily($currentId, (int) $now) ? 'family_revoked' : 'unknown',
+            'authorization-revoke' => 'authorization_' . $store->revokeAuthorization('authorization-1', (int) $now),
+            'rotate' => strtolower($store->rotate($current, $replacement, 'oc_concurrent', null, (int) $now)->name),
+            default => throw new RuntimeException('Unknown refresh contention operation.'),
+        };
+    }
     file_put_contents($result, $outcome);
 } catch (Throwable $exception) {
     file_put_contents($result, 'error:' . $exception::class . ':' . $exception->getMessage());
@@ -149,6 +155,7 @@ PHP;
             'create' => ['create', 'create'],
             'family-revoke' => ['rotate', 'family-revoke'],
             'authorization-revoke' => ['rotate', 'authorization-revoke'],
+            'account-reset' => ['rotate', 'account-reset'],
             default => ['rotate', 'rotate'],
         };
         DB::purge();
@@ -176,6 +183,7 @@ PHP;
             'create' => [['conflict', 'created']],
             'family-revoke' => [['family_revoked', 'revoked'], ['family_revoked', 'rotated']],
             'authorization-revoke' => [['authorization_1', 'revoked'], ['authorization_1', 'rotated']],
+            'account-reset' => [['reset', 'revoked'], ['reset', 'rotated']],
             default => [['reused', 'rotated']],
         };
         expect([$exitA, $exitB])->toBe([0, 0])
@@ -189,7 +197,18 @@ PHP;
         $rotated = in_array('rotated', $statuses, true);
         expect($rows)->toHaveCount($rotated ? 2 : 1);
         foreach ($rows as $row) {
-            expect(($row['revoked_at'] ?? null) !== null)->toBe($scenario !== 'create');
+            expect(($row['revoked_at'] ?? null) !== null)->toBe(!in_array($scenario, ['create', 'account-reset'], true));
+        }
+
+        if ($scenario === 'account-reset') {
+            $verificationServices = new RuntimeStateContainer([DBLayerFactory::class => $verify]);
+            $owner = new DBLayerAccountStore($verificationServices, $tables);
+            $refresh = new DBLayerEpicryptRefreshTokenStore($verificationServices, $tables);
+            $predecessor = new RefreshTokenRecord($currentId, $familyId, $grant, $now - 10, $expiresAt - 1);
+            $successor = new RefreshTokenRecord(str_repeat('B', 32), $familyId, $grant, $now, $expiresAt - 1);
+            expect($owner->findById('account-1')?->securityEpoch())->toBe(2)
+                ->and($refresh->inspect($predecessor, $now)->name)->toBe($rotated ? 'CONSUMED' : 'REVOKED')
+                ->and($refresh->inspect($successor, $now)->name)->toBe($rotated ? 'REVOKED' : 'INVALID');
         }
 
         if ($rotated) {
@@ -212,7 +231,7 @@ PHP;
             $database . '-wal',
         ], $directory);
     }
-})->with(['replay', 'family-revoke', 'authorization-revoke', 'create']);
+})->with(['replay', 'family-revoke', 'authorization-revoke', 'create', 'account-reset']);
 
 function oauth21RefreshConcurrencyFactory(string $database, string $name): DBLayerFactory
 {
