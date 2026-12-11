@@ -114,7 +114,7 @@ final readonly class ModuleFeaturePlanner
         }
 
         foreach ($state['packages'] as $package => $packageState) {
-            if ($packageState['version'] === null) {
+            if (!$packageState['direct'] || $packageState['version'] === null) {
                 $blockers[] = sprintf('Install required package %s before enabling %s.', $package, $id);
             }
         }

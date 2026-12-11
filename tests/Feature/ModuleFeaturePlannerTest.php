@@ -394,3 +394,15 @@ it('retains disabled conditional owners during a mixed bulk removal', function (
         ->and($plan['effects']['remove'])->toBe(['infocyph/pathwise'])
         ->and($planner->plan('remove', array_reverse($requested), $context))->toBe($plan);
 });
+
+it('requires direct Composer ownership before activating a transitively installed optional feature', function (): void {
+    $planner = new ModuleFeaturePlanner();
+    $context = f4FeatureFixture();
+    $context['installed']['infocyph/pathwise'] = '4.3';
+    $blocked = $planner->plan('enable', ['data.filesystem'], $context);
+    expect($blocked['applicable'])->toBeFalse()
+        ->and($blocked['blockers'])->toContain('Install required package infocyph/pathwise before enabling data.filesystem.')
+        ->and($planner->plan('install', ['data.filesystem'], $context)['effects']['require'])->toBe(['infocyph/pathwise' => '^4.3']);
+    $context['root_requirements']['infocyph/pathwise'] = '^4.3';
+    expect($planner->plan('enable', ['data.filesystem'], $context)['applicable'])->toBeTrue();
+});

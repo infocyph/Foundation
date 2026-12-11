@@ -2602,3 +2602,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R07n — Align replay store fallback with readiness policy
 
 - CONFIG-04, SEC-01: runtime protected receiver now follows existing readiness fallback when a profile store is absent, blank or non-string. Both resolve the configured default store and still require host-visible atomic fail-closed topology in production. Previously readiness inspected the default while runtime rejected a blank override. Add parity controls for four inputs against an unsafe default; fail before lazy backend resolution. Hosted verification pending; no new types, dependencies or weakened topology checks.
+
+### B13a.10 — Require explicit Composer ownership at activation
+
+- DATA-01, OPS-07: installation already promotes transitive optional packages to direct root ownership, but enable previously accepted them based solely on installed version. Enforce the same ownership requirement at activation so unrelated package removal cannot silently invalidate an enabled feature. Preserve compatible version checks and conditional prerequisite validation; direct but absent packages still block. Add transitive-to-direct reconciliation control. Intentional lifecycle contract tightening; hosted verification pending, no dependency or gate changes.
