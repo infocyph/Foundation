@@ -11,6 +11,7 @@ use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Cache\FoundationCacheKey;
@@ -23,6 +24,7 @@ final readonly class PasswordlessManager
         private TtlStoreInterface $ttl,
         private int $ttlSeconds,
         private AccountProviderInterface $accounts,
+        private LockoutStoreInterface $locks,
     ) {}
 
     /**
@@ -34,7 +36,7 @@ final readonly class PasswordlessManager
     {
         $account = $this->accounts->findByIdentifier($identifier);
         $destination = $account === null ? null : $this->destination($account);
-        if ($account === null || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1 || $destination === null) {
+        if ($account === null || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1 || $destination === null || $this->locks->isLocked($account->id())) {
             return new PasswordlessResult(PasswordlessStatus::INVALID, code: 'passwordless_invalid_account', context: $context);
         }
 
@@ -116,6 +118,7 @@ final readonly class PasswordlessManager
         return $account !== null && $account->id() === $state['account_id']
             && $account->status() === AccountStatus::ACTIVE && $account->securityEpoch() === $state['security_epoch']
             && $account->identifier() === $state['identifier'] && $this->destination($account) === $state['destination']
+            && $this->locks->allowsAuthentication($this->accounts, $account->id(), $state['security_epoch'])
             ? $account : null;
     }
 }

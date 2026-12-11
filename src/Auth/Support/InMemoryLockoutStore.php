@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Support;
 
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 
@@ -18,6 +20,19 @@ final class InMemoryLockoutStore implements LockoutStoreInterface
     public function __construct(
         private readonly ClockInterface $clock = new SystemClock(),
     ) {}
+
+    /** @throws \LogicException */
+    #[\Override]
+    public function allowsAuthentication(AccountProviderInterface $accounts, string $accountId, int $securityEpoch): bool
+    {
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory authentication admission requires the in-memory account owner.');
+        }
+        $account = $accounts->findById($accountId);
+
+        return $account !== null && $account->id() === $accountId && $account->status() === AccountStatus::ACTIVE
+            && $securityEpoch > 0 && $account->securityEpoch() === $securityEpoch && !$this->isLocked($accountId);
+    }
 
     #[\Override]
     public function isLocked(string $accountId): bool

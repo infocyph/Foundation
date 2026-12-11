@@ -5,11 +5,25 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 
 final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements LockoutStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function allowsAuthentication(AccountProviderInterface $accounts, string $accountId, int $securityEpoch): bool
+    {
+        $connection = $this->accountConnection($accounts);
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('Authentication admission requires a fresh owning transaction.');
+        }
+
+        return $connection->transaction(fn(Connection $connection): bool => $this->lockEligibleAccount($connection, $accountId, $securityEpoch)
+            && !$this->isLocked($accountId, true), 3) === true;
+    }
+
     /**
      * @throws \RuntimeException
      * @throws \LogicException

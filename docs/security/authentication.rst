@@ -354,3 +354,15 @@ existing caller transaction is not accepted for this authentication operation.
 Registration remains a distinct authenticated account operation, not a new
 login. Custom passkey managers require a lockout manager, and custom credential
 stores must honor the lockout owner supplied to account-bound assertion CAS.
+
+Passwordless authentication rejects issuance to an actively locked account.
+Redemption first consumes the one-time cache state, then verifies the original
+identity and destination and accepts only at an active account epoch with no
+active lockout. Native admission uses an account-owned transaction with a
+locking read of lockout state. A rejected presentation remains consumed;
+unused links may still be presented after a temporary lockout expires or is
+explicitly removed, provided the original epoch and destination remain valid.
+The cache consumption and database admission are not a distributed transaction;
+a database/provider failure after consumption requires a fresh link. Custom
+lockout stores must implement the authoritative ``allowsAuthentication()``
+contract. This admission does not itself create a session.
