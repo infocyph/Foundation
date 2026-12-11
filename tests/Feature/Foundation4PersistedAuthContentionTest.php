@@ -1313,6 +1313,24 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
                 ->and($loginSessions->find($later->id)?->accountId)->toBe($kind);
         }
 
+        foreach (['login-reset-race', 'rotation-reset-race'] as $kind) {
+            expect($accounts->createIfAbsent(new Account($kind, $kind . '@example.test', passwordHash: 'verified')))->toBeTrue();
+            $source = new AuthSession($kind . '-source', $kind, null, $now, $now, $now + 300, securityEpoch: 1);
+            $loginSessions->create($source);
+            $accepted = runPersistedAuthEpochRace($directory, $kind);
+            expect($accounts->findById($kind)?->securityEpoch())->toBe(2)
+                ->and($accounts->findById($kind)?->passwordHash())->toBe('reset')
+                ->and($loginSessions->find($kind . '-replacement')?->securityEpoch)->toBe($accepted ? 1 : null)
+                ->and($loginSessions->find($source->id)?->securityEpoch)->toBe($kind === 'rotation-reset-race' && $accepted ? null : 1)
+                ->and($loginSessions->accept($source->id, $now, $accounts))->toBeNull()
+                ->and($loginSessions->accept($kind . '-replacement', $now, $accounts))->toBeNull();
+            $fresh = $accounts->findById($kind);
+            \PHPUnit\Framework\Assert::assertNotNull($fresh);
+            $freshSession = new AuthSession($kind . '-fresh', $kind, null, $now, $now, $now + 300, securityEpoch: 2);
+            expect($accounts->commitLogin($fresh, $freshSession, $loginSessions, $loginLocks))->toBeTrue()
+                ->and($loginSessions->accept($freshSession->id, $now, $accounts)?->securityEpoch)->toBe(2);
+        }
+
         foreach (['lockout-duration-race', 'lockout-indefinite-race'] as $kind) {
             expect($accounts->createIfAbsent(new Account($kind, $kind . '@example.test')))->toBeTrue()
                 ->and(runPersistedAuthEpochRace($directory, $kind))->toBeTrue();

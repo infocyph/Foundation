@@ -147,6 +147,10 @@ final readonly class AuthContentionFixture
             return $this->competeLockoutDuration($kind, $directory, $worker);
         }
 
+        if (in_array($kind, ['login-reset-race', 'rotation-reset-race'], true)) {
+            return $this->competeSessionEpoch($kind, $directory, $worker, $now);
+        }
+
         if ($kind === 'pat-epoch') {
             return $this->competePatEpoch($directory, $worker);
         }
@@ -304,6 +308,41 @@ final readonly class AuthContentionFixture
         $locks->lock($kind, $worker === 'first' ? LockoutReason::ADMINISTRATIVE : LockoutReason::TOO_MANY_LOGIN_ATTEMPTS, $deadline);
 
         return true;
+    }
+
+    /** @throws \Throwable */
+    private function competeSessionEpoch(string $kind, string $directory, string $worker, int $now): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $accounts = new DBLayerAccountStore($services, $this->tables);
+        $sessions = $this->store('session');
+        $expected = $accounts->findById($kind);
+        if ($expected === null) {
+            throw new RuntimeException('Missing session epoch contention account.');
+        }
+
+        $current = $sessions->find($kind . '-source');
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+
+        if ($worker === 'second') {
+            $accounts->updatePasswordHash($kind, 'reset');
+
+            return true;
+        }
+
+        $replacement = new AuthSession($kind . '-replacement', $kind, null, $now, $now, $now + 300, securityEpoch: $expected->securityEpoch());
+        if ($kind === 'login-reset-race') {
+            $locks = new DBLayerLockoutStore($services, $this->tables, new SystemClock());
+
+            return $accounts->commitLogin($expected, $replacement, $sessions, $locks, 'rehash');
+        }
+
+        if ($current === null) {
+            throw new RuntimeException('Missing session rotation source.');
+        }
+
+        return $sessions->rotate($current, $replacement, $now, $accounts);
     }
 
     /** @throws \Throwable */
