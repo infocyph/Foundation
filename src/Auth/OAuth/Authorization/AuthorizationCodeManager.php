@@ -168,7 +168,7 @@ final readonly class AuthorizationCodeManager
 
         return new OAuthAuthorizationCodeIssue(
             code: $issued->token,
-            authorization: $this->authorization($issued->authorization),
+            authorization: $this->authorization($issued->authorization, $securityEpoch),
             expiresAt: $issued->code->expiresAt,
         );
     }
@@ -225,7 +225,7 @@ final readonly class AuthorizationCodeManager
         };
     }
 
-    private function authorization(OAuthAuthorizationRecord $record): OAuthAuthorization
+    private function authorization(OAuthAuthorizationRecord $record, int $securityEpoch): OAuthAuthorization
     {
         return new OAuthAuthorization(
             id: $record->authorizationId,
@@ -236,6 +236,7 @@ final readonly class AuthorizationCodeManager
             createdAt: $record->authorizedAt,
             expiresAt: $record->expiresAt,
             revokedAt: $record->revokedAt,
+            securityEpoch: $securityEpoch,
         );
     }
 }

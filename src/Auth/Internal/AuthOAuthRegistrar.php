@@ -342,7 +342,7 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         $this->recipe(OAuthAccessTokenValidator::class, OAuthAccessTokenValidator::class, [
             $this->ref(OAuthResourceAccessTokenValidator::class),
             $this->ref(OAuthClientManager::class),
-            $this->ref(EpicryptAuthorizationStore::class),
+            $this->ref(OAuthAuthorizationStoreInterface::class),
             $this->ref(AccountProviderInterface::class),
         ]);
         $this->recipe(OAuthTokenManager::class, OAuthTokenManager::class, [
@@ -361,6 +361,8 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         $this->recipe(OAuthIntrospectionManager::class, OAuthIntrospectionManager::class, [
             $this->ref(OAuthIntrospectionEndpoint::class),
             $this->ref(EpicryptOAuthClientAuthenticationAdapter::class),
+            $this->ref(OAuthAuthorizationStoreInterface::class),
+            $this->ref(ClockInterface::class),
         ]);
         $this->recipe(AuthorizationServerMetadata::class, AuthorizationServerMetadata::class, [
             $this->ref(ConfigRepository::class),

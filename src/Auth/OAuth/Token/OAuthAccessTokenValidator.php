@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\OAuth\Token;
 
-use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
-use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface as EpicryptAuthorizationStore;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthResourceAccessTokenValidator;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorization;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClientManager;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Exception\OAuthTokenException;
 
 final readonly class OAuthAccessTokenValidator
@@ -19,7 +18,7 @@ final readonly class OAuthAccessTokenValidator
     public function __construct(
         private OAuthResourceAccessTokenValidator $validator,
         private OAuthClientManager $clients,
-        private EpicryptAuthorizationStore $authorizations,
+        private OAuthAuthorizationStoreInterface $authorizations,
         private AccountProviderInterface $accounts,
     ) {}
 
@@ -85,7 +84,9 @@ final readonly class OAuthAccessTokenValidator
         $account = null;
         if ($authorization->accountId !== null) {
             $account = $this->accounts->findById($authorization->accountId);
-            if ($account === null || $account->status() !== AccountStatus::ACTIVE) {
+            if ($account === null || $account->id() !== $authorization->accountId || $account->status() !== AccountStatus::ACTIVE
+                || $authorization->securityEpoch !== $account->securityEpoch()
+            ) {
                 throw new OAuthTokenException('OAuth access token is inactive.');
             }
         }
@@ -181,8 +182,12 @@ final readonly class OAuthAccessTokenValidator
             );
         }
 
-        $record = $this->authorizations->find($claims->authorizationId);
-        if (!$record instanceof OAuthAuthorizationRecord) {
+        $bound = $this->authorizations->findBound($claims->authorizationId);
+        if ($bound === null) {
+            throw new OAuthTokenException('OAuth authorization is inactive.');
+        }
+        $record = $bound['record'];
+        if ($record->revokedAt !== null || $record->subject !== $claims->subject || $record->clientId !== $claims->clientId) {
             throw new OAuthTokenException('OAuth authorization is inactive.');
         }
 
@@ -195,6 +200,7 @@ final readonly class OAuthAccessTokenValidator
             createdAt: $record->authorizedAt,
             expiresAt: $record->expiresAt,
             revokedAt: $record->revokedAt,
+            securityEpoch: $bound['securityEpoch'],
         );
     }
 }

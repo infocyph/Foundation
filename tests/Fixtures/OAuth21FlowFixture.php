@@ -317,6 +317,8 @@ final class OAuth21FlowFixture
         $this->introspection = new OAuthIntrospectionManager(
             new OAuthIntrospectionEndpoint($nativeAccess, $this->refreshTokens),
             $authentication,
+            $this->epicryptAuthorizations,
+            $this->clock,
         );
         $this->accessTokens = new OAuth21AccessTokenHarness($nativeAccess);
     }
