@@ -2317,3 +2317,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12bo — OAuth analyzer, OIDC and administrative revocation corrections
 
 - Exact 3a24487 run 48726002678: 15 mandatory pass, 9 fail, 6 deferred. PHP 8.6 analysis job 149783817969 reports three PHPStan errors (issue complexity 14, mixed integer cast, redundant native passkey assertion) and one unused fixture class in Psalm. Extract authenticated epoch validation, use existing fixture integer boundary, remove redundant assertion and obsolete OAuth21FlowAccount. Stable QA job 149783817959: 1209 passed, 7 failed (five native engine fixture schemas missing account table, one CLI revocation, one OIDC consent principal). CLI revocation uses authoritative mutation result, not epoch-filtered protocol lookup, retaining stale administrative revocation. OIDC fixture supplies accepted epoch without changing auth time controls. Five-engine schema correction next batch. No suppression or gate changes. Hosted proof pending.
+
+### EP12bp — Five-engine OAuth fixture account ownership
+
+- Address remaining five Pest failures from 3a24487: install base account schema alongside OAuth tables in native claim fixture, persist exact subject and bind the original authorization epoch inside the existing owning transaction, clean up all installed tables. Retain exact-case, collision, revocation, replay and nested-transaction assertions across SQLite, MySQL, MariaDB, PostgreSQL and SQL Server. Hosted proof pending. No production or gate changes.

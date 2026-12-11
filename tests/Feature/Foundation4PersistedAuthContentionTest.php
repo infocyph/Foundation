@@ -1224,7 +1224,7 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             expect($schema->hasTable($table))->toBeFalse();
         }
         $created = true;
-        new MigrationRunner($database, [new AuthOAuthRevisionSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
+        new MigrationRunner($database, [new AuthSchema($tables), new AuthOAuthRevisionSchema($tables)], table: 'foundation_oauth_claim_migrations')->run();
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $replay = new DBLayerEpicryptJwtReplayStore($services, $tables);
         $status = new DBLayerEpicryptAccessTokenStatusStore($services, $tables);
@@ -1232,6 +1232,8 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         $refresh = new DBLayerEpicryptRefreshTokenStore($services, $tables);
         $codes = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
         $authorizations = new DBLayerEpicryptOAuthAuthorizationStore($services, $tables);
+        $accounts = new DBLayerAccountStore($services, $tables);
+        $accounts->save(new Account('subject', 'oauth-claim@example.test'));
         $code = new AuthorizationCodeRecord(str_repeat('D', 32), 'authorization-1', 1_700_000_100, hash('sha256', 'claim-code-state'));
         $authorization = new OAuthAuthorizationRecord(
             authorizationId: 'authorization-1',
@@ -1247,7 +1249,7 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         $sameFamily = new RefreshTokenRecord(str_repeat('B', 32), $first->familyId, $grant, 1_700_000_001, 1_700_000_099);
         $second = new RefreshTokenRecord(str_repeat('B', 32), str_repeat('G', 43), $grant, 1_700_000_001, 1_700_000_099);
 
-        $database->transaction(function () use ($replay, $status, $record, $refresh, $first, $sameFamily, $second, $codes, $code, $authorizations, $authorization): void {
+        $database->transaction(function () use ($replay, $status, $record, $refresh, $first, $sameFamily, $second, $codes, $code, $authorizations, $authorization, $accounts): void {
             expect($replay->consume('issuer', 'first', $record->expiresAt))->toBeTrue()
                 ->and($replay->consume('issuer', 'first', $record->expiresAt))->toBeFalse()
                 ->and($status->create($record))->toBeTrue()
@@ -1258,6 +1260,7 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
                 ->and($codes->create($code))->toBeFalse()
                 ->and($authorizations->create($authorization))->toBeTrue()
                 ->and($authorizations->create($authorization))->toBeFalse()
+                ->and($authorizations->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue()
                 ->and($authorizations->find('authorization-1')?->subject)->toBe('subject')
                 ->and($refresh->create($first))->toBeTrue()
                 ->and($refresh->create($first))->toBeFalse()
@@ -1401,6 +1404,9 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
     } finally {
         if ($created) {
             foreach (array_reverse($tables->oauth()) as $table) {
+                $schema->dropIfExists($table);
+            }
+            foreach (array_reverse($tables->all()) as $table) {
                 $schema->dropIfExists($table);
             }
             $schema->dropIfExists('foundation_oauth_claim_migrations');
