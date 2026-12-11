@@ -88,7 +88,6 @@ final readonly class PasswordlessManager
             return $identifier;
         }
 
-        /** @var mixed $email */
         $email = $account->metadata()['email'] ?? null;
 
         return is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;

@@ -24,9 +24,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
-        return $this->connection()->transaction(function (Connection $transaction) use ($record): bool {
-            return $this->createTransaction($transaction, $record);
-        }, self::ROTATION_TRANSACTION_ATTEMPTS) === true;
+        return $this->connection()->transaction(fn(Connection $transaction): bool => $this->createTransaction($transaction, $record), self::ROTATION_TRANSACTION_ATTEMPTS) === true;
     }
 
     /**

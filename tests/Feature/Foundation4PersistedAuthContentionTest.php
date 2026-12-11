@@ -1101,12 +1101,13 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
             ->and($schema->hasTable($tables->personalAccessTokenSubjects()))->toBeFalse();
         $created = true;
-        new MigrationRunner($database, [new AuthPersonalAccessTokenSchema($tables)], table: 'foundation_pat_subject_migrations')->run();
+        new MigrationRunner($database, [new AuthSchema($tables), new AuthPersonalAccessTokenSchema($tables)], table: 'foundation_pat_subject_migrations')->run();
 
-        $store = new DBLayerEpicryptPersonalAccessTokenStore(
-            new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
-            $tables,
-        );
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
+        $store = new DBLayerEpicryptPersonalAccessTokenStore($services, $tables);
+        $accounts = new DBLayerAccountStore($services, $tables);
+        expect($accounts->createIfAbsent(new Account('owner', 'pat-owner@example.test')))->toBeTrue()
+            ->and($accounts->createIfAbsent(new Account('other', 'pat-other@example.test')))->toBeTrue();
         $first = new PersonalAccessTokenRecord(str_repeat('A', 32), 'owner', 'first', ['reports.read'], 100);
         $second = new PersonalAccessTokenRecord(str_repeat('B', 32), 'owner', 'second', ['reports.read'], 101);
         $other = new PersonalAccessTokenRecord(str_repeat('C', 32), 'other', 'other', ['reports.read'], 102);
@@ -1117,6 +1118,10 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($store->create($second))->toBeTrue()
             ->and($store->create($other))->toBeTrue()
             ->and($store->create($conflictingSubject))->toBeFalse()
+            ->and($store->find($first->tokenId))->toBeNull()
+            ->and($store->bindAccountEpoch($first, 1, $accounts))->toBeTrue()
+            ->and($store->bindAccountEpoch($second, 1, $accounts))->toBeTrue()
+            ->and($store->bindAccountEpoch($other, 1, $accounts))->toBeTrue()
             ->and($store->find($first->tokenId)?->subject)->toBe('owner')
             ->and($store->revokeAll('owner', 200))->toBe(2)
             ->and($store->revokeAll('owner', 201))->toBe(0)
@@ -1128,6 +1133,11 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         $hash = hash('sha3-256', "foundation.personal-access-token.subject\0owner");
         $revision = \foundationFixtureInteger($database->table($tables->personalAccessTokenSubjects())->where('subject_hash', '=', $hash)->value('revision'));
         expect($revision)->toBe(5);
+        $accounts->updatePasswordHash('other', 'reset');
+        expect($store->find($other->tokenId))->toBeNull()
+            ->and($store->touch($other->tokenId, 'other', 202, 0))->toBeNull()
+            ->and($store->listForSubject('other'))->toHaveCount(1)
+            ->and($store->bindAccountEpoch($other, 2, $accounts))->toBeFalse();
 
         // An unrelated SQL failure must not be treated as a duplicate subject.
         $schema->dropIfExists($tables->personalAccessTokens());
@@ -1139,6 +1149,9 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         if ($created) {
             $schema->dropIfExists($tables->personalAccessTokens());
             $schema->dropIfExists($tables->personalAccessTokenSubjects());
+            foreach (array_reverse($tables->all()) as $table) {
+                $schema->dropIfExists($table);
+            }
             $schema->dropIfExists('foundation_pat_subject_migrations');
         }
         $database->disconnect();

@@ -25,9 +25,7 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         AuthorizationCodeRecord $record,
         int $now,
     ): AuthorizationCodeConsumeStatus {
-        $result = $this->connection()->transaction(function (Connection $transaction) use ($record, $now): AuthorizationCodeConsumeStatus {
-            return $this->consumeTransaction($transaction, $record, $now);
-        }, 3);
+        $result = $this->connection()->transaction(fn(Connection $transaction): AuthorizationCodeConsumeStatus => $this->consumeTransaction($transaction, $record, $now), 3);
 
         if (!$result instanceof AuthorizationCodeConsumeStatus) {
             throw new \RuntimeException('OAuth authorization-code transaction returned an invalid result.');

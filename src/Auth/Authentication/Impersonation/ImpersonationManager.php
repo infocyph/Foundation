@@ -34,6 +34,14 @@ final readonly class ImpersonationManager
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /** Revalidate a trusted, server-owned impersonation session before reuse. */
+    public function resumeImpersonation(ImpersonationSession $session): ImpersonationResult
+    {
+        return $this->actorAccepted($session->actorSession) && $this->targetAccepted($session)
+            ? $this->impersonated($session, 'impersonation_resumed')
+            : new ImpersonationResult(code: 'impersonation_invalid');
+    }
+
     /**
      * @param array<string, mixed> $context
      */
@@ -47,14 +55,6 @@ final readonly class ImpersonationManager
         $this->record(AuthEventType::IMPERSONATION_STARTED, $target->id(), $actor->accountId, ['target_account_id' => $target->id()] + $context);
 
         return $this->impersonated($session, 'impersonation_started');
-    }
-
-    /** Revalidate a trusted, server-owned impersonation session before reuse. */
-    public function resumeImpersonation(ImpersonationSession $session): ImpersonationResult
-    {
-        return $this->actorAccepted($session->actorSession) && $this->targetAccepted($session)
-            ? $this->impersonated($session, 'impersonation_resumed')
-            : new ImpersonationResult(code: 'impersonation_invalid');
     }
 
     /**
