@@ -7,9 +7,14 @@ namespace Infocyph;
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -44,7 +49,7 @@ it('allows exactly one authorization-code redemption across two independent proc
     $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
     $tables = new AuthTables();
     $connection = $factory->connection();
-    $runner = new MigrationRunner($connection, [new AuthOAuthRevisionSchema($tables)]);
+    $runner = new MigrationRunner($connection, [new AuthSchema($tables), new AuthOAuthRevisionSchema($tables)]);
     $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
 
     $child = <<<'PHP'
@@ -94,6 +99,12 @@ PHP;
 
     try {
         $runner->run();
+        $accounts = new DBLayerAccountStore($services, $tables);
+        $accounts->save(new Account('code-owner', 'code-owner@example.test'));
+        $grants = new DBLayerEpicryptOAuthAuthorizationStore($services, $tables);
+        $authorization = new OAuthAuthorizationRecord('authorization-1', 'code-owner', 'client', ['profile.read'], ['https://api.example.test'], $now, $now + 3600);
+        expect($grants->create($authorization))->toBeTrue()
+            ->and($grants->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
         $store = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
         expect($store->create(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash)))->toBeTrue();
         DB::purge();

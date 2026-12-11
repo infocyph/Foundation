@@ -2321,3 +2321,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12bp — Five-engine OAuth fixture account ownership
 
 - Address remaining five Pest failures from 3a24487: install base account schema alongside OAuth tables in native claim fixture, persist exact subject and bind the original authorization epoch inside the existing owning transaction, clean up all installed tables. Retain exact-case, collision, revocation, replay and nested-transaction assertions across SQLite, MySQL, MariaDB, PostgreSQL and SQL Server. Hosted proof pending. No production or gate changes.
+
+### B16R02 / EP08bz.8d.3 — Account-owned native authorization-code consumption
+
+- Reuse existing DBLayerStore account lock via a shared account-before-authorization lock boundary: read expected immutable owner/epoch, lock account, lock grant and recheck exact ID/owner/epoch/revocation before any code state lock or mutation. Native consume rejects obsolete/unbound authorization, checks grant expiry before consumption and preserves existing exact state/replay/expired controls. Native code creation remains unbound until the issuance manager binds the grant. Update direct code-state and independent-process contention fixtures with real account/grant binding; add reset-before-consumption no-mutation control. SQLite native locking semantics and account-reset independent-process race require hosted proof; refresh transitions/inspection remain next. No dependency, class or gate changes.

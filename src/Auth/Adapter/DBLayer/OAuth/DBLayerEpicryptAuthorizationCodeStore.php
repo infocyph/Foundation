@@ -26,6 +26,11 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         int $now,
     ): AuthorizationCodeConsumeStatus {
         $result = $this->connection()->transaction(function (Connection $transaction) use ($record, $now): AuthorizationCodeConsumeStatus {
+            $authorization = $this->lockOAuthAuthorization($transaction, $record->authorizationId);
+            if ($authorization === null) {
+                return AuthorizationCodeConsumeStatus::INVALID;
+            }
+
             $table = $this->table('oauthAuthorizationCodeStates');
             $row = $transaction->table($table)->where('id', '=', $record->codeId)->lockForUpdate()->first();
             if ($row === null) {
@@ -46,6 +51,9 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
             }
             if ($stored->expiresAt <= $now) {
                 return AuthorizationCodeConsumeStatus::EXPIRED;
+            }
+            if ($this->int($authorization['expires_at'] ?? null) <= $now) {
+                return AuthorizationCodeConsumeStatus::INVALID;
             }
 
             $affected = $transaction->table($table)

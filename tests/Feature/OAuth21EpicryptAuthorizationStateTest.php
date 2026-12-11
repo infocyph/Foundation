@@ -46,6 +46,12 @@ it('persists only authorization-code state and consumes it atomically', function
     );
 
     try {
+        $accounts = new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $accounts->save(new Account('code-owner', 'code-owner@example.test'));
+        $grants = new DBLayerEpicryptOAuthAuthorizationStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $authorization = new OAuthAuthorizationRecord($record->authorizationId, 'code-owner', 'client', ['profile.read'], ['https://api.example.test'], $now, $now + 3600);
+        expect($grants->create($authorization))->toBeTrue()
+            ->and($grants->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
         expect($store->create($record))->toBeTrue()
             ->and($store->create($record))->toBeFalse();
 
@@ -67,6 +73,12 @@ it('persists only authorization-code state and consumes it atomically', function
             ->and($rows[0]['authorization_id'] ?? null)->toBe($record->authorizationId)
             ->and($rows[0]['state_digest'] ?? null)->toBe($record->stateDigest)
             ->and($rows[0]['consumed_at'] ?? null)->toBe($now);
+
+        $pending = new AuthorizationCodeRecord(str_repeat('C', 32), $record->authorizationId, $now + 60, hash('sha256', 'pending-state'));
+        expect($store->create($pending))->toBeTrue();
+        $accounts->updatePasswordHash('code-owner', 'reset');
+        expect($store->consume($pending, $now))->toBe(AuthorizationCodeConsumeStatus::INVALID)
+            ->and($factory->connection()->table($tables->oauthAuthorizationCodeStates())->where('id', '=', $pending->codeId)->value('consumed_at'))->toBeNull();
     } finally {
         DB::purge();
     }
@@ -93,6 +105,12 @@ it('distinguishes expired authorization-code state without consuming it', functi
     );
 
     try {
+        $accounts = new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $accounts->save(new Account('code-owner', 'code-owner@example.test'));
+        $grants = new DBLayerEpicryptOAuthAuthorizationStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $authorization = new OAuthAuthorizationRecord($record->authorizationId, 'code-owner', 'client', ['profile.read'], ['https://api.example.test'], 1_699_999_900, 1_700_003_600);
+        expect($grants->create($authorization))->toBeTrue()
+            ->and($grants->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
         expect($store->create($record))->toBeTrue()
             ->and($store->consume($record, 1_700_000_000))->toBe(AuthorizationCodeConsumeStatus::EXPIRED);
     } finally {

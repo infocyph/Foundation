@@ -86,6 +86,37 @@ abstract readonly class DBLayerStore
     }
 
     /**
+     * Lock account before authorization, then recheck immutable binding.
+     *
+     * @return array<string, mixed>|null
+     * @throws \Throwable
+     */
+    protected function lockOAuthAuthorization(Connection $connection, string $authorizationId): ?array
+    {
+        $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId);
+        $expected = $query->cloneBuilder()->first();
+        if ($expected === null || ($expected['id'] ?? null) !== $authorizationId) {
+            return null;
+        }
+
+        $accountId = $this->string($expected['account_id'] ?? null);
+        $epoch = $this->int($expected['security_epoch'] ?? null);
+        if ($accountId === '' || $epoch < 1 || !$this->lockEligibleAccount($connection, $accountId, $epoch)) {
+            return null;
+        }
+
+        $row = $query->lockForUpdate()->first();
+        if ($row === null || ($row['id'] ?? null) !== $authorizationId
+            || ($row['account_id'] ?? null) !== $accountId || $this->int($row['security_epoch'] ?? null) !== $epoch
+            || ($row['revoked_at'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
