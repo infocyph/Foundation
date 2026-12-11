@@ -146,6 +146,7 @@ it('composes the complete credential and token lifecycle without eager sibling s
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 300,
+            securityEpoch: $freshAccount->securityEpoch(),
             scopes: ['profile.read'],
         ));
         $refresh = $services->tokens()->issueRefreshToken($freshAccount, 'web', 'device-1');

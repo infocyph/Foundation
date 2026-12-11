@@ -39,6 +39,8 @@ final readonly class SimpleAccessTokenService implements AccessTokenServiceInter
             ->forPurpose(self::PURPOSE, $ttlSeconds)
             ->issue([
                 'act' => $claims->actorId,
+                'actor_security_epoch' => $claims->actorSecurityEpoch,
+                'security_epoch' => $claims->securityEpoch,
                 'metadata' => $claims->metadata,
                 'scopes' => $claims->scopes,
             ], $claims->subjectId);
@@ -69,6 +71,8 @@ final readonly class SimpleAccessTokenService implements AccessTokenServiceInter
 
         $claims = [
             'act' => $verification->claims['act'] ?? null,
+            'actor_security_epoch' => $verification->claims['actor_security_epoch'] ?? null,
+            'security_epoch' => $verification->claims['security_epoch'] ?? null,
             'exp' => $verification->expiresAt,
             'iat' => $verification->issuedAt,
             'metadata' => is_array($verification->claims['metadata'] ?? null)

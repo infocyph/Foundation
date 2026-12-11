@@ -44,6 +44,7 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
             actorId: null,
             issuedAt: $fixture->clock->now(),
             expiresAt: $fixture->clock->now() + 300,
+            securityEpoch: 1,
             scopes: ['application.read'],
         ));
 

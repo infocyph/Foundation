@@ -168,6 +168,7 @@ final class AuthBench
             actorId: null,
             issuedAt: time(),
             expiresAt: time() + 300,
+            securityEpoch: $this->account->securityEpoch(),
         ))->token;
 
         if (!$this->services->tokens()->verifyAccessToken($token ?? '')->successful()) {
@@ -291,6 +292,7 @@ PHP);
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 300,
+            securityEpoch: $account->securityEpoch(),
         ))->token;
         $this->request = Request::fake(
             headers: [

@@ -453,6 +453,7 @@ it('refuses caller context as authoritative audit identity through credential an
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 60,
+            securityEpoch: $account->securityEpoch(),
         ), $context);
         $services->tokens()->issueRefreshToken($account, metadata: $context);
         $services->tokens()->revokeRefreshFamily('unbound-family', ['account_id' => 'forged-account'] + $context);

@@ -41,6 +41,10 @@ final readonly class TokenAuthManager
      */
     public function issueAccessToken(AccessTokenClaims $claims, array $context = []): TokenAuthResult
     {
+        if ($claims->currentAccount($this->accounts) === null) {
+            return new TokenAuthResult(TokenType::ACCESS, code: 'access_token_invalid_account', context: $context);
+        }
+
         $token = $this->accessTokens->issue($claims);
         $this->record(AuthEventType::ACCESS_TOKEN_ISSUED, $claims->subjectId, $claims->metadata + $context);
 
@@ -171,6 +175,9 @@ final readonly class TokenAuthManager
     public function verifyAccessToken(string $token, array $context = []): TokenAuthResult
     {
         $verification = $this->accessTokens->verify($token);
+        if ($verification->verified && AccessTokenClaims::resolveVerifiedAccount($verification, $this->accounts) === null) {
+            $verification = new TokenVerificationResult(false, failureReason: 'invalid_token');
+        }
 
         return new TokenAuthResult(
             TokenType::ACCESS,

@@ -218,6 +218,7 @@ PHP);
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 3_600,
+            securityEpoch: $account->securityEpoch(),
         ))->token;
         if (!is_string($token) || $token === '') {
             throw new \LogicException('Representative bearer benchmark token was not issued.');

@@ -35,6 +35,8 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
             jwtId: bin2hex(random_bytes(24)),
             custom: [
                 'act' => $claims->actorId,
+                'actor_security_epoch' => $claims->actorSecurityEpoch,
+                'security_epoch' => $claims->securityEpoch,
                 'metadata' => $claims->metadata,
                 'pur' => 'access',
                 'scopes' => $claims->scopes,

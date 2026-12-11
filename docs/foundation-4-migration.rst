@@ -681,3 +681,5 @@ are invalid; reissue links after migration. Successful redemption exposes the
 accepted account ID and security epoch; subsequent credential issuance must
 preserve that epoch, not silently reload a newer one. HTTP issuance deliberately
 returns a generic acknowledgement even for unknown or ineligible accounts.
+
+Application access tokens now require the subject security epoch in AccessTokenClaims from the original authenticated account snapshot. An actor also requires its original actorSecurityEpoch. Both token adapters sign these claims; the application manager and bearer resolver validate current account eligibility and exact epochs. Historical unbound tokens are invalid at application authentication boundaries. Direct low-level adapter verification establishes cryptographic validity only. Preserve the accepted epoch during subsequent credential issuance. OAuth and personal access tokens have separate contracts and require separate qualification.

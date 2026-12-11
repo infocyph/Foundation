@@ -54,12 +54,15 @@ it('uses Epicrypt for configured Foundation token security', function (): void {
         ]);
 
         $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('access-token-owner@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
         $now = time();
         $issued = $services->tokens()->issueAccessToken(new AccessTokenClaims(
-            subjectId: 'account-1',
+            subjectId: $account->id(),
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 300,
+            securityEpoch: $account->securityEpoch(),
             scopes: ['profile.read'],
         ));
 
