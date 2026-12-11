@@ -207,6 +207,11 @@ final readonly class ModuleFeaturePlanner
         array &$effects,
         array &$blockers,
     ): void {
+        if (!isset($context['selected_features'])) {
+            $blockers[] = 'Selected feature ownership is unknown; cannot safely remove packages.';
+
+            return;
+        }
         $this->checkDependents($id, $context, $blockers);
 
         if ($state['enabled']) {
@@ -214,7 +219,7 @@ final readonly class ModuleFeaturePlanner
         }
 
         $other = array_values(array_diff(
-            array_unique([...$context['enabled'], ...($context['selected_features'] ?? [])]),
+            array_unique([...$context['enabled'], ...$context['selected_features']]),
             $requested,
         ));
         $otherRequired = $this->requirements($other, $context);

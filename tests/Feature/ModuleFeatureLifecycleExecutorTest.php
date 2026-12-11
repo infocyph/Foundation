@@ -161,6 +161,8 @@ it('blocks unknown ownership on removal and retains all database and configurati
         $context = moduleB3Context();
         unset($context['selected_features']);
         expect(fn() => $runner->apply('remove', ['security.mfa'], $context))
+            ->toThrow(RuntimeException::class, 'Selected feature ownership is unknown')
+            ->and(fn() => $runner->apply('remove', ['security.mfa'], $context, dryRun: true))
             ->toThrow(RuntimeException::class, 'Selected feature ownership is unknown');
         $context['selected_features'] = ['security.passkey'];
         $result = $runner->apply('remove', ['security.mfa'], $context);

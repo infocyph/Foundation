@@ -152,6 +152,10 @@ it('respects shared feature ownership when removing packages and skips Composer 
         $executor = new ModuleFeatureComposerExecutor($application);
         $context = f4ComposerContext($requirements);
         $context['installed'] = ['infocyph/otp' => '7.1', 'web-auth/webauthn-lib' => '5.3.18'];
+        unset($context['selected_features']);
+        expect(fn() => $executor->applyPackages('remove', ['security.mfa'], $context))->toThrow(RuntimeException::class, 'Selected feature ownership is unknown')
+            ->and(fn() => $executor->applyPackages('remove', ['security.mfa'], $context, dryRun: true))->toThrow(RuntimeException::class, 'Selected feature ownership is unknown')
+            ->and(f4ComposerCommands($root))->toBe([]);
         $context['selected_features'] = ['security.passkey'];
 
         expect($executor->applyPackages('remove', ['security.mfa'], $context)->successful())->toBeTrue()

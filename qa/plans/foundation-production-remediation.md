@@ -2566,3 +2566,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ci — Resolve default-argument exception analyzer disagreement
 
 - Exact 5b38864 run [48824622454](https://github.com/infocyph/Foundation/actions/runs/48824622454): PHP 8.4/8.5/8.6 analysis all report the same PHPStan throws.unusedType on LockoutManager constructor; Psalm and Composer audit pass in all three. Psalm previously required the annotation for the validating default argument. Move default config construction into the actual constructor body (nullable optional argument, immutable non-null property), preserving omission and explicit config semantics while retaining a real exception contract. No ignore, suppression or validator weakening. Hosted exact-head verification pending.
+
+### B13a.6 — Fail closed on unknown feature ownership at the shared removal plan
+
+- SEC-01, DATA-01, OPS-07: removal previously checked missing selected_features only in the lifecycle mutation phase, after a dry-run exit, while direct Composer execution used the planner alone. Reject unknown selection ownership in the planner before proposing package removal, remove redundant lifecycle guard and preserve known-empty selections/shared package semantics. Planner, lifecycle dry-run and direct Composer dry-run/mutation regressions require rejection before invocation. No new production type or dependency, no gate changes; hosted verification pending.

@@ -192,9 +192,6 @@ final readonly class ModuleFeatureLifecycleExecutor
      */
     private function applyRemove(array $features, array $context, array $requested): array
     {
-        if (!isset($context['selected_features'])) {
-            throw new \RuntimeException('Selected feature ownership is unknown; cannot safely remove packages.');
-        }
         $result = $this->composer->applyPackages('remove', $features, $context);
         if (ProcessRunner::exitCode($result) !== 0) {
             return $this->failed('remove', $requested, 'composer', ProcessRunner::exitCode($result));

@@ -12,6 +12,7 @@ use Infocyph\Foundation\Module\ModuleFeatureResolver;
  *   root_requirements:array<string,string>,
  *   installed:array<string,string>,
  *   enabled:list<string>,
+ *   selected_features:list<string>,
  *   config:array<string,mixed>,
  *   extensions:list<string>,
  *   published_configs:list<string>
@@ -24,6 +25,7 @@ function f4FeatureFixture(): array
         'root_requirements' => [],
         'installed' => [],
         'enabled' => [],
+        'selected_features' => [],
         'config' => [],
         'extensions' => ['pdo', 'fileinfo', 'hash', 'mbstring', 'ctype'],
         'published_configs' => [],
@@ -366,4 +368,15 @@ it('plans all eight optional features with one deduplicated shared dependency se
         ->and($plan['effects']['require'])->toHaveCount(8)
         ->and($plan['effects']['require']['infocyph/otp'])->toBe('^7.1')
         ->and($plan['effects']['activate'])->toBe([]);
+});
+
+it('blocks removal plans when selected feature ownership is missing', function (): void {
+    $context = f4FeatureFixture();
+    $context['root_requirements']['infocyph/otp'] = '^7.1';
+    $context['installed']['infocyph/otp'] = '7.1';
+    unset($context['selected_features']);
+    $plan = new ModuleFeaturePlanner()->plan('remove', ['security.mfa'], $context);
+    expect($plan['applicable'])->toBeFalse()
+        ->and($plan['effects']['remove'])->toBe([])
+        ->and($plan['blockers'])->toContain('Selected feature ownership is unknown; cannot safely remove packages.');
 });
