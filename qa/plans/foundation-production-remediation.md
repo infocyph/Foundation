@@ -2469,3 +2469,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08bz.13d — Cross-request verification/password-reset contention
 
 - Extend the existing five-engine independent-process account epoch barrier to one email-verification and one password-reset request in separate native tables against the same pending account. Exactly one may advance epoch 1 to 2. Assert winner-specific status and password, winner-only consumption and rejection of both stale retries. Reuse the existing worker and native transaction contracts; no additional production class, workflow or dependency. Hosted verification pending.
+
+### EP12cd — Apply exact hosted formatting correction
+
+- Targeted verbose Pint output in [48803581493 / 150048070546](https://github.com/infocyph/Foundation/actions/runs/48803581493/job/150048070546) identifies the sole actual correction: insert a blank line before the try statement following the planned-status guard in ModuleSystemCommand::invalidateChangedRelease. Apply the emitted correction and remove the temporary diagnostic step; no changes to permanent workflows or gate settings relative to 3b77c64. Final exact-head acceptance pending.

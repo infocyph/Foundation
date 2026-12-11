@@ -110,6 +110,7 @@ final class ModuleSystemCommand extends SystemCommand
         if ($result['status'] === 'planned') {
             return $result;
         }
+
         try {
             $snapshot->assertCurrent($context);
 
