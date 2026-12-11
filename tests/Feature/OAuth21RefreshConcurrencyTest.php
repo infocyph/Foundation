@@ -6,11 +6,16 @@ namespace Infocyph;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenGrant;
 use Infocyph\Epicrypt\Auth\OAuth\RefreshTokenRecord;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -39,6 +44,7 @@ it('serializes independent Epicrypt refresh family claims, rotation and revocati
     $factory = oauth21RefreshConcurrencyFactory($database, 'setup');
     $tables = new AuthTables();
     $runner = new MigrationRunner($factory->connection(), [
+        new AuthSchema($tables),
         new AuthOAuthRevisionSchema($tables),
     ]);
     $store = new DBLayerEpicryptRefreshTokenStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
@@ -115,6 +121,13 @@ PHP;
 
     try {
         $runner->run();
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+        $accounts = new DBLayerAccountStore($services, $tables);
+        $accounts->save(new Account('account-1', 'account@example.test'));
+        $authorizations = new DBLayerEpicryptOAuthAuthorizationStore($services, $tables);
+        $authorization = new OAuthAuthorizationRecord('authorization-1', 'account-1', 'oc_concurrent', ['profile.read'], ['https://api.example.test'], $now - 20, $expiresAt);
+        expect($authorizations->create($authorization))->toBeTrue()
+            ->and($authorizations->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
         $grant = new RefreshTokenGrant(
             authorizationId: 'authorization-1',
             subject: 'account-1',

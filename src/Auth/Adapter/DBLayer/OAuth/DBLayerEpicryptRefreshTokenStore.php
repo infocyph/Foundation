@@ -25,6 +25,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
         return $this->connection()->transaction(function (Connection $transaction) use ($record): bool {
+            if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $record->grant->authorizationId), $record->grant, $record->issuedAt)) {
+                return false;
+            }
+
             $families = $this->table('oauthRefreshFamilies');
             if (!$transaction->table($families)->insertIfAbsent([
                 'id' => $record->familyId,
@@ -87,7 +91,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             return RefreshTokenInspectionStatus::EXPIRED;
         }
 
-        return RefreshTokenInspectionStatus::ACTIVE;
+        return $this->eligibleGrant($this->boundOAuthAuthorizationRow($record->grant->authorizationId), $record->grant, $now)
+            ? RefreshTokenInspectionStatus::ACTIVE
+            : RefreshTokenInspectionStatus::REVOKED;
     }
 
     /**
@@ -207,6 +213,28 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             : throw new \RuntimeException('OAuth refresh-token transaction returned an invalid status.');
     }
 
+    /** @param array<string, mixed>|null $authorization */
+    private function eligibleGrant(?array $authorization, RefreshTokenGrant $grant, int $now): bool
+    {
+        return $authorization !== null && ($authorization['id'] ?? null) === $grant->authorizationId
+            && ($authorization['account_id'] ?? null) === $grant->subject
+            && ($authorization['client_id'] ?? null) === $grant->clientId
+            && ($authorization['revoked_at'] ?? null) === null
+            && $this->int($authorization['created_at'] ?? null) <= $now
+            && $this->int($authorization['expires_at'] ?? null) >= $grant->expiresAt
+            && $grant->expiresAt > $now
+            && DBLayerJson::decodeStringList($authorization['audiences'] ?? null) === $grant->audiences
+            && $this->containsGrantScopes($authorization, $grant);
+    }
+
+    /** @param array<string, mixed> $authorization */
+    private function containsGrantScopes(array $authorization, RefreshTokenGrant $grant): bool
+    {
+        $scopes = DBLayerJson::decodeStringList($authorization['scopes'] ?? null);
+
+        return array_all($grant->scopes, static fn(string $scope): bool => in_array($scope, $scopes, true));
+    }
+
     /**
      * @return array<string,mixed>|null
      * @throws \RuntimeException
@@ -318,6 +346,10 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         ?string $dpopKeyThumbprint,
         int $now,
     ): RefreshTokenRotationStatus {
+        if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $current->grant->authorizationId), $current->grant, $now)) {
+            return RefreshTokenRotationStatus::REVOKED;
+        }
+
         // Write-lock the durable family before reading any token state. SQLite's
         // native SELECT lock is a no-op, so a real mutation is required here.
         $locked = $transaction->execute(
