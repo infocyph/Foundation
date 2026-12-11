@@ -712,3 +712,8 @@ The password-login ``commitLogin()`` contract now also requires the selected
 ``LockoutStoreInterface``. Native DBLayer login rejects mixed persistence
 owners and existing caller transactions. The authenticator takes the final
 admission store directly from its lockout manager, avoiding a second binding.
+
+HTTP validation exception rendering is now owned directly by
+``ExceptionRenderer``; the redundant ``ValidationExceptionMapper`` service
+and constructor argument have been removed. ReqShield error payloads,
+content negotiation and HTTP 422 status remain unchanged.

@@ -221,6 +221,7 @@ use Infocyph\Webrick\Response\Response;
 use Infocyph\Webrick\Router\Facade\Router;
 Router::get('/lean', static fn(): Response => Response::json(['ok' => true]));
 Router::get('/auth-error', static fn(): never => throw new AuthenticationException('Authentication required.'));
+Router::get('/validation-error', static fn(): never => throw new \Infocyph\ReqShield\Exceptions\ValidationException(errors: ['name' => ['Required.']]));
 PHP,
     ]);
 
@@ -238,6 +239,20 @@ PHP,
             ->and($probe->saw(HttpExceptionLogger::class))->toBeTrue();
         expect($app->handle(foundationRequest('/auth-error'))->getStatusCode())->toBe(401)
             ->and($probe->saw(ExceptionRenderer::class))->toBeTrue();
+        $plain = $app->handle(foundationRequest('/validation-error'));
+        $json = $app->handle(Request::fake(
+            headers: ['Host' => 'example.test', 'Accept' => 'application/json'],
+            uri: 'https://example.test/validation-error',
+        ));
+        expect($plain->getStatusCode())->toBe(422)
+            ->and((string) $plain->getBody())->toBe('Validation failed.')
+            ->and($json->getStatusCode())->toBe(422)
+            ->and(foundationJsonResponse($json))->toBe([
+                'ok' => false,
+                'message' => 'Validation failed.',
+                'status' => 422,
+                'errors' => ['name' => ['Required.']],
+            ]);
     } finally {
         foundationIntegrationRemoveDirectory($project);
     }
