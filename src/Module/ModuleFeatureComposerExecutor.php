@@ -103,26 +103,13 @@ final readonly class ModuleFeatureComposerExecutor
             throw new \RuntimeException('Application Composer ownership is unavailable or unsafe.');
         }
 
-        try {
-            $contents = file_get_contents($path);
-            $composer = json_decode($contents === false ? '' : $contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException $failure) {
-            throw new \RuntimeException('Application composer.json is malformed.', previous: $failure);
-        }
-        if (!is_array($composer)) {
-            throw new \RuntimeException('Application composer.json must be a JSON object.');
+        $contents = file_get_contents($path);
+        $root = ModuleFeatureCommandSnapshot::rootRequirements($contents === false ? null : $contents);
+        if (!$root['known']) {
+            throw new \RuntimeException('Application Composer ownership is unavailable or malformed.');
         }
 
-        $requirements = $composer['require'] ?? [];
-        if (!is_array($requirements)) {
-            throw new \RuntimeException('Application Composer requirements must be an object.');
-        }
-        foreach ($requirements as $package => $constraint) {
-            if (!is_string($package) || !is_string($constraint)) {
-                throw new \RuntimeException('Application Composer requirements contain invalid entries.');
-            }
-        }
-
+        $requirements = $root['requirements'];
         ksort($requirements);
         $expected = $context['root_requirements'];
         ksort($expected);

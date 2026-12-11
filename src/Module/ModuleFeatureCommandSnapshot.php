@@ -19,6 +19,36 @@ final readonly class ModuleFeatureCommandSnapshot
 {
     public function __construct(private Application $application) {}
 
+    /** @return array{known:bool,requirements:array<string,string>} */
+    public static function rootRequirements(?string $contents): array
+    {
+        if ($contents === null) {
+            return ['known' => false, 'requirements' => []];
+        }
+
+        try {
+            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return ['known' => false, 'requirements' => []];
+        }
+        if (!is_array($decoded) || !str_starts_with(ltrim($contents), '{')) {
+            return ['known' => false, 'requirements' => []];
+        }
+        if (array_key_exists('require', $decoded) && !is_array($decoded['require'])) {
+            return ['known' => false, 'requirements' => []];
+        }
+
+        $requirements = [];
+        foreach ($decoded['require'] ?? [] as $name => $constraint) {
+            if (!is_string($name) || !is_string($constraint)) {
+                return ['known' => false, 'requirements' => []];
+            }
+            $requirements[$name] = $constraint;
+        }
+
+        return ['known' => true, 'requirements' => $requirements];
+    }
+
     /**
      * @phpstan-param Context $context
      * @throws \RuntimeException
@@ -58,7 +88,7 @@ final readonly class ModuleFeatureCommandSnapshot
         }
         $metadata = $this->composerMetadata();
         $fingerprint = hash('sha3-256', serialize($metadata));
-        $root = $this->rootRequirements($metadata['composer.json']);
+        $root = self::rootRequirements($metadata['composer.json']);
         $installed = $this->installedVersions($metadata['vendor/composer/installed.json']);
         if ($fingerprint !== $this->composerFingerprint()) {
             throw new \RuntimeException('Composer metadata changed while capturing the feature snapshot; retry.');
@@ -222,33 +252,6 @@ final readonly class ModuleFeatureCommandSnapshot
         sort($files);
 
         return $files;
-    }
-
-    /** @return array{known:bool,requirements:array<string,string>} */
-    private function rootRequirements(?string $contents): array
-    {
-        if ($contents === null) {
-            return ['known' => false, 'requirements' => []];
-        }
-
-        try {
-            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            return ['known' => false, 'requirements' => []];
-        }
-        if (!is_array($decoded) || !is_array($decoded['require'] ?? [])) {
-            return ['known' => false, 'requirements' => []];
-        }
-
-        $requirements = [];
-        foreach ($decoded['require'] ?? [] as $name => $constraint) {
-            if (!is_string($name) || !is_string($constraint)) {
-                return ['known' => false, 'requirements' => []];
-            }
-            $requirements[$name] = $constraint;
-        }
-
-        return ['known' => true, 'requirements' => $requirements];
     }
 
     /**

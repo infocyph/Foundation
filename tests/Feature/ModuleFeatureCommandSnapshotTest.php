@@ -204,3 +204,16 @@ it('projects application capability restrictions into fresh feature plans withou
         foundationB6Clean($path);
     }
 })->with([false, true]);
+
+it('rejects malformed root ownership rather than interpreting it as an empty manifest', function (string $manifest): void {
+    $path = foundationB6Project();
+    try {
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        file_put_contents($path . '/composer.json', $manifest);
+        $snapshot = new ModuleFeatureCommandSnapshot($app)->capture();
+        expect($snapshot['root_known'])->toBeFalse()
+            ->and(new ModuleFeaturePlanner()->plan('install', ['data.database'], $snapshot)['applicable'])->toBeFalse();
+    } finally {
+        foundationB6Clean($path);
+    }
+})->with(['[]', '{"require":null}', '{"require":["^6.4"]}', '{"require":{"infocyph/dblayer":false}}']);

@@ -324,3 +324,19 @@ it('keeps legacy Composer metadata without an installation mode compatible', fun
         f4ComposerRemoveFixture($root);
     }
 });
+
+it('rejects malformed live Composer ownership even with a supplied empty plan snapshot', function (string $manifest): void {
+    $root = f4ComposerFixture();
+    $restore = f4ComposerStub($root);
+    try {
+        $app = Foundation::cli(['base_path' => $root, '_config_cache' => false]);
+        file_put_contents($root . '/composer.json', $manifest);
+        $executor = new ModuleFeatureComposerExecutor($app);
+        expect(fn() => $executor->applyPackages('install', ['data.filesystem'], f4ComposerContext(), dryRun: true))
+            ->toThrow(RuntimeException::class, 'ownership is unavailable or malformed')
+            ->and(f4ComposerCommands($root))->toBe([]);
+    } finally {
+        $restore();
+        f4ComposerRemoveFixture($root);
+    }
+})->with(['[]', '{"require":null}']);
