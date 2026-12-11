@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 
 final class InMemorySessionStore implements SessionStoreInterface
@@ -13,6 +14,23 @@ final class InMemorySessionStore implements SessionStoreInterface
      * @var array<string, AuthSession>
      */
     private array $sessions = [];
+
+    #[\Override]
+    public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession
+    {
+        $expected = $this->sessions[$sessionId] ?? null;
+        if ($expected === null || $expected->isExpiredAt($now)) {
+            return null;
+        }
+
+        $account = $accounts->findById($expected->accountId);
+        $current = $this->sessions[$sessionId] ?? null;
+        if ($account === null || $current === null || !$current->matchesCredential($expected) || !$current->matchesAccount($account)) {
+            return null;
+        }
+
+        return $this->touch($sessionId, $now);
+    }
 
     #[\Override]
     public function create(AuthSession $session): void

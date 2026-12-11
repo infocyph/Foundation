@@ -8,6 +8,9 @@ use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 
 interface SessionStoreInterface
 {
+    /** Accept a live session against its authoritative account and update usage atomically. */
+    public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession;
+
     public function create(AuthSession $session): void;
 
     public function find(string $sessionId): ?AuthSession;

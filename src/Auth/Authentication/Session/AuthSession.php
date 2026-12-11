@@ -37,6 +37,18 @@ final readonly class AuthSession
             && $account->status() === AccountStatus::ACTIVE;
     }
 
+    public function matchesCredential(self $expected): bool
+    {
+        return $this->id === $expected->id
+            && $this->accountId === $expected->accountId
+            && $this->securityEpoch === $expected->securityEpoch
+            && $this->deviceId === $expected->deviceId
+            && $this->createdAt === $expected->createdAt
+            && $this->expiresAt === $expected->expiresAt
+            && $this->recentAuthAt === $expected->recentAuthAt
+            && $this->metadata === $expected->metadata;
+    }
+
     public function seenAt(int $timestamp): self
     {
         return new self(

@@ -86,6 +86,12 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
         public function __construct(private SessionStoreInterface $store) {}
 
         #[\Override]
+        public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession
+        {
+            return $this->store->accept($sessionId, $now, $accounts);
+        }
+
+        #[\Override]
         public function create(AuthSession $session): void
         {
             $this->store->create($session);
@@ -245,3 +251,31 @@ it('returns only authoritative live sessions and preserves monotonic activity', 
     expect($store->touch('activity', $now + 3))->toBeNull()
         ->and($store->find('activity'))->toBeNull();
 })->with(['memory', 'sqlite']);
+
+it('accepts sessions only against the authoritative epoch without touching rejected rows', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'auth-epoch',
+        'connections' => ['auth-epoch' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $tables = new AuthTables();
+    new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $accounts = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore($state, $tables);
+    $store = new DBLayerSessionStore($state, $tables);
+    $accounts->save(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test', passwordHash: 'original'));
+    $now = time();
+    $store->create(new AuthSession('bound', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
+    $store->create(new AuthSession('unbound', 'owner', null, $now, $now, $now + 300));
+    expect($store->accept('bound', $now + 1, $accounts)?->lastSeenAt)->toBe($now + 1)
+        ->and($store->accept('unbound', $now + 1, $accounts))->toBeNull();
+    $accounts->updatePasswordHash('owner', 'reset');
+    expect($store->accept('bound', $now + 2, $accounts))->toBeNull()
+        ->and($store->find('bound')?->lastSeenAt)->toBe($now + 1);
+    $store->create(new AuthSession('fresh', 'owner', null, $now, $now, $now + 300, securityEpoch: 2));
+    expect($store->accept('fresh', $now + 3, $accounts)?->securityEpoch)->toBe(2);
+    $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+    $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::ACTIVE);
+    expect($store->accept('fresh', $now + 4, $accounts))->toBeNull()
+        ->and($store->find('fresh')?->lastSeenAt)->toBe($now + 3);
+});
