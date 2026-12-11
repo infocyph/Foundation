@@ -215,7 +215,7 @@ function runPersistedAuthEpochRace(string $directory, string $kind): bool
         finishPersistedAuthEpochWorkers($processes);
         $first = persistedAuthEpochResult($directory, 'first');
         $second = persistedAuthEpochResult($directory, 'second');
-        if ($kind === 'reset-epoch' ? $first === $second : !$second) {
+        if (in_array($kind, ['reset-epoch', 'email-epoch'], true) ? $first === $second : !$second) {
             throw new \UnexpectedValueException('Auth epoch worker outcome violates the transition contract.');
         }
 
@@ -1240,6 +1240,25 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($resets->consumeAtEpoch($fresh, 2, 'fresh', $accounts))->toBeTrue()
             ->and($accounts->findById('reset-epoch-owner')?->securityEpoch())->toBe(3)
             ->and($accounts->findById('reset-epoch-owner')?->passwordHash())->toBe('fresh');
+
+        // Distinct verification links cannot both activate a pending account.
+        expect($accounts->createIfAbsent(new Account('email-epoch-owner', 'email-epoch@example.test', AccountStatus::PENDING_VERIFICATION)))->toBeTrue();
+        $verification = $fixture->store('email');
+        $emailFirst = new EmailVerificationRequest('email-epoch-first', 'email-epoch-owner', 'email-epoch@example.test', $now, $now + 300, context: ['security_epoch' => 1]);
+        $emailSecond = new EmailVerificationRequest('email-epoch-second', 'email-epoch-owner', 'email-epoch@example.test', $now, $now + 300, context: ['security_epoch' => 1]);
+        $verification->save($emailFirst);
+        $verification->save($emailSecond);
+        $firstVerified = runPersistedAuthEpochRace($directory, 'email-epoch');
+        expect($accounts->findById('email-epoch-owner')?->securityEpoch())->toBe(2)
+            ->and($accounts->findById('email-epoch-owner')?->status())->toBe(AccountStatus::ACTIVE)
+            ->and($verification->find($emailFirst->id)?->isConsumed())->toBe($firstVerified)
+            ->and($verification->find($emailSecond->id)?->isConsumed())->toBe(!$firstVerified)
+            ->and($verification->consumeAtEpoch($firstVerified ? $emailSecond : $emailFirst, 1, $now, $accounts))->toBeFalse();
+        $freshVerification = new EmailVerificationRequest('email-epoch-fresh', 'email-epoch-owner', 'email-epoch@example.test', $now, $now + 300, context: ['security_epoch' => 2]);
+        $verification->save($freshVerification);
+        expect($verification->consumeAtEpoch($freshVerification, 2, $now, $accounts))->toBeTrue()
+            ->and($verification->find($freshVerification->id)?->isConsumed())->toBeTrue()
+            ->and($accounts->findById('email-epoch-owner')?->securityEpoch())->toBe(2);
 
         expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
         $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);

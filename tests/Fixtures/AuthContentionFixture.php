@@ -131,8 +131,8 @@ final readonly class AuthContentionFixture
             return $this->competeOAuthEpoch($kind, $directory, $worker);
         }
 
-        if ($kind === 'reset-epoch') {
-            return $this->competeResetEpoch($directory, $worker);
+        if (in_array($kind, ['reset-epoch', 'email-epoch'], true)) {
+            return $this->competeRequestEpoch($kind, $directory, $worker, $now);
         }
 
         if ($kind === 'pat-epoch') {
@@ -292,18 +292,22 @@ final readonly class AuthContentionFixture
     }
 
     /** @throws \Throwable */
-    private function competeResetEpoch(string $directory, string $worker): bool
+    private function competeRequestEpoch(string $kind, string $directory, string $worker, int $now): bool
     {
         $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
         $accounts = new DBLayerAccountStore($services, $this->tables);
-        $store = $this->store('reset');
-        $request = $store->find('reset-epoch-' . $worker);
+        $store = $kind === 'reset-epoch' ? $this->store('reset') : $this->store('email');
+        $request = $store->find($kind . '-' . $worker);
         if ($request === null) {
-            throw new RuntimeException('Missing epoch-bound password reset request.');
+            throw new RuntimeException('Missing epoch-bound authentication request.');
         }
         touch($directory . '/ready-' . $worker);
         self::waitFor($directory . '/start');
 
-        return $store->consumeAtEpoch($request, 1, 'reset-' . $worker, $accounts);
+        return match (true) {
+            $store instanceof DBLayerPasswordResetStore && $request instanceof PasswordResetRequest => $store->consumeAtEpoch($request, 1, 'reset-' . $worker, $accounts),
+            $store instanceof DBLayerEmailVerificationStore && $request instanceof EmailVerificationRequest => $store->consumeAtEpoch($request, 1, $now, $accounts),
+            default => throw new RuntimeException('Unexpected epoch-bound authentication request.'),
+        };
     }
 }

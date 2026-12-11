@@ -2457,3 +2457,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08bz.13b — Bind delayed email verification delivery to its original epoch
 
 - Native TalkingBytes notifier requires exact account ID, destination and original positive security_epoch before delivery. Reject missing and obsolete epochs even when destination is restored; retain destination and malformed-address denials. Update direct notification fixtures to supply real epoch evidence; add missing, changed-away, changed-back and fresh delivery controls, plus stale delivery after activation. Document clean cutover and custom store/notifier obligations. No new production class or dependency; hosted verification pending. Five-engine independent contention remains open.
+
+### EP08bz.13c — Five-engine independent verification link contention
+
+- Extend the existing independent-process epoch barrier to two distinct email-verification requests for a pending account. Both workers use the same original epoch, independent connections and the native account-owned store. Require exactly one activation/consumption, epoch 2, losing request untouched and stale retry rejected; a new epoch-2 verification succeeds without advancing an already active account epoch. Reuse the reset request worker and existing five-engine mandatory fixture (SQLite/MySQL/MariaDB/PostgreSQL/SQL Server); no extra workflow or production code. Hosted proof pending. Separate verification-versus-password-reset interleaving remains unqualified.
