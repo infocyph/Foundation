@@ -215,7 +215,7 @@ function runPersistedAuthEpochRace(string $directory, string $kind): bool
         finishPersistedAuthEpochWorkers($processes);
         $first = persistedAuthEpochResult($directory, 'first');
         $second = persistedAuthEpochResult($directory, 'second');
-        if (in_array($kind, ['reset-epoch', 'email-epoch'], true) ? $first === $second : !$second) {
+        if (in_array($kind, ['reset-epoch', 'email-epoch', 'verification-reset-epoch'], true) ? $first === $second : !$second) {
             throw new \UnexpectedValueException('Auth epoch worker outcome violates the transition contract.');
         }
 
@@ -1259,6 +1259,22 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($verification->consumeAtEpoch($freshVerification, 2, $now, $accounts))->toBeTrue()
             ->and($verification->find($freshVerification->id)?->isConsumed())->toBeTrue()
             ->and($accounts->findById('email-epoch-owner')?->securityEpoch())->toBe(2);
+
+        // Verification and password reset contend on the same account epoch,
+        // even though their one-time requests live in different tables.
+        expect($accounts->createIfAbsent(new Account('mixed-epoch-owner', 'mixed-epoch@example.test', AccountStatus::PENDING_VERIFICATION, passwordHash: 'before')))->toBeTrue();
+        $mixedEmail = new EmailVerificationRequest('verification-reset-epoch-first', 'mixed-epoch-owner', 'mixed-epoch@example.test', $now, $now + 300, context: ['security_epoch' => 1]);
+        $mixedReset = new PasswordResetRequest('verification-reset-epoch-second', 'mixed-epoch-owner', $now, $now + 300, context: ['security_epoch' => 1]);
+        $verification->save($mixedEmail);
+        $resets->save($mixedReset);
+        $emailWon = runPersistedAuthEpochRace($directory, 'verification-reset-epoch');
+        expect($accounts->findById('mixed-epoch-owner')?->securityEpoch())->toBe(2)
+            ->and($accounts->findById('mixed-epoch-owner')?->status())->toBe($emailWon ? AccountStatus::ACTIVE : AccountStatus::PENDING_VERIFICATION)
+            ->and($accounts->findById('mixed-epoch-owner')?->passwordHash())->toBe($emailWon ? 'before' : 'reset-second')
+            ->and($verification->find($mixedEmail->id)?->isConsumed())->toBe($emailWon)
+            ->and($resets->wasConsumed($mixedReset->id))->toBe(!$emailWon)
+            ->and($verification->consumeAtEpoch($mixedEmail, 1, $now, $accounts))->toBeFalse()
+            ->and($resets->consumeAtEpoch($mixedReset, 1, 'stale', $accounts))->toBeFalse();
 
         expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
         $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);

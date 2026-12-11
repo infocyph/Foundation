@@ -131,7 +131,7 @@ final readonly class AuthContentionFixture
             return $this->competeOAuthEpoch($kind, $directory, $worker);
         }
 
-        if (in_array($kind, ['reset-epoch', 'email-epoch'], true)) {
+        if (in_array($kind, ['reset-epoch', 'email-epoch', 'verification-reset-epoch'], true)) {
             return $this->competeRequestEpoch($kind, $directory, $worker, $now);
         }
 
@@ -296,7 +296,8 @@ final readonly class AuthContentionFixture
     {
         $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
         $accounts = new DBLayerAccountStore($services, $this->tables);
-        $store = $kind === 'reset-epoch' ? $this->store('reset') : $this->store('email');
+        $store = $kind === 'reset-epoch' || ($kind === 'verification-reset-epoch' && $worker === 'second')
+            ? $this->store('reset') : $this->store('email');
         $request = $store->find($kind . '-' . $worker);
         if ($request === null) {
             throw new RuntimeException('Missing epoch-bound authentication request.');

@@ -2465,3 +2465,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12cc — Isolate the remaining mandatory Pint finding
 
 - Exact 3b77c64 [48801823399](https://github.com/infocyph/Foundation/actions/runs/48801823399): 18 mandatory passed, six QA failures, six deferred. Sampled 8.5 stable and 8.4 lowest logs pass Pest, PHPCS, Deptrac and Rector; remaining Pint finding is ModuleSystemCommand.php (braces_position, single_line_empty_body; abbreviated). All three analysis jobs green. Normalize promoted constructor to the existing multiline declaration convention; add temporary targeted verbose Pint diagnostic to the existing PHP 8.5 remediation worker, without changing its gate or creating another worker. Remove diagnostic once the exact formatting issue is resolved. Exact-head verification pending. No production behavior changes, suppressions or lowered thresholds.
+
+### EP08bz.13d — Cross-request verification/password-reset contention
+
+- Extend the existing five-engine independent-process account epoch barrier to one email-verification and one password-reset request in separate native tables against the same pending account. Exactly one may advance epoch 1 to 2. Assert winner-specific status and password, winner-only consumption and rejection of both stale retries. Reuse the existing worker and native transaction contracts; no additional production class, workflow or dependency. Hosted verification pending.
