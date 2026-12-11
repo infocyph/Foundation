@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RememberTokenStoreInterface;
 
 final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore implements RememberTokenStoreInterface
@@ -29,9 +30,14 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
         return null;
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function markUsed(RememberTokenRecord $expected, int $usedAt): ?RememberTokenRecord
+    public function markUsed(RememberTokenRecord $expected, int $usedAt, ?AccountProviderInterface $accounts = null): ?RememberTokenRecord
     {
+        if ($accounts !== null && !$this->matchesAccount($expected, $accounts)) {
+            return null;
+        }
+
         $record = $this->find($expected->id);
         if ($record === null || !$record->matchesCredential($expected) || $record->isRevoked()
             || $record->rotatedAt !== null || $record->isExpiredAt($this->clock->now())
@@ -59,9 +65,14 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
         }
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement): bool
+    public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement, ?AccountProviderInterface $accounts = null): bool
     {
+        if ($accounts !== null && !$this->matchesAccount($current, $accounts)) {
+            return false;
+        }
+
         $actual = $this->find($current->id);
 
         return $actual !== null
@@ -75,5 +86,18 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
     public function save(RememberTokenRecord $record): void
     {
         $this->saveStored($record);
+    }
+
+    /** @throws \LogicException */
+    #[\Override]
+    public function saveForAccount(RememberTokenRecord $record, AccountProviderInterface $accounts): bool
+    {
+        if (!$this->matchesAccount($record, $accounts)) {
+            return false;
+        }
+
+        $this->saveStored($record);
+
+        return true;
     }
 }

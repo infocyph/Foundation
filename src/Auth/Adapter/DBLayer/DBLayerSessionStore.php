@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
-use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
@@ -24,7 +23,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
         }
 
         return $this->recordResult($connection->transaction(function (Connection $connection) use ($expected, $now): ?AuthSession {
-            if (!$this->lockEligibleAccount($connection, $expected)) {
+            if (!$this->lockEligibleAccount($connection, $expected->accountId, $expected->securityEpoch)) {
                 return null;
             }
 
@@ -60,7 +59,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool
     {
         return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($session): bool {
-            if (!$this->lockEligibleAccount($connection, $session)) {
+            if (!$this->lockEligibleAccount($connection, $session->accountId, $session->securityEpoch)) {
                 return false;
             }
 
@@ -151,7 +150,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
         }
 
         return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($current, $replacement): bool {
-            if (!$this->lockEligibleAccount($connection, $current)) {
+            if (!$this->lockEligibleAccount($connection, $current->accountId, $current->securityEpoch)) {
                 return false;
             }
 
@@ -186,29 +185,6 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             fn(Connection $connection): ?AuthSession => $this->touchLocked($connection, $sessionId, $lastSeenAt),
             3,
         ), AuthSession::class);
-    }
-
-    /** @throws \Throwable */
-    private function accountConnection(AccountProviderInterface $accounts): Connection
-    {
-        $connection = $this->connection();
-        if (!$accounts instanceof DBLayerAccountStore || $accounts->connection() !== $connection || $accounts->table('accounts') !== $this->table('accounts')) {
-            throw new \LogicException('Account and session persistence must share the acceptance transaction.');
-        }
-
-        return $connection;
-    }
-
-    /** @throws \Throwable */
-    private function lockEligibleAccount(Connection $connection, AuthSession $session): bool
-    {
-        $row = $connection->table($this->table('accounts'))
-            ->where('id', '=', $session->accountId)->lockForUpdate()->first();
-
-        return $row !== null && ($row['id'] ?? null) === $session->accountId
-            && ($row['status'] ?? null) === AccountStatus::ACTIVE->value
-            && $session->securityEpoch > 0
-            && $this->int($row['security_epoch'] ?? null) === $session->securityEpoch;
     }
 
     /**

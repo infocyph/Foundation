@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RememberTokenStoreInterface;
 
 /**
@@ -55,9 +56,14 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Throwable
      */
     #[\Override]
-    public function markUsed(RememberTokenRecord $expected, int $usedAt): ?RememberTokenRecord
+    public function markUsed(RememberTokenRecord $expected, int $usedAt, ?AccountProviderInterface $accounts = null): ?RememberTokenRecord
     {
-        return $this->recordResult($this->connection()->transaction(function (Connection $connection) use ($expected, $usedAt): ?RememberTokenRecord {
+        $connection = $accounts === null ? $this->connection() : $this->accountConnection($accounts);
+
+        return $this->recordResult($connection->transaction(function (Connection $connection) use ($expected, $usedAt, $accounts): ?RememberTokenRecord {
+            if ($accounts !== null && !$this->lockEligibleAccount($connection, $expected->accountId, $expected->securityEpoch)) {
+                return null;
+            }
             if (!$this->lockActiveFamily($connection, 'rememberTokens', $expected->familyId, $expected->accountId)) {
                 return null;
             }
@@ -122,7 +128,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Throwable
      */
     #[\Override]
-    public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement): bool
+    public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement, ?AccountProviderInterface $accounts = null): bool
     {
         if ($replacement->id === $current->id
             || $replacement->accountId !== $current->accountId
@@ -143,6 +149,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
             $current->securityEpoch,
             ['device_id' => $current->deviceId, 'selector' => $current->selector],
             fn() => $this->insertRecord('rememberTokens', $this->record($replacement)),
+            $accounts,
         );
     }
 
@@ -157,7 +164,16 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     #[\Override]
     public function save(RememberTokenRecord $record): void
     {
-        $this->issueToken('rememberTokens', $record->familyId, $record->accountId, $this->record($record));
+        if (!$this->issueToken('rememberTokens', $record->familyId, $record->accountId, $this->record($record))) {
+            throw new \LogicException('Token family identity already exists.');
+        }
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function saveForAccount(RememberTokenRecord $record, AccountProviderInterface $accounts): bool
+    {
+        return $this->issueToken('rememberTokens', $record->familyId, $record->accountId, $this->record($record), $accounts);
     }
 
     /**

@@ -6,6 +6,8 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\DBLayer\Query\QueryBuilder;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Psr\Container\ContainerInterface;
@@ -17,6 +19,17 @@ abstract readonly class DBLayerStore
         protected AuthTables $tables,
         protected ?string $connection = null,
     ) {}
+
+    /** @throws \Throwable */
+    protected function accountConnection(AccountProviderInterface $accounts): Connection
+    {
+        $connection = $this->connection();
+        if (!$accounts instanceof DBLayerAccountStore || $accounts->connection() !== $connection || $accounts->table('accounts') !== $this->table('accounts')) {
+            throw new \LogicException('Account and credential persistence must share the transaction.');
+        }
+
+        return $connection;
+    }
 
     /**
      * @throws \LogicException
@@ -58,6 +71,18 @@ abstract readonly class DBLayerStore
     protected function intOrNull(mixed $value): ?int
     {
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    /** @throws \Throwable */
+    protected function lockEligibleAccount(Connection $connection, string $accountId, int $securityEpoch): bool
+    {
+        $row = $connection->table($this->table('accounts'))
+            ->where('id', '=', $accountId)->lockForUpdate()->first();
+
+        return $row !== null && ($row['id'] ?? null) === $accountId
+            && ($row['status'] ?? null) === AccountStatus::ACTIVE->value
+            && $securityEpoch > 0
+            && $this->int($row['security_epoch'] ?? null) === $securityEpoch;
     }
 
     /**

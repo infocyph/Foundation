@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
 abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
 {
@@ -27,9 +28,16 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
      * @param array<string, mixed> $record
      * @throws \Throwable
      */
-    protected function issueToken(string $table, string $familyId, string $accountId, array $record): void
+    protected function issueToken(string $table, string $familyId, string $accountId, array $record, ?AccountProviderInterface $accounts = null): bool
     {
-        $created = $this->connection()->transaction(function (Connection $connection) use ($table, $familyId, $accountId, $record): bool {
+        $connection = $accounts === null ? $this->connection() : $this->accountConnection($accounts);
+
+        return $connection->transaction(function (Connection $connection) use ($table, $familyId, $accountId, $record, $accounts): bool {
+            if ($accounts !== null && !$this->lockEligibleAccount($connection, $accountId, $this->int($record['security_epoch'] ?? null))) {
+                return false;
+            }
+
+
             if (!$connection->table($this->table('tokenFamilies'))->insertIfAbsent([
                 'id' => hash('sha3-256', $table . ':' . $familyId),
                 'account_id' => $accountId,
@@ -42,10 +50,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $this->insertRecord($table, $record);
 
             return true;
-        }, 3);
-        if ($created !== true) {
-            throw new \LogicException('Token family identity already exists.');
-        }
+        }, 3) === true;
     }
 
     /** @throws \Throwable */
@@ -111,8 +116,11 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         int $securityEpoch,
         array $bindings,
         callable $saveReplacement,
+        ?AccountProviderInterface $accounts = null,
     ): bool {
-        return $this->connection()->transaction(function (Connection $connection) use (
+        $connection = $accounts === null ? $this->connection() : $this->accountConnection($accounts);
+
+        return $connection->transaction(function (Connection $connection) use (
             $table,
             $tokenId,
             $accountId,
@@ -122,7 +130,11 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $securityEpoch,
             $bindings,
             $saveReplacement,
+            $accounts,
         ): bool {
+            if ($accounts !== null && !$this->lockEligibleAccount($connection, $accountId, $securityEpoch)) {
+                return false;
+            }
             if (!$this->lockActiveFamily($connection, $table, $familyId, $accountId)) {
                 return false;
             }

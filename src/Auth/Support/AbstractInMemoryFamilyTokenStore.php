@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
 abstract class AbstractInMemoryFamilyTokenStore
 {
@@ -51,6 +52,18 @@ abstract class AbstractInMemoryFamilyTokenStore
     protected function findStored(string $recordId): ?AbstractFamilyTokenRecord
     {
         return $this->records[$recordId] ?? null;
+    }
+
+    /** @throws \LogicException */
+    protected function matchesAccount(AbstractFamilyTokenRecord $record, AccountProviderInterface $accounts): bool
+    {
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory credentials require the in-memory account owner.');
+        }
+
+        $account = $accounts->findById($record->accountId);
+
+        return $account !== null && $record->matchesAccount($account);
     }
 
     protected function rotateStoredIfActive(AbstractFamilyTokenRecord $expected, AbstractFamilyTokenRecord $replacement): bool
