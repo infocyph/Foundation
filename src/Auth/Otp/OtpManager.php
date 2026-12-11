@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Otp;
 
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpMfaVerifier;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpProvisioningService;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengePurpose;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengeResult;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
@@ -280,6 +281,7 @@ final readonly class OtpManager
         MfaChallengePurpose|string $purpose = MfaChallengePurpose::LOGIN,
         int $ttlSeconds = 120,
         array $context = [],
+        ?AuthSession $session = null,
     ): MfaChallengeResult {
         $factor = $this->activeFactor($accountId, $factorId, MfaFactorType::AOTP);
         if (!$factor instanceof MfaFactor) {
@@ -293,7 +295,7 @@ final readonly class OtpManager
         );
         $context['aotp_challenge'] = $native->toArray();
 
-        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context);
+        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context, $session);
     }
 
     /**
@@ -326,6 +328,7 @@ final readonly class OtpManager
         string $factorId,
         MfaChallengePurpose|string $purpose = MfaChallengePurpose::LOGIN,
         array $context = [],
+        ?AuthSession $session = null,
     ): MfaChallengeResult {
         $factor = $this->activeFactor($accountId, $factorId, MfaFactorType::GRID_OTP);
         if (!$factor instanceof MfaFactor) {
@@ -334,7 +337,7 @@ final readonly class OtpManager
 
         $context['grid_challenge'] = $this->verifier->challengeFactors()->issueGrid($factor)->toArray();
 
-        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context);
+        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context, $session);
     }
 
     /**

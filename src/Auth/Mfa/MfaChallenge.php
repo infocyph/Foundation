@@ -20,6 +20,7 @@ final readonly class MfaChallenge
         public int $expiresAt,
         public array $metadata = [],
         public int $securityEpoch = 0,
+        public ?string $sessionBinding = null,
     ) {}
 
     /** @param array<string, mixed> $payload */
@@ -31,6 +32,10 @@ final readonly class MfaChallenge
         $issuedAt = $payload['issued_at'] ?? null;
         $expiresAt = $payload['expires_at'] ?? null;
         $securityEpoch = $payload['security_epoch'] ?? null;
+        $sessionBinding = $payload['session_binding'] ?? null;
+        if ($sessionBinding !== null && !is_string($sessionBinding)) {
+            return null;
+        }
         if (
             !is_string($id)
             || !is_string($accountId)
@@ -52,6 +57,7 @@ final readonly class MfaChallenge
             expiresAt: (int) $expiresAt,
             metadata: ValueNormalizer::associativeArray($payload['metadata'] ?? null),
             securityEpoch: $securityEpoch,
+            sessionBinding: $sessionBinding,
         );
     }
 
@@ -72,6 +78,7 @@ final readonly class MfaChallenge
             'expires_at' => $this->expiresAt,
             'metadata' => $this->metadata,
             'security_epoch' => $this->securityEpoch,
+            'session_binding' => $this->sessionBinding,
         ];
     }
 }

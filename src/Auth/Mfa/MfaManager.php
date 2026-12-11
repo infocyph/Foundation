@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Mfa;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
@@ -13,11 +14,11 @@ use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
 use Infocyph\Foundation\Auth\Support\SystemClock;
-use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class MfaManager
 {
@@ -30,6 +31,7 @@ final readonly class MfaManager
         private AuthNotifierInterface $notifier,
         private AuthIdGeneratorInterface $ids,
         private AccountProviderInterface $accounts,
+        private SessionStoreInterface $sessions,
         private int $challengeTtlSeconds = 300,
         private int $satisfiedTtlSeconds = 900,
         private ClockInterface $clock = new SystemClock(),
@@ -125,11 +127,10 @@ final readonly class MfaManager
         );
     }
 
-    public function isSatisfied(string $accountId, ?string $sessionId = null): bool
+    public function isSatisfied(AuthSession $session): bool
     {
-        $epoch = $this->currentEpoch($accountId);
-
-        return $epoch !== null && $this->ttl->get($this->satisfiedKey($accountId, $epoch, $sessionId), false) === true;
+        return $this->acceptedEpoch($session->accountId, $session) !== null
+            && $this->ttl->get($this->satisfiedKey($session), false) === true;
     }
 
     /** @param array<string, mixed> $context */
@@ -138,8 +139,9 @@ final readonly class MfaManager
         MfaChallengePurpose|string $purpose = MfaChallengePurpose::LOGIN,
         ?string $factorId = null,
         array $context = [],
+        ?AuthSession $session = null,
     ): MfaChallengeResult {
-        $epoch = $this->currentEpoch($accountId);
+        $epoch = $this->acceptedEpoch($accountId, $session);
         if ($epoch === null) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
         }
@@ -159,6 +161,7 @@ final readonly class MfaManager
             expiresAt: $now + $this->challengeTtlSeconds,
             metadata: $context,
             securityEpoch: $epoch,
+            sessionBinding: $session === null ? null : $this->sessionBinding($session),
         );
 
         $this->ttl->put($this->challengeKey($challenge->id), $challenge->toArray(), $this->challengeTtlSeconds);
@@ -209,7 +212,7 @@ final readonly class MfaManager
     }
 
     /** @param array<string, mixed> $context */
-    public function verifyChallenge(string $challengeId, string $code, array $context = []): MfaChallengeResult
+    public function verifyChallenge(string $challengeId, #[\SensitiveParameter] string $code, array $context = [], ?AuthSession $session = null): MfaChallengeResult
     {
         $challenge = $this->challenge($this->ttl->get($this->challengeKey($challengeId)));
 
@@ -223,7 +226,7 @@ final readonly class MfaManager
             return new MfaChallengeResult(MfaStatus::EXPIRED, $challenge, code: 'mfa_challenge_expired', context: $context);
         }
 
-        if ($this->currentEpoch($challenge->accountId) !== $challenge->securityEpoch) {
+        if (!$this->challengeAccepted($challenge, $session)) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
         $verification = $this->verifier->verify($challenge, $code);
@@ -249,10 +252,10 @@ final readonly class MfaManager
             );
         }
 
-        if ($this->currentEpoch($challenge->accountId) !== $challenge->securityEpoch) {
+        if (!$this->challengeAccepted($challenge, $session)) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
-        $this->markSatisfied($challenge->accountId, $challenge->securityEpoch, ValueNormalizer::nullableString($context['session_id'] ?? null));
+        $this->markSatisfied($session);
 
         return new MfaChallengeResult(
             MfaStatus::VERIFIED,
@@ -267,9 +270,9 @@ final readonly class MfaManager
     }
 
     /** @param array<string, mixed> $context */
-    public function verifyRecoveryCode(string $accountId, string $code, array $context = []): MfaChallengeResult
+    public function verifyRecoveryCode(string $accountId, #[\SensitiveParameter] string $code, array $context = [], ?AuthSession $session = null): MfaChallengeResult
     {
-        $epoch = $this->currentEpoch($accountId);
+        $epoch = $this->acceptedEpoch($accountId, $session);
         if ($epoch === null || !$this->hasEnabledPrimaryFactor($accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'recovery_code_unavailable', context: $context);
         }
@@ -284,10 +287,10 @@ final readonly class MfaManager
             );
         }
 
-        if ($this->currentEpoch($accountId) !== $epoch) {
+        if ($this->acceptedEpoch($accountId, $session) !== $epoch) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
         }
-        $this->markSatisfied($accountId, $epoch, ValueNormalizer::nullableString($context['session_id'] ?? null));
+        $this->markSatisfied($session);
         $this->record(AuthEventType::RECOVERY_CODE_USED, $accountId, $context, AuthEventSeverity::WARNING);
 
         return new MfaChallengeResult(
@@ -298,6 +301,19 @@ final readonly class MfaManager
             accountId: $accountId,
             securityEpoch: $epoch,
         );
+    }
+
+    private function acceptedEpoch(string $accountId, ?AuthSession $session): ?int
+    {
+        if ($session === null) {
+            return $this->currentEpoch($accountId);
+        }
+        if ($session->accountId !== $accountId || $session->securityEpoch < 1) {
+            return null;
+        }
+        $current = $this->sessions->accept($session->id, $this->clock->now(), $this->accounts);
+
+        return $current !== null && $current->matchesCredential($session) ? $session->securityEpoch : null;
     }
 
     private function challenge(mixed $payload): ?MfaChallenge
@@ -316,9 +332,15 @@ final readonly class MfaManager
         return MfaChallenge::fromArray($normalized);
     }
 
+    private function challengeAccepted(MfaChallenge $challenge, ?AuthSession $session): bool
+    {
+        return $challenge->sessionBinding === ($session === null ? null : $this->sessionBinding($session))
+            && $this->acceptedEpoch($challenge->accountId, $session) === $challenge->securityEpoch;
+    }
+
     private function challengeKey(string $challengeId): string
     {
-        return 'mfa:challenge:v2:' . $challengeId;
+        return 'mfa:challenge:v3:' . $challengeId;
     }
 
     private function currentEpoch(string $accountId): ?int
@@ -350,9 +372,11 @@ final readonly class MfaManager
         return $factor->type !== MfaFactorType::RECOVERY_CODE->value;
     }
 
-    private function markSatisfied(string $accountId, int $epoch, ?string $sessionId): void
+    private function markSatisfied(?AuthSession $session): void
     {
-        $this->ttl->put($this->satisfiedKey($accountId, $epoch, $sessionId), true, $this->satisfiedTtlSeconds);
+        if ($session !== null) {
+            $this->ttl->put($this->satisfiedKey($session), true, $this->satisfiedTtlSeconds);
+        }
     }
 
     /** @param array<string, mixed> $metadata */
@@ -395,8 +419,21 @@ final readonly class MfaManager
         return $safe;
     }
 
-    private function satisfiedKey(string $accountId, int $epoch, ?string $sessionId): string
+    private function satisfiedKey(AuthSession $session): string
     {
-        return sprintf('mfa:satisfied:v2:%d:%d:%s:%s', $epoch, strlen($accountId), $accountId, $sessionId === null ? 'none' : 'session:' . $sessionId);
+        return 'mfa:satisfied:v3:' . $this->sessionBinding($session);
+    }
+
+    private function sessionBinding(AuthSession $session): string
+    {
+        return hash('sha3-256', sprintf(
+            'foundation:mfa:session:v3:%d:%d:%d:%s%d:%s',
+            $session->securityEpoch,
+            $session->createdAt,
+            strlen($session->accountId),
+            $session->accountId,
+            strlen($session->id),
+            $session->id,
+        ));
     }
 }

@@ -154,7 +154,14 @@ purpose and execution context before using this method.
 
 The native manager also exposes ``enrollFactor()``,
 ``activateFactor()``, ``removeFactor()``,
-``verifyRecoveryCode()`` and ``isSatisfied()``.
+``verifyRecoveryCode()`` and ``isSatisfied()``. Challenge and recovery verification
+return the accepted account ID and epoch. Pre-authentication challenges do not
+create account-wide satisfaction. For an authenticated session, provide the
+same original trusted ``AuthSession`` as the ``session`` argument at challenge
+issuance and verification (including AOTP/GridOTP); ``isSatisfied($session)``
+checks the authoritative live session. Recovery verification can also receive
+that trusted session. Request context or a body ``session_id`` is not proof.
+Old challenge/approval namespaces are invalid after cutover.
 
 Factor enrollment and removal are privilege-changing
 operations. Require an authenticated principal and

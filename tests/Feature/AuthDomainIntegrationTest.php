@@ -320,7 +320,9 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
             'Primary',
             enabled: true,
         );
-        $challenge = $services->mfa()->issueChallenge($target->id(), factorId: $enrollment->factor?->id);
+        $mfaSession = $services->sessions()->create($target);
+        $otherSession = $services->sessions()->create($target);
+        $challenge = $services->mfa()->issueChallenge($target->id(), factorId: $enrollment->factor?->id, session: $mfaSession);
 
         expect($enrollment->successful())->toBeTrue()
             ->and($challenge->challenge)->not->toBeNull();
@@ -328,12 +330,15 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
             throw new LogicException('Expected MFA enrollment and challenge state.');
         }
 
-        expect($services->mfa()->verifyChallenge(
-            $challenge->challenge->id,
-            '000000',
-            ['session_id' => 'session-1'],
-        )->successful())->toBeTrue()
-            ->and($services->mfa()->isSatisfied($target->id(), 'session-1'))->toBeTrue()
+        expect($services->mfa()->verifyChallenge($challenge->challenge->id, '000000', session: $otherSession)->successful())->toBeFalse()
+            ->and($services->mfa()->verifyChallenge($challenge->challenge->id, '000000')->successful())->toBeFalse()
+            ->and($services->mfa()->isSatisfied($otherSession))->toBeFalse();
+        $verified = $services->mfa()->verifyChallenge($challenge->challenge->id, '000000', ['session_id' => $otherSession->id], $mfaSession);
+        expect($verified->successful())->toBeTrue()
+            ->and($verified->accountId)->toBe($target->id())
+            ->and($verified->securityEpoch)->toBe($target->securityEpoch())
+            ->and($services->mfa()->isSatisfied($mfaSession))->toBeTrue()
+            ->and($services->mfa()->isSatisfied($otherSession))->toBeFalse()
             ->and($services->mfa()->verifyRecoveryCode(
                 $target->id(),
                 $enrollment->recoveryCodes[0] ?? '',
@@ -409,6 +414,20 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
         );
         expect($services->stepUp()->requiresStepUp($oldSession, 'invoice.approve'))->toBeFalse()
             ->and($services->devices()->revoke($device->id)->successful())->toBeTrue();
+
+        $staleChallenge = $services->mfa()->issueChallenge($target->id(), session: $mfaSession)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($staleChallenge);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->updatePasswordHash($target->id(), 'reset');
+        expect($services->mfa()->verifyChallenge($staleChallenge->id, '000000', session: $mfaSession)->successful())->toBeFalse()
+            ->and($services->mfa()->isSatisfied($mfaSession))->toBeFalse();
+        $freshAccount = $services->accountProvider()->findById($target->id());
+        \PHPUnit\Framework\Assert::assertNotNull($freshAccount);
+        $freshSession = $services->sessions()->create($freshAccount);
+        expect($services->mfa()->isSatisfied($freshSession))->toBeFalse();
+        $freshChallenge = $services->mfa()->issueChallenge($target->id(), session: $freshSession)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($freshChallenge);
+        expect($services->mfa()->verifyChallenge($freshChallenge->id, '000000', session: $freshSession)->securityEpoch)->toBe($freshAccount->securityEpoch())
+            ->and($services->mfa()->isSatisfied($freshSession))->toBeTrue();
     });
 });
 

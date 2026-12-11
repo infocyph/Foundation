@@ -12,6 +12,7 @@ use Infocyph\Foundation\Auth\Authentication\Login\LoginResult;
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessResult;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetResult;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\AuthServices;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengeResult;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
@@ -155,7 +156,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function requestMfa(array $payload): MfaChallengeResult
+    public function requestMfa(array $payload, ?AuthSession $session = null): MfaChallengeResult
     {
         $accountId = $this->accountId($payload);
         if ($accountId === null) {
@@ -171,6 +172,7 @@ final readonly class AuthActions
             purpose: $this->string($payload, 'purpose', 'login'),
             factorId: $this->nullableString($payload, 'factor_id', $this->nullableString($payload, 'factorId')),
             context: $this->context($payload),
+            session: $session,
         );
     }
 
@@ -301,7 +303,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function verifyMfa(array $payload): MfaChallengeResult
+    public function verifyMfa(array $payload, ?AuthSession $session = null): MfaChallengeResult
     {
         $challengeId = $this->nullableString($payload, 'challenge_id', $this->nullableString($payload, 'challengeId'));
         $code = $this->string($payload, 'code');
@@ -311,6 +313,7 @@ final readonly class AuthActions
                 $challengeId,
                 $code,
                 $this->context($payload),
+                $session,
             );
         }
 
@@ -327,6 +330,7 @@ final readonly class AuthActions
             $accountId,
             $code,
             $this->context($payload),
+            $session,
         );
     }
 
