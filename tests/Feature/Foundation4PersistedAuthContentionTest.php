@@ -890,6 +890,7 @@ it('persists exact hashed passkey identities using the current schema on selecte
             ->and($fixture->store('passkey')->findByCredentialId($rawIds[1])?->id)->toBe('legacy-passkey-1');
     } finally {
         if ($created) {
+            $schema->dropIfExists($tables->lockoutBudgets());
             foreach (array_reverse($tables->all()) as $table) {
                 $schema->dropIfExists($table);
             }

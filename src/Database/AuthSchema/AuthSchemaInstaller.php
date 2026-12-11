@@ -73,7 +73,7 @@ final readonly class AuthSchemaInstaller
         $installed = [];
         $missing = [];
 
-        $requiredTables = $this->tables->all();
+        $requiredTables = [...$this->tables->all(), $this->tables->lockoutBudgets()];
         if ($this->oauthEnabled) {
             array_push($requiredTables, ...$this->tables->oauth());
         }
@@ -120,6 +120,7 @@ final readonly class AuthSchemaInstaller
             $this->schema,
             ...($this->oauthEnabled ? [$this->oauthSchema()] : []),
             ...($this->personalAccessTokensEnabled ? [$this->personalAccessTokenSchema()] : []),
+            new AuthLockoutBudgetSchema($this->tables),
         ];
 
         return new MigrationRunner(
@@ -180,6 +181,14 @@ final readonly class AuthSchemaInstaller
             [$this->tables->passkeyCredentials(), 'revision'],
             [$this->tables->passkeyCredentials(), 'credential_record'],
             [$this->tables->passkeyCredentials(), 'credential_id_hash'],
+            [$this->tables->lockoutBudgets(), 'account_id'],
+            [$this->tables->lockoutBudgets(), 'login_count'],
+            [$this->tables->lockoutBudgets(), 'login_until'],
+            [$this->tables->lockoutBudgets(), 'mfa_count'],
+            [$this->tables->lockoutBudgets(), 'mfa_until'],
+            [$this->tables->lockoutBudgets(), 'passkey_count'],
+            [$this->tables->lockoutBudgets(), 'passkey_until'],
+            [$this->tables->lockoutBudgets(), 'expires_at'],
         ];
         if ($this->oauthEnabled) {
             $requiredColumns[] = [$this->tables->oauthAuthorizations(), 'security_epoch'];

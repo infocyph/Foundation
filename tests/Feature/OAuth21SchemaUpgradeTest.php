@@ -9,6 +9,7 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller;
@@ -83,7 +84,7 @@ it('installs optional OAuth schema alongside current auth state without disturbi
             expect($before['missing_tables'])->toContain($oauthTable);
         }
 
-        expect($installer->runner()->run())->toBe([$oauth->id()]);
+        expect($installer->runner()->run())->toBe([$oauth->id(), new AuthLockoutBudgetSchema($tables)->id()]);
         $after = $installer->readiness();
 
         expect($after['installed'])->toBeTrue()

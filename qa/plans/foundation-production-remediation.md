@@ -2674,3 +2674,7 @@ Tracker reconciliation: top-level status and B16R summary rows now cite exact cb
 ### B16R03o.1a — Additive budget storage design
 
 - Add native DBLayer migration for one exact account budget row with three independent count/deadline pairs and an indexed maximum expiry for future bounded reclamation. Keep existing restriction records unchanged; the base migration and its table list remain unchanged so prior applied migrations do not acquire new rollback semantics. This migration is not yet wired into the installer in this batch and no runtime ownership has changed. Future mutation must lock account first, serialize missing-account cases through the budget row, and maintain the expiry index transactionally. No dependency or gate change; hosted verification pending.
+
+### B16R03o.1b — Provisioning and readiness
+
+- Register the additive migration in the canonical installer after optional migrations; readiness checks the table and all eight columns. Adjust existing OAuth additive install expectation and contention-fixture cleanup. Base-only direct MigrationRunner fixtures intentionally retain their original table set until the runtime operation changes. This makes schema installation required for the future budget owner, but the existing manager still uses its separate counters. No dependency, suppression or gate changes; hosted verification pending.
