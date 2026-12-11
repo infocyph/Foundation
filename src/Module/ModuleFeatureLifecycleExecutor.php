@@ -9,7 +9,7 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Process\ProcessRunner;
 
 /**
- * B3 internal plan/apply boundary. Never interprets installation as activation,
+ * B3 internal plan/apply boundary. Activation is explicit and post-install,
  * never compensates Composer with an unsafe implicit package rollback, and
  * never drops application schema or stored messages.
  *
@@ -63,10 +63,18 @@ final readonly class ModuleFeatureLifecycleExecutor
         ?Closure $refresh = null,
         bool $dryRun = false,
         ?string $connection = null,
+        bool $enable = false,
     ): array {
+        if ($enable && $operation !== 'install') {
+            throw new \InvalidArgumentException('Post-install activation is only supported for install.');
+        }
         $plan = $this->planner->plan($operation, $features, $context);
         if (!$plan['applicable']) {
             throw new \RuntimeException('Feature lifecycle is blocked: ' . implode('; ', $plan['blockers']));
+        }
+
+        if ($enable) {
+            $this->assertActivationSelection($plan['required'], $plan['requested'], $context);
         }
 
         if ($dryRun) {
@@ -74,7 +82,7 @@ final readonly class ModuleFeatureLifecycleExecutor
                 $operation,
                 $plan['requested'],
                 'planned',
-                [$this->phase('plan', 'complete', 'No mutations performed.')],
+                [$this->phase('plan', 'complete', $enable ? 'No mutations performed; activation requested after reconciliation.' : 'No mutations performed.')],
             );
         }
 
@@ -106,7 +114,29 @@ final readonly class ModuleFeatureLifecycleExecutor
             );
         }
 
-        return $this->applyInstallOrRepair($operation, $features, $context, $plan['requested'], $refresh, $connection);
+        $result = $this->applyInstallOrRepair($operation, $features, $context, $plan['requested'], $refresh, $connection);
+
+        return $enable && $result['status'] === 'complete' && $refresh !== null
+            ? $this->activateInstalled($result, $refresh) : $result;
+    }
+
+    /**
+     * @phpstan-param Outcome $result
+     * @phpstan-param Closure():Context $refresh
+     * @phpstan-return Outcome
+     */
+    private function activateInstalled(array $result, Closure $refresh): array
+    {
+        try {
+            $this->activation->applyFeatures('enable', $result['features'], $refresh());
+            $result['phases'][] = $this->phase('activation', 'complete', 'Explicitly requested feature flags published atomically.');
+        } catch (\Throwable $failure) {
+            $result['phases'][] = $this->phase('activation', 'failed', $failure->getMessage());
+            $result['status'] = 'partial';
+            $result['recovery'] = 'Packages and configuration retained; re-plan and enable the same selected features after resolving activation blockers.';
+        }
+
+        return $result;
     }
 
     /**
@@ -148,7 +178,7 @@ final readonly class ModuleFeatureLifecycleExecutor
             }
             $configs = $this->configs->publish($features, $updated);
             $phases[] = $this->phase('config', 'complete', sprintf('Published %d selected templates.', count($configs['published'])));
-            $this->schemas->install($features, $updated, $connection);
+            $this->schemas->install($features, $refresh(), $connection);
             $phases[] = $this->phase('schema', 'complete', 'Applicable owner schemas verified without destructive reset.');
         } catch (\Throwable $failure) {
             $phases[] = $this->phase('reconcile', 'failed', $failure->getMessage());
@@ -163,6 +193,26 @@ final readonly class ModuleFeatureLifecycleExecutor
         }
 
         return $this->outcome($operation, $requested, 'complete', $phases);
+    }
+
+    /**
+     * @param list<string> $required
+     * @param list<string> $requested
+     * @phpstan-param Context $context
+     * @throws \RuntimeException
+     */
+    private function assertActivationSelection(array $required, array $requested, array $context): void
+    {
+        $missing = array_diff($required, $requested, $context['enabled']);
+        if ($missing !== []) {
+            throw new \RuntimeException('Select or enable prerequisite features before install --enable: ' . implode(', ', $missing));
+        }
+        $resolved = new ModuleFeatureResolver()->resolve($requested, $context);
+        foreach ($resolved['states'] as $id => $state) {
+            if (!$state['allowed']) {
+                throw new \RuntimeException(sprintf('Production capability policy does not allow %s.', $id));
+            }
+        }
     }
 
     /**

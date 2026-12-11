@@ -167,11 +167,12 @@ final class ModuleSystemCommand extends SystemCommand
             in_array($operation, ['install', 'repair'], true) ? $snapshot->capture(...) : null,
             in_array($operation, ['install', 'remove'], true) && $this->flag('dry-run'),
             $this->option('connection'),
+            $operation === 'install' && $this->flag('enable'),
         );
 
         if ($result['status'] === 'complete'
-            && !in_array($operation, ['install', 'repair'], true)
-            && $this->activationChanged($operation, $features, $context['enabled'])
+            && ((!in_array($operation, ['install', 'repair'], true) && $this->activationChanged($operation, $features, $context['enabled']))
+                || ($operation === 'install' && $this->flag('enable') && $this->activationChanged('enable', $features, $context['enabled'])))
         ) {
             $this->invalidateRelease();
         }

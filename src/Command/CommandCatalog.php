@@ -254,7 +254,8 @@ final class CommandCatalog
                 new CommandDefinition('module:install', 'Install packages for explicitly selected optional features.', 'Modules')
                 ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true)
-                    ->option('dry-run', 'Preview without modifying Composer or config.'),
+                    ->option('dry-run', 'Preview without modifying Composer or config.')
+                    ->option('enable', 'Activate the explicit selection after successful installation.'),
             ),
             new CommandDefinition('module:list', 'List three Foundation 4 module groups and eight optional features.', 'Modules'),
             new CommandDefinition('module:plan', 'Plan explicit selected feature requirements without mutation.', 'Modules')

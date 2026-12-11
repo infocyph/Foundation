@@ -70,6 +70,7 @@ Install, activate, repair and remove
 
    php infbyte module:install all --dry-run
    php infbyte module:install data security
+   php infbyte module:install data security --enable
    php infbyte module:install data.database security.crypto
    php infbyte module:install data.filesystem --dry-run
    php infbyte module:install data --feature=database
@@ -256,3 +257,11 @@ Omnibus supplies the optional event implementation. Installing the small PSR
 interface packages does not enable optional modules or install their concrete
 implementations. PHP-FIG interface dependencies use compatible major versions;
 Foundation uses PSR-4 autoloading and PHPForge's PER Coding Style checks.
+
+``module:install ... --enable`` explicitly requests activation only after
+Composer, missing config publication and applicable schema reconciliation
+succeed. Include conditional prerequisite features in the selection or enable
+them first. The whole final topology is published atomically; if activation
+fails, report a partial result and retain installed packages, configuration
+and data. ``--dry-run`` performs Foundation planning only, including the
+requested activation intent; it does not run Composer's solver or mutate files.

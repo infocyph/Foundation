@@ -265,7 +265,7 @@ it('expands mixed CLI bulk selectors and rejects conflicts without mutation', fu
     try {
         $dispatcher = moduleLifecycleDispatcher($path);
         $io = new FoundationModuleLifecycleIO();
-        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', 'data.filesystem', '--dry-run'], $io))->toBe(ExitCode::SUCCESS)
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', 'data.filesystem', '--dry-run', '--enable'], $io))->toBe(ExitCode::SUCCESS)
             ->and(foundationStringMap($io->lastPayload())['features'])->toBe(['data.database', 'data.filesystem']);
         $show = new FoundationModuleLifecycleIO();
         expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:show', 'all'], $show))->toBe(ExitCode::SUCCESS);
