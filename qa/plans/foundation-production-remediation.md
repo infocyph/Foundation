@@ -2646,3 +2646,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08ca.16 — Verify native lockout mutation outcomes
 
 - DATA-01, DATA-03, SEC-01: DBLayer 6.4 update/delete report affected-row counts. Check exactly one changed row when replacing an existing restriction with a stronger one or removing a matching existing lock. A no-op trigger or other failed write can no longer yield an authoritative success result. Retain idempotent absent/foreign identity behavior and stronger-restriction no-op return. SQLite failure injection uses test-only native PDO trigger setup to suppress each write, requires exception and retained deadline, then restores normal unlock. Hosted verification pending; no production type, dependency or gate changes.
+
+### EP08ca.17 — Preserve threshold count in authoritative lockout outcomes
+
+- TYPE-01, DATA-01: recordFailure now returns the actual counter result in the existing typed attempts field when threshold escalation occurs, not only inside arbitrary context. Retain effective persisted reason/deadline, existing audit ordering and trusted attempts metadata precedence over caller-supplied context. Add regression with stronger manual restriction and conflicting context count. No extra production class/method/dependency or gate changes; hosted verification pending. The separate owner consistency limitation is unchanged.

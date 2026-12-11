@@ -138,7 +138,9 @@ final readonly class LockoutManager
         $attempts = $this->counters->increment($this->counterKey($type, $accountId), ttlSeconds: $this->config->windowSeconds);
 
         if ($attempts >= $threshold) {
-            return $this->lock($accountId, $reason, null, ['attempts' => $attempts] + $context);
+            $effective = $this->lock($accountId, $reason, null, ['attempts' => $attempts] + $context);
+
+            return new LockoutResult($effective->status, $accountId, $effective->reason, $effective->lockedUntil, $attempts, $effective->code, $effective->context);
         }
 
         return new LockoutResult(

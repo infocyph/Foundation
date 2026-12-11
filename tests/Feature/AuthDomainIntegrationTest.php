@@ -1058,3 +1058,26 @@ it('rejects invalid lockout policy and deadlines before recording a restriction'
         ->and($manager->isLocked('other'))->toBeFalse()
         ->and($audit->events())->toHaveCount(2);
 });
+
+it('returns the actual threshold attempt count and effective restriction together', function (): void {
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    $audit = new InMemoryAuditEventStore();
+    $manager = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager(
+        new \Infocyph\Foundation\Auth\Support\InMemoryCounterStore($clock),
+        new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock),
+        $audit,
+        new \Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator(new \Infocyph\Foundation\Config\ConfigRepository()),
+        new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxLoginFailures: 2),
+        $clock,
+    );
+    $manual = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE;
+    $manager->lock('owner', $manual, 2000);
+    expect($manager->recordLoginFailure('owner')->attempts)->toBe(1);
+    $result = $manager->recordLoginFailure('owner', ['attempts' => 999]);
+    expect($result->status)->toBe(\Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus::LOCKED)
+        ->and($result->attempts)->toBe(2)
+        ->and($result->reason)->toBe($manual)
+        ->and($result->lockedUntil)->toBe(2000)
+        ->and($result->context['attempts'])->toBe(2)
+        ->and($audit->events()[1]->metadata['attempts'] ?? null)->toBe(2);
+});
