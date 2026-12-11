@@ -303,6 +303,11 @@ it('does not delete expired lockouts during reads and unlocks only exact account
     expect($store->isLocked('owner'))->toBeFalse()
         ->and($db->table($tables->lockouts())->where('account_id', '=', 'owner')->first())->not->toBeNull();
     $store->lock('owner', $reason, 200);
+    $db->transaction(function () use ($store, $reason): void {
+        expect(fn() => $store->lock('owner', $reason, 300))->toThrow(\LogicException::class, 'fresh owning transaction')
+            ->and(fn() => $store->unlock('owner'))->toThrow(\LogicException::class, 'fresh owning transaction');
+    });
+    expect($store->lock('owner', $reason, 150)->lockedUntil)->toBe(200);
     $store->unlock('OWNER');
     expect($store->isLocked('OWNER'))->toBeFalse()
         ->and($store->isLocked('owner'))->toBeTrue();

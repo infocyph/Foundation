@@ -2634,3 +2634,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R07r — Preserve native schema name normalization without PHP key coercion
 
 - TYPE-01, CONFIG-04: use a canonical-name membership set only for collision detection and preserve original string keys when passing configured definitions to native ReqShield. Numeric names surrounded by whitespace otherwise become integer keys when normalized in PHP, bypassing the native string parameter boundary. Add regression for a whitespace-padded numeric schema name; ordinary numeric array keys remain invalid at the configured map boundary. No new types/methods/dependencies or gate changes. Hosted verification pending.
+
+### EP08ca.15 — Require owning lockout mutation transactions
+
+- DATA-03, SEC-01: reject caller-owned DB transactions at native lock/unlock boundaries, just as admission already rejects them. Prevent reporting a persisted lock result or successful unlock while a containing transaction can still roll it back. Preserve account-before-lockout order and retry policy. Extend SQLite controls for both nested mutations and retained deadline. The manager's separate counter resets remain non-atomic; no claim of cross-owner atomicity. Hosted verification pending. No new production types/methods or dependencies.

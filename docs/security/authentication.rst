@@ -323,7 +323,9 @@ and queued notifications must be replaced, not upgraded to the current epoch.
 Password login rechecks authoritative lockout state at account-owned session
 commit. Native DBLayer account, session and lockout stores must share the
 connection and account table; lockout changes acquire the account row before
-the lockout row. Password verification remains outside the transaction.
+the lockout row. Native lockout mutation requires its own transaction, not
+a nested application transaction that may later roll back a reported result.
+Password verification remains outside the transaction.
 A native login must own a fresh transaction, not an application-started
 database snapshot. Custom account stores must implement the same atomic
 admission guarantee with their selected session and lockout stores.

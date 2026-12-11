@@ -13,7 +13,7 @@ interface LockoutStoreInterface
 
     public function isLocked(string $accountId): bool;
 
-    /** Retain the longest restriction; return its effective reason and deadline (null is indefinite). */
+    /** Retain the longest restriction in an owning mutation; return its effective reason and deadline (null is indefinite). */
     public function lock(string $accountId, LockoutReason $reason, ?int $until = null): LockoutResult;
 
     public function unlock(string $accountId): void;

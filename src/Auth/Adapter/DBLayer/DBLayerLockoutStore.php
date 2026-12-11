@@ -58,7 +58,11 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
     #[\Override]
     public function lock(string $accountId, LockoutReason $reason, ?int $until = null): LockoutResult
     {
-        $result = $this->connection()->transaction(function (Connection $connection) use ($accountId, $reason, $until): LockoutResult {
+        $connection = $this->connection();
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('Lockout mutation requires a fresh owning transaction.');
+        }
+        $result = $connection->transaction(function (Connection $connection) use ($accountId, $reason, $until): LockoutResult {
             if (!$this->lockAccountIdentity($connection, $accountId)) {
                 throw new \RuntimeException('Lockout account identity conflicts with another exact account.');
             }
@@ -106,7 +110,11 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
     #[\Override]
     public function unlock(string $accountId): void
     {
-        $this->connection()->transaction(function (Connection $connection) use ($accountId): void {
+        $connection = $this->connection();
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('Lockout mutation requires a fresh owning transaction.');
+        }
+        $connection->transaction(function (Connection $connection) use ($accountId): void {
             if (!$this->lockAccountIdentity($connection, $accountId)) {
                 return;
             }
