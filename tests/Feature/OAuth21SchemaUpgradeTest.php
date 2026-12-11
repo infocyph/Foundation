@@ -77,9 +77,16 @@ it('installs optional OAuth schema alongside current auth state without disturbi
             'metadata' => null,
         ]);
 
+        $connection->table($tables->lockouts())->insert([
+            'account_id' => 'account-current',
+            'reason' => 'administrative',
+            'until_at' => $now + 600,
+        ]);
+
         $before = $installer->readiness();
         expect($before['installed'])->toBeFalse()
-            ->and($before['missing_columns'])->toBe([]);
+            ->and($before['missing_columns'])->toBe([])
+            ->and($before['missing_tables'])->toContain($tables->lockoutBudgets());
         foreach ($tables->oauth() as $oauthTable) {
             expect($before['missing_tables'])->toContain($oauthTable);
         }
@@ -98,6 +105,18 @@ it('installs optional OAuth schema alongside current auth state without disturbi
         foreach ($tables->oauth() as $oauthTable) {
             expect($after['installed_tables'])->toContain($oauthTable);
         }
+        expect($after['installed_tables'])->toContain($tables->lockoutBudgets())
+            ->and($connection->table($tables->lockouts())->where('account_id', '=', 'account-current')->value('reason'))->toBe('administrative')
+            ->and(\foundationFixtureInteger($connection->table($tables->lockouts())->where('account_id', '=', 'account-current')->value('until_at')))->toBe($now + 600);
+        $connection->table($tables->lockoutBudgets())->insert(['account_id' => 'account-current']);
+        $budget = $connection->table($tables->lockoutBudgets())->where('account_id', '=', 'account-current')->first();
+        expect(\foundationFixtureInteger($budget['login_count'] ?? null))->toBe(0)
+            ->and(\foundationFixtureInteger($budget['mfa_count'] ?? null))->toBe(0)
+            ->and(\foundationFixtureInteger($budget['passkey_count'] ?? null))->toBe(0)
+            ->and(\foundationFixtureInteger($budget['expires_at'] ?? null))->toBe(0)
+            ->and($budget['login_until'] ?? null)->toBeNull()
+            ->and($budget['mfa_until'] ?? null)->toBeNull()
+            ->and($budget['passkey_until'] ?? null)->toBeNull();
 
         $store = new DBLayerEpicryptOAuthAuthorizationStore(
             new RuntimeStateContainer([DBLayerFactory::class => $factory]),

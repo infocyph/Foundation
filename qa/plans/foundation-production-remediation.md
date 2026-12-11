@@ -2678,3 +2678,7 @@ Tracker reconciliation: top-level status and B16R summary rows now cite exact cb
 ### B16R03o.1b — Provisioning and readiness
 
 - Register the additive migration in the canonical installer after optional migrations; readiness checks the table and all eight columns. Adjust existing OAuth additive install expectation and contention-fixture cleanup. Base-only direct MigrationRunner fixtures intentionally retain their original table set until the runtime operation changes. This makes schema installation required for the future budget owner, but the existing manager still uses its separate counters. No dependency, suppression or gate changes; hosted verification pending.
+
+### B16R03o.1c — Additive migration regression
+
+- Extend the existing SQLite upgrade control to require missing-budget readiness before install, all default counters and deadlines after installation, and exact retention of a pre-existing administrative restriction. Migration replay remains covered. This tests schema shape and non-destructive provisioning only, not new atomic operations, multi-engine races or old Redis budget transfer. Hosted verification pending; no production changes.
