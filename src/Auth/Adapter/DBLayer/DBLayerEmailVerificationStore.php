@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\DBLayer\Exceptions\TransactionException;
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailDestinationChanged;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\EmailVerificationStoreInterface;
 
 final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStore implements EmailVerificationStoreInterface
@@ -53,6 +56,39 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
 
             throw $exception;
         }
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function consumeAtEpoch(EmailVerificationRequest $request, int $epoch, int $verifiedAt, AccountStoreInterface $accounts): bool
+    {
+        if (!$accounts instanceof DBLayerAccountStore) {
+            throw new \LogicException('Email verification requires the owning account store.');
+        }
+
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $verifiedAt, $accounts): bool {
+            $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
+            if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
+                || $this->int($account['security_epoch'] ?? null) !== $epoch
+            ) {
+                return false;
+            }
+            $destination = Account::emailDestination($this->string($account['identifier'] ?? null), DBLayerJson::decode($account['metadata'] ?? null));
+            if ($destination === null || strcasecmp($destination, $request->email) !== 0) {
+                return false;
+            }
+
+            $row = $connection->table($this->table('emailVerifications'))->where('id', '=', $request->id)->lockForUpdate()->first();
+            if ($row === null || !$this->mapRequest($row)->matchesEpoch($request, $epoch)) {
+                return false;
+            }
+
+            return $this->consumeRequestAndApply('emailVerifications', $request->id, static function () use ($request, $verifiedAt, $accounts): void {
+                if (!$accounts->markVerifiedForEmail($request->accountId, $request->email, $verifiedAt)) {
+                    throw new EmailDestinationChanged('Verification destination changed before account mutation.');
+                }
+            });
+        }, 3) === true;
     }
 
     /**

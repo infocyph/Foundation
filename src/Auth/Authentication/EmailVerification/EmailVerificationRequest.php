@@ -23,6 +23,15 @@ final readonly class EmailVerificationRequest extends AbstractConsumableRequest
         parent::__construct($id, $accountId, $requestedAt, $expiresAt, $consumedAt, $context);
     }
 
+    public function matchesEpoch(self $expected, int $epoch): bool
+    {
+        return $epoch > 0 && $this->id === $expected->id && $this->accountId === $expected->accountId
+            && $this->email === $expected->email && $this->requestedAt === $expected->requestedAt
+            && $this->expiresAt === $expected->expiresAt && !$this->isConsumed()
+            && ($this->context['security_epoch'] ?? null) === $epoch
+            && ($expected->context['security_epoch'] ?? null) === $epoch;
+    }
+
     #[\Override]
     public function withConsumedAt(int $consumedAt): self
     {
