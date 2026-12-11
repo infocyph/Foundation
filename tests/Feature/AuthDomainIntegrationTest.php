@@ -784,6 +784,8 @@ it('rejects a password login when the same authoritative manager locks the accou
             #[\Override]
             public function verify(string $plainPassword, string $storedHash): \Infocyph\Foundation\Auth\Contract\Security\PasswordVerificationResult
             {
+                \PHPUnit\Framework\Assert::assertSame('correct', $plainPassword);
+                \PHPUnit\Framework\Assert::assertSame('original', $storedHash);
                 $this->lockouts->lock($this->accountId, \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
 
                 return new \Infocyph\Foundation\Auth\Contract\Security\PasswordVerificationResult(true, true, 'rehash');
@@ -942,6 +944,8 @@ it('does not remove an authoritative lockout when explicit counter clearing fail
         #[\Override]
         public function increment(string $key, int $by = 1, ?int $ttlSeconds = null): int
         {
+            unset($key, $ttlSeconds);
+
             return $by;
         }
 
@@ -949,6 +953,7 @@ it('does not remove an authoritative lockout when explicit counter clearing fail
         #[\Override]
         public function reset(string $key): void
         {
+            \PHPUnit\Framework\Assert::assertSame('lockout:login:owner', $key);
             throw new \RuntimeException('Counter provider unavailable.');
         }
     };
