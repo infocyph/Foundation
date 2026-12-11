@@ -342,7 +342,7 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
                 $enrollment->recoveryCodes[0] ?? '',
             )->successful())->toBeFalse();
 
-        $registration = $services->passkeys()->startRegistration($target->id());
+        $registration = $services->passkeys()->startRegistration($target);
         if (!$registration->challenge instanceof PasskeyChallenge) {
             throw new LogicException('Expected a passkey registration challenge.');
         }
@@ -352,7 +352,7 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
             credentialId: 'credential-1',
             publicKey: 'public-key',
             transports: ['internal'],
-        ));
+        ), $target);
         $authentication = $services->passkeys()->startAuthentication($target->id());
         if (!$authentication->challenge instanceof PasskeyChallenge) {
             throw new LogicException('Expected a passkey authentication challenge.');

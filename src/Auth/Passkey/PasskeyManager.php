@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Passkey;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager;
@@ -101,10 +103,16 @@ final readonly class PasskeyManager
     /**
      * @param array<string, mixed> $context
      */
-    public function finishRegistration(PasskeyRegistrationResult $result, array $context = []): PasskeyRegistrationOutcome
+    public function finishRegistration(PasskeyRegistrationResult $result, AccountInterface $account, array $context = []): PasskeyRegistrationOutcome
     {
-        $credential = $this->service->finishRegistration($result);
-        if (!$this->credentials->compareAndSwap(null, $credential)) {
+        if ($result->accountId !== $account->id() || !$this->registrationAccountIsCurrent($account)) {
+            return new PasskeyRegistrationOutcome(PasskeyRegistrationStatus::INVALID, code: 'passkey_account_ineligible', context: $context);
+        }
+
+        $credential = $this->service->finishRegistration($result, $account);
+        if ($credential->accountId !== $account->id()
+            || !$this->credentials->compareAndSwapForAccount(null, $credential, $account->securityEpoch(), $this->accounts)
+        ) {
             return new PasskeyRegistrationOutcome(
                 PasskeyRegistrationStatus::INVALID,
                 credential: $credential,
@@ -187,9 +195,13 @@ final readonly class PasskeyManager
     /**
      * @param array<string, mixed> $context
      */
-    public function startRegistration(string $accountId, array $context = []): PasskeyRegistrationOutcome
+    public function startRegistration(AccountInterface $account, array $context = []): PasskeyRegistrationOutcome
     {
-        $challenge = $this->service->startRegistration($accountId);
+        if (!$this->registrationAccountIsCurrent($account)) {
+            return new PasskeyRegistrationOutcome(PasskeyRegistrationStatus::INVALID, code: 'passkey_account_ineligible', context: $context);
+        }
+
+        $challenge = $this->service->startRegistration($account);
 
         return new PasskeyRegistrationOutcome(
             PasskeyRegistrationStatus::STARTED,
@@ -266,5 +278,14 @@ final readonly class PasskeyManager
             metadata: $metadata,
             severity: $severity,
         );
+    }
+
+    private function registrationAccountIsCurrent(AccountInterface $expected): bool
+    {
+        $account = $this->accounts->findById($expected->id());
+
+        return $expected->status() === AccountStatus::ACTIVE && $expected->securityEpoch() > 0
+            && $account !== null && $account->id() === $expected->id()
+            && $account->status() === AccountStatus::ACTIVE && $account->securityEpoch() === $expected->securityEpoch();
     }
 }

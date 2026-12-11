@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Otp;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
+use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
@@ -109,10 +110,14 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
      * @throws \Throwable
      */
     #[\Override]
-    public function finishRegistration(PasskeyRegistrationResult $result): PasskeyCredential
+    public function finishRegistration(PasskeyRegistrationResult $result, AccountInterface $account): PasskeyCredential
     {
+        if ($result->accountId !== $account->id() || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            throw new \RuntimeException('Passkey registration account is ineligible.');
+        }
+
         $verification = $this->passkey->finishRegistration(
-            binding: $this->registrationBinding($result->accountId),
+            binding: $this->registrationBinding($account->id(), $account->securityEpoch()),
             ceremonyId: $result->challengeId,
             credentialJson: $this->credentialJson($result->metadata),
             now: $this->clock->now(),
@@ -190,13 +195,13 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
      * @throws \Throwable
      */
     #[\Override]
-    public function startRegistration(string $accountId): PasskeyChallenge
+    public function startRegistration(AccountInterface $account): PasskeyChallenge
     {
-        $account = $this->accounts->findById($accountId);
-        if ($account === null) {
-            throw new \RuntimeException('Passkey registration account was not found.');
+        if ($account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            throw new \RuntimeException('Passkey registration account is ineligible.');
         }
 
+        $accountId = $account->id();
         $metadata = $account->metadata();
         $displayName = $metadata['name'] ?? null;
         if (!is_string($displayName) || trim($displayName) === '') {
@@ -205,7 +210,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
 
         $now = $this->clock->now();
         $ceremony = $this->passkey->beginRegistration(
-            binding: $this->registrationBinding($accountId),
+            binding: $this->registrationBinding($accountId, $account->securityEpoch()),
             userHandle: $this->userHandle($accountId),
             username: $account->identifier(),
             displayName: $displayName,
@@ -310,9 +315,9 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         throw new \RuntimeException('Stored passkey credential is missing the authoritative OTP credential record.');
     }
 
-    private function registrationBinding(string $accountId): string
+    private function registrationBinding(string $accountId, int $securityEpoch): string
     {
-        return 'foundation:passkey:registration:v1:' . hash('sha3-256', $accountId);
+        return 'foundation:passkey:registration:v2:' . hash('sha3-256', $accountId) . ':' . $securityEpoch;
     }
 
     private function userHandle(string $accountId): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Support;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Exception\PasskeyException;
 use Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult;
 use Infocyph\Foundation\Auth\Passkey\PasskeyRegistrationResult;
@@ -26,9 +27,9 @@ final class DisabledPasskeyService implements PasskeyServiceInterface
      * @throws \Infocyph\Foundation\Auth\Exception\PasskeyException
      */
     #[\Override]
-    public function finishRegistration(PasskeyRegistrationResult $result): never
+    public function finishRegistration(PasskeyRegistrationResult $result, AccountInterface $account): never
     {
-        unset($result);
+        unset($result, $account);
 
         throw new PasskeyException('Passkeys are disabled for this Foundation application.');
     }
@@ -48,9 +49,9 @@ final class DisabledPasskeyService implements PasskeyServiceInterface
      * @throws \Infocyph\Foundation\Auth\Exception\PasskeyException
      */
     #[\Override]
-    public function startRegistration(string $accountId): never
+    public function startRegistration(AccountInterface $account): never
     {
-        unset($accountId);
+        unset($account);
 
         throw new PasskeyException('Passkeys are disabled for this Foundation application.');
     }

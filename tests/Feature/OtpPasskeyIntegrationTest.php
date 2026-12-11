@@ -297,7 +297,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             . "\x22\x58\x20" . foundationCoseP256Coordinate(foundationFixtureString($details['ec']['y']));
         $credentialIdBytes = random_bytes(32);
         $credentialId = foundationWebauthnBase64Url($credentialIdBytes);
-        $registration = $services->passkeys()->startRegistration($account->id())->challenge;
+        $registration = $services->passkeys()->startRegistration($account)->challenge;
         if (!$registration instanceof \Infocyph\Foundation\Auth\Passkey\PasskeyChallenge) {
             throw new RuntimeException('Native WebAuthn registration ceremony was not issued.');
         }
@@ -338,7 +338,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             transports: ['internal'],
             metadata: ['credential_json' => $browserCredential],
         );
-        $registered = $services->passkeys()->finishRegistration($registrationResult);
+        $registered = $services->passkeys()->finishRegistration($registrationResult, $account);
         $store = $app->make(\Infocyph\Foundation\Auth\Passkey\PasskeyCredentialStoreInterface::class);
         $saved = $store->findByCredentialId($credentialId);
         \PHPUnit\Framework\Assert::assertInstanceOf(\Infocyph\Foundation\Auth\Passkey\PasskeyCredential::class, $saved);
@@ -349,7 +349,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             ->and($saved->credentialId)->toBe($credentialId)
             ->and($saved->credentialRecordJson)->toBeString()->not->toBeEmpty()
             ->and($saved->revision)->toBe(0);
-        expect(fn() => $services->passkeys()->finishRegistration($registrationResult))
+        expect(fn() => $services->passkeys()->finishRegistration($registrationResult, $account))
             ->toThrow(RuntimeException::class);
 
         $authentication = $services->passkeys()->startAuthentication($account->id())->challenge;

@@ -371,7 +371,7 @@ PHP);
                 throw new \LogicException('Native PHPBench setup must initialize the scenario before measurement.');
             }
 
-            $started = $this->services->passkeys()->startRegistration($this->account->id());
+            $started = $this->services->passkeys()->startRegistration($this->account);
             $challenge = $started->challenge;
             if (!$challenge instanceof PasskeyChallenge) {
                 throw new \LogicException('Passkey benchmark registration challenge was not created.');
@@ -382,7 +382,7 @@ PHP);
                 accountId: $this->account->id(),
                 credentialId: 'benchmark-credential',
                 publicKey: 'public-key',
-            ));
+            ), $this->account);
         });
     }
 

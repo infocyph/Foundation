@@ -50,19 +50,20 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function finishPasskeyRegistration(array $payload): PasskeyRegistrationOutcome
+    public function finishPasskeyRegistration(array $payload, AccountInterface $account): PasskeyRegistrationOutcome
     {
         $accountId = $this->accountId($payload);
-        if ($accountId === null) {
+        if ($accountId !== null && $accountId !== $account->id()) {
             return new PasskeyRegistrationOutcome(
                 PasskeyRegistrationStatus::INVALID,
-                code: 'account_not_found',
+                code: 'passkey_account_mismatch',
                 context: $this->context($payload),
             );
         }
 
         return $this->services->passkeys()->finishRegistration(
-            $this->passkeyRegistrationResult($payload, $accountId),
+            $this->passkeyRegistrationResult($payload, $account->id()),
+            $account,
             $this->context($payload),
         );
     }
@@ -262,19 +263,19 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function startPasskeyRegistration(array $payload): PasskeyRegistrationOutcome
+    public function startPasskeyRegistration(array $payload, AccountInterface $account): PasskeyRegistrationOutcome
     {
         $accountId = $this->accountId($payload);
-        if ($accountId === null) {
+        if ($accountId !== null && $accountId !== $account->id()) {
             return new PasskeyRegistrationOutcome(
                 PasskeyRegistrationStatus::INVALID,
-                code: 'account_not_found',
+                code: 'passkey_account_mismatch',
                 context: $this->context($payload),
             );
         }
 
         return $this->services->passkeys()->startRegistration(
-            $accountId,
+            $account,
             $this->context($payload),
         );
     }

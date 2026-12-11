@@ -234,18 +234,23 @@ can begin registration:
    $auth = $app->make(AuthServices::class);
 
    $outcome = $auth->passkeys()->startRegistration(
-       $verifiedAccountId,
+       $authenticatedAccount,
    );
 
-``$verifiedAccountId`` must be the authoritative
-account identifier, not arbitrary browser input.
+``$authenticatedAccount`` must be the trusted ``AccountInterface``
+snapshot from the authenticated and authorized context, including its security
+epoch, not a fresh account lookup based on browser input.
 ``startRegistration()`` produces an application
 outcome, **not a complete browser-facing HTTP
 response or a newly stored credential by itself**.
 
 Completing the ceremony requires an actual validated
 ``PasskeyRegistrationResult`` from the native WebAuthn
-verification flow, passed to ``finishRegistration()``.
+verification flow, passed to ``finishRegistration($result, $authenticatedAccount)``.
+Both HTTP registration actions also require the explicit trusted account snapshot.
+Use authenticated, recently verified routes and CSRF protection; the account
+snapshot is not itself a proof of route authorization. Native registration
+ceremonies are bound to the account epoch, and persistence rechecks it atomically.
 Authentication similarly uses
 ``startAuthentication()`` and
 ``finishAuthentication()`` with a validated result.
