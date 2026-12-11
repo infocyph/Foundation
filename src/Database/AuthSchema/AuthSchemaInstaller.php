@@ -90,23 +90,7 @@ final readonly class AuthSchemaInstaller
         }
 
         $missingColumns = [];
-        $requiredColumns = [
-            [$this->tables->accounts(), 'security_epoch'],
-            [$this->tables->sessions(), 'security_epoch'],
-            [$this->tables->rememberTokens(), 'security_epoch'],
-            [$this->tables->refreshTokens(), 'security_epoch'],
-            [$this->tables->mfaFactors(), 'revision'],
-            [$this->tables->mfaFactors(), 'removed'],
-            [$this->tables->passkeyCredentials(), 'revision'],
-            [$this->tables->passkeyCredentials(), 'credential_record'],
-            [$this->tables->passkeyCredentials(), 'credential_id_hash'],
-        ];
-        if ($this->oauthEnabled) {
-            $requiredColumns[] = [$this->tables->oauthAuthorizations(), 'security_epoch'];
-        }
-        if ($this->personalAccessTokensEnabled) {
-            $requiredColumns[] = [$this->tables->personalAccessTokens(), 'security_epoch'];
-        }
+        $requiredColumns = $this->requiredColumns();
         foreach ($requiredColumns as [$table, $column]) {
             if ($schema->hasTable($table) && !$schema->hasColumn($table, $column)) {
                 $missingColumns[] = $table . '.' . $column;
@@ -181,5 +165,29 @@ final readonly class AuthSchemaInstaller
         }
 
         return $this->personalAccessTokenSchema;
+    }
+
+    /** @return list<array{string,string}> */
+    private function requiredColumns(): array
+    {
+        $requiredColumns = [
+            [$this->tables->accounts(), 'security_epoch'],
+            [$this->tables->sessions(), 'security_epoch'],
+            [$this->tables->rememberTokens(), 'security_epoch'],
+            [$this->tables->refreshTokens(), 'security_epoch'],
+            [$this->tables->mfaFactors(), 'revision'],
+            [$this->tables->mfaFactors(), 'removed'],
+            [$this->tables->passkeyCredentials(), 'revision'],
+            [$this->tables->passkeyCredentials(), 'credential_record'],
+            [$this->tables->passkeyCredentials(), 'credential_id_hash'],
+        ];
+        if ($this->oauthEnabled) {
+            $requiredColumns[] = [$this->tables->oauthAuthorizations(), 'security_epoch'];
+        }
+        if ($this->personalAccessTokensEnabled) {
+            $requiredColumns[] = [$this->tables->personalAccessTokens(), 'security_epoch'];
+        }
+
+        return $requiredColumns;
     }
 }

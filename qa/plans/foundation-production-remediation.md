@@ -2357,3 +2357,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bz.9d — Independent-process PAT binding versus reset
 
 - Reuse existing SQLite PAT worker and process runner for a separate bound-epoch race: one independent actor binds an already persisted unbound native record at original epoch 1, another resets the account password. Accept either valid ordering, reconcile exact persisted 0/1 epoch with binding outcome, require account epoch 2 and reject the original token, stale usage mutation and old-epoch rebinding. Preserve prior raw issue/revoke-all and exact-case/usage controls. Hosted proof pending; external DB engines and remaining P1 semantic/HTTP qualification still open. No production, dependency or gate changes.
+
+### EP12bs — PAT schema and worker complexity correction
+
+- Exact a35c903 run 48731571774, PHP 8.6 analysis 149802085581: Psalm and audit passed, two PHPStan complexity findings (AuthSchemaInstaller::readiness 13, PatConcurrentWorker::run 16). Extract required-column selection and worker operation dispatch from wait/error handling, preserving all schema requirements, concurrency controls and diagnostics. No dependency, gate, suppression or security policy changes. Hosted exact-head verification pending.
