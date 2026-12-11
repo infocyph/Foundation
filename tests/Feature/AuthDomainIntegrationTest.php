@@ -387,12 +387,13 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
             lastSeenAt: time() - 3600,
             expiresAt: time() + 3600,
             recentAuthAt: time() - 3600,
+            securityEpoch: $target->securityEpoch(),
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface::class)->create($oldSession);
         expect($services->stepUp()->requiresStepUp($oldSession, 'invoice.approve'))->toBeTrue();
 
         $services->stepUp()->markSatisfied(
-            $oldSession->accountId,
-            $oldSession->id,
+            $oldSession,
             'invoice.approve',
         );
         expect($services->stepUp()->requiresStepUp($oldSession, 'invoice.approve'))->toBeFalse()

@@ -183,10 +183,12 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
             $now,
             $now + 300,
             $now,
+            securityEpoch: 1,
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface::class)->create($session);
         $stepUp = $services->stepUp();
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'passkey']))->toBeTrue();
-        $stepUp->markSatisfied('owner', $session->id, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::PASSKEY);
+        $stepUp->markSatisfied($session, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::PASSKEY);
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'passkey']))->toBeFalse()
             ->and($stepUp->requiresStepUp($session, 'payment', ['method' => 'mfa']))->toBeTrue()
             ->and($stepUp->requiresStepUp(new \Infocyph\Foundation\Auth\Authentication\Session\AuthSession(

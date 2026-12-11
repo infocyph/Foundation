@@ -20,15 +20,19 @@ it('requires exact step-up methods, rejects invalid policy and expired sessions'
         #[\Override]
         public function now(): int { return $this->time; }
     };
-    $stepUp = new StepUpManager(new ArrayTtlStore($clock), $clock);
-    $session = new AuthSession('session', 'owner', null, $clock->time - 10, $clock->time, $clock->time + 100, $clock->time);
+    $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
+    $sessions = new \Infocyph\Foundation\Auth\Support\InMemorySessionStore();
+    $accounts->save(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test'));
+    $stepUp = new StepUpManager(new ArrayTtlStore($clock), $accounts, $sessions, $clock);
+    $session = new AuthSession('session', 'owner', null, $clock->time - 10, $clock->time, $clock->time + 100, $clock->time, securityEpoch: 1);
+    $sessions->create($session);
 
     expect($stepUp->requiresStepUp($session, 'approve'))->toBeFalse()
         ->and($stepUp->requiresStepUp($session, 'approve', ['method' => 'mfa']))->toBeTrue()
         ->and($stepUp->requiresStepUp($session, 'approve', ['method' => 'passkey']))->toBeTrue()
         ->and($stepUp->requiresStepUp($session, 'approve', ['method' => 'password']))->toBeTrue();
 
-    $stepUp->markSatisfied('owner', 'session', 'approve', StepUpMethod::MFA, 30);
+    $stepUp->markSatisfied($session, 'approve', StepUpMethod::MFA, 30);
     expect($stepUp->requiresStepUp($session, 'approve', ['method' => 'mfa']))->toBeFalse()
         ->and($stepUp->requiresStepUp($session, 'approve', ['method' => 'password']))->toBeTrue()
         ->and($stepUp->requiresStepUp($session, 'other', ['method' => 'mfa']))->toBeTrue();
@@ -37,8 +41,19 @@ it('requires exact step-up methods, rejects invalid policy and expired sessions'
     expect($stepUp->requiresStepUp($session, 'approve', ['method' => 'mfa']))->toBeTrue()
         ->and(fn() => $stepUp->evaluate($session, 'approve', ['method' => 'unknown']))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $stepUp->evaluate($session, 'approve', ['max_age_seconds' => -1]))->toThrow(InvalidArgumentException::class)
-        ->and(fn() => $stepUp->markSatisfied('owner', 'session', 'approve', ttlSeconds: 0))->toThrow(InvalidArgumentException::class);
+        ->and(fn() => $stepUp->markSatisfied($session, 'approve', ttlSeconds: 0))->toThrow(InvalidArgumentException::class);
 
+    $stepUp->markSatisfied($session, 'approve', StepUpMethod::MFA);
+    $accounts->updatePasswordHash('owner', 'reset');
+    expect($stepUp->requiresStepUp($session, 'approve', ['method' => 'mfa']))->toBeTrue()
+        ->and($stepUp->requiresStepUp($session, 'approve'))->toBeTrue()
+        ->and(fn() => $stepUp->markSatisfied($session, 'approve'))->toThrow(LogicException::class);
+    $fresh = new AuthSession('fresh', 'owner', null, $clock->time, $clock->time, $clock->time + 100, $clock->time, securityEpoch: 2);
+    $sessions->create($fresh);
+    expect($stepUp->requiresStepUp($fresh, 'approve'))->toBeFalse()
+        ->and($stepUp->requiresStepUp($fresh, 'approve', ['method' => 'mfa']))->toBeTrue();
+    $sessions->revoke($fresh->id);
+    expect($stepUp->requiresStepUp($fresh, 'approve'))->toBeTrue();
     $clock->time += 100;
     expect($stepUp->requiresStepUp($session, 'approve'))->toBeTrue();
 });

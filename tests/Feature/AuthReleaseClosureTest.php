@@ -52,6 +52,8 @@ it('distinguishes recent authentication from stale sessions before step-up', fun
         'app' => ['base_path' => sys_get_temp_dir()],
         'router' => ['files' => []],
     ]);
+    $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new Account('account-1', 'step-up@example.test'));
+    $sessions = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface::class);
     $stepUp = $app->make(AuthServices::class)->stepUp();
     $now = time();
     $fresh = new AuthSession(
@@ -62,6 +64,7 @@ it('distinguishes recent authentication from stale sessions before step-up', fun
         lastSeenAt: $now,
         expiresAt: $now + 3600,
         recentAuthAt: $now,
+        securityEpoch: 1,
     );
     $stale = new AuthSession(
         id: 'stale-session',
@@ -71,7 +74,10 @@ it('distinguishes recent authentication from stale sessions before step-up', fun
         lastSeenAt: $now,
         expiresAt: $now + 3600,
         recentAuthAt: $now - 901,
+        securityEpoch: 1,
     );
+    $sessions->create($fresh);
+    $sessions->create($stale);
 
     $freshResult = $stepUp->evaluate($fresh, 'invoice.approve', ['max_age_seconds' => 900]);
     $staleResult = $stepUp->evaluate($stale, 'invoice.approve', ['max_age_seconds' => 900]);
@@ -81,7 +87,7 @@ it('distinguishes recent authentication from stale sessions before step-up', fun
         ->and($staleResult->required)->toBeTrue()
         ->and($staleResult->code)->toBe('step_up_required');
 
-    $stepUp->markSatisfied($stale->accountId, $stale->id, 'invoice.approve');
+    $stepUp->markSatisfied($stale, 'invoice.approve');
     $satisfied = $stepUp->evaluate($stale, 'invoice.approve', ['max_age_seconds' => 900]);
     expect($satisfied->required)->toBeFalse()
         ->and($satisfied->code)->toBe('step_up_already_satisfied');

@@ -65,6 +65,7 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
         $firstChallenge = $mfa->issueChallenge('account-hotp', factorId: $hotpFactorId);
         $firstVerification = $mfa->verifyChallenge((string) $firstChallenge->challenge?->id, $hotp->generate(0));
         expect($firstVerification->successful())->toBeTrue();
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('account-hotp', 'hotp@example.test'));
         $stepUp = $app->make(AuthServices::class)->stepUp();
         $now = time();
         $session = new \Infocyph\Foundation\Auth\Authentication\Session\AuthSession(
@@ -75,9 +76,11 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
             $now,
             $now + 300,
             $now,
+            securityEpoch: 1,
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface::class)->create($session);
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'mfa']))->toBeTrue();
-        $stepUp->markSatisfied($session->accountId, $session->id, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::MFA);
+        $stepUp->markSatisfied($session, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::MFA);
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'mfa']))->toBeFalse()
             ->and($stepUp->requiresStepUp($session, 'payment', ['method' => 'passkey']))->toBeTrue()
             ->and($stepUp->requiresStepUp($session, 'other-payment', ['method' => 'mfa']))->toBeTrue();

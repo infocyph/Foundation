@@ -161,7 +161,8 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
             $this->ref(ClockInterface::class),
         ]);
         $this->recipe(StepUpManager::class, StepUpManager::class, [
-            $this->ref(TtlStoreInterface::class), $this->ref(ClockInterface::class),
+            $this->ref(TtlStoreInterface::class), $this->ref(AccountProviderInterface::class),
+            $this->ref(SessionStoreInterface::class), $this->ref(ClockInterface::class),
         ]);
     }
 }
