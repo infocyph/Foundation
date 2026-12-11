@@ -67,6 +67,7 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
     private function accountRecipient(AuthNotification $notification): ?string
     {
         $account = $notification->accountId === null ? null : $this->accounts->findById($notification->accountId);
+
         return $account !== null && $account->id() === $notification->accountId ? $this->storedAddress($account) : null;
     }
 
@@ -110,9 +111,10 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
         if ($recipient === null) {
             throw new \RuntimeException('Password reset account has no valid trusted email recipient.');
         }
+        $destination = Account::emailDestination($account->identifier(), $account->metadata());
         if (!$account->status()->allowsPasswordReset() || $account->securityEpoch() < 1
             || $account->securityEpoch() !== ($notification->payload['security_epoch'] ?? null)
-            || Account::emailDestination($account->identifier(), $account->metadata()) !== ($notification->payload['destination'] ?? null)
+            || $destination !== ($notification->payload['destination'] ?? null)
         ) {
             throw new \RuntimeException('Password reset recipient or account epoch changed.');
         }

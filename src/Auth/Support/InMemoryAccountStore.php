@@ -125,9 +125,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         $metadata['verified_at'] = $verifiedAt;
         $this->accounts[$accountId] = $account
             ->withMetadata($metadata)
-            ->withStatus($account->status() === AccountStatus::PENDING_VERIFICATION
-                ? AccountStatus::ACTIVE
-                : $account->status());
+            ->withStatus($account->status() === AccountStatus::PENDING_VERIFICATION ? AccountStatus::ACTIVE : $account->status());
 
         return true;
     }

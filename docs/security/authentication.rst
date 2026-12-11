@@ -305,3 +305,9 @@ suspending an account prevents new resets, and a status change invalidates
 prior requests. Historical reset tokens lacking this binding must be reissued.
 Custom password-reset stores must implement the atomic ``consumeAtEpoch()``
 contract with the owning account persistence provider.
+
+Changing an account's authoritative recovery email also advances its security
+epoch. Unrelated profile changes do not. Custom reset notifiers must check the
+original ``security_epoch`` and ``destination`` in the notification against the
+current account before sending; delayed notifications from an earlier epoch
+must not be delivered, even if the former address is restored.

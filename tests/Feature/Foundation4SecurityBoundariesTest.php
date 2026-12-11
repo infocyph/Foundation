@@ -956,7 +956,7 @@ it('invalidates recovery credentials and queued reset delivery only when the aut
     $accounts = new InMemoryAccountStore();
     $accounts->save(new Account('recovery-owner', 'username', metadata: ['email' => 'old@example.test']));
     $mailer = Emailer::fake();
-    $notifier = new TalkingBytesAuthNotifier($mailer, new AuthNotificationMapper(new NotificationTemplateRegistry(new ConfigRepository())), $accounts);
+    $notifier = new TalkingBytesAuthNotifier($mailer, new AuthNotificationMapper(new NotificationTemplateRegistry(new ConfigRepository())), $accounts, from: 'sender@example.test');
     $notification = new AuthNotification(AuthNotificationType::PASSWORD_RESET_REQUESTED, 'recovery-owner', ['security_epoch' => 1, 'destination' => 'old@example.test', 'token' => 'reset']);
     $accounts->updateMetadata('recovery-owner', ['email' => 'old@example.test', 'profile' => 'changed']);
     expect($accounts->findById('recovery-owner')?->securityEpoch())->toBe(1);
