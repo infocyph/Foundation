@@ -710,5 +710,5 @@ destination before delivery.
 
 The password-login ``commitLogin()`` contract now also requires the selected
 ``LockoutStoreInterface``. Native DBLayer login rejects mixed persistence
-owners and existing caller transactions. Direct authenticator construction
-must supply the same lockout store as its lockout manager.
+owners and existing caller transactions. The authenticator takes the final
+admission store directly from its lockout manager, avoiding a second binding.

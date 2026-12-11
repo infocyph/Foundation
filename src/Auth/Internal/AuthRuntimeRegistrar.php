@@ -15,7 +15,6 @@ use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
-use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Http\AuthActions;
 use Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext;
@@ -61,7 +60,6 @@ final readonly class AuthRuntimeRegistrar extends AbstractAuthRegistrar
             $this->ref(AuthIdGeneratorInterface::class),
             $this->ref(AuditEventStoreInterface::class),
             $this->ref(LockoutManager::class),
-            $this->ref(LockoutStoreInterface::class),
             $this->ref(ClockInterface::class),
         ]);
         $this->recipe(AuthServices::class, AuthServices::class, [

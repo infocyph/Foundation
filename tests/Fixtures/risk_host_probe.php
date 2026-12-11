@@ -142,7 +142,6 @@ if ($path === 'hold') {
         $app->make(AuthIdGeneratorInterface::class),
         $app->make(AuditEventStoreInterface::class),
         $services->lockouts(),
-        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface::class),
     );
 }
 $fingerprint = 't13d1516h2_8daaf6152771_02713d6af862';

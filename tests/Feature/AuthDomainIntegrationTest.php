@@ -754,6 +754,45 @@ it('commits a login session only against the current verified account snapshot',
         ->and($accounts->findById('owner')?->securityEpoch())->toBe(5);
 });
 
+it('rejects a password login when the same authoritative manager locks the account during verification', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('lock-during-verify@example.test', 'original')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $lockouts = $services->lockouts();
+        $verifier = new readonly class ($lockouts, $account->id()) implements \Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface {
+            public function __construct(
+                private \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager $lockouts,
+                private string $accountId,
+            ) {}
+
+            #[\Override]
+            public function verify(string $plainPassword, string $storedHash): \Infocyph\Foundation\Auth\Contract\Security\PasswordVerificationResult
+            {
+                $this->lockouts->lock($this->accountId, \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
+
+                return new \Infocyph\Foundation\Auth\Contract\Security\PasswordVerificationResult(true, true, 'rehash');
+            }
+        };
+        $authenticator = new \Infocyph\Foundation\Auth\Authentication\Login\Authenticator(
+            $services->accountProvider(),
+            $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class),
+            $verifier,
+            $services->sessions(),
+            $app->make(\Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface::class),
+            $app->make(AuditEventStoreInterface::class),
+            $lockouts,
+        );
+        $result = $authenticator->login(new \Infocyph\Foundation\Auth\Authentication\Login\LoginRequest($account->identifier(), 'correct'));
+        expect($result->authenticated())->toBeFalse()
+            ->and($result->session)->toBeNull()
+            ->and($lockouts->isLocked($account->id()))->toBeTrue()
+            ->and($services->accountProvider()->findById($account->id())?->passwordHash())->toBe('original')
+            ->and($services->accountProvider()->findById($account->id())?->securityEpoch())->toBe(1);
+    });
+});
+
 it('claims account identities without overwriting an existing credential', function (): void {
     $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
     expect($accounts->createIfAbsent(new Account('owner', 'owner@example.test', passwordHash: 'original')))->toBeTrue()

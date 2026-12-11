@@ -74,6 +74,12 @@ final readonly class LockoutManager
         return $this->recordFailure($accountId, 'passkey', $this->config->maxPasskeyFailures, LockoutReason::TOO_MANY_PASSKEY_FAILURES, $context);
     }
 
+    /** The authoritative persistence owner used by both admission checks. */
+    public function store(): LockoutStoreInterface
+    {
+        return $this->locks;
+    }
+
     /**
      * @param array<string, mixed> $context
      */
