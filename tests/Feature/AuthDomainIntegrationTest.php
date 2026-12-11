@@ -448,6 +448,35 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
     });
 });
 
+it('enforces the shared MFA failure budget before accepting fresh challenge or recovery evidence', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('mfa-lockout@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $mfa = $services->mfa();
+        $factor = $mfa->enrollFactor($account->id(), MfaFactorType::TOTP, 'Primary', enabled: true, recoveryCodeCount: 1);
+        expect($factor->successful())->toBeTrue()
+            ->and($factor->recoveryCodes)->toHaveCount(1);
+        $session = $services->sessions()->create($account);
+        $challenge = $mfa->issueChallenge($account->id(), session: $session)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($challenge);
+        for ($attempt = 0; $attempt < 4; ++$attempt) {
+            expect($mfa->verifyChallenge($challenge->id, 'incorrect', session: $session)->successful())->toBeFalse();
+        }
+        expect($services->lockouts()->isLocked($account->id()))->toBeFalse()
+            ->and($mfa->verifyRecoveryCode($account->id(), 'incorrect', session: $session)->code)->toBe('account_locked')
+            ->and($services->lockouts()->isLocked($account->id()))->toBeTrue()
+            ->and($mfa->issueChallenge($account->id(), session: $session)->successful())->toBeFalse()
+            ->and($mfa->verifyChallenge($challenge->id, '000000', session: $session)->successful())->toBeFalse()
+            ->and($mfa->verifyRecoveryCode($account->id(), $factor->recoveryCodes[0], session: $session)->successful())->toBeFalse()
+            ->and($mfa->isSatisfied($session))->toBeFalse();
+        $services->lockouts()->unlock($account->id());
+        expect($mfa->verifyRecoveryCode($account->id(), $factor->recoveryCodes[0], session: $session)->successful())->toBeTrue()
+            ->and($mfa->isSatisfied($session))->toBeTrue();
+    });
+});
+
 it('keeps direct permissions and delegated resource grants isolated across principals and revocations', function (): void {
     $services = foundationAuthApplication()->make(AuthServices::class);
     $alpha = $services->accounts()->create('scoped-alpha@example.test', metadata: ['tenant' => 'alpha'])->account;

@@ -7,6 +7,8 @@ namespace Infocyph\Foundation\Auth\Mfa;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
@@ -32,6 +34,7 @@ final readonly class MfaManager
         private AuthIdGeneratorInterface $ids,
         private AccountProviderInterface $accounts,
         private SessionStoreInterface $sessions,
+        private LockoutManager $lockouts,
         private int $challengeTtlSeconds = 300,
         private int $satisfiedTtlSeconds = 900,
         private ClockInterface $clock = new SystemClock(),
@@ -142,7 +145,7 @@ final readonly class MfaManager
         ?AuthSession $session = null,
     ): MfaChallengeResult {
         $epoch = $this->acceptedEpoch($accountId, $session);
-        if ($epoch === null) {
+        if ($epoch === null || $this->lockouts->isLocked($accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
         }
         $factor = $factorId !== null ? $this->factors->findFactor($accountId, $factorId) : $this->firstEnabledFactor($accountId);
@@ -231,7 +234,7 @@ final readonly class MfaManager
             return new MfaChallengeResult(MfaStatus::EXPIRED, $challenge, code: 'mfa_challenge_expired', context: $context);
         }
 
-        if (!$this->challengeAccepted($challenge, $session)) {
+        if (!$this->challengeAccepted($challenge, $session) || $this->lockouts->isLocked($challenge->accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
         $verification = $this->verifier->verify($challenge, $code);
@@ -241,7 +244,7 @@ final readonly class MfaManager
                 MfaStatus::INVALID,
                 $challenge,
                 $verification,
-                code: $verification->reason ?? 'mfa_code_invalid',
+                code: $this->failureCode($challenge->accountId, $verification->reason ?? 'mfa_code_invalid', $context),
                 context: $context,
             );
         }
@@ -257,7 +260,9 @@ final readonly class MfaManager
             );
         }
 
-        if (!$this->challengeAccepted($consumed, $session)) {
+        if (!$this->challengeAccepted($consumed, $session)
+            || !$this->lockouts->store()->allowsAuthentication($this->accounts, $consumed->accountId, $consumed->securityEpoch)
+        ) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
         $this->markSatisfied($session);
@@ -283,7 +288,7 @@ final readonly class MfaManager
         ?AuthSession $session = null,
     ): MfaChallengeResult {
         $epoch = $this->acceptedEpoch($accountId, $session);
-        if ($epoch === null || !$this->hasEnabledPrimaryFactor($accountId)) {
+        if ($epoch === null || $this->lockouts->isLocked($accountId) || !$this->hasEnabledPrimaryFactor($accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'recovery_code_unavailable', context: $context);
         }
 
@@ -292,12 +297,14 @@ final readonly class MfaManager
         if (!$verification->verified) {
             return new MfaChallengeResult(
                 MfaStatus::INVALID,
-                code: $verification->reason ?? 'recovery_code_invalid',
+                code: $this->failureCode($accountId, $verification->reason ?? 'recovery_code_invalid', $context),
                 context: $context,
             );
         }
 
-        if ($this->acceptedEpoch($accountId, $session) !== $epoch) {
+        if ($this->acceptedEpoch($accountId, $session) !== $epoch
+            || !$this->lockouts->store()->allowsAuthentication($this->accounts, $accountId, $epoch)
+        ) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
         }
         $this->markSatisfied($session);
@@ -361,6 +368,14 @@ final readonly class MfaManager
 
         return $account !== null && $account->id() === $accountId && $account->status() === AccountStatus::ACTIVE
             && $account->securityEpoch() > 0 ? $account->securityEpoch() : null;
+    }
+
+    /** @param array<string, mixed> $context */
+    private function failureCode(string $accountId, string $code, array $context): string
+    {
+        $lockout = $this->lockouts->recordMfaFailure($accountId, $context);
+
+        return $lockout->status === LockoutStatus::LOCKED ? 'account_locked' : $code;
     }
 
     private function firstEnabledFactor(string $accountId): ?MfaFactor

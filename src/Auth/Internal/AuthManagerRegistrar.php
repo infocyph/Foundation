@@ -136,7 +136,8 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
             $this->ref(RecoveryCodeServiceInterface::class), $this->ref(TtlStoreInterface::class),
             $this->ref(AuditEventStoreInterface::class), $this->ref(AuthNotifierInterface::class),
             $this->ref(AuthIdGeneratorInterface::class), $this->ref(AccountProviderInterface::class),
-            $this->ref(SessionStoreInterface::class), $this->intConfig('auth.mfa_challenge_ttl', 300),
+            $this->ref(SessionStoreInterface::class), $this->ref(LockoutManager::class),
+            $this->intConfig('auth.mfa_challenge_ttl', 300),
             $this->intConfig('auth.mfa_satisfied_ttl', 900), $this->ref(ClockInterface::class),
         ], LifetimeEnum::Scoped);
         if ($drivers->mfa() === AuthMfaDriver::OTP) {

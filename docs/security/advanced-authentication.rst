@@ -392,3 +392,11 @@ Foundation source technical references:
 :doc:`/otp`
 
 :doc:`/oauth-2.1`
+
+MFA challenge and recovery-code failures share the configured fixed-window MFA
+failure budget. Unknown challenges and rejected account/session bindings do not
+charge that budget. A locked account cannot issue a new challenge or accept new
+MFA satisfaction; the final acceptance checks the original account epoch and
+lockout together. Already accepted session satisfaction is not revoked by a
+temporary login lockout. OTP and recovery consumption can precede the final
+admission check, so a concurrent denial can require new factor evidence.
