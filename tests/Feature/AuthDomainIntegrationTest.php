@@ -833,6 +833,12 @@ it('rejects a targeted passkey assertion after account epoch changes without cha
         $stale = $services->passkeys()->finishAuthentication(new PasskeyAuthenticationResult($challenge->id, 'opaque', '', '', ''));
         expect($stale->successful())->toBeFalse()
             ->and($store->findByCredentialId('opaque')?->revision)->toBe(0);
+        $locked = $services->passkeys()->startAuthentication($account->id())->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($locked);
+        $services->lockouts()->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
+        expect($services->passkeys()->finishAuthentication(new PasskeyAuthenticationResult($locked->id, 'opaque', '', '', ''))->successful())->toBeFalse()
+            ->and($store->findByCredentialId('opaque')?->revision)->toBe(0);
+        $services->lockouts()->unlock($account->id());
         $fresh = $services->passkeys()->startAuthentication($account->id())->challenge;
         \PHPUnit\Framework\Assert::assertNotNull($fresh);
         $verified = $services->passkeys()->finishAuthentication(new PasskeyAuthenticationResult($fresh->id, 'opaque', '', '', ''));

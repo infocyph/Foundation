@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredentialCompareAndSwapStoreInterface;
 
@@ -22,9 +23,21 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
 
     /** @throws \Throwable */
     #[\Override]
-    public function compareAndSwapForAccount(?PasskeyCredential $expected, PasskeyCredential $updated, int $securityEpoch, AccountProviderInterface $accounts): bool
+    public function compareAndSwapForAccount(?PasskeyCredential $expected, PasskeyCredential $updated, int $securityEpoch, AccountProviderInterface $accounts, ?LockoutStoreInterface $locks = null): bool
     {
-        return $this->accountConnection($accounts)->transaction(fn(Connection $connection): bool => $this->lockEligibleAccount($connection, $updated->accountId, $securityEpoch)
+        $connection = $this->accountConnection($accounts);
+        if ($locks !== null) {
+            if (!$locks instanceof DBLayerLockoutStore) {
+                throw new \LogicException('Passkey authentication requires the native lockout owner.');
+            }
+            $locks->accountConnection($accounts);
+            if ($connection->transactionLevel() !== 0) {
+                throw new \LogicException('Passkey authentication requires a fresh owning transaction.');
+            }
+        }
+
+        return $connection->transaction(fn(Connection $connection): bool => $this->lockEligibleAccount($connection, $updated->accountId, $securityEpoch)
+            && ($locks === null || !$locks->isLocked($updated->accountId, true))
             && $this->swapLocked($connection, $expected, $updated), 3) === true;
     }
 

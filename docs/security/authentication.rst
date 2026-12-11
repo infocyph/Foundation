@@ -345,3 +345,12 @@ remove the stronger restriction. Custom lockout stores must return the
 effective deadline from ``lock()`` (null means indefinite); the request's
 reason remains the audit event reason, not a claim that an older persisted
 reason was replaced.
+
+Passkey authentication checks the same authoritative lockout owner while
+accepting the credential revision at the verified account epoch. A locked
+account cannot accept an assertion or advance its credential usage. Native
+account, lockout and passkey stores must share their owning connection; an
+existing caller transaction is not accepted for this authentication operation.
+Registration remains a distinct authenticated account operation, not a new
+login. Custom passkey managers require a lockout manager, and custom credential
+stores must honor the lockout owner supplied to account-bound assertion CAS.

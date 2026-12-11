@@ -438,7 +438,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
 
         // A valid native assertion for a ceremony begun before reset must fail,
         // whereas a new ceremony for the same enrolled authenticator can succeed.
-        foreach ([true, false] as $stale) {
+        foreach (['stale', 'locked', 'fresh'] as $scenario) {
             $next = foundationRequireEpochPasskeyChallenge($services->passkeys()->startAuthentication($account->id())->challenge);
             $nextClient = json_encode([
                 'type' => 'webauthn.get', 'challenge' => $next->challenge, 'origin' => 'https://foundation.test',
@@ -457,15 +457,19 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
                     'userHandle' => foundationWebauthnBase64Url(hash('sha3-256', "foundation:passkey:user:v1\0" . $account->id(), true)),
                 ],
             ], JSON_THROW_ON_ERROR);
-            if ($stale) {
+            if ($scenario === 'stale') {
                 $owner->updatePasswordHash($account->id(), 'reset');
+            } elseif ($scenario === 'locked') {
+                $services->lockouts()->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
             }
             $nextResult = $services->passkeys()->finishAuthentication(new \Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult(
                 $next->id, $credentialId, '', '', '', metadata: ['credential_json' => $nextAssertion],
             ));
-            expect($nextResult->successful())->toBe(!$stale)
-                ->and($store->findByCredentialId($credentialId)?->revision)->toBe($stale ? 1 : 2);
-            if (!$stale) {
+            expect($nextResult->successful())->toBe($scenario === 'fresh')
+                ->and($store->findByCredentialId($credentialId)?->revision)->toBe($scenario === 'fresh' ? 2 : 1);
+            if ($scenario === 'locked') {
+                $services->lockouts()->unlock($account->id());
+            } elseif ($scenario === 'fresh') {
                 expect($nextResult->verification?->securityEpoch)->toBe(3);
             }
         }

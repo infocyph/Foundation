@@ -29,7 +29,7 @@ final readonly class PasskeyManager
         private AuthNotifierInterface $notifier,
         private AuthIdGeneratorInterface $ids,
         private AccountProviderInterface $accounts,
-        private ?LockoutManager $lockouts = null,
+        private LockoutManager $lockouts,
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
@@ -77,18 +77,14 @@ final readonly class PasskeyManager
 
         $code = $verification->reason ?? 'passkey_invalid';
         if ($verification->accountId !== null) {
-            $lockout = $this->lockouts?->recordPasskeyFailure(
+            $lockout = $this->lockouts->recordPasskeyFailure(
                 $verification->accountId,
                 ['credential_id' => $verification->credentialId, 'reason' => $verification->reason] + $context,
             );
 
-            if ($lockout !== null) {
-                if ($lockout->status === LockoutStatus::LOCKED) {
-                    $code = $lockout->code ?? 'account_locked';
-                } elseif ($lockout->code !== null) {
-                    $code = $lockout->code;
-                }
-            }
+            $code = $lockout->status === LockoutStatus::LOCKED
+                ? ($lockout->code ?? 'account_locked')
+                : ($lockout->code ?? $code);
         }
 
         return new PasskeyAuthenticationOutcome(
@@ -254,7 +250,7 @@ final readonly class PasskeyManager
             $verification->signCount,
         );
 
-        return $this->credentials->compareAndSwapForAccount($expected, $updated, $verification->securityEpoch, $this->accounts)
+        return $this->credentials->compareAndSwapForAccount($expected, $updated, $verification->securityEpoch, $this->accounts, $this->lockouts->store())
             ? null
             : $this->persistenceFailure($verification, 'passkey_state_stale');
     }

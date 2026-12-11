@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Passkey;
 
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 
 interface PasskeyCredentialCompareAndSwapStoreInterface extends PasskeyCredentialStoreInterface
 {
@@ -18,6 +19,6 @@ interface PasskeyCredentialCompareAndSwapStoreInterface extends PasskeyCredentia
      */
     public function compareAndSwap(?PasskeyCredential $expected, PasskeyCredential $updated): bool;
 
-    /** Apply the credential revision change only while the verified account epoch is current. */
-    public function compareAndSwapForAccount(?PasskeyCredential $expected, PasskeyCredential $updated, int $securityEpoch, AccountProviderInterface $accounts): bool;
+    /** Apply the revision change at the verified account epoch; authentication must supply the authoritative lockout owner. */
+    public function compareAndSwapForAccount(?PasskeyCredential $expected, PasskeyCredential $updated, int $securityEpoch, AccountProviderInterface $accounts, ?LockoutStoreInterface $locks = null): bool;
 }
