@@ -2562,3 +2562,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B07d — Deduplicate role selectors before native permission resolution
 
 - PERF-06, DATA-01, SEC-01: normalize repeated role IDs once with string equality before generating bound SQL placeholders or iterating in-memory assignments. Preserve first occurrence, distinct numeric-string identities and existing strict assignment identity checks. Extend native and memory controls for 2,200 repeated selectors and mixed numeric-string roles; this removes duplicate binding/traversal work, not a claim of unlimited distinct role cardinality. No production type, method, dependency or gate change. Hosted verification pending.
+
+### EP12ci — Resolve default-argument exception analyzer disagreement
+
+- Exact 5b38864 run [48824622454](https://github.com/infocyph/Foundation/actions/runs/48824622454): PHP 8.4/8.5/8.6 analysis all report the same PHPStan throws.unusedType on LockoutManager constructor; Psalm and Composer audit pass in all three. Psalm previously required the annotation for the validating default argument. Move default config construction into the actual constructor body (nullable optional argument, immutable non-null property), preserving omission and explicit config semantics while retaining a real exception contract. No ignore, suppression or validator weakening. Hosted exact-head verification pending.

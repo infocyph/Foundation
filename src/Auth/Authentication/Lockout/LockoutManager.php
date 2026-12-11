@@ -17,15 +17,19 @@ use Infocyph\Foundation\Auth\Support\SystemClock;
 
 final readonly class LockoutManager
 {
+    private LockoutConfig $config;
+
     /** @throws \InvalidArgumentException */
     public function __construct(
         private CounterStoreInterface $counters,
         private LockoutStoreInterface $locks,
         private AuditEventStoreInterface $audit,
         private AuthIdGeneratorInterface $ids,
-        private LockoutConfig $config = new LockoutConfig(),
+        ?LockoutConfig $config = null,
         private ClockInterface $clock = new SystemClock(),
-    ) {}
+    ) {
+        $this->config = $config ?? new LockoutConfig();
+    }
 
     public function isLocked(string $accountId): bool
     {
