@@ -66,10 +66,8 @@ final readonly class ModuleFeaturePlanner
 
         if (in_array($operation, ['install', 'repair'], true)) {
             $this->planRequiredEffects($required, $snapshot, $context, $effects, $blockers, $warnings);
-        } elseif ($operation === 'enable') {
-            foreach (array_diff($required, $requested) as $id) {
-                $this->checkEnable($id, $snapshot['states'][$id], $context, $blockers);
-            }
+        } elseif ($operation === 'enable' || $operation === 'disable') {
+            $this->checkFinalActivation($effects['activate'], $context, $blockers);
         } elseif ($operation === 'remove') {
             $effects['remove'] = array_values(array_unique($effects['remove']));
         }
@@ -114,14 +112,12 @@ final readonly class ModuleFeaturePlanner
         }
 
         if ($operation === 'enable') {
-            $this->checkEnable($id, $state, $context, $blockers);
             $effects['activate'][$id] = true;
 
             return;
         }
 
         if ($operation === 'disable') {
-            $this->checkDependents($id, $context, $blockers);
             $effects['activate'][$id] = false;
 
             return;
@@ -175,6 +171,23 @@ final readonly class ModuleFeaturePlanner
             if (!in_array($dependency, $context['enabled'], true)) {
                 $blockers[] = sprintf('Enable required feature %s before %s.', $dependency, $id);
             }
+        }
+    }
+
+    /**
+     * @param array<string,bool> $changes
+     * @phpstan-param Context $context
+     * @param list<string> $blockers
+     * @throws \InvalidArgumentException
+     */
+    private function checkFinalActivation(array $changes, array $context, array &$blockers): void
+    {
+        $flags = $changes + array_fill_keys($context['enabled'], true);
+        $context['enabled'] = $this->resolver->normalize(array_keys(array_filter($flags)));
+        $final = $this->resolver->resolve($context['enabled'], $context);
+        array_push($blockers, ...$final['blockers']);
+        foreach ($final['states'] as $id => $state) {
+            $this->checkEnable($id, $state, $context, $blockers);
         }
     }
 

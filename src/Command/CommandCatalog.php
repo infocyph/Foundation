@@ -240,8 +240,8 @@ final class CommandCatalog
             )->argument('name', 'Scheduled message name.', required: true),
 
             $connectionOption(
-                new CommandDefinition('module:doctor', 'Inspect a Foundation 4 module or selected feature.', 'Modules')
-                    ->argument('module', 'Group or qualified feature ID.', required: true)
+                new CommandDefinition('module:doctor', 'Inspect selected Foundation 4 optional features.', 'Modules')
+                    ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                     ->option('feature', 'Feature of the named group; repeat as needed.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:disable', 'Disable only explicitly named optional features.', 'Modules')

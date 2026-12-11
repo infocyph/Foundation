@@ -316,3 +316,33 @@ it('rejects specialist versions predating the required native lifecycle contract
     'old DBLayer' => ['data.database', 'infocyph/dblayer', '6.1.1'],
     'old Omnibus' => ['execution.messaging', 'infocyph/omnibus', '3.0.1'],
 ]);
+
+it('validates bulk activation against the entire intended final topology', function (): void {
+    $planner = new ModuleFeaturePlanner();
+    $context = f4FeatureFixture();
+    $context['config'] = ['auth' => ['drivers' => ['mfa' => 'otp']], 'messaging' => ['durable' => ['enabled' => true]]];
+    $context['root_requirements'] = [
+        'infocyph/dblayer' => '^6.4',
+        'infocyph/epicrypt' => '^3.4',
+        'infocyph/otp' => '^7.1',
+        'infocyph/omnibus' => '^4.1',
+    ];
+    $context['installed'] = ['infocyph/dblayer' => '6.4', 'infocyph/epicrypt' => '3.4', 'infocyph/otp' => '7.1', 'infocyph/omnibus' => '4.1'];
+    $selected = ['data.database', 'security.crypto', 'security.mfa', 'execution.messaging'];
+    expect($planner->plan('enable', ['execution.messaging', 'security.mfa'], $context)['applicable'])->toBeFalse();
+    $enable = $planner->plan('enable', array_reverse($selected), $context);
+    expect($enable['applicable'])->toBeTrue()
+        ->and($enable['effects']['activate'])->toBe(array_fill_keys($selected, true))
+        ->and($context['enabled'])->toBe([]);
+    $context['enabled'] = $selected;
+    expect($planner->plan('disable', ['data.database'], $context)['applicable'])->toBeFalse()
+        ->and($planner->plan('disable', ['security.crypto'], $context)['applicable'])->toBeFalse()
+        ->and($planner->plan('remove', $selected, $context)['applicable'])->toBeFalse();
+    $disable = $planner->plan('disable', $selected, $context);
+    expect($disable['applicable'])->toBeTrue()
+        ->and($disable['effects']['activate'])->toBe(array_fill_keys($selected, false));
+    $context['enabled'] = [];
+    $context['selected_features'] = $selected;
+    expect($planner->plan('remove', $selected, $context)['applicable'])->toBeTrue()
+        ->and($planner->plan('remove', $selected, $context)['effects']['remove'])->toHaveCount(4);
+});
