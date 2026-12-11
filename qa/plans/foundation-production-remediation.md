@@ -2614,3 +2614,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R07p — Centralize inbound gRPC method identity validation
 
 - SEC-01, STRUCT-05, PERF-06: TalkingBytes 2.4 GrpcInboundDispatcher normalizes aliases but overwrites collisions. Move Foundation's existing duplicate normalized identity guard from DI-only registration into CommunicationProfiles::grpcInbound, covering direct composition and configured service dispatch alike. Iterate configured handler values directly without array_keys allocation; preserve lazy service lookup, native normalization, and fail-closed duplicate rejection before dispatch. Add direct-profile collision regression alongside existing provider control. No new production method/class/dependency or gate change. Hosted verification pending.
+
+### EP12cl — Correct gRPC collision regression callable contract
+
+- Exact 22b5ad8 run [48831678665](https://github.com/infocyph/Foundation/actions/runs/48831678665), sampled PHP 8.5 analysis 150147780687: Composer audit and PHPStan pass; Psalm reports InvalidReturnType and NoValue in the direct collision fixture's always-throwing typed arrow function. Return the actual native unimplemented response instead, preserving the collision rejection assertion before any dispatch. No production behavior, dependency or gate changes. Hosted verification pending.
