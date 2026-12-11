@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord;
+use Infocyph\Foundation\Auth\Support\InMemoryAccountStore;
 use Infocyph\Foundation\Auth\Support\InMemoryRefreshTokenStore;
 use Infocyph\Foundation\Auth\Support\InMemoryRememberTokenStore;
 use Infocyph\Foundation\Testing\FrozenClock;
@@ -29,18 +31,20 @@ it('retains typed refresh and remember family revocation and rotation semantics'
         ->and(fn() => $refresh->save(new RefreshTokenRecord('hash3', null, null, 'new', 'owner', 'family', 101, 200)))->toThrow(LogicException::class);
 
     $remember = new InMemoryRememberTokenStore($clock);
-    $record = new RememberTokenRecord('device', 'selector', 'hash', 'c', 'owner', 'other', 90, 200);
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('owner', 'owner@example.test'));
+    $record = new RememberTokenRecord('device', 'selector', 'hash', 'c', 'owner', 'other', 90, 200, securityEpoch: 1);
     $remember->save($record);
-    $forgedRemember = new RememberTokenRecord('device', 'selector', 'wrong-hash', 'c', 'owner', 'other', 90, 200);
-    $nextRemember = new RememberTokenRecord('device', 'selector2', 'hash2', 'd', 'owner', 'other', 101, 200);
-    $reboundRemember = new RememberTokenRecord('wrong-device', 'selector2', 'hash2', 'd', 'owner', 'other', 101, 200);
+    $forgedRemember = new RememberTokenRecord('device', 'selector', 'wrong-hash', 'c', 'owner', 'other', 90, 200, securityEpoch: 1);
+    $nextRemember = new RememberTokenRecord('device', 'selector2', 'hash2', 'd', 'owner', 'other', 101, 200, securityEpoch: 1);
+    $reboundRemember = new RememberTokenRecord('wrong-device', 'selector2', 'hash2', 'd', 'owner', 'other', 101, 200, securityEpoch: 1);
     expect($remember->rotateIfActive($forgedRemember, $nextRemember))->toBeFalse()
         ->and($remember->rotateIfActive($record, $reboundRemember))->toBeFalse();
-    expect($remember->markUsed($record, 101)?->lastUsedAt)->toBe(101);
+    expect($remember->markUsed($record, 101, $accounts)?->lastUsedAt)->toBe(101);
     expect($remember->findBySelector('selector')?->lastUsedAt)->toBe(101);
     $remember->revokeFamily('other');
-    expect($remember->markUsed($record, 102))->toBeNull()
+    expect($remember->markUsed($record, 102, $accounts))->toBeNull()
         ->and($remember->wasFamilyRevoked('other'))->toBeTrue()
         ->and($remember->find('c')?->revokedAt)->toBe(101)
-        ->and(fn() => $remember->save(new RememberTokenRecord('device', 'selector2', 'hash2', 'new', 'owner', 'other', 101, 200)))->toThrow(LogicException::class);
+        ->and(fn() => $remember->save(new RememberTokenRecord('device', 'selector2', 'hash2', 'new', 'owner', 'other', 101, 200, securityEpoch: 1)))->toThrow(LogicException::class);
 });

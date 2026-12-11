@@ -55,7 +55,7 @@ final readonly class AuthContentionFixture
     {
         return $kind === 'refresh'
             ? new RefreshTokenRecord(hash('sha256', $id), null, null, $id, 'owner', $family, $now, $now + 300)
-            : new RememberTokenRecord('device', $id, hash('sha256', $id), $id, 'owner', $family, $now, $now + 300);
+            : new RememberTokenRecord('device', $id, hash('sha256', $id), $id, 'owner', $family, $now, $now + 300, securityEpoch: 1);
     }
 
     /**
