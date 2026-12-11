@@ -108,7 +108,6 @@ final class CommunicationServiceProvider extends ServiceProvider
             self::assertProductionReplayStore($config, $store);
         }
 
-        $ttl = max(1, ValueNormalizer::int($replay['ttl_seconds'] ?? null, 86_400));
         $replayStore = new CacheLayerWebhookReplayStore(static function () use ($services, $store): CacheInterface {
             $cache = $services->get(CacheManager::class);
             if (!$cache instanceof CacheManager) {
@@ -118,7 +117,7 @@ final class CommunicationServiceProvider extends ServiceProvider
             return $cache->store($store);
         });
 
-        return $profiles->webhookReceiver($profile, $replayStore, $ttl);
+        return $profiles->webhookReceiver($profile, $replayStore);
     }
 
     /**

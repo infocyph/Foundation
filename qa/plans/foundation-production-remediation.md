@@ -2582,3 +2582,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12cj — Restore bulk removal complexity gate
 
 - Exact 1028611 run [48827339378](https://github.com/infocyph/Foundation/actions/runs/48827339378), sampled PHP 8.5 analysis 150132485116: Composer audit and Psalm pass; PHPStan rejects planRemoval cognitive complexity 13 against 12. Merge existing package maps directly using key union rather than nested key-copy traversal. Membership checks remain identical because all package constraints are strings; retain package ownership and order. No extra method/class, suppression or threshold change. Hosted verification pending; QA lanes still running at inspection.
+
+### B16R07m — Delegate webhook replay TTL validation to TalkingBytes
+
+- CORE-01, SEC-01, CONFIG-04: remove Foundation's duplicate coercion/clamping of configured replay TTL. TalkingBytes 2.4 native receiverFromResolvedConfig validates integer syntax and positive retention, and WebhookReceiver derives effective retention from verified timestamp/age. Preserve lazy cache composition, explicit replay store and optional public override semantics; malformed configured TTL now fails rather than becoming a different value. Add regression for zero, negative, scientific, fractional and malformed values before backend resolution. No new method/type/dependency or gate change; hosted verification pending. Readiness store topology validation is unchanged; native receiver construction is authoritative for TTL.

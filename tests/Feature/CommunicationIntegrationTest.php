@@ -434,3 +434,31 @@ it('rejects unsafe configured production replay stores before lazy backend resol
     'process-local' => ['memory', false, 'host-visible'],
     'fail-open' => ['redis', true, 'fail-closed'],
 ]);
+
+it('delegates configured webhook replay TTL validation to TalkingBytes before resolving the cache', function (mixed $ttl): void {
+    $config = new ConfigRepository([
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'partner',
+            'inbound' => ['partner' => [
+                'secret' => 'test-webhook-key',
+                'replay' => ['store' => 'replay', 'ttl_seconds' => $ttl],
+            ]],
+        ]],
+    ]);
+    $services = new class implements ContainerInterface {
+        /** @throws LogicException */
+        #[\Override]
+        public function get(string $id): never
+        {
+            throw new LogicException('Replay store resolution must not occur: ' . $id);
+        }
+
+        #[\Override]
+        public function has(string $id): bool
+        {
+            return false;
+        }
+    };
+    expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(new CommunicationProfiles($config), $config, $services))
+        ->toThrow(\InvalidArgumentException::class);
+})->with([0, -1, '1e3', 1.5, 'invalid']);
