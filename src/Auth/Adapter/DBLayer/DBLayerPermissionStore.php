@@ -132,10 +132,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      */
     private function mapAssignments(array $rows, array $owners): array
     {
+        $ownerSet = array_fill_keys($owners, true);
         $permissions = [];
         foreach ($rows as $row) {
+            $owner = $row['assigned_owner'] ?? null;
             $id = $this->string($row['id'] ?? null);
-            if ($id !== '' && ($row['assigned_permission'] ?? null) === $id && in_array($row['assigned_owner'] ?? null, $owners, true) && !isset($permissions[$id])) {
+            if ($id !== '' && ($row['assigned_permission'] ?? null) === $id && is_string($owner) && isset($ownerSet[$owner]) && !isset($permissions[$id])) {
                 $permissions[$id] = $this->mapPermission($row);
             }
         }

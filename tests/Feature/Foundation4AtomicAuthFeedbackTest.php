@@ -327,10 +327,18 @@ it('resolves role and permission joins using the configured physical table prefi
     $roles->assignRole('owner', 'reader');
     $permissions->assignPermissionToAccount('owner', 'read');
     $permissions->assignPermissionToRole('reader', 'read');
+    $roles->save(new \Infocyph\Foundation\Auth\Authorization\Role\Role('01', 'numeric-reader'));
+    $roles->save(new \Infocyph\Foundation\Auth\Authorization\Role\Role('1', 'numeric-writer'));
+    $permissions->save(new \Infocyph\Foundation\Auth\Authorization\Permission\Permission('write', 'reports:write'));
+    $permissions->assignPermissionToRole('01', 'read');
+    $permissions->assignPermissionToRole('1', 'write');
     expect($roles->rolesForAccount('owner'))->toHaveCount(1)
         ->and($permissions->permissionsForAccount('owner'))->toHaveCount(1)
         ->and($permissions->permissionsForRoles(['reader', 'reader']))->toHaveCount(1)
-        ->and($permissions->permissionsForRoles(['READER']))->toBe([]);
+        ->and($permissions->permissionsForRoles(['READER']))->toBe([])
+        ->and($permissions->permissionsForRoles(['reader', '01', '01']))->toHaveCount(1)
+        ->and($permissions->permissionsForRoles(['01'])[0]->id ?? null)->toBe('read')
+        ->and($permissions->permissionsForRoles(['1'])[0]->id ?? null)->toBe('write');
 });
 
 it('invalidates application refresh and remember credentials after account security changes', function (): void {
