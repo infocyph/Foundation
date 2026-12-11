@@ -763,29 +763,31 @@ it('keeps verified email and passwordless tokens bound to trusted notification r
             'email' => $account->identifier(),
             'context' => ['email' => 'attacker@example.test', 'recipient_email' => 'attacker@example.test'],
         ]);
-        $services->accounts()->markVerified($account->id());
+        $issued = $notifications->notifications();
+        expect($issued)->toHaveCount(1)
+            ->and($email->token)->toBeNull()
+            ->and($issued[0]->type)->toBe(AuthNotificationType::EMAIL_VERIFICATION_REQUESTED)
+            ->and($issued[0]->accountId)->toBe($account->id());
+        $outbound->send($issued[0]);
+        $verificationToken = $issued[0]->payload['token'] ?? null;
+        \PHPUnit\Framework\Assert::assertIsString($verificationToken);
+        expect($services->emailVerification()->verify($verificationToken)->verified())->toBeTrue()
+            ->and($services->emailVerification()->verify($verificationToken)->verified())->toBeFalse();
+
         $passwordless = $actions->requestPasswordless([
             'identifier' => $account->identifier(),
             'email' => 'attacker@example.test',
             'context' => ['recipient_email' => 'attacker@example.test'],
         ]);
-        expect($email->token)->toBeNull()
-            ->and($passwordless->token)->toBeNull();
+        expect($passwordless->token)->toBeNull();
 
         $issued = $notifications->notifications();
-        expect($issued)->toHaveCount(2);
-        foreach ($issued as $notification) {
-            $outbound->send($notification);
-            $token = $notification->payload['token'] ?? null;
-            \PHPUnit\Framework\Assert::assertIsString($token);
-            if ($notification->type === AuthNotificationType::EMAIL_VERIFICATION_REQUESTED) {
-                expect($notification->accountId)->toBe($account->id())
-                    ->and($services->emailVerification()->verify($token)->verified())->toBeTrue();
-            } else {
-                expect($notification->type)->toBe(AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED)
-                    ->and($services->passwordless()->verify($token)->successful())->toBeTrue();
-            }
-        }
+        expect($issued)->toHaveCount(2)
+            ->and($issued[1]->type)->toBe(AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED);
+        $outbound->send($issued[1]);
+        $token = $issued[1]->payload['token'] ?? null;
+        \PHPUnit\Framework\Assert::assertIsString($token);
+        expect($services->passwordless()->verify($token)->successful())->toBeTrue();
 
         $mailer->assertable()->assertSentCount(2);
         $mailer->assertable()->assertSentTo('purpose-owner@example.test');

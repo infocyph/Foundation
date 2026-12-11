@@ -112,16 +112,16 @@ final class ModuleSystemCommand extends SystemCommand
             $snapshot->assertCurrent($context);
 
             return $result;
-        } catch (\Throwable) {}
-
-        // Changed or unreadable project state cannot certify a compiled release.
-        try {
-            $this->invalidateRelease();
-            $result['phases'][] = ['name' => 'release', 'status' => 'complete', 'detail' => 'Changed project state invalidated compiled release.'];
-        } catch (\Throwable $failure) {
-            $result['phases'][] = ['name' => 'release', 'status' => 'failed', 'detail' => $failure->getMessage()];
-            $result['status'] = 'partial';
-            $result['recovery'] = trim(($result['recovery'] ?? '') . ' Clear stale release artifacts before compiling or deploying again.');
+        } catch (\Throwable) {
+            // Changed or unreadable project state cannot certify a compiled release.
+            try {
+                $this->invalidateRelease();
+                $result['phases'][] = ['name' => 'release', 'status' => 'complete', 'detail' => 'Changed project state invalidated compiled release.'];
+            } catch (\Throwable $failure) {
+                $result['phases'][] = ['name' => 'release', 'status' => 'failed', 'detail' => $failure->getMessage()];
+                $result['status'] = 'partial';
+                $result['recovery'] = trim(($result['recovery'] ?? '') . ' Clear stale release artifacts before compiling or deploying again.');
+            }
         }
 
         return $result;

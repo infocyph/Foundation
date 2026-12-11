@@ -73,8 +73,7 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
             ) {
                 return false;
             }
-            $destination = Account::emailDestination($this->string($account['identifier'] ?? null), DBLayerJson::decode($account['metadata'] ?? null));
-            if ($destination === null || strcasecmp($destination, $request->email) !== 0) {
+            if (!$this->matchesDestination($account, $request->email)) {
                 return false;
             }
 
@@ -140,5 +139,16 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
             consumedAt: $this->intOrNull($row['consumed_at'] ?? null),
             context: DBLayerJson::decode($row['context'] ?? null),
         );
+    }
+
+    /** @param array<string, mixed> $account */
+    private function matchesDestination(array $account, string $email): bool
+    {
+        $destination = Account::emailDestination(
+            $this->string($account['identifier'] ?? null),
+            DBLayerJson::decode($account['metadata'] ?? null),
+        );
+
+        return $destination !== null && strcasecmp($destination, $email) === 0;
     }
 }
