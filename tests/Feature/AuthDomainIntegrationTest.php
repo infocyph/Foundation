@@ -975,8 +975,15 @@ it('enforces signed application access-token epochs at manager and HTTP bearer a
     });
 })->with(['simple', 'security']);
 
-it('does not remove an authoritative lockout when explicit counter clearing fails', function (): void {
-    $counters = new class implements \Infocyph\Foundation\Auth\Contract\Cache\CounterStoreInterface {
+it('does not remove an authoritative lockout when explicit counter clearing fails', function (string $failedPurpose, array $attempted): void {
+    $counters = new class ($failedPurpose) implements \Infocyph\Foundation\Auth\Contract\Cache\CounterStoreInterface {
+        public bool $fail = true;
+
+        /** @var list<string> */
+        public array $resetKeys = [];
+
+        public function __construct(private readonly string $failedPurpose) {}
+
         #[\Override]
         public function increment(string $key, int $by = 1, ?int $ttlSeconds = null): int
         {
@@ -989,8 +996,10 @@ it('does not remove an authoritative lockout when explicit counter clearing fail
         #[\Override]
         public function reset(string $key): void
         {
-            \PHPUnit\Framework\Assert::assertSame('lockout:login:owner', $key);
-            throw new \RuntimeException('Counter provider unavailable.');
+            $this->resetKeys[] = $key;
+            if ($this->fail && $key === 'lockout:' . $this->failedPurpose . ':owner') {
+                throw new \RuntimeException('Counter provider unavailable.');
+            }
         }
     };
     $locks = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore();
@@ -1004,8 +1013,19 @@ it('does not remove an authoritative lockout when explicit counter clearing fail
     $manager->lock('owner', \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
     expect(fn() => $manager->unlock('owner'))->toThrow(\RuntimeException::class, 'Counter provider unavailable.')
         ->and($manager->isLocked('owner'))->toBeTrue()
-        ->and($audit->events())->toHaveCount(1);
-});
+        ->and($audit->events())->toHaveCount(1)
+        ->and($counters->resetKeys)->toBe($attempted);
+
+    $counters->fail = false;
+    expect($manager->unlock('owner')->successful())->toBeTrue()
+        ->and($manager->isLocked('owner'))->toBeFalse()
+        ->and($audit->events())->toHaveCount(2)
+        ->and($counters->resetKeys)->toBe([...$attempted, 'lockout:login:owner', 'lockout:mfa:owner', 'lockout:passkey:owner']);
+})->with([
+    'login' => ['login', ['lockout:login:owner']],
+    'mfa' => ['mfa', ['lockout:login:owner', 'lockout:mfa:owner']],
+    'passkey' => ['passkey', ['lockout:login:owner', 'lockout:mfa:owner', 'lockout:passkey:owner']],
+]);
 
 it('rejects invalid lockout policy and deadlines before recording a restriction', function (): void {
     expect(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxLoginFailures: 0))->toThrow(\InvalidArgumentException::class)
