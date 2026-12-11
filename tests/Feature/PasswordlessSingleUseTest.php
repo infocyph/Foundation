@@ -158,10 +158,11 @@ it('redeems one shared passwordless link across independent application processe
             \PHPUnit\Framework\Assert::assertNotNull($account);
             $issuer = $services->passwordless();
             $locked = $issuer->issue('owner@example.test')->token ?? '';
-            $services->lockouts()->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
+            $locks = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface::class);
+            $locks->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
             expect($issuer->issue('owner@example.test')->status)->toBe(PasswordlessStatus::INVALID)
                 ->and($issuer->verify($locked)->status)->toBe(PasswordlessStatus::INVALID);
-            $services->lockouts()->unlock($account->id());
+            $locks->unlock($account->id());
             expect($issuer->verify($locked)->status)->toBe(PasswordlessStatus::INVALID);
             $sequential = $issuer->issue('owner@example.test')->token ?? '';
             $other = Foundation::web($configuration);
