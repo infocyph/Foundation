@@ -71,6 +71,16 @@ abstract readonly class DBLayerStore
         return $this->connection()->table($this->table($table));
     }
 
+    /**
+     * @template T of object
+     * @param class-string<T> $type
+     * @return T|null
+     */
+    protected function recordResult(mixed $result, string $type): ?object
+    {
+        return $result instanceof $type ? $result : null;
+    }
+
     protected function string(mixed $value, string $default = ''): string
     {
         return is_string($value) ? $value : $default;

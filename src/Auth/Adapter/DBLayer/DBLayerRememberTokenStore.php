@@ -57,8 +57,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
     #[\Override]
     public function markUsed(RememberTokenRecord $expected, int $usedAt): ?RememberTokenRecord
     {
-        /** @var mixed $result */
-        $result = $this->connection()->transaction(function (Connection $connection) use ($expected, $usedAt): ?RememberTokenRecord {
+        return $this->recordResult($this->connection()->transaction(function (Connection $connection) use ($expected, $usedAt): ?RememberTokenRecord {
             if (!$this->lockActiveFamily($connection, 'rememberTokens', $expected->familyId, $expected->accountId)) {
                 return null;
             }
@@ -80,9 +79,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
             }
 
             return $query->update(['last_used_at' => $usedAt]) === 1 ? $actual->withLastUsedAt($usedAt) : null;
-        }, 3);
-
-        return $result instanceof RememberTokenRecord ? $result : null;
+        }, 3), RememberTokenRecord::class);
     }
 
     /**

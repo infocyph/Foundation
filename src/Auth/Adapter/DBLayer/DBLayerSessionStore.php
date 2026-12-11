@@ -23,16 +23,13 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             return null;
         }
 
-        /** @var mixed $result */
-        $result = $connection->transaction(function (Connection $connection) use ($expected, $now): ?AuthSession {
+        return $this->recordResult($connection->transaction(function (Connection $connection) use ($expected, $now): ?AuthSession {
             if (!$this->lockEligibleAccount($connection, $expected)) {
                 return null;
             }
 
             return $this->touchLocked($connection, $expected->id, $now, $expected);
-        }, 3);
-
-        return $result instanceof AuthSession ? $result : null;
+        }, 3), AuthSession::class);
     }
 
     /**
@@ -185,13 +182,10 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function touch(string $sessionId, int $lastSeenAt): ?AuthSession
     {
-        /** @var mixed $result */
-        $result = $this->connection()->transaction(
+        return $this->recordResult($this->connection()->transaction(
             fn(Connection $connection): ?AuthSession => $this->touchLocked($connection, $sessionId, $lastSeenAt),
             3,
-        );
-
-        return $result instanceof AuthSession ? $result : null;
+        ), AuthSession::class);
     }
 
     /** @throws \Throwable */
