@@ -338,8 +338,39 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             transports: ['internal'],
             metadata: ['credential_json' => $browserCredential],
         );
-        $registered = $services->passkeys()->finishRegistration($registrationResult, $account);
         $store = $app->make(\Infocyph\Foundation\Auth\Passkey\PasskeyCredentialStoreInterface::class);
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($account->id(), 'registration-reset');
+        expect($services->passkeys()->finishRegistration($registrationResult, $account)->successful())->toBeFalse()
+            ->and($store->findByCredentialId($credentialId))->toBeNull();
+        $account = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        expect(fn() => $services->passkeys()->finishRegistration($registrationResult, $account))->toThrow(RuntimeException::class);
+        expect($store->findByCredentialId($credentialId))->toBeNull();
+
+        // Rebuild only the browser client data for a fresh ceremony at the new
+        // account epoch. The authenticator and none-attested key remain valid.
+        $registration = $services->passkeys()->startRegistration($account)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($registration);
+        $clientData = json_encode([
+            'type' => 'webauthn.create',
+            'challenge' => $registration->challenge,
+            'origin' => 'https://foundation.test',
+            'crossOrigin' => false,
+        ], JSON_THROW_ON_ERROR);
+        $browserPayload = json_decode($browserCredential, true, flags: JSON_THROW_ON_ERROR);
+        \PHPUnit\Framework\Assert::assertIsArray($browserPayload);
+        \PHPUnit\Framework\Assert::assertIsArray($browserPayload['response'] ?? null);
+        $browserPayload['response']['clientDataJSON'] = foundationWebauthnBase64Url($clientData);
+        $registrationResult = new \Infocyph\Foundation\Auth\Passkey\PasskeyRegistrationResult(
+            challengeId: $registration->id,
+            accountId: $account->id(),
+            credentialId: $credentialId,
+            publicKey: '',
+            transports: ['internal'],
+            metadata: ['credential_json' => json_encode($browserPayload, JSON_THROW_ON_ERROR)],
+        );
+        $registered = $services->passkeys()->finishRegistration($registrationResult, $account);
         $saved = $store->findByCredentialId($credentialId);
         \PHPUnit\Framework\Assert::assertInstanceOf(\Infocyph\Foundation\Auth\Passkey\PasskeyCredential::class, $saved);
 
@@ -399,7 +430,6 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
 
         // A valid native assertion for a ceremony begun before reset must fail,
         // whereas a new ceremony for the same enrolled authenticator can succeed.
-        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
         foreach ([true, false] as $stale) {
             $next = $services->passkeys()->startAuthentication($account->id())->challenge;
             \PHPUnit\Framework\Assert::assertNotNull($next);
@@ -429,7 +459,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             expect($nextResult->successful())->toBe(!$stale)
                 ->and($store->findByCredentialId($credentialId)?->revision)->toBe($stale ? 1 : 2);
             if (!$stale) {
-                expect($nextResult->verification?->securityEpoch)->toBe(2);
+                expect($nextResult->verification?->securityEpoch)->toBe(3);
             }
         }
     });

@@ -2277,3 +2277,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bz.7b — Application access-token manager and HTTP regression controls
 
 - Both simple and security drivers: current subject and delegated actor success, metadata cannot overwrite authoritative signed epoch, actor reset rejects delegated credentials without invalidating independent subject token, subject reset rejects signed token and stale issuance, raw signature remains valid but confers no authentication, unbound epoch 0 rejects, fresh epoch accepts, disable/reactivate never resurrects old tokens. Exercise manager and actual bearer resolver. Exact-head hosted verification pending; OAuth, PAT and independent-process proof remain open. No production or dependency/gate change.
+
+### B16R02 / EP08bz.6d — Native stale registration attestation control
+
+- Extend existing real native none-attested WebAuthn registration fixture: valid original attestation is refused with stale authenticated snapshot after password reset, then rejected under fresh snapshot because its original OTP namespace is bound to the older epoch. Assert no credential persisted in either case. Fresh ceremony and rebuilt browser challenge with same authenticator succeeds, subsequent native signed assertions retain previous replay and reset controls at advanced epoch. No production, dependency or gate change. Hosted proof pending, independent-process account/credential contention remains open.
