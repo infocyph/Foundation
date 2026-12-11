@@ -119,13 +119,14 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
         $this->recipe(RememberMeManager::class, RememberMeManager::class, [
             $this->ref(RememberTokenServiceInterface::class), $this->ref(RememberTokenStoreInterface::class),
             $this->ref(AuditEventStoreInterface::class), $this->ref(AuthIdGeneratorInterface::class),
-            $this->ref(ClockInterface::class),
+            $this->ref(AccountProviderInterface::class), $this->ref(ClockInterface::class),
         ]);
         if ($tokenServicesAvailable) {
             $this->recipe(TokenAuthManager::class, TokenAuthManager::class, [
                 $this->ref(AccessTokenServiceInterface::class), $this->ref(RefreshTokenServiceInterface::class),
                 $this->ref(RefreshTokenStoreInterface::class), $this->ref(AuditEventStoreInterface::class),
-                $this->ref(AuthIdGeneratorInterface::class), $this->intConfig('auth.refresh_token_ttl', 1209600),
+                $this->ref(AuthIdGeneratorInterface::class), $this->ref(AccountProviderInterface::class),
+                $this->intConfig('auth.refresh_token_ttl', 1209600),
                 $this->ref(ClockInterface::class),
             ]);
         }

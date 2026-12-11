@@ -53,7 +53,7 @@ final class RememberMePrincipalResolver extends AbstractPrincipalResolver
         }
 
         $account = $this->service(AccountProviderInterface::class)->findById($verified->record->accountId);
-        if ($account === null) {
+        if ($account === null || !$verified->record->matchesAccount($account)) {
             return null;
         }
 

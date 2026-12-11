@@ -69,8 +69,11 @@ it('prevents duplicate email verification consumption and rolls back failed muta
 it('rejects application refresh replay after an atomic rotation', function (): void {
     $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
-        $tokens = $app->make(AuthServices::class)->tokens();
-        $issued = $tokens->issueRefreshToken('account');
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('refresh@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $tokens = $services->tokens();
+        $issued = $tokens->issueRefreshToken($account);
         $old = $issued->refreshToken;
         if ($old === null) {
             throw new LogicException('Expected a newly issued refresh token.');
@@ -93,8 +96,11 @@ it('rejects application refresh replay after an atomic rotation', function (): v
 it('invalidates a rotated remember-me credential and denies replay', function (): void {
     $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
-        $remember = $app->make(AuthServices::class)->rememberMe();
-        $issued = $remember->issue('account', 'device');
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('remember@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $remember = $services->rememberMe();
+        $issued = $remember->issue($account, 'device');
         $old = $issued->record;
         if ($old === null || $issued->token === null) {
             throw new LogicException('Expected a newly issued remember-me credential and token.');
@@ -110,7 +116,10 @@ it('invalidates a rotated remember-me credential and denies replay', function ()
 it('delegates remember-me signatures and account-device binding to native Epicrypt', function (): void {
     $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
-        $issued = $app->make(AuthServices::class)->rememberMe()->issue('owner', 'device-1');
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('native-remember@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $issued = $services->rememberMe()->issue($account, 'device-1');
         $value = $issued->token->value ?? '';
         $parts = explode('.', $value, 2);
         if (!isset($parts[1])) {
@@ -121,9 +130,9 @@ it('delegates remember-me signatures and account-device binding to native Epicry
         $secrets = $app->make(AuthSecretResolver::class);
         $native = new EpicryptRememberToken($secrets->tokenSecret(32));
 
-        expect($native->verify($parts[1], 'owner', 'device-1'))->toBeTrue()
+        expect($native->verify($parts[1], $account->id(), 'device-1'))->toBeTrue()
             ->and($native->verify($parts[1], 'wrong-owner', 'device-1'))->toBeFalse()
-            ->and($native->verify($parts[1], 'owner', 'wrong-device'))->toBeFalse();
+            ->and($native->verify($parts[1], $account->id(), 'wrong-device'))->toBeFalse();
     });
 });
 
@@ -322,4 +331,43 @@ it('resolves role and permission joins using the configured physical table prefi
         ->and($permissions->permissionsForAccount('owner'))->toHaveCount(1)
         ->and($permissions->permissionsForRoles(['reader', 'reader']))->toHaveCount(1)
         ->and($permissions->permissionsForRoles(['READER']))->toBe([]);
+});
+
+it('invalidates application refresh and remember credentials after account security changes', function (): void {
+    $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('epoch-tokens@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $tokens = $services->tokens();
+        $remember = $services->rememberMe();
+        $refresh = $tokens->issueRefreshToken($account);
+        $cookie = $remember->issue($account, 'device');
+        \PHPUnit\Framework\Assert::assertNotNull($refresh->refreshToken);
+        \PHPUnit\Framework\Assert::assertNotNull($refresh->token);
+        \PHPUnit\Framework\Assert::assertNotNull($cookie->record);
+        \PHPUnit\Framework\Assert::assertNotNull($cookie->token);
+        expect($tokens->verifyRefreshToken($refresh->token)->successful())->toBeTrue()
+            ->and($remember->verify($cookie->token->value)->verified())->toBeTrue();
+
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($account->id(), 'reset');
+        expect($tokens->verifyRefreshToken($refresh->token)->failed())->toBeTrue()
+            ->and($remember->verify($cookie->token->value)->verified())->toBeFalse()
+            ->and($tokens->issueRefreshToken($account)->failed())->toBeTrue()
+            ->and($remember->issue($account, 'device')->status)->toBe(RememberTokenStatus::INVALID)
+            ->and($tokens->rotateRefreshToken($refresh->refreshToken)->failed())->toBeTrue()
+            ->and($remember->rotate($cookie->record)->status)->not->toBe(RememberTokenStatus::ROTATED);
+
+        $fresh = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($fresh);
+        $newRefresh = $tokens->issueRefreshToken($fresh);
+        $newCookie = $remember->issue($fresh, 'device');
+        \PHPUnit\Framework\Assert::assertNotNull($newRefresh->token);
+        \PHPUnit\Framework\Assert::assertNotNull($newCookie->token);
+        $owner->updateStatus($fresh->id(), \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+        $owner->updateStatus($fresh->id(), \Infocyph\Foundation\Auth\Account\AccountStatus::ACTIVE);
+        expect($tokens->verifyRefreshToken($newRefresh->token)->failed())->toBeTrue()
+            ->and($remember->verify($newCookie->token->value)->verified())->toBeFalse();
+    });
 });

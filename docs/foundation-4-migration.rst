@@ -669,5 +669,8 @@ The application remember and refresh token tables also require a
 ``security_epoch`` column (initial value 0 for historical unbound credentials).
 Do not populate historical tokens with the current account epoch. These tokens
 must be invalidated and reissued through fresh authentication at cutover.
-Credential issuance and verification enforcement remain mandatory before
-candidate activation.
+Application refresh and remember issuance now require the authenticated
+account snapshot, not a bare account ID. Use the snapshot from the verified
+authentication context; do not reload a newer account to renew a stale
+credential. Issuance, rotation and verification enforce the persisted epoch.
+Other account credential boundaries and hosted qualification remain required.

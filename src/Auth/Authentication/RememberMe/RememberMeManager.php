@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\RememberMe;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RememberTokenStoreInterface;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
@@ -20,14 +23,19 @@ final readonly class RememberMeManager
         private RememberTokenStoreInterface $store,
         private AuditEventStoreInterface $audit,
         private AuthIdGeneratorInterface $ids,
+        private AccountProviderInterface $accounts,
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
     /**
      * @param array<string, mixed> $context
      */
-    public function issue(string $accountId, string $deviceId, array $context = []): RememberMeResult
+    public function issue(AccountInterface $account, string $deviceId, array $context = []): RememberMeResult
     {
+        if ($account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            return new RememberMeResult(RememberTokenStatus::INVALID, code: 'remember_token_invalid_account', context: $context);
+        }
+        $accountId = $account->id();
         $issued = $this->tokens->issue($accountId, $deviceId);
         $record = new RememberTokenRecord(
             id: $this->ids->challengeId(),
@@ -39,9 +47,12 @@ final readonly class RememberMeManager
             issuedAt: $this->clock->now(),
             expiresAt: $issued->expiresAt,
             metadata: $context,
+            securityEpoch: $account->securityEpoch(),
         );
 
-        $this->store->save($record);
+        if (!$this->store->saveForAccount($record, $this->accounts)) {
+            return new RememberMeResult(RememberTokenStatus::INVALID, code: 'remember_token_invalid_account', context: $context);
+        }
         $this->recordAudit(AuthEventType::REMEMBER_TOKEN_ISSUED, $accountId, $deviceId, ['selector' => $issued->selector] + $context);
 
         return new RememberMeResult(RememberTokenStatus::ISSUED, token: $issued, record: $record, code: 'remember_token_issued', context: $context);
@@ -76,7 +87,7 @@ final readonly class RememberMeManager
         );
 
         if ($current->rotatedAt !== null || $current->isRevoked() || $current->isExpiredAt($this->clock->now())
-            || !$this->store->rotateIfActive($current, $replacement)
+            || !$this->store->rotateIfActive($current, $replacement, $this->accounts)
         ) {
             $this->store->revokeFamily($current->familyId);
 
@@ -116,7 +127,7 @@ final readonly class RememberMeManager
         }
 
         $usedAt = $this->clock->now();
-        $record = $this->store->markUsed($record, $usedAt);
+        $record = $this->store->markUsed($record, $usedAt, $this->accounts);
         if ($record === null) {
             return new RememberMeResult(RememberTokenStatus::INVALID, code: 'invalid_remember_token', context: $context);
         }

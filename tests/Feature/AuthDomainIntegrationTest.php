@@ -134,7 +134,9 @@ it('composes the complete credential and token lifecycle without eager sibling s
         \PHPUnit\Framework\Assert::assertNotNull($passwordless->token);
         expect($services->passwordless()->verify($passwordless->token)->successful())->toBeTrue();
 
-        $remember = $services->rememberMe()->issue($account->id(), 'device-1');
+        $freshAccount = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($freshAccount);
+        $remember = $services->rememberMe()->issue($freshAccount, 'device-1');
         \PHPUnit\Framework\Assert::assertNotNull($remember->token);
         expect($services->rememberMe()->verify($remember->token->value)->verified())->toBeTrue();
 
@@ -146,7 +148,7 @@ it('composes the complete credential and token lifecycle without eager sibling s
             expiresAt: $now + 300,
             scopes: ['profile.read'],
         ));
-        $refresh = $services->tokens()->issueRefreshToken($account->id(), 'web', 'device-1');
+        $refresh = $services->tokens()->issueRefreshToken($freshAccount, 'web', 'device-1');
 
         \PHPUnit\Framework\Assert::assertNotNull($access->token);
         expect($services->tokens()->verifyAccessToken($access->token)->successful())->toBeTrue()

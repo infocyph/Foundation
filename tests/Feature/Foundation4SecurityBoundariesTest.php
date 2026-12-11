@@ -448,9 +448,9 @@ it('refuses caller context as authoritative audit identity through credential an
             issuedAt: $now,
             expiresAt: $now + 60,
         ), $context);
-        $services->tokens()->issueRefreshToken($account->id(), metadata: $context);
+        $services->tokens()->issueRefreshToken($account, metadata: $context);
         $services->tokens()->revokeRefreshFamily('unbound-family', ['account_id' => 'forged-account'] + $context);
-        $services->rememberMe()->issue($account->id(), 'stored-device', $context);
+        $services->rememberMe()->issue($account, 'stored-device', $context);
 
         $audit = $app->make(AuditEventStoreInterface::class);
         \PHPUnit\Framework\Assert::assertInstanceOf(InMemoryAuditEventStore::class, $audit);
