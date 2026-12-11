@@ -63,6 +63,12 @@ function foundationCoseP256Coordinate(string $coordinate): string
     return str_pad($coordinate, 32, "\0", STR_PAD_LEFT);
 }
 
+/** @throws \RuntimeException */
+function foundationRequireEpochPasskeyChallenge(?\Infocyph\Foundation\Auth\Passkey\PasskeyChallenge $challenge): \Infocyph\Foundation\Auth\Passkey\PasskeyChallenge
+{
+    return $challenge ?? throw new RuntimeException('Expected an epoch-bound passkey challenge.');
+}
+
 it('encodes P-256 coordinates as fixed-width COSE bytes even with leading zeroes', function (): void {
     $short = str_repeat("\x01", 31);
     $padded = foundationCoseP256Coordinate($short);
@@ -431,10 +437,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
         // A valid native assertion for a ceremony begun before reset must fail,
         // whereas a new ceremony for the same enrolled authenticator can succeed.
         foreach ([true, false] as $stale) {
-            $next = $services->passkeys()->startAuthentication($account->id())->challenge;
-            if (!$next instanceof \Infocyph\Foundation\Auth\Passkey\PasskeyChallenge) {
-                throw new RuntimeException('Expected an epoch-bound passkey challenge.');
-            }
+            $next = foundationRequireEpochPasskeyChallenge($services->passkeys()->startAuthentication($account->id())->challenge);
             $nextClient = json_encode([
                 'type' => 'webauthn.get', 'challenge' => $next->challenge, 'origin' => 'https://foundation.test',
             ], JSON_THROW_ON_ERROR);
