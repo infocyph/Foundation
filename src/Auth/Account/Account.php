@@ -17,7 +17,18 @@ final readonly class Account implements AccountInterface
         private ?string $passwordHash = null,
         private array $metadata = [],
         private int $securityEpoch = 1,
-    ) {}
+    ) {
+    }
+
+    /** @throws \OverflowException */
+    public static function nextSecurityEpoch(int $epoch): int
+    {
+        if ($epoch < 1 || $epoch === PHP_INT_MAX) {
+            throw new \OverflowException('Account security epoch cannot be advanced.');
+        }
+
+        return $epoch + 1;
+    }
 
     #[\Override]
     public function id(): string
@@ -41,16 +52,6 @@ final readonly class Account implements AccountInterface
     public function passwordHash(): ?string
     {
         return $this->passwordHash;
-    }
-
-    /** @throws \OverflowException */
-    public static function nextSecurityEpoch(int $epoch): int
-    {
-        if ($epoch < 1 || $epoch === PHP_INT_MAX) {
-            throw new \OverflowException('Account security epoch cannot be advanced.');
-        }
-
-        return $epoch + 1;
     }
 
     #[\Override]

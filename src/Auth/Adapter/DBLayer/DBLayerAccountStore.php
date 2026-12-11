@@ -288,7 +288,8 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
                 return false;
             }
 
-            $status = $account->status() === AccountStatus::PENDING_VERIFICATION ? AccountStatus::ACTIVE : $account->status();
+            $verified = $account->withStatus(AccountStatus::PENDING_VERIFICATION === $account->status() ? AccountStatus::ACTIVE : $account->status());
+            $status = $verified->status();
             if ($status === $account->status() && ($metadata['verified_at'] ?? null) === $verifiedAt) {
                 return true;
             }
@@ -298,7 +299,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             return $query->update([
                 'status' => $status->value,
                 'metadata' => DBLayerJson::encode($metadata),
-                'security_epoch' => $status === $account->status() ? $account->securityEpoch() : Account::nextSecurityEpoch($account->securityEpoch()),
+                'security_epoch' => $verified->securityEpoch(),
             ]) === 1;
         }, 3) === true;
     }

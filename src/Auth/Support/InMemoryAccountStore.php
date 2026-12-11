@@ -149,7 +149,12 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         }
 
         $this->accounts[$account->id()] = new Account(
-            $account->id(), $account->identifier(), $account->status(), $account->passwordHash(), $account->metadata(), $epoch,
+            $account->id(),
+            $account->identifier(),
+            $account->status(),
+            $account->passwordHash(),
+            $account->metadata(),
+            $epoch,
         );
     }
 
