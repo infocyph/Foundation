@@ -75,28 +75,15 @@ final class ModuleSystemCommand extends SystemCommand
      */
     private function inspect(): int
     {
-        $catalog = $this->catalog();
-        $inventory = $catalog->inventory();
-        $requested = $this->argument(0) ?? throw new \LogicException('Expected a module argument.');
-        $group = explode('.', $requested, 2)[0];
-        $definition = array_find(
-            $inventory['modules'],
-            static fn(array $entry): bool => $entry['name'] === $group,
-        );
-        if ($definition === null) {
-            throw new \InvalidArgumentException(sprintf('Unknown Foundation 4 module "%s".', $requested));
-        }
-
-        // A group is a read-only view of siblings, not an implicit selection.
-        $selected = str_contains($requested, '.') || $this->values('feature') !== []
-            ? $catalog->selection($requested, $this->values('feature'))
-            : $definition['features'];
+        $selected = $this->selection();
+        $groups = array_unique(array_map(static fn(string $id): string => explode('.', $id, 2)[0], $selected));
         $state = new ModuleFeatureResolver()->resolve($selected, $this->snapshot());
         $payload = [
             'schema_version' => 2,
-            'module' => $group,
-            'requested' => $requested,
-            'features' => $definition['features'],
+            'module' => count($groups) === 1 ? reset($groups) : null,
+            'requested' => implode(' ', $this->arguments()),
+            'selectors' => $this->arguments(),
+            'features' => $selected,
             'states' => $state['states'],
             'blockers' => $state['blockers'],
             'root_known' => $state['root_known'],
@@ -260,6 +247,9 @@ final class ModuleSystemCommand extends SystemCommand
     private function schemas(): int
     {
         $name = $this->canonicalName();
+        if ($name !== 'module:schema:sync' && !str_contains($this->argument(0) ?? '', '.') && $this->values('feature') === []) {
+            throw new \InvalidArgumentException('Schema operations require an explicit qualified feature or group filter.');
+        }
         $snapshot = $this->snapshot();
         $features = $name === 'module:schema:sync'
             ? $snapshot['enabled']
@@ -305,7 +295,7 @@ final class ModuleSystemCommand extends SystemCommand
     private function selection(): array
     {
         return $this->catalog()->selection(
-            $this->argument(0) ?? throw new \LogicException('Expected a validated module or feature argument.'),
+            $this->arguments(),
             $this->values('feature'),
         );
     }

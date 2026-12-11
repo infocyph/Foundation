@@ -40,9 +40,10 @@ Manage optional modules
    php infbyte module:schema:status data.database
    php infbyte module:schema:sync
 
-Groups such as ``data``, ``security`` and ``execution``
-are read-only grouping concepts unless individual features are
-selected. A bare group does not install every sibling feature.
+Groups such as ``data``, ``security`` and ``execution`` select every feature
+in that group. ``all`` selects all eight optional features. Multiple selectors
+are canonicalized together; ``--feature`` filters a single named group.
+Install does not activate features by default.
 
 Generate code
 -------------

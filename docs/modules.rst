@@ -60,7 +60,7 @@ Inspect and plan (machine schema v2)
    php infbyte module:plan security --feature=mfa
 
 
-``module:list`` returns ``schema_version: 2`` with exactly three ``modules`` objects containing ``name``, ``description``, and qualified ``features``. ``module:show`` and ``module:doctor`` accept a group as a **read-only** view or a qualified feature. ``module:plan`` requires explicit features and returns a schema-v2 ``requested``, ``required``, ``states``, ``effects``, ``blockers``, ``warnings``, ``applicable`` plan. A group alone never selects all eight features or all its siblings. Missing root Composer ownership is reported and blocks mutations.
+``module:list`` returns ``schema_version: 2`` with exactly three ``modules`` objects containing ``name``, ``description``, and qualified ``features``. ``module:show`` and ``module:doctor`` accept the same selectors as planning and lifecycle commands: ``all``, groups and qualified IDs. ``module:plan`` requires explicit features and returns a schema-v2 ``requested``, ``required``, ``states``, ``effects``, ``blockers``, ``warnings``, ``applicable`` plan. A group selects all its optional siblings; ``all`` selects all eight optional features. Multiple positional selectors are validated together and deduplicated in catalog order. ``--feature`` filters exactly one named group. Schema install/status retain explicit qualified or group-filtered selection. Missing root Composer ownership is reported and blocks mutations.
 
 Install, activate, repair and remove
 ------------------------------------
@@ -68,6 +68,9 @@ Install, activate, repair and remove
 
 .. code-block:: bash
 
+   php infbyte module:install all --dry-run
+   php infbyte module:install data security
+   php infbyte module:install data.database security.crypto
    php infbyte module:install data.filesystem --dry-run
    php infbyte module:install data --feature=database
    php infbyte module:enable data.database

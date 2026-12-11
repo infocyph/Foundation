@@ -182,16 +182,17 @@ it('publishes the three-group eight-feature public command inventory in version 
     }
 });
 
-it('requires explicit qualified optional features for every planning or lifecycle mutation', function (): void {
+it('rejects invalid optional selectors before every planning or lifecycle mutation', function (): void {
     $path = moduleLifecycleBasePath('qualified-only');
     moduleLifecycleWriteComposer($path, []);
 
     try {
         $dispatcher = moduleLifecycleDispatcher($path);
         foreach ([
-            ['module:install', 'data'],
-            ['module:enable', 'security'],
-            ['module:plan', 'execution'],
+            ['module:install', 'unknown'],
+            ['module:enable', 'security.unknown'],
+            ['module:plan', 'execution.unknown'],
+            ['module:schema:install', 'all'],
             ['module:remove', 'core.auth'],
             ['module:config:publish', 'qa.phpforge'],
             ['module:schema:install', 'session'],
@@ -251,6 +252,31 @@ it('executes v2 installation dry runs and preserves Composer and activation stat
             ->and($payload['schema_version'])->toBe(2)
             ->and($payload['status'])->toBe('planned')
             ->and($payload['features'])->toBe(['data.filesystem'])
+            ->and($path . '/config/modules.php')->not->toBeFile()
+            ->and($path . '/commands.jsonl')->not->toBeFile();
+    } finally {
+        moduleLifecycleRemoveDirectory($path);
+    }
+});
+
+it('expands mixed CLI bulk selectors and rejects conflicts without mutation', function (): void {
+    $path = moduleLifecycleBasePath('bulk-v2');
+    moduleLifecycleWriteComposer($path, []);
+    try {
+        $dispatcher = moduleLifecycleDispatcher($path);
+        $io = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', 'data.filesystem', '--dry-run'], $io))->toBe(ExitCode::SUCCESS)
+            ->and(foundationStringMap($io->lastPayload())['features'])->toBe(['data.database', 'data.filesystem']);
+        $show = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:show', 'all'], $show))->toBe(ExitCode::SUCCESS);
+        $payload = foundationStringMap($show->lastPayload());
+        expect($payload['module'])->toBeNull()
+            ->and($payload['selectors'])->toBe(['all'])
+            ->and($payload['features'])->toHaveCount(8);
+        $invalid = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'all', 'unknown', '--dry-run'], $invalid))->toBe(ExitCode::FAILURE);
+        $conflict = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:plan', 'data', 'security', '--feature=database'], $conflict))->toBe(ExitCode::FAILURE)
             ->and($path . '/config/modules.php')->not->toBeFile()
             ->and($path . '/commands.jsonl')->not->toBeFile();
     } finally {

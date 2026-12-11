@@ -245,36 +245,36 @@ final class CommandCatalog
                     ->option('feature', 'Feature of the named group; repeat as needed.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:disable', 'Disable only explicitly named optional features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             new CommandDefinition('module:enable', 'Enable only installed and allowed optional features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             $connectionOption(
                 new CommandDefinition('module:install', 'Install packages for explicitly selected optional features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true)
                     ->option('dry-run', 'Preview without modifying Composer or config.'),
             ),
             new CommandDefinition('module:list', 'List three Foundation 4 module groups and eight optional features.', 'Modules'),
             new CommandDefinition('module:plan', 'Plan explicit selected feature requirements without mutation.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             $connectionOption(
-                new CommandDefinition('module:show', 'Show a Foundation 4 group or qualified feature.', 'Modules')
-                    ->argument('module', 'Group or qualified feature ID.', required: true)
+                new CommandDefinition('module:show', 'Show selected Foundation 4 optional features.', 'Modules')
+                    ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                     ->option('feature', 'Feature of named group; repeat as needed.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:config:publish', 'Publish missing selected feature configuration without overwriting.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             $connectionOption(
                 new CommandDefinition('module:repair', 'Repair explicitly selected feature dependencies and schemas.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                     ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:remove', 'Remove only unshared packages for explicitly selected features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true)
                 ->option('dry-run', 'Preview without removing packages.'),
             $connectionOption(

@@ -37,13 +37,32 @@ it('normalizes group-scoped feature selections without enabling unrequested sibl
         ]);
 });
 
-it('refuses bare modules, foreign group features and retired Core or QA aliases', function (): void {
+it('refuses invalid selectors, conflicting filters and retired Core or QA aliases', function (): void {
     $catalog = new ModuleFeatureCommandCatalog();
-    expect(fn() => $catalog->selection('data'))->toThrow(InvalidArgumentException::class, 'no implicit feature')
+    expect(fn() => $catalog->selection([]))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $catalog->selection(['all', 'unknown']))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $catalog->selection(['data', 'security'], ['database']))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $catalog->selection('all', ['database']))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $catalog->selection('data', ['security.crypto']))->toThrow(InvalidArgumentException::class, 'does not belong')
         ->and(fn() => $catalog->selection('security.mfa', ['passkey']))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $catalog->selection('cache'))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $catalog->selection('auth'))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $catalog->selection('core.cache'))->toThrow(InvalidArgumentException::class)
         ->and(fn() => $catalog->selection('qa.phpforge'))->toThrow(InvalidArgumentException::class);
+});
+
+it('expands all optional groups and canonicalizes mixed selectors before any effect', function (): void {
+    $catalog = new ModuleFeatureCommandCatalog();
+    $groups = array_column($catalog->inventory()['modules'], 'features', 'name');
+    $all = array_merge(...array_values($groups));
+    foreach ($groups as $group => $ids) {
+        expect($catalog->selection($group))->toBe($ids);
+        foreach ($ids as $id) {
+            expect($catalog->selection($id))->toBe([$id]);
+        }
+    }
+    expect($catalog->selection('all'))->toBe($all)
+        ->and($catalog->selection(['all', 'security.mfa', 'data']))->toBe($all)
+        ->and($catalog->selection(['security.passkey', 'data', 'security.mfa', 'data.database']))->toBe(['data.database', 'data.filesystem', 'security.mfa', 'security.passkey'])
+        ->and($catalog->selection(['security'], ['security.crypto', 'mfa', 'mfa']))->toBe(['security.crypto', 'security.mfa']);
 });
