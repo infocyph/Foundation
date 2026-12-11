@@ -34,7 +34,7 @@ it('transitions access and refresh introspection from active to inactive through
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $code = $fixture->codes->issue($request, $principal);
         $authentication = new OAuthClientAuthentication(

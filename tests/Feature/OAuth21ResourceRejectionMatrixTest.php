@@ -146,7 +146,7 @@ it('rejects disabled accounts disabled clients and revoked authorizations', func
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $issued = $fixture->codes->issue($request, $principal);
         $token = $fixture->tokens->exchange([

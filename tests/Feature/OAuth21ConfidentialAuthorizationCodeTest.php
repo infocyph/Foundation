@@ -36,7 +36,7 @@ it('completes the confidential authorization code flow with PKCE S256 and client
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $code = $fixture->codes->issue($request, $principal);
         $response = $fixture->tokens->exchange([

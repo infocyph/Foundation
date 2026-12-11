@@ -37,7 +37,7 @@ it('completes the public authorization code flow with PKCE S256', function (): v
             'audience' => $audience,
             'state' => 'opaque-state',
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $consent = $fixture->consents->grant($principal, $request);
         $code = $fixture->codes->issue($request, $principal);
 

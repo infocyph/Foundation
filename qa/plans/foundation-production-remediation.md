@@ -2293,3 +2293,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12bn — Current access-token claim fixture contract
 
 - Exact fec8d4d run 48724413152: all three analysis lanes failed; PHP 8.6 job 149778486441 identifies missing mandatory securityEpoch in OAuth21BaselineCompatibilityTest. Update the old released-contract assertion to explicitly require the new subject/actor epochs, preserving all other claim fields and resolver precedence coverage. Clean break previously authorized; no production/gate/dependency changes. Hosted verification pending.
+
+### B16R02 / EP08bz.8c.1 — Explicit OAuth authentication evidence in fixtures
+
+- Prepare existing OAuth authorization code, refresh, audit, introspection, bearer, confidential client, DPoP and OIDC tests to supply the original epoch of their known authenticated fixture account. Preserve OIDC authentication-time failure controls and all existing assertions. This is fixture preparation only; actual issuance and native protocol acceptance enforcement remain open. Hosted verification pending. No production, dependency or gate change.

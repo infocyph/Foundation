@@ -126,7 +126,7 @@ it('rejects client authentication downgrade client mismatch PKCE failure and cod
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $issue = $fixture->codes->issue($request, new Principal('account-1', accountId: 'account-1'));
+        $issue = $fixture->codes->issue($request, new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]));
         $parameters = [
             'grant_type' => OAuthGrantType::AuthorizationCode->value,
             'code' => $issue->code,
