@@ -2638,3 +2638,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08ca.15 — Require owning lockout mutation transactions
 
 - DATA-03, SEC-01: reject caller-owned DB transactions at native lock/unlock boundaries, just as admission already rejects them. Prevent reporting a persisted lock result or successful unlock while a containing transaction can still roll it back. Preserve account-before-lockout order and retry policy. Extend SQLite controls for both nested mutations and retained deadline. The manager's separate counter resets remain non-atomic; no claim of cross-owner atomicity. Hosted verification pending. No new production types/methods or dependencies.
+
+### B16R04n / B13a.12 — Share conditional dependency predicate
+
+- STRUCT-05, CONFIG-04: lifecycle planning and runtime feature policy now use the same strict condition predicate, retaining lazy ConfigRepository lookup and pure array traversal in their respective owners. Add parity regression for missing/empty and selected database connection values. No new production method count, class, dependency or gate change. Prior exact cbf6d7b [48833909957](https://github.com/infocyph/Foundation/actions/runs/48833909957) completed 24 mandatory successes, six intentionally deferred, zero failures; accepts the preceding five batches only. Hosted verification of newer commits pending.

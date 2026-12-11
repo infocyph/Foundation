@@ -11,6 +11,7 @@ use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Application\ServiceRegistry;
 use Infocyph\Foundation\Bootstrap\Bootstrapper;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Module\ModuleFeatureCapabilityPolicy;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 use Infocyph\Foundation\Container\FoundationGraph;
 use Infocyph\Foundation\Database\DatabaseServiceProvider;
@@ -239,3 +240,18 @@ it('normalizes mixed capability entries in original order without losing explici
         ->and($configured->enabled('database'))->toBeFalse()
         ->and($configured->enabled('cache'))->toBeTrue();
 });
+
+it('uses identical dependency condition semantics in configuration policy and pure lifecycle planning', function (mixed $connection, bool $required): void {
+    $values = ['validation' => ['database_connection' => $connection]];
+    $config = new ConfigRepository([...$values, 'modules' => ['features' => ['security.validation' => true]]]);
+    $resolved = new \Infocyph\Foundation\Module\ModuleFeatureResolver()->resolve(['security.validation'], [
+        'root_known' => true, 'root_requirements' => [], 'installed' => [], 'enabled' => [],
+        'extensions' => [], 'config' => $values,
+    ]);
+    expect(in_array('data.database', $resolved['states']['security.validation']['dependencies'], true))->toBe($required);
+    if ($required) {
+        expect(fn() => ModuleFeatureCapabilityPolicy::fromConfig($config))->toThrow(LogicException::class, 'data.database');
+    } else {
+        expect(ModuleFeatureCapabilityPolicy::fromConfig($config))->toBe(['security.validation' => true]);
+    }
+})->with([[null, false], [false, false], ['', false], ['  ', false], [[], false], ['primary', true]]);

@@ -27,6 +27,16 @@ final class ModuleFeatureCapabilityPolicy
     ];
 
     /**
+     * @param array{key:string,operator:'equals'|'not-empty',value?:bool|int|string} $when
+     */
+    public static function condition(mixed $value, array $when): bool
+    {
+        return $when['operator'] === 'equals'
+            ? $value === ($when['value'] ?? null)
+            : (is_string($value) ? trim($value) !== '' : $value !== null && $value !== false && $value !== []);
+    }
+
+    /**
      * Without an explicit map, ordinary app.capabilities remains the
      * application selection policy. A configured map, including an empty one,
      * enforces explicit feature selection. This is not a library-major fallback.
@@ -139,7 +149,7 @@ final class ModuleFeatureCapabilityPolicy
             }
             foreach ($catalog->resolve($feature)['definition']['dependencies'] as $dependency) {
                 $when = $dependency['when'] ?? null;
-                if ($when !== null && !self::condition($config, $when)) {
+                if ($when !== null && !self::condition($config->get($when['key']), $when)) {
                     continue;
                 }
                 if (!($selected[$dependency['target']] ?? false)) {
@@ -151,17 +161,5 @@ final class ModuleFeatureCapabilityPolicy
                 }
             }
         }
-    }
-
-    /**
-     * @param array{key:string,operator:'equals'|'not-empty',value?:bool|int|string} $when
-     */
-    private static function condition(ConfigRepository $config, array $when): bool
-    {
-        $value = $config->get($when['key']);
-
-        return $when['operator'] === 'equals'
-            ? $value === ($when['value'] ?? null)
-            : (is_string($value) ? trim($value) !== '' : $value !== null && $value !== false && $value !== []);
     }
 }
