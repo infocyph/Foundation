@@ -2682,3 +2682,7 @@ Tracker reconciliation: top-level status and B16R summary rows now cite exact cb
 ### B16R03o.1c — Additive migration regression
 
 - Extend the existing SQLite upgrade control to require missing-budget readiness before install, all default counters and deadlines after installation, and exact retention of a pre-existing administrative restriction. Migration replay remains covered. This tests schema shape and non-destructive provisioning only, not new atomic operations, multi-engine races or old Redis budget transfer. Hosted verification pending; no production changes.
+
+### B16R03o.1d — Canonical failure policy
+
+- Move reason-to-purpose/threshold selection into the existing LockoutConfig; manager passes only the typed automatic reason rather than three independently supplied values. Reject administrative/abuse reasons as counter purposes; manual lock behavior is unchanged. The upcoming DB/memory owners can consume this same validated policy without duplicating the mapping or adding a new type. Exact existing fixed-window and audit semantics remain. Ownership inventory: auth CounterStoreInterface currently appears in the manager, auth cache/manager registrars, memory and CacheLayer adapters; native CacheLayer counter consumers and independent risk bindings must not be removed. ConfigValidator and ProductionSecurityValidator still require the auth counter until the ownership switch. Branch-wide caller inventory and bounded reclamation implementation remain open. Hosted verification pending.

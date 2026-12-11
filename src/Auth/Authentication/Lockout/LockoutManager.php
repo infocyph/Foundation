@@ -62,7 +62,7 @@ final readonly class LockoutManager
      */
     public function recordLoginFailure(string $accountId, array $context = []): LockoutResult
     {
-        return $this->recordFailure($accountId, 'login', $this->config->maxLoginFailures, LockoutReason::TOO_MANY_LOGIN_ATTEMPTS, $context);
+        return $this->recordFailure($accountId, LockoutReason::TOO_MANY_LOGIN_ATTEMPTS, $context);
     }
 
     /**
@@ -71,7 +71,7 @@ final readonly class LockoutManager
      */
     public function recordMfaFailure(string $accountId, array $context = []): LockoutResult
     {
-        return $this->recordFailure($accountId, 'mfa', $this->config->maxMfaFailures, LockoutReason::TOO_MANY_MFA_FAILURES, $context);
+        return $this->recordFailure($accountId, LockoutReason::TOO_MANY_MFA_FAILURES, $context);
     }
 
     /**
@@ -80,7 +80,7 @@ final readonly class LockoutManager
      */
     public function recordPasskeyFailure(string $accountId, array $context = []): LockoutResult
     {
-        return $this->recordFailure($accountId, 'passkey', $this->config->maxPasskeyFailures, LockoutReason::TOO_MANY_PASSKEY_FAILURES, $context);
+        return $this->recordFailure($accountId, LockoutReason::TOO_MANY_PASSKEY_FAILURES, $context);
     }
 
     /** The authoritative persistence owner used by both admission checks. */
@@ -133,8 +133,9 @@ final readonly class LockoutManager
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
      */
-    private function recordFailure(string $accountId, string $type, int $threshold, LockoutReason $reason, array $context): LockoutResult
+    private function recordFailure(string $accountId, LockoutReason $reason, array $context): LockoutResult
     {
+        [$type, $threshold] = $this->config->failurePolicy($reason);
         $attempts = $this->counters->increment($this->counterKey($type, $accountId), ttlSeconds: $this->config->windowSeconds);
 
         if ($attempts >= $threshold) {

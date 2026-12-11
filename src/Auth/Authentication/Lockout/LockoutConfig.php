@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\Lockout;
 
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
@@ -45,5 +46,19 @@ final readonly class LockoutConfig
         }
 
         return $arguments;
+    }
+
+    /**
+     * @return array{string, int}
+     * @throws \InvalidArgumentException
+     */
+    public function failurePolicy(LockoutReason $reason): array
+    {
+        return match ($reason) {
+            LockoutReason::TOO_MANY_LOGIN_ATTEMPTS => ['login', $this->maxLoginFailures],
+            LockoutReason::TOO_MANY_MFA_FAILURES => ['mfa', $this->maxMfaFailures],
+            LockoutReason::TOO_MANY_PASSKEY_FAILURES => ['passkey', $this->maxPasskeyFailures],
+            default => throw new \InvalidArgumentException('Invalid automatic lockout reason.'),
+        };
     }
 }
