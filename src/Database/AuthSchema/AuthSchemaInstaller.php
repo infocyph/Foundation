@@ -93,6 +93,8 @@ final readonly class AuthSchemaInstaller
         $requiredColumns = [
             [$this->tables->accounts(), 'security_epoch'],
             [$this->tables->sessions(), 'security_epoch'],
+            [$this->tables->rememberTokens(), 'security_epoch'],
+            [$this->tables->refreshTokens(), 'security_epoch'],
             [$this->tables->mfaFactors(), 'revision'],
             [$this->tables->mfaFactors(), 'removed'],
             [$this->tables->passkeyCredentials(), 'revision'],

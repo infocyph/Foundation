@@ -298,6 +298,7 @@ final readonly class AuthSchema implements Migration
             $table->bigInteger('last_used_at')->nullable();
             $table->bigInteger('rotated_at')->nullable();
             $table->bigInteger('revoked_at')->nullable();
+            $table->bigInteger('security_epoch')->default(0);
             $table->json('metadata')->nullable();
         });
         $schema->create($this->tables->refreshTokens(), static function (Blueprint $table): void {
@@ -311,6 +312,7 @@ final readonly class AuthSchema implements Migration
             $table->bigInteger('expires_at')->index();
             $table->bigInteger('rotated_at')->nullable();
             $table->bigInteger('revoked_at')->nullable();
+            $table->bigInteger('security_epoch')->default(0);
             $table->json('metadata')->nullable();
         });
     }

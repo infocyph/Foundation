@@ -164,6 +164,7 @@ it('persists single-use reset and refresh transitions through native DBLayer tra
             familyId: 'family-db',
             issuedAt: $now,
             expiresAt: $now + 300,
+            securityEpoch: 7,
         );
         $replacement = new RefreshTokenRecord(
             tokenHash: hash('sha256', 'refresh-2'),
@@ -174,17 +175,21 @@ it('persists single-use reset and refresh transitions through native DBLayer tra
             familyId: 'family-db',
             issuedAt: $now,
             expiresAt: $now + 300,
+            securityEpoch: 7,
         );
         $refresh->save($current);
         expect($refresh->rotateIfActive($current, $replacement))->toBeTrue()
             ->and($refresh->rotateIfActive($current, $replacement))->toBeFalse()
             ->and($refresh->find($current->id)?->rotatedAt)->toBeInt()
-            ->and($refresh->find($replacement->id)?->id)->toBe($replacement->id);
+            ->and($refresh->find($replacement->id)?->id)->toBe($replacement->id)
+            ->and($refresh->find($current->id)?->securityEpoch)->toBe(7)
+            ->and($refresh->find($replacement->id)?->securityEpoch)->toBe(7);
 
         $refresh->revokeFamily('family-db');
         expect($refresh->wasFamilyRevoked('family-db'))->toBeTrue()
             ->and(fn() => $refresh->save($current))->toThrow(\LogicException::class)
-            ->and($refresh->find($current->id)?->isRevoked())->toBeTrue();
+            ->and($refresh->find($current->id)?->isRevoked())->toBeTrue()
+            ->and($refresh->find($current->id)?->securityEpoch)->toBe(7);
     } finally {
         DB::purge();
     }

@@ -18,6 +18,7 @@ abstract readonly class AbstractFamilyTokenRecord
         public ?int $rotatedAt = null,
         public ?int $revokedAt = null,
         public array $metadata = [],
+        public int $securityEpoch = 0,
     ) {}
 
     abstract protected function recreate(?int $rotatedAt, ?int $revokedAt): static;

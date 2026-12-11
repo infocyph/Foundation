@@ -23,8 +23,9 @@ final readonly class RefreshTokenRecord extends AbstractFamilyTokenRecord
         ?int $rotatedAt = null,
         ?int $revokedAt = null,
         array $metadata = [],
+        int $securityEpoch = 0,
     ) {
-        parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata);
+        parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata, $securityEpoch);
     }
 
     #[\Override]
@@ -42,6 +43,7 @@ final readonly class RefreshTokenRecord extends AbstractFamilyTokenRecord
             rotatedAt: $rotatedAt,
             revokedAt: $revokedAt,
             metadata: $this->metadata,
+            securityEpoch: $this->securityEpoch,
         );
     }
 }

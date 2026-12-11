@@ -663,5 +663,11 @@ advance the persisted epoch; login password rehash does not. Account providers
 must implement ``securityEpoch()``. The auth session table requires ``security_epoch``; invalidate all historical
 unbound sessions (epoch 0) and require fresh authentication. Trusted session
 creation now accepts an account snapshot rather than a bare account ID.
-Session rotation preserves the issued epoch. Other token epoch binding remains
-mandatory before candidate activation.
+Session rotation preserves the issued epoch. Trusted creation and rotation
+now require an authoritative account provider with a matching persistence owner.
+The application remember and refresh token tables also require a
+``security_epoch`` column (initial value 0 for historical unbound credentials).
+Do not populate historical tokens with the current account epoch. These tokens
+must be invalidated and reissued through fresh authentication at cutover.
+Credential issuance and verification enforcement remain mandatory before
+candidate activation.
