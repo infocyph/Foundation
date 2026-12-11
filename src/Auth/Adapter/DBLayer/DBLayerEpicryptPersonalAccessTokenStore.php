@@ -8,6 +8,7 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenUsageStoreInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
 final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStore implements
@@ -238,11 +239,23 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      */
     private function findUsing(Connection $connection, string $tokenId): ?PersonalAccessTokenRecord
     {
-        $row = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)->first();
+        $row = $connection->table($this->table('personalAccessTokens'))->as('t')
+            ->joinAs($this->table('accounts'), 'a', 't.subject', '=', 'a.id')
+            ->addSelect('t.*')
+            ->addSelectAs('a.id', 'epoch_account_id')
+            ->addSelectAs('a.status', 'epoch_account_status')
+            ->addSelectAs('a.security_epoch', 'current_security_epoch')
+            ->where('t.token_id', '=', $tokenId)->first();
+        if ($row === null || ($row['token_id'] ?? null) !== $tokenId
+            || ($row['subject'] ?? null) !== ($row['epoch_account_id'] ?? null)
+            || ($row['epoch_account_status'] ?? null) !== AccountStatus::ACTIVE->value
+            || ($row['subject_hash'] ?? null) !== $this->subjectHash($this->string($row['subject'] ?? null))
+        ) {
+            return null;
+        }
+        $epoch = $this->int($row['security_epoch'] ?? null);
 
-        return $row !== null && ($row['token_id'] ?? null) === $tokenId
-            && ($row['subject_hash'] ?? null) === $this->subjectHash($this->string($row['subject'] ?? null))
-            ? $this->map($row) : null;
+        return $epoch > 0 && $epoch === $this->int($row['current_security_epoch'] ?? null) ? $this->map($row) : null;
     }
 
     /**

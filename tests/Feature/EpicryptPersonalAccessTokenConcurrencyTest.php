@@ -6,6 +6,12 @@ namespace Infocyph;
 
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
+use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Tests\Fixtures\PatConcurrentWorker;
 use RuntimeException;
@@ -18,12 +24,16 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
 
     try {
         $dbFactory = PatConcurrentWorker::factory($database);
-        $store = PatConcurrentWorker::store($database);
         $tables = new AuthTables();
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $dbFactory]);
+        $store = new DBLayerEpicryptPersonalAccessTokenStore($services, $tables);
+        $accounts = new DBLayerAccountStore($services, $tables);
         new MigrationRunner(
             $dbFactory->connection(),
-            [new AuthPersonalAccessTokenSchema($tables)],
+            [new AuthSchema($tables), new AuthPersonalAccessTokenSchema($tables)],
         )->run();
+
+        expect($accounts->createIfAbsent(new Account('account-1', 'pat@example.test')))->toBeTrue();
 
         // Establish the subject serialization row before the concurrent operations.
         // The race under test is issue() versus revokeAll(), not first-use row creation.
@@ -74,7 +84,7 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
             }
         }
 
-        $record = $store->find(PatConcurrentWorker::TOKEN_ID);
+        $record = $store->listForSubject('account-1')[0] ?? null;
         if ($record === null) {
             throw new RuntimeException('Concurrent PAT record was not found.');
         }
@@ -90,10 +100,12 @@ it('serializes PAT issue against concurrent revoke-all for the same subject', fu
             ->and($record->revokedAt === null || $record->revokedAt === 1_700_000_100)->toBeTrue();
 
         $id = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
-        expect($store->create(new \Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord(
+        $exact = new \Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord(
             tokenId: $id, subject: 'account-1', name: 'exact', abilities: ['orders.read'],
             createdAt: 1_700_000_101, expiresAt: 1_700_003_600,
-        )))->toBeTrue()
+        );
+        expect($store->create($exact))->toBeTrue()
+            ->and($store->bindAccountEpoch($exact, 1, $accounts))->toBeTrue()
             ->and($store->find(strtolower($id)))->toBeNull()
             ->and($store->touch(strtolower($id), 'account-1', 1_700_000_200, 0))->toBeNull()
             ->and($store->revoke(strtolower($id), 'account-1', 1_700_000_200))->toBeNull()

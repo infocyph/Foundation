@@ -693,3 +693,10 @@ OAuth code exchange, access validation, refresh exchange and application
 introspection reject obsolete authorizations. Client-credentials grants remain
 independent of account epochs. Account-owned native transitions and contention
 qualification remain required before release.
+
+Personal access tokens now require database-backed account ownership and a
+one-time persisted security epoch. Issue through ``AuthServices::issuePersonalAccessToken()``
+using the original authorized account snapshot. Native Epicrypt issue alone
+creates an inactive unbound token. Existing PAT layouts lacking the epoch column
+must be explicitly upgraded or recreated before activation; do not assign a
+current epoch to historical tokens. Reissue credentials after cutover.

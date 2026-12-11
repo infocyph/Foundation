@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
 use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\AuthServices;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
@@ -70,7 +71,9 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
             expect($accounts->createIfAbsent($account))->toBeTrue();
             $tokens = $app->make(PersonalAccessTokenManager::class);
             $store = $app->make(DBLayerEpicryptPersonalAccessTokenStore::class);
+            $services = $app->make(AuthServices::class);
             $first = $tokens->issue('account-1', 'automation', ['orders.read']);
+            expect($tokens->verify($first->token)->accepted())->toBeFalse();
             expect($store->bindAccountEpoch($first->record, 0, $accounts))->toBeFalse()
                 ->and($store->bindAccountEpoch($first->record, 2, $accounts))->toBeFalse()
                 ->and($store->bindAccountEpoch($first->record, $account->securityEpoch(), $accounts))->toBeTrue()
@@ -98,15 +101,26 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
                 ->and($again?->revokedAt)->toBe($revoked?->revokedAt)
                 ->and($tokens->verify($first->token)->accepted())->toBeFalse();
 
-            $beforeA = $tokens->issue('account-1', 'before-a', ['orders.read']);
-            $beforeB = $tokens->issue('account-1', 'before-b', ['orders.read']);
+            $beforeA = $services->issuePersonalAccessToken($account, 'before-a', ['orders.read']);
+            $beforeB = $services->issuePersonalAccessToken($account, 'before-b', ['orders.read']);
             expect($tokens->revokeAll('account-1'))->toBe(2)
                 ->and($tokens->revokeAll('account-1'))->toBe(0)
                 ->and($tokens->verify($beforeA->token)->accepted())->toBeFalse()
                 ->and($tokens->verify($beforeB->token)->accepted())->toBeFalse();
 
-            $after = $tokens->issue('account-1', 'after-revoke-all', ['orders.read']);
+            $after = $services->issuePersonalAccessToken($account, 'after-revoke-all', ['orders.read']);
             expect($tokens->verify($after->token)->accepted())->toBeTrue();
+            $accounts->updatePasswordHash($account->id(), 'reset');
+            expect($tokens->verify($after->token)->accepted())->toBeFalse()
+                ->and($tokens->list($account->id()))->toHaveCount(4)
+                ->and(fn() => $services->issuePersonalAccessToken($account, 'stale', ['orders.read']))->toThrow(\LogicException::class);
+            $fresh = $accounts->findById($account->id()) ?? throw new \LogicException('Expected current PAT account.');
+            $freshToken = $services->issuePersonalAccessToken($fresh, 'fresh', ['orders.read']);
+            expect($tokens->verify($freshToken->token)->accepted())->toBeTrue()
+                ->and($tokens->verify($after->token)->accepted())->toBeFalse();
+            $accounts->updateStatus($account->id(), \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+            $accounts->updateStatus($account->id(), \Infocyph\Foundation\Auth\Account\AccountStatus::ACTIVE);
+            expect($tokens->verify($freshToken->token)->accepted())->toBeFalse();
 
             $state = $connection->select(
                 sprintf('SELECT revision FROM %s WHERE subject_hash = ?', $tables->personalAccessTokenSubjects()),

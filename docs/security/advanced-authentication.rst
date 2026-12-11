@@ -272,6 +272,15 @@ signing keys, scopes, persistence and revocation.
 The mere presence of ``AuthServices::oauth()``
 does not create a publicly deployable identity server.
 
+For PAT issuance, call ``AuthServices::issuePersonalAccessToken()`` with the
+original authenticated and authorized account snapshot, not a new account
+lookup derived from request input. The application must authorize the selected
+abilities and apply recent authentication and CSRF protection where applicable.
+The native Epicrypt manager remains the signature and protocol implementation;
+raw native issuance creates an unbound record that cannot authenticate. Account
+password reset and status changes invalidate previously bound PATs, even after
+reactivation. Administrative listing and revocation retain obsolete records.
+
 Prefer narrow scopes and short lifetimes for
 bearer tokens. Rotate signing keys through the
 selected secure key storage; carefully bound any
