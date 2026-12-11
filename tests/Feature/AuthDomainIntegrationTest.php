@@ -779,3 +779,67 @@ it('requires the original authorized account epoch for passkey registration', fu
             ->and($store->findByCredentialId('fresh-registration')?->accountId)->toBe($fresh->id());
     });
 });
+
+it('enforces signed application access-token epochs at manager and HTTP bearer acceptance', function (string $driver): void {
+    $app = Foundation::web([
+        'auth' => ['drivers' => ['tokens' => $driver]],
+        'security' => ['jwt' => ['issuer' => 'access-epoch.test', 'audience' => 'access-epoch.test']],
+    ]);
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('access-subject@example.test')->account;
+        $actor = $services->accounts()->create('access-actor@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        \PHPUnit\Framework\Assert::assertNotNull($actor);
+        $manager = $services->tokens();
+        $raw = $app->make(\Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface::class);
+        $resolver = new \Infocyph\Foundation\Http\Resolver\BearerTokenPrincipalResolver(
+            new \Infocyph\Foundation\Config\ConfigRepository(),
+            new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([
+                \Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface::class => $raw,
+                \Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface::class => $services->accountProvider(),
+            ]),
+        );
+        $request = static fn(string $token): \Infocyph\Webrick\Request\Request
+            => \Infocyph\Webrick\Request\Request::fake(headers: ['Authorization' => 'Bearer ' . $token]);
+        $now = time();
+        $claims = new AccessTokenClaims($account->id(), null, $now, $now + 300, $account->securityEpoch(), metadata: ['security_epoch' => 999]);
+        $delegated = new AccessTokenClaims($account->id(), $actor->id(), $now, $now + 300, $account->securityEpoch(), actorSecurityEpoch: $actor->securityEpoch());
+        $plain = $manager->issueAccessToken($claims)->token ?? '';
+        $acting = $manager->issueAccessToken($delegated)->token ?? '';
+        expect($plain)->not->toBe('')
+            ->and($acting)->not->toBe('')
+            ->and($manager->verifyAccessToken($plain)->verification?->claims['security_epoch'])->toBe(1)
+            ->and($resolver->resolve($request($plain))?->accountId())->toBe($account->id())
+            ->and($manager->verifyAccessToken($acting)->successful())->toBeTrue()
+            ->and($resolver->resolve($request($acting)))->not->toBeNull();
+
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($actor->id(), 'actor-reset');
+        expect($manager->verifyAccessToken($acting)->failed())->toBeTrue()
+            ->and($resolver->resolve($request($acting)))->toBeNull()
+            ->and($manager->issueAccessToken($delegated)->failed())->toBeTrue()
+            ->and($manager->verifyAccessToken($plain)->successful())->toBeTrue();
+
+        $owner->updatePasswordHash($account->id(), 'subject-reset');
+        expect($manager->verifyAccessToken($plain)->failed())->toBeTrue()
+            ->and($resolver->resolve($request($plain)))->toBeNull()
+            ->and($manager->issueAccessToken($claims)->failed())->toBeTrue()
+            ->and($raw->verify($plain)->verified)->toBeTrue();
+
+        $unbound = $raw->issue(new AccessTokenClaims($account->id(), null, $now, $now + 300, 0));
+        expect($manager->verifyAccessToken($unbound)->failed())->toBeTrue()
+            ->and($resolver->resolve($request($unbound)))->toBeNull();
+
+        $fresh = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($fresh);
+        $freshToken = $manager->issueAccessToken(new AccessTokenClaims($fresh->id(), null, $now, $now + 300, $fresh->securityEpoch()))->token ?? '';
+        expect($manager->verifyAccessToken($freshToken)->successful())->toBeTrue()
+            ->and($resolver->resolve($request($freshToken)))->not->toBeNull();
+        $owner->updateStatus($fresh->id(), AccountStatus::DISABLED);
+        expect($resolver->resolve($request($freshToken)))->toBeNull();
+        $owner->updateStatus($fresh->id(), AccountStatus::ACTIVE);
+        expect($manager->verifyAccessToken($freshToken)->failed())->toBeTrue()
+            ->and($resolver->resolve($request($freshToken)))->toBeNull();
+    });
+})->with(['simple', 'security']);
