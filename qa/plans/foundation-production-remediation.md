@@ -2349,3 +2349,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12br — Reconcile analyzer-specific passkey narrowing
 
 - Historical c553aa6 run 48730299146, analysis 149797826128: Psalm passed and PHPStan retained one instanceof.alwaysTrue diagnostic on the test challenge guard (PHPStan narrows the outcome via PHPDoc; Psalm sees its nullable property). Use a typed nullable test helper that explicitly throws on null and returns a non-null challenge, preserving the runtime assertion without changing analyzer configuration or application contracts. Hosted verification pending; superseded QA is not green. No dependency, gate or production change.
+
+### B16R02 / EP08bz.9c — PAT usage mutation and exact record boundary
+
+- Bind only strictly identical native record fields (including exact string/array values), not PHP loose object equality. Before last-used mutation, read expected immutable token ownership/epoch, lock the authoritative active account at that epoch, then lock and recheck exact token state. Obsolete/unbound tokens cannot change usage state even when a reset races with native verification; earlier successful read remains the acceptance linearization point, not a guarantee against later invalidation. Preserve administrative usage reads and interval/revocation behavior. Add reset/no usage mutation control to native fixture. Hosted verification and independent-process proof remain pending. No dependency, gate or new type changes.

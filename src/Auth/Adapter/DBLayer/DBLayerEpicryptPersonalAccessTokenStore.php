@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\DBLayer\Query\QueryBuilder;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenUsageStoreInterface;
@@ -29,7 +30,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             if ($row === null || $this->int($row['security_epoch'] ?? null) !== 0
                 || ($row['subject_hash'] ?? null) !== $this->subjectHash($record->subject)
-                || $this->map($row) != $record || $record->revokedAt !== null
+                || (array) $this->map($row) !== (array) $record || $record->revokedAt !== null
             ) {
                 return false;
             }
@@ -216,8 +217,8 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         ): ?int {
             $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
                 ->where('subject_hash', '=', $this->subjectHash($subject));
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || ($row['token_id'] ?? null) !== $tokenId || ($row['subject'] ?? null) !== $subject) {
+            $row = $this->lockUsageToken($connection, $query, $tokenId, $subject);
+            if ($row === null) {
                 return null;
             }
 
@@ -256,6 +257,26 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         $epoch = $this->int($row['security_epoch'] ?? null);
 
         return $epoch > 0 && $epoch === $this->int($row['current_security_epoch'] ?? null) ? $this->map($row) : null;
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     * @throws \Throwable
+     */
+    private function lockUsageToken(Connection $connection, QueryBuilder $query, string $tokenId, string $subject): ?array
+    {
+        $expected = $query->cloneBuilder()->first();
+        if ($expected === null || ($expected['token_id'] ?? null) !== $tokenId || ($expected['subject'] ?? null) !== $subject) {
+            return null;
+        }
+        $epoch = $this->int($expected['security_epoch'] ?? null);
+        if ($epoch < 1 || !$this->lockEligibleAccount($connection, $subject, $epoch)) {
+            return null;
+        }
+        $row = $query->cloneBuilder()->where('security_epoch', '=', $epoch)->lockForUpdate()->first();
+
+        return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
+            && $this->int($row['security_epoch'] ?? null) === $epoch ? $row : null;
     }
 
     /**

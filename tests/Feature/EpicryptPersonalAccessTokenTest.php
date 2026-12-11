@@ -110,7 +110,10 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
 
             $after = $services->issuePersonalAccessToken($account, 'after-revoke-all', ['orders.read']);
             expect($tokens->verify($after->token)->accepted())->toBeTrue();
+            $lastUsed = $store->lastUsedAt($after->record->tokenId, $account->id());
             $accounts->updatePasswordHash($account->id(), 'reset');
+            expect($store->touch($after->record->tokenId, $account->id(), $after->record->createdAt + 120, 0))->toBeNull()
+                ->and($store->lastUsedAt($after->record->tokenId, $account->id()))->toBe($lastUsed);
             expect($tokens->verify($after->token)->accepted())->toBeFalse()
                 ->and($tokens->list($account->id()))->toHaveCount(4)
                 ->and(fn() => $services->issuePersonalAccessToken($account, 'stale', ['orders.read']))->toThrow(\LogicException::class);
