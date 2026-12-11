@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\DBLayer\Query\QueryBuilder;
 use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
@@ -40,7 +41,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
                 return false;
             }
 
-            if ($rehash !== null && $rehash !== $hash && $query->update(['password_hash' => $rehash]) !== 1) {
+            if (!$this->applyLoginRehash($query, $hash, $rehash)) {
                 return false;
             }
             $sessions->create($session);
@@ -220,6 +221,12 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             'metadata' => DBLayerJson::encode($account->metadata()),
             'security_epoch' => 1,
         ];
+    }
+
+    /** @throws \Throwable */
+    private function applyLoginRehash(QueryBuilder $query, #[\SensitiveParameter] ?string $current, #[\SensitiveParameter] ?string $rehash): bool
+    {
+        return $rehash === null || $rehash === $current || $query->update(['password_hash' => $rehash]) === 1;
     }
 
     /**
