@@ -328,3 +328,22 @@ function foundationSecureProductionConfig(string $topology): array
         ],
     ];
 }
+
+it('shares strict lockout configuration parsing across readiness and registrar recipes', function (mixed $invalid): void {
+    $config = new \Infocyph\Foundation\Config\ConfigRepository([
+        'app' => ['capabilities' => ['auth']],
+        'auth' => ['lockout' => ['max_login_failures' => $invalid]],
+    ]);
+    $issues = new ConfigValidator($config)->validate()->issues();
+    $keys = array_map(static fn(ConfigIssue $issue): string => $issue->key, $issues);
+    expect($keys)->toContain('auth.lockout')
+        ->and(fn() => new \Infocyph\Foundation\Auth\Internal\AuthManagerRegistrar($config, new \Infocyph\InterMix\DI\ContainerBuilder())->register(new \Infocyph\Foundation\Auth\Driver\AuthDriverResolver($config)))
+        ->toThrow(InvalidArgumentException::class, 'auth.lockout.max_login_failures');
+})->with([0, -1, 1.5, '1e2', 'invalid', false, '999999999999999999999999999']);
+
+it('preserves canonical positive integer lockout configuration and defaults', function (): void {
+    $config = new \Infocyph\Foundation\Config\ConfigRepository([
+        'auth' => ['lockout' => ['max_login_failures' => '7', 'lock_seconds' => 120]],
+    ]);
+    expect(\Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig::configuredArguments($config))->toBe([7, 5, 5, 900, 120]);
+});

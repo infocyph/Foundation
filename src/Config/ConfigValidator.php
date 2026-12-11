@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Config;
 
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig;
 use Infocyph\Foundation\Auth\Driver\AuthCacheDriver;
 use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
 use Infocyph\Foundation\Auth\Driver\AuthNotificationDriver;
@@ -114,6 +115,7 @@ final readonly class ConfigValidator
         $this->validateDriver($issues, 'auth.drivers.storage', $storageDriver, AuthStorageDriver::class);
         $this->validateDriver($issues, 'auth.drivers.tokens', $tokenDriver, AuthTokenDriver::class);
         $issues = [...$issues, ...new OAuthConfigValidator($this->config)->validate($assumeProduction)];
+        $this->validateLockoutPolicy($issues);
 
         if ($assumeProduction) {
             $this->validateProductionDrivers($issues, $storageDriver, $tokenDriver, $mfaDriver, $notificationDriver, $passkeyDriver);
@@ -226,6 +228,16 @@ final readonly class ConfigValidator
             sprintf('Invalid driver "%s" configured for %s.', $value, $key),
             $key,
         );
+    }
+
+    /** @param list<ConfigIssue> $issues */
+    private function validateLockoutPolicy(array &$issues): void
+    {
+        try {
+            LockoutConfig::configuredArguments($this->config);
+        } catch (\InvalidArgumentException $failure) {
+            $issues[] = new ConfigIssue($failure->getMessage(), 'auth.lockout');
+        }
     }
 
     /** @param list<ConfigIssue> $issues */

@@ -2622,3 +2622,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B13a.11 — Recheck live module phase snapshots before config and schema mutations
 
 - DATA-01, OPS-07: reuse the existing Composer/configuration/activation fingerprint check before direct config publication and optional schema provisioning. Reject a stale captured plan before writing files or resolving the database; pure fixture contexts without fingerprints preserve existing planner contract. Add stale configuration and Composer fingerprint regressions. This is an optimistic pre-mutation check, not a cross-phase transaction or global lock; external changes after the check remain possible. Hosted verification pending. No new production types/methods or dependencies.
+
+### EP08ca.14 / B16R04 — Share strict configured lockout policy parsing
+
+- CONFIG-04, TYPE-01, SEC-01: avoid silent float/scientific/invalid lockout policy coercion in the auth manager registrar. Reuse ValueNormalizer::unsignedInt and a single ordered argument parser owned by LockoutConfig, shared by config readiness and native constructor recipes. Preserve numeric canonical strings and omitted defaults, reject nonpositive or malformed values. Readiness reports first invalid lockout key in the diagnostic; direct registration fails closed. Add malformed and canonical input regression cases. No new production class or dependency; two methods added for shared policy and readiness. Hosted verification pending.

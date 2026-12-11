@@ -69,13 +69,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
             $this->intConfig('auth.session_ttl', 3600),
             $this->intConfig('auth.recent_auth_window', 900),
         ]);
-        $this->recipe(LockoutConfig::class, LockoutConfig::class, [
-            $this->intConfig('auth.lockout.max_login_failures', 5),
-            $this->intConfig('auth.lockout.max_mfa_failures', 5),
-            $this->intConfig('auth.lockout.max_passkey_failures', 5),
-            $this->intConfig('auth.lockout.window_seconds', 900),
-            $this->intConfig('auth.lockout.lock_seconds', 900),
-        ]);
+        $this->recipe(LockoutConfig::class, LockoutConfig::class, LockoutConfig::configuredArguments($this->config));
         $this->recipe(SessionManager::class, SessionManager::class, [
             $this->ref(SessionStoreInterface::class), $this->ref(AuthIdGeneratorInterface::class),
             $this->ref(AccountProviderInterface::class), $this->ref(SessionConfig::class), $this->ref(ClockInterface::class),

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\Lockout;
 
+use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
+
 final readonly class LockoutConfig
 {
     /** @throws \InvalidArgumentException */
@@ -17,5 +20,30 @@ final readonly class LockoutConfig
         if (min($maxLoginFailures, $maxMfaFailures, $maxPasskeyFailures, $windowSeconds, $lockSeconds) < 1) {
             throw new \InvalidArgumentException('Authentication lockout thresholds and durations must be positive.');
         }
+    }
+
+    /**
+     * @return list<int>
+     * @throws \InvalidArgumentException
+     */
+    public static function configuredArguments(ConfigRepository $config): array
+    {
+        $arguments = [];
+        foreach ([
+            'max_login_failures' => 5,
+            'max_mfa_failures' => 5,
+            'max_passkey_failures' => 5,
+            'window_seconds' => 900,
+            'lock_seconds' => 900,
+        ] as $name => $default) {
+            $key = 'auth.lockout.' . $name;
+            $value = ValueNormalizer::unsignedInt($config->get($key, $default));
+            if ($value === null || $value < 1) {
+                throw new \InvalidArgumentException($key . ' must be a positive integer.');
+            }
+            $arguments[] = $value;
+        }
+
+        return $arguments;
     }
 }
