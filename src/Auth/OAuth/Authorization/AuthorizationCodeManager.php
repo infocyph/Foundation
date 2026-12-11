@@ -100,14 +100,7 @@ final readonly class AuthorizationCodeManager
         $this->assertPermissions($principal, $request);
 
         $metadata = $principal->metadata();
-        $securityEpoch = $metadata['security_epoch'] ?? null;
-        $account = $this->accounts->findById($accountId);
-        if ($principal->type() !== PrincipalType::ACCOUNT || !is_int($securityEpoch) || $securityEpoch < 1
-            || $account === null || $account->id() !== $accountId || $account->status() !== AccountStatus::ACTIVE
-            || $account->securityEpoch() !== $securityEpoch
-        ) {
-            throw new OAuthProtocolException('login_required', 'OAuth authorization requires current account authentication.', 400, true);
-        }
+        $securityEpoch = $this->authenticatedEpoch($principal, $accountId);
 
         $authenticationTime = $metadata['auth_time'] ?? null;
         $now = $this->clock->now();
@@ -183,6 +176,22 @@ final readonly class AuthorizationCodeManager
                 throw new \LogicException('OAuth scope permission policy denied the authorization request.');
             }
         }
+    }
+
+    /** @throws OAuthProtocolException */
+    private function authenticatedEpoch(PrincipalInterface $principal, string $accountId): int
+    {
+        $metadata = $principal->metadata();
+        $securityEpoch = $metadata['security_epoch'] ?? null;
+        $account = $this->accounts->findById($accountId);
+        if ($principal->type() !== PrincipalType::ACCOUNT || !is_int($securityEpoch) || $securityEpoch < 1
+            || $account === null || $account->id() !== $accountId || $account->status() !== AccountStatus::ACTIVE
+            || $account->securityEpoch() !== $securityEpoch
+        ) {
+            throw new OAuthProtocolException('login_required', 'OAuth authorization requires current account authentication.', 400, true);
+        }
+
+        return $securityEpoch;
     }
 
     private function auditConsumeResult(EpicryptConsumeResult $result, string $clientId): void

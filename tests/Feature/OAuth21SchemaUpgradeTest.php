@@ -112,7 +112,7 @@ it('installs optional OAuth schema alongside current auth state without disturbi
         $connection->table($tables->accounts())->where('id', '=', 'account-current')->update(['security_epoch' => 2]);
         expect($store->bindAccountEpoch($record, 2, $accounts))->toBeFalse();
         $row = $connection->table($tables->oauthAuthorizations())->where('id', '=', 'epoch-grant')->first();
-        expect((int) ($row['security_epoch'] ?? 0))->toBe(1);
+        expect(\foundationFixtureInteger($row['security_epoch'] ?? null))->toBe(1);
     } finally {
         DB::purge();
     }

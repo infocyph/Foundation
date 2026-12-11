@@ -98,18 +98,13 @@ final class OAuthSystemCommand extends SystemCommand
     private function authorizationRevoke(): int
     {
         $authorizationId = $this->requiredArgument();
-        $authorization = $this->authorizationStore()->find($authorizationId);
-        if (!$authorization instanceof OAuthAuthorizationRecord) {
-            $this->io()->error(sprintf('OAuth authorization "%s" was not found.', $authorizationId));
-
-            return ExitCode::FAILURE;
-        }
         if (!$this->authorize(sprintf('Revoke OAuth authorization "%s"?', $authorizationId))) {
             return ExitCode::FAILURE;
         }
 
         $result = $this->authorizationStore()->revokeWithResult($authorizationId, $this->clock()->now());
-        if ($result['record'] === null) {
+        $authorization = $result['record'];
+        if ($authorization === null) {
             $this->io()->error(sprintf('OAuth authorization "%s" was not found.', $authorizationId));
 
             return ExitCode::FAILURE;

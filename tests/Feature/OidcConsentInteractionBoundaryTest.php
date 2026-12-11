@@ -139,9 +139,9 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
             return $web->handle($request);
         };
 
-        $stale = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now - 7_200]);
-        $unknown = new Principal('account-1', accountId: 'account-1');
-        $fresh = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now - 30]);
+        $stale = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now - 7_200]);
+        $unknown = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
+        $fresh = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now - 30]);
 
         foreach ([
             [$stale, ['prompt' => 'none', 'max_age' => '60']],
@@ -159,7 +159,7 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
             expect($fixture->consents->hasConsent($principal, $fixture->requests->validate($params)))->toBeFalse();
         }
 
-        $sameSecond = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now]);
+        $sameSecond = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now]);
         foreach (['none', 'consent'] as $prompt) {
             $zeroParams = $base + ['prompt' => $prompt, 'max_age' => '0'];
             $zeroRequest = $fixture->requests->validate($zeroParams);
