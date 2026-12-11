@@ -83,6 +83,10 @@ final readonly class AuthPruner
                 . ' WHERE revoked_at IS NOT NULL AND revoked_at < ?',
                 [$retainedBefore],
             ),
+            'lockout_budgets' => $db->delete(
+                'DELETE FROM ' . $table($this->tables->lockoutBudgets()) . ' WHERE expires_at <= ?',
+                [$now],
+            ),
             'lockouts' => $db->delete(
                 'DELETE FROM ' . $table($this->tables->lockouts()) . ' WHERE until_at IS NOT NULL AND until_at < ?',
                 [$now],

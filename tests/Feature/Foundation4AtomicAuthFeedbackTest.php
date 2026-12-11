@@ -293,7 +293,7 @@ it('does not delete expired lockouts during reads and unlocks only exact account
     $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
     $tables = new AuthTables();
     $db = $factory->connection();
-    new MigrationRunner($db, [new AuthSchema($tables)])->run();
+    new MigrationRunner($db, [new AuthSchema($tables), new \Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema($tables)])->run();
     $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
     $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
         new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables, $clock,
@@ -465,7 +465,7 @@ it('never shortens an existing lockout through a later lock request', function (
         ]]);
         $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
         $tables = new AuthTables();
-        new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
+        new MigrationRunner($factory->connection(), [new AuthSchema($tables), new \Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema($tables)])->run();
         $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
             new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables, $clock,
         );
@@ -494,3 +494,42 @@ it('never shortens an existing lockout through a later lock request', function (
     $clock->advance(100);
     expect($store->isLocked('owner'))->toBeFalse();
 })->with(['memory', 'sqlite']);
+
+it('owns fixed-window failure budgets and restrictions together', function (string $backend): void {
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    if ($backend === 'sqlite') {
+        $config = new ConfigRepository(['database' => [
+            'default' => 'lock-budget',
+            'connections' => ['lock-budget' => ['driver' => 'sqlite', 'database' => ':memory:']],
+        ]]);
+        $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+        $tables = new AuthTables();
+        $db = $factory->connection();
+        new MigrationRunner($db, [new AuthSchema($tables), new \Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema($tables)])->run();
+        $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
+            new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables, $clock,
+        );
+    } else {
+        $store = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock);
+    }
+    $policy = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(2, 2, 2, 10, 30);
+    $login = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS;
+    $mfa = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_MFA_FAILURES;
+    $passkey = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_PASSKEY_FAILURES;
+    expect($store->recordFailure('owner', $login, $policy)->attempts)->toBe(1)
+        ->and($store->recordFailure('owner', $mfa, $policy)->attempts)->toBe(1)
+        ->and($store->recordFailure('owner', $passkey, $policy)->attempts)->toBe(1);
+    $clock->set(105);
+    $result = $store->recordFailure('owner', $login, $policy);
+    expect($result->attempts)->toBe(2)
+        ->and($result->lockedUntil)->toBe(135)
+        ->and($store->isLocked('owner'))->toBeTrue();
+    $clock->set(110);
+    expect($store->recordFailure('owner', $login, $policy)->attempts)->toBe(1);
+    $store->unlock('owner');
+    expect($store->isLocked('owner'))->toBeFalse()
+        ->and($store->recordFailure('owner', $login, $policy)->attempts)->toBe(1)
+        ->and($store->recordFailure('owner', $mfa, $policy)->attempts)->toBe(1)
+        ->and($store->recordFailure('owner', $passkey, $policy)->attempts)->toBe(1);
+})->with(['memory', 'sqlite']);
+

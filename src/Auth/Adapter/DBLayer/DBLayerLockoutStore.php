@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutResult;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
@@ -63,11 +64,47 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             throw new \LogicException('Lockout mutation requires a fresh owning transaction.');
         }
         $result = $connection->transaction(function (Connection $connection) use ($accountId, $reason, $until): LockoutResult {
-            if (!$this->lockAccountIdentity($connection, $accountId)) {
+            if ($this->lockBudget($connection, $accountId) === null) {
                 throw new \RuntimeException('Lockout account identity conflicts with another exact account.');
             }
 
             return $this->persistRestriction($connection, $accountId, $reason, $until);
+        }, 3);
+        if (!$result instanceof LockoutResult) {
+            throw new \LogicException('Unexpected lockout transaction result.');
+        }
+
+        return $result;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function recordFailure(string $accountId, LockoutReason $reason, LockoutConfig $config): LockoutResult
+    {
+        [$purpose, $threshold] = $config->failurePolicy($reason);
+        $connection = $this->connection();
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('Lockout mutation requires a fresh owning transaction.');
+        }
+
+        $result = $connection->transaction(function (Connection $connection) use ($accountId, $reason, $config, $purpose, $threshold): LockoutResult {
+            $row = $this->lockBudget($connection, $accountId);
+            if ($row === null) {
+                throw new \RuntimeException('Lockout account identity conflicts with another exact account.');
+            }
+
+            $now = $this->now();
+            if ($now > PHP_INT_MAX - max($config->windowSeconds, $config->lockSeconds)) {
+                throw new \InvalidArgumentException('Authentication failure deadline exceeds the integer range.');
+            }
+            $attempts = $this->incrementBudget($connection, $accountId, $row, $purpose, $now, $config->windowSeconds);
+            if ($attempts < $threshold) {
+                return new LockoutResult(LockoutStatus::FAILURE_RECORDED, $accountId, $reason, attempts: $attempts, code: $purpose . '_failure_recorded');
+            }
+
+            $effective = $this->persistRestriction($connection, $accountId, $reason, $now + $config->lockSeconds);
+
+            return new LockoutResult($effective->status, $accountId, $effective->reason, $effective->lockedUntil, $attempts, $effective->code);
         }, 3);
         if (!$result instanceof LockoutResult) {
             throw new \LogicException('Unexpected lockout transaction result.');
@@ -91,7 +128,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             throw new \LogicException('Lockout mutation requires a fresh owning transaction.');
         }
         $connection->transaction(function (Connection $connection) use ($accountId): void {
-            if (!$this->lockAccountIdentity($connection, $accountId)) {
+            if ($this->lockBudget($connection, $accountId) === null) {
                 return;
             }
             $query = $connection->table($this->table('lockouts'))->where('account_id', '=', $accountId);
@@ -99,7 +136,36 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             if ($row !== null && ($row['account_id'] ?? null) === $accountId && $query->delete() !== 1) {
                 throw new \RuntimeException('Required lockout restriction was not removed.');
             }
+            if ($connection->table($this->table('lockoutBudgets'))->where('account_id', '=', $accountId)->delete() !== 1) {
+                throw new \RuntimeException('Required lockout failure budgets were not removed.');
+            }
         }, 3);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @throws \Throwable
+     */
+    private function incrementBudget(Connection $connection, string $accountId, array $row, string $purpose, int $now, int $window): int
+    {
+        $countColumn = $purpose . '_count';
+        $untilColumn = $purpose . '_until';
+        $until = $this->intOrNull($row[$untilColumn] ?? null);
+        $count = $until !== null && $until > $now ? $this->int($row[$countColumn] ?? null) : 0;
+        if ($count < 0 || $count === PHP_INT_MAX) {
+            throw new \RuntimeException('Invalid or exhausted authentication failure budget.');
+        }
+        $until = $until !== null && $until > $now ? $until : $now + $window;
+        $attempts = $count + 1;
+        if ($connection->table($this->table('lockoutBudgets'))->where('account_id', '=', $accountId)->update([
+            $countColumn => $attempts,
+            $untilColumn => $until,
+            'expires_at' => max($until, $this->int($row['expires_at'] ?? null)),
+        ]) !== 1) {
+            throw new \RuntimeException('Required lockout failure budget was not updated.');
+        }
+
+        return $attempts;
     }
 
     /** @throws \Throwable */
@@ -109,6 +175,25 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             ->addSelectAs('id', 'id')->lockForUpdate()->first();
 
         return $row === null || ($row['id'] ?? null) === $accountId;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     * @throws \Throwable
+     */
+    private function lockBudget(Connection $connection, string $accountId): ?array
+    {
+        if (!$this->lockAccountIdentity($connection, $accountId)) {
+            return null;
+        }
+        $table = $this->table('lockoutBudgets');
+        $connection->table($table)->insertIfAbsentAny(['account_id' => $accountId]);
+        $row = $connection->table($table)->where('account_id', '=', $accountId)->lockForUpdate()->first();
+        if ($row === null) {
+            throw new \RuntimeException('Required lockout failure budget was not claimed.');
+        }
+
+        return ($row['account_id'] ?? null) === $accountId ? $row : null;
     }
 
     /** @throws \Throwable */

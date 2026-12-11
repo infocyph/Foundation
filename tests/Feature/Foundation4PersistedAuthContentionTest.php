@@ -244,7 +244,7 @@ it('commits one persisted auth transition across independent competing processes
     $fixture = new AuthContentionFixture($configuration);
     $db = $fixture->factory->connection();
     $schema = new SchemaManager($db);
-    $runner = new MigrationRunner($db, [new AuthSchema($fixture->tables)], table: 'foundation_auth_contention_migrations');
+    $runner = new MigrationRunner($db, [new AuthSchema($fixture->tables), new \Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema($fixture->tables)], table: 'foundation_auth_contention_migrations');
     $created = false;
     $processes = [];
     $now = time();
@@ -666,6 +666,7 @@ it('commits one persisted auth transition across independent competing processes
             proc_close($process);
         }
         if ($created) {
+            $schema->dropIfExists($fixture->tables->lockoutBudgets());
             foreach (array_reverse($fixture->tables->all()) as $table) {
                 $schema->dropIfExists($table);
             }
@@ -1187,7 +1188,7 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
             ->and($schema->hasTable($tables->personalAccessTokenSubjects()))->toBeFalse();
         $created = true;
-        new MigrationRunner($database, [new AuthSchema($tables), new AuthPersonalAccessTokenSchema($tables)], table: 'foundation_pat_subject_migrations')->run();
+        new MigrationRunner($database, [new AuthSchema($tables), new AuthPersonalAccessTokenSchema($tables), new \Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema($tables)], table: 'foundation_pat_subject_migrations')->run();
 
         $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
         $store = new DBLayerEpicryptPersonalAccessTokenStore($services, $tables);
@@ -1366,6 +1367,7 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         if ($created) {
             $schema->dropIfExists($tables->personalAccessTokens());
             $schema->dropIfExists($tables->personalAccessTokenSubjects());
+            $schema->dropIfExists($tables->lockoutBudgets());
             foreach (array_reverse($tables->all()) as $table) {
                 $schema->dropIfExists($table);
             }
