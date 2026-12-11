@@ -7,7 +7,8 @@ namespace Infocyph\Foundation\Runtime;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Config\ConfigExportValidator;
-use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Foundation\Module\ModuleFeatureCapabilityPolicy;
 use JsonException;
 
 /** @internal Foundation identity sidecar for one generated non-web InterMix artifact. */
@@ -56,7 +57,7 @@ final class GeneratedRuntimeMetadata
     ): void {
         if (($metadata['schema_version'] ?? null) !== self::SCHEMA_VERSION
             || ($metadata['runtime'] ?? null) !== $runtime->value
-            || ($metadata['capabilities'] ?? null) !== self::normalizeCapabilities($capabilities)
+            || ($metadata['capabilities'] ?? null) !== ModuleFeatureCapabilityPolicy::normalizeCapabilities($capabilities)
         ) {
             throw new \RuntimeException('Foundation generated runtime identity does not match trusted runtime inputs.');
         }
@@ -163,7 +164,7 @@ final class GeneratedRuntimeMetadata
         if ($path === '') {
             throw new \InvalidArgumentException('Generated runtime artifact path must not be empty.');
         }
-        if (preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
+        if (PathManager::isAbsolute($path)) {
             return $path;
         }
 
@@ -237,30 +238,5 @@ final class GeneratedRuntimeMetadata
         ConfigExportValidator::assertExportable($graph->context->config);
 
         return hash('xxh128', serialize(self::canonicalize($graph->context->config)));
-    }
-
-    /**
-     * @param array<int|string,mixed> $capabilities
-     * @return array<string,bool>
-     */
-    private static function normalizeCapabilities(array $capabilities): array
-    {
-        $normalized = [];
-        foreach ($capabilities as $name => $enabled) {
-            if (is_int($name)) {
-                if (is_string($enabled) && $enabled !== '') {
-                    $normalized[$enabled] = true;
-                }
-
-                continue;
-            }
-
-            if ($name !== '') {
-                $normalized[$name] = ValueNormalizer::bool($enabled, false);
-            }
-        }
-        ksort($normalized);
-
-        return $normalized;
     }
 }
