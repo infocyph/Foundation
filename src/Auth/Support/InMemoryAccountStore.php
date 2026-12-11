@@ -28,9 +28,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             throw new \LogicException('In-memory login requires the in-memory session owner.');
         }
         $actual = $this->accounts[$expected->id()] ?? null;
-        if (!$actual instanceof Account || $expected->id() !== $session->accountId
-            || $expected->status() !== AccountStatus::ACTIVE || $actual->status() !== AccountStatus::ACTIVE
-            || $actual->securityEpoch() < 1 || $actual->securityEpoch() !== $expected->securityEpoch()
+        if (!$actual instanceof Account || !$session->matchesAccount($expected) || !$session->matchesAccount($actual)
             || $actual->identifier() !== $expected->identifier() || $actual->passwordHash() === null
             || $actual->passwordHash() !== $expected->passwordHash() || $actual->metadata() !== $expected->metadata()
         ) {

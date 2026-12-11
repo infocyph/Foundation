@@ -23,10 +23,14 @@ final readonly class SessionManager
 
     /**
      * @param array<string, mixed> $metadata
+     * @throws \Infocyph\Foundation\Auth\Exception\SessionException
      */
-    public function create(string $accountId, ?string $deviceId = null, array $metadata = []): AuthSession
+    public function create(AccountInterface $account, ?string $deviceId = null, array $metadata = []): AuthSession
     {
-        $session = $this->newSession($accountId, $deviceId, $metadata);
+        $session = $this->newSession($account, $deviceId, $metadata);
+        if (!$session->matchesAccount($account)) {
+            throw new SessionException('Cannot create a session for an ineligible account.');
+        }
         $this->sessions->create($session);
 
         return $session;
@@ -35,7 +39,7 @@ final readonly class SessionManager
     /** @param array<string, mixed> $metadata */
     public function createAuthenticated(AccountStoreInterface $accounts, AccountInterface $expected, #[\SensitiveParameter] ?string $rehash, ?string $deviceId = null, array $metadata = []): ?AuthSession
     {
-        $session = $this->newSession($expected->id(), $deviceId, $metadata);
+        $session = $this->newSession($expected, $deviceId, $metadata);
 
         return $accounts->commitLogin($expected, $session, $this->sessions, $rehash) ? $session : null;
     }
@@ -85,6 +89,7 @@ final readonly class SessionManager
             expiresAt: $now + $this->config->absoluteTtlSeconds,
             recentAuthAt: $existing->recentAuthAt,
             metadata: $existing->metadata,
+            securityEpoch: $existing->securityEpoch,
         );
 
         if (!$this->sessions->rotate($existing, $replacement, $this->clock->now())) {
@@ -105,19 +110,20 @@ final readonly class SessionManager
     }
 
     /** @param array<string, mixed> $metadata */
-    private function newSession(string $accountId, ?string $deviceId, array $metadata): AuthSession
+    private function newSession(AccountInterface $account, ?string $deviceId, array $metadata): AuthSession
     {
         $now = $this->clock->now();
 
         return new AuthSession(
             id: $this->ids->sessionId(),
-            accountId: $accountId,
+            accountId: $account->id(),
             deviceId: $deviceId,
             createdAt: $now,
             lastSeenAt: $now,
             expiresAt: $now + $this->config->absoluteTtlSeconds,
             recentAuthAt: $now,
             metadata: $metadata,
+            securityEpoch: $account->securityEpoch(),
         );
     }
 }

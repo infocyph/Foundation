@@ -23,7 +23,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         if (!$sessions instanceof DBLayerSessionStore || $sessions->connection() !== $connection) {
             throw new \LogicException('Account and session persistence must share the login transaction.');
         }
-        if ($expected->id() !== $session->accountId || $expected->status() !== AccountStatus::ACTIVE || $expected->passwordHash() === null) {
+        if (!$session->matchesAccount($expected) || $expected->passwordHash() === null) {
             return false;
         }
 

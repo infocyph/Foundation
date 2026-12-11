@@ -660,5 +660,8 @@ The account table now requires a positive ``security_epoch`` column.
 For retained accounts, explicitly provision this column with initial value 1
 in the migrated current-layout schema. Password and account-status changes
 advance the persisted epoch; login password rehash does not. Account providers
-must implement ``securityEpoch()``. Session and token epoch binding is a
-separate mandatory migration step before the candidate can be activated.
+must implement ``securityEpoch()``. The auth session table requires ``security_epoch``; invalidate all historical
+unbound sessions (epoch 0) and require fresh authentication. Trusted session
+creation now accepts an account snapshot rather than a bare account ID.
+Session rotation preserves the issued epoch. Other token epoch binding remains
+mandatory before candidate activation.

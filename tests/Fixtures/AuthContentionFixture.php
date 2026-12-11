@@ -154,7 +154,7 @@ final readonly class AuthContentionFixture
                 ? $this->store('remember')->rotateIfActive($current, self::token('remember', $worker, $now))
                 : throw new RuntimeException('Unexpected remember source record.'),
             'session' => $current instanceof AuthSession
-                ? $this->store('session')->rotate($current, new AuthSession($worker, 'owner', null, $now, $now, $now + 300), $now)
+                ? $this->store('session')->rotate($current, new AuthSession($worker, 'owner', null, $now, $now, $now + 300, securityEpoch: $current->securityEpoch), $now)
                 : throw new RuntimeException('Unexpected session source record.'),
             'passkey' => $current instanceof PasskeyCredential
                 ? $this->store('passkey')->compareAndSwap($current, $current->revokedAt($now))

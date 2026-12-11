@@ -29,6 +29,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             'expires_at' => $session->expiresAt,
             'recent_auth_at' => $session->recentAuthAt,
             'metadata' => DBLayerJson::encode($session->metadata),
+            'security_epoch' => $session->securityEpoch,
         ]);
     }
 
@@ -108,7 +109,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool
     {
-        if ($replacement->id === $current->id || $replacement->accountId !== $current->accountId) {
+        if ($replacement->id === $current->id || $replacement->accountId !== $current->accountId || $current->securityEpoch < 1 || $replacement->securityEpoch !== $current->securityEpoch) {
             return false;
         }
 
@@ -116,6 +117,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             $query = $connection->table($this->table('sessions'))
                 ->where('id', '=', $current->id)
                 ->where('account_id', '=', $current->accountId)
+                ->where('security_epoch', '=', $current->securityEpoch)
                 ->where('created_at', '=', $current->createdAt)
                 ->where('last_seen_at', '=', $current->lastSeenAt)
                 ->where('expires_at', '=', $current->expiresAt)
@@ -186,6 +188,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             expiresAt: $this->int($row['expires_at'] ?? 0),
             recentAuthAt: $this->intOrNull($row['recent_auth_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
+            securityEpoch: $this->int($row['security_epoch'] ?? null),
         );
     }
 }

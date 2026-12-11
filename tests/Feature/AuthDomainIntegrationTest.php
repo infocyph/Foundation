@@ -462,6 +462,7 @@ it('does not extend rejected sessions for suspended locked or disabled accounts'
         createdAt: $issuedAt,
         lastSeenAt: $issuedAt,
         expiresAt: time() + 3600,
+        securityEpoch: $account->securityEpoch(),
     );
     $sessions->create($session);
     $resolver = new \Infocyph\Foundation\Http\Resolver\SessionPrincipalResolver(
@@ -481,16 +482,22 @@ it('does not extend rejected sessions for suspended locked or disabled accounts'
         ->and($sessions->find($session->id)?->lastSeenAt)->toBe($issuedAt);
 
     $services->accounts()->unlock($account->id());
-    expect($resolver->resolve($request)?->accountId())->toBe($account->id())
-        ->and($sessions->find($session->id)?->lastSeenAt)->toBeGreaterThan($issuedAt);
-
-    $sessions->create($session);
-    $services->accounts()->lock($account->id());
     expect($resolver->resolve($request))->toBeNull()
         ->and($sessions->find($session->id)?->lastSeenAt)->toBe($issuedAt);
 
+    $fresh = $services->accountProvider()->findById($account->id());
+    \PHPUnit\Framework\Assert::assertNotNull($fresh);
+    $current = $services->sessions()->create($fresh, 'device-1');
+    $currentRequest = \Infocyph\Webrick\Request\Request::fake(headers: ['X-Session-Id' => $current->id]);
+    expect($resolver->resolve($currentRequest)?->accountId())->toBe($account->id());
+
+    $services->accounts()->lock($account->id());
+    expect($resolver->resolve($currentRequest))->toBeNull()
+        ->and($resolver->resolve($request))->toBeNull()
+        ->and($sessions->find($session->id)?->lastSeenAt)->toBe($issuedAt);
+
     $services->accounts()->disable($account->id());
-    expect($resolver->resolve($request))->toBeNull()
+    expect($resolver->resolve($currentRequest))->toBeNull()
         ->and($sessions->find($session->id)?->lastSeenAt)->toBe($issuedAt);
 });
 
@@ -621,9 +628,9 @@ it('keeps account session revocation isolated and never retrusts a revoked devic
     }
 
     $sessions = $app->make(SessionStoreInterface::class);
-    $keep = $services->sessions()->create($first->id(), 'device-keep');
-    $revoke = $services->sessions()->create($first->id(), 'device-revoke');
-    $foreign = $services->sessions()->create($second->id(), 'device-foreign');
+    $keep = $services->sessions()->create($first, 'device-keep');
+    $revoke = $services->sessions()->create($first, 'device-revoke');
+    $foreign = $services->sessions()->create($second, 'device-foreign');
 
     $services->sessions()->revokeAllForAccount($first->id(), $keep->id);
     expect($sessions->find($revoke->id))->toBeNull()
@@ -678,7 +685,7 @@ it('commits a login session only against the current verified account snapshot',
     $sessions = new \Infocyph\Foundation\Auth\Support\InMemorySessionStore();
     $expected = new Account('owner', 'owner@example.test', passwordHash: 'verified');
     $accounts->save($expected);
-    $session = new AuthSession('session', 'owner', null, 100, 100, 200);
+    $session = new AuthSession('session', 'owner', null, 100, 100, 200, securityEpoch: 1);
     $accounts->updateStatus('owner', AccountStatus::DISABLED);
     expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse()
         ->and($sessions->find('session'))->toBeNull();
@@ -691,6 +698,7 @@ it('commits a login session only against the current verified account snapshot',
     $expected = $accounts->findById('owner');
     \PHPUnit\Framework\Assert::assertNotNull($expected);
     expect($expected->securityEpoch())->toBe(5);
+    $session = new AuthSession('session', 'owner', null, 100, 100, 200, securityEpoch: $expected->securityEpoch());
     $occupied = new AuthSession('session', 'other-owner', null, 100, 100, 200);
     $sessions->create($occupied);
     expect($accounts->commitLogin($expected, $session, $sessions, 'rehash'))->toBeFalse()

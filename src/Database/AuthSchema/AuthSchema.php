@@ -264,6 +264,7 @@ final readonly class AuthSchema implements Migration
             $table->bigInteger('last_seen_at');
             $table->bigInteger('expires_at')->index();
             $table->bigInteger('recent_auth_at')->nullable();
+            $table->bigInteger('security_epoch')->default(0);
             $table->json('metadata')->nullable();
         });
     }

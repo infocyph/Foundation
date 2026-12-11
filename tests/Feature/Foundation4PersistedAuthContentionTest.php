@@ -194,7 +194,7 @@ it('commits one persisted auth transition across independent competing processes
                 'email' => new EmailVerificationRequest('source', 'owner', 'owner@example.test', $now, $now + 300),
                 'refresh' => AuthContentionFixture::token('refresh', 'source', $now),
                 'remember' => AuthContentionFixture::token('remember', 'source', $now),
-                'session' => new AuthSession('source', 'owner', null, $now, $now, $now + 300),
+                'session' => new AuthSession('source', 'owner', null, $now, $now, $now + 300, securityEpoch: 1),
                 'passkey' => new PasskeyCredential('source', 'owner', 'credential', null, 'key', 0, [], $now),
             };
             match (true) {
@@ -338,16 +338,16 @@ it('commits one persisted auth transition across independent competing processes
 
         // The child has already read the source when another connection revokes it.
         $sessions = $fixture->store('session');
-        $sessions->create(new AuthSession('source', 'owner', null, $now, $now, $now + 300));
+        $sessions->create(new AuthSession('source', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
         expect($sessions->find('SOURCE'))->toBeNull()
             ->and($sessions->rotate(
-                new AuthSession('SOURCE', 'owner', null, $now, $now, $now + 300),
-                new AuthSession('wrong-case-session', 'owner', null, $now, $now, $now + 300),
+                new AuthSession('SOURCE', 'owner', null, $now, $now, $now + 300, securityEpoch: 1),
+                new AuthSession('wrong-case-session', 'owner', null, $now, $now, $now + 300, securityEpoch: 1),
                 $now,
             ))->toBeFalse()
             ->and($sessions->rotate(
-                new AuthSession('source', 'OWNER', null, $now, $now, $now + 300),
-                new AuthSession('wrong-case-owner', 'OWNER', null, $now, $now, $now + 300),
+                new AuthSession('source', 'OWNER', null, $now, $now, $now + 300, securityEpoch: 1),
+                new AuthSession('wrong-case-owner', 'OWNER', null, $now, $now, $now + 300, securityEpoch: 1),
                 $now,
             ))->toBeFalse()
             ->and($sessions->find('source'))->not->toBeNull();
@@ -357,7 +357,7 @@ it('commits one persisted auth transition across independent competing processes
         $sessions->revoke('SOURCE');
         $sessions->revokeAllForAccount('OWNER');
         expect($sessions->find('source')?->lastSeenAt)->toBe($now);
-        $sessions->create(new AuthSession('second-session', 'owner', null, $now, $now, $now + 300));
+        $sessions->create(new AuthSession('second-session', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
         $sessions->revokeAllForAccount('owner', 'source');
         expect($sessions->find('source'))->not->toBeNull()
             ->and($sessions->find('second-session'))->toBeNull();
@@ -437,7 +437,7 @@ it('commits one persisted auth transition across independent competing processes
 
         $expectedLogin = new Account('login-cas', 'login-cas@example.test', passwordHash: 'verified');
         $accounts->save($expectedLogin);
-        $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300);
+        $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300, securityEpoch: 1);
         $accounts->updateStatus('login-cas', AccountStatus::DISABLED);
         expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
             ->and($sessions->find($loginSession->id))->toBeNull();
@@ -450,7 +450,8 @@ it('commits one persisted auth transition across independent competing processes
         $expectedLogin = $accounts->findById('login-cas');
         \PHPUnit\Framework\Assert::assertNotNull($expectedLogin);
         expect($expectedLogin->securityEpoch())->toBe(5);
-        $sessions->create(new AuthSession($loginSession->id, 'owner', null, $now, $now, $now + 300));
+        $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300, securityEpoch: $expectedLogin->securityEpoch());
+        $sessions->create(new AuthSession($loginSession->id, 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
         expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified')

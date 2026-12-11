@@ -52,7 +52,7 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
         }
 
         $account = $this->service(AccountProviderInterface::class)->findById($session->accountId);
-        if ($account === null) {
+        if ($account === null || !$session->matchesAccount($account)) {
             return null;
         }
 
@@ -69,6 +69,7 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
         $current = $store->touch($sessionId, $now);
 
         return $current !== null && $current->accountId === $session->accountId
+            && $current->securityEpoch === $session->securityEpoch
             && $current->createdAt === $session->createdAt
             && $current->deviceId === $session->deviceId
             && $current->recentAuthAt === $session->recentAuthAt

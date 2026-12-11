@@ -55,7 +55,7 @@ it('rejects expired session rotation and still rotates live sessions', function 
         expect(fn() => $sessions->rotate($expired->id))->toThrow(SessionException::class)
             ->and($store->find($expired->id))->toBe($expired);
 
-        $live = $sessions->create('owner');
+        $live = $sessions->create(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test'));
         $rotated = $sessions->rotate($live->id);
         expect($store->find($live->id))->toBeNull()
             ->and($store->find($rotated->id))->not->toBeNull();

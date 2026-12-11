@@ -56,9 +56,9 @@ function atomicAuthSessionStore(string $backend): SessionStoreInterface
 it('allows only one rotation and rejects revoked changed expired and cross-account sessions', function (string $backend): void {
     $store = atomicAuthSessionStore($backend);
     $now = time();
-    $original = new AuthSession('original', 'owner', null, $now, $now, $now + 300);
-    $first = new AuthSession('first', 'owner', null, $now, $now, $now + 300);
-    $second = new AuthSession('second', 'owner', null, $now, $now, $now + 300);
+    $original = new AuthSession('original', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
+    $first = new AuthSession('first', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
+    $second = new AuthSession('second', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $store->create($original);
     expect($store->rotate($original, $first, $now))->toBeTrue()
         ->and($store->rotate($original, $second, $now))->toBeFalse()
@@ -74,7 +74,7 @@ it('allows only one rotation and rejects revoked changed expired and cross-accou
     $fresh = $store->find('original');
     \PHPUnit\Framework\Assert::assertNotNull($fresh);
     expect($store->rotate($fresh, $second, $now + 301))->toBeFalse()
-        ->and($store->rotate($fresh, new AuthSession('foreign', 'other', null, $now, $now, $now + 300), $now))->toBeFalse()
+        ->and($store->rotate($fresh, new AuthSession('foreign', 'other', null, $now, $now, $now + 300, securityEpoch: 1), $now))->toBeFalse()
         ->and($store->find('original'))->not->toBeNull();
 })->with(['memory', 'sqlite']);
 
@@ -125,7 +125,7 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
         }
     };
     $now = time();
-    $store->create(new AuthSession('race', 'owner', null, $now, $now, $now + 300));
+    $store->create(new AuthSession('race', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
     $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
     $app->container()->withinScope('webrick.request', static function () use ($app, $store, $barrier): void {
         $manager = new SessionManager($barrier, $app->make(AuthIdGeneratorInterface::class));
@@ -142,11 +142,11 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
 it('preserves the original persisted session when replacement insertion fails', function (): void {
     $store = atomicAuthSessionStore('sqlite');
     $now = time();
-    $original = new AuthSession('original', 'owner', null, $now, $now, $now + 300);
-    $occupied = new AuthSession('occupied', 'other', null, $now, $now, $now + 300);
+    $original = new AuthSession('original', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
+    $occupied = new AuthSession('occupied', 'other', null, $now, $now, $now + 300, securityEpoch: 1);
     $store->create($original);
     $store->create($occupied);
-    expect(fn() => $store->rotate($original, new AuthSession('occupied', 'owner', null, $now, $now, $now + 300), $now))
+    expect(fn() => $store->rotate($original, new AuthSession('occupied', 'owner', null, $now, $now, $now + 300, securityEpoch: 1), $now))
         ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
         ->and($store->find('original'))->toEqual($original)
         ->and($store->find('occupied'))->toEqual($occupied);
@@ -165,6 +165,7 @@ it('preserves OIDC authentication evidence through rotation and native session p
         $now - 5_000,
         $now + 5_000,
         recentAuthAt: $authenticatedAt,
+        securityEpoch: 1,
     );
     $store->create($stored);
     $config = new ConfigRepository();
@@ -195,7 +196,7 @@ it('preserves OIDC authentication evidence through rotation and native session p
             ->and($current?->metadata()['auth_via'] ?? null)->toBe('session')
             ->and($current?->metadata()['session_id'] ?? null)->toBe($rotated->id);
 
-        $store->create(new AuthSession('unknown-auth', 'account-1', null, $now - 100, $now - 100, $now + 5_000));
+        $store->create(new AuthSession('unknown-auth', 'account-1', null, $now - 100, $now - 100, $now + 5_000, securityEpoch: 1));
         $unknown = $manager->rotate('unknown-auth');
         expect($unknown->recentAuthAt)->toBeNull();
         $unverified = $resolver->resolve(\Infocyph\Webrick\Request\Request::fake(
@@ -211,9 +212,9 @@ it('preserves OIDC authentication evidence through rotation and native session p
 it('preserves the selected string session identity during account-wide revocation', function (string $backend): void {
     $store = atomicAuthSessionStore($backend);
     $now = time();
-    $selected = new AuthSession('1', 'owner', null, $now, $now, $now + 300);
-    $other = new AuthSession('01', 'owner', null, $now, $now, $now + 300);
-    $foreign = new AuthSession('2', 'other', null, $now, $now, $now + 300);
+    $selected = new AuthSession('1', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
+    $other = new AuthSession('01', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
+    $foreign = new AuthSession('2', 'other', null, $now, $now, $now + 300, securityEpoch: 1);
 
     foreach ([$selected, $other, $foreign] as $session) {
         $store->create($session);
@@ -232,7 +233,7 @@ it('preserves the selected string session identity during account-wide revocatio
 it('returns only authoritative live sessions and preserves monotonic activity', function (string $backend): void {
     $store = atomicAuthSessionStore($backend);
     $now = time();
-    $session = new AuthSession('activity', 'owner', null, $now, $now, $now + 300);
+    $session = new AuthSession('activity', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $store->create($session);
 
     expect($store->touch('ACTIVITY', $now + 1))->toBeNull()

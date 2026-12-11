@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\Session;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+
 final readonly class AuthSession
 {
     /**
@@ -18,11 +21,20 @@ final readonly class AuthSession
         public int $expiresAt,
         public ?int $recentAuthAt = null,
         public array $metadata = [],
+        public int $securityEpoch = 0,
     ) {}
 
     public function isExpiredAt(?int $timestamp = null): bool
     {
         return $this->expiresAt <= ($timestamp ?? time());
+    }
+
+    public function matchesAccount(AccountInterface $account): bool
+    {
+        return $this->accountId === $account->id()
+            && $this->securityEpoch > 0
+            && $this->securityEpoch === $account->securityEpoch()
+            && $account->status() === AccountStatus::ACTIVE;
     }
 
     public function seenAt(int $timestamp): self
@@ -36,6 +48,7 @@ final readonly class AuthSession
             expiresAt: $this->expiresAt,
             recentAuthAt: $this->recentAuthAt,
             metadata: $this->metadata,
+            securityEpoch: $this->securityEpoch,
         );
     }
 }

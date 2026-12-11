@@ -53,6 +53,8 @@ final class InMemorySessionStore implements SessionStoreInterface
     {
         if (($this->sessions[$current->id] ?? null) != $current
             || $current->isExpiredAt($now)
+            || $current->securityEpoch < 1
+            || $replacement->securityEpoch !== $current->securityEpoch
             || $replacement->accountId !== $current->accountId
             || isset($this->sessions[$replacement->id])
         ) {
