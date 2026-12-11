@@ -343,3 +343,19 @@ it('uses one deduplicated Composer invocation for bulk install and preserves no-
         moduleB3Cleanup($path);
     }
 });
+
+it('rejects stale schema phase snapshots before resolving the database', function (): void {
+    $path = moduleB3Dir();
+    try {
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $context = moduleB3Context();
+        $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
+        $context['root_requirements'] = ['infocyph/omnibus' => '^4.1', 'infocyph/dblayer' => '^6.4'];
+        $context['installed'] = ['infocyph/omnibus' => '4.1', 'infocyph/dblayer' => '6.4'];
+        $context['composer_fingerprint'] = str_repeat('0', 64);
+        expect(fn() => new ModuleFeatureSchemaExecutor($app)->install(['execution.messaging'], $context))
+            ->toThrow(RuntimeException::class, 'Composer metadata changed');
+    } finally {
+        moduleB3Cleanup($path);
+    }
+});

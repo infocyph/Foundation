@@ -2618,3 +2618,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12cl — Correct gRPC collision regression callable contract
 
 - Exact 22b5ad8 run [48831678665](https://github.com/infocyph/Foundation/actions/runs/48831678665), sampled PHP 8.5 analysis 150147780687: Composer audit and PHPStan pass; Psalm reports InvalidReturnType and NoValue in the direct collision fixture's always-throwing typed arrow function. Return the actual native unimplemented response instead, preserving the collision rejection assertion before any dispatch. No production behavior, dependency or gate changes. Hosted verification pending.
+
+### B13a.11 — Recheck live module phase snapshots before config and schema mutations
+
+- DATA-01, OPS-07: reuse the existing Composer/configuration/activation fingerprint check before direct config publication and optional schema provisioning. Reject a stale captured plan before writing files or resolving the database; pure fixture contexts without fingerprints preserve existing planner contract. Add stale configuration and Composer fingerprint regressions. This is an optimistic pre-mutation check, not a cross-phase transaction or global lock; external changes after the check remain possible. Hosted verification pending. No new production types/methods or dependencies.
