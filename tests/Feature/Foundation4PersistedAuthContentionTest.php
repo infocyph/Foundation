@@ -227,7 +227,7 @@ function runPersistedAuthEpochRace(string $directory, string $kind): bool
             fclose($stderr);
             proc_close($process);
         }
-        foreach (['ready-first', 'ready-second', 'result-first', 'result-second', 'start'] as $name) {
+        foreach (['ready-first', 'ready-second', 'result-first', 'result-second', 'start', 'done-first', 'done-second'] as $name) {
             $path = $directory . '/' . $name;
             if (is_file($path)) {
                 unlink($path);
@@ -1289,6 +1289,29 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($resets->wasConsumed($mixedReset->id))->toBe(!$emailWon)
             ->and($verification->consumeAtEpoch($mixedEmail, 1, $now, $accounts))->toBeFalse()
             ->and($resets->consumeAtEpoch($mixedReset, 1, 'stale', $accounts))->toBeFalse();
+
+        // Exercise both ordered outcomes and an unconstrained competing pair.
+        $loginLocks = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore($services, $tables, new \Infocyph\Foundation\Auth\Support\SystemClock());
+        $loginSessions = $fixture->store('session');
+        foreach (['login-lock-first', 'login-first-lock', 'login-lock-race'] as $kind) {
+            expect($accounts->createIfAbsent(new Account($kind, $kind . '@example.test', passwordHash: 'verified')))->toBeTrue();
+            $admitted = runPersistedAuthEpochRace($directory, $kind);
+            if ($kind !== 'login-lock-race') {
+                expect($admitted)->toBe($kind === 'login-first-lock');
+            }
+            expect($loginLocks->isLocked($kind))->toBeTrue()
+                ->and($accounts->findById($kind)?->securityEpoch())->toBe(1)
+                ->and($accounts->findById($kind)?->passwordHash())->toBe($admitted ? 'rehash' : 'verified')
+                ->and($loginSessions->find($kind)?->accountId)->toBe($admitted ? $kind : null);
+            $expected = $accounts->findById($kind);
+            \PHPUnit\Framework\Assert::assertNotNull($expected);
+            $later = new AuthSession($kind . '-later', $kind, null, $now, $now, $now + 300, securityEpoch: 1);
+            expect($accounts->commitLogin($expected, $later, $loginSessions, $loginLocks))->toBeFalse()
+                ->and($loginSessions->find($later->id))->toBeNull();
+            $loginLocks->unlock($kind);
+            expect($accounts->commitLogin($expected, $later, $loginSessions, $loginLocks))->toBeTrue()
+                ->and($loginSessions->find($later->id)?->accountId)->toBe($kind);
+        }
 
         expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
         $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);

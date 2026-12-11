@@ -13,6 +13,7 @@ use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEmailVerificationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasswordResetStore;
@@ -27,6 +28,7 @@ use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Config\ConfigRepository;
@@ -133,6 +135,10 @@ final readonly class AuthContentionFixture
 
         if (in_array($kind, ['reset-epoch', 'email-epoch', 'verification-reset-epoch'], true)) {
             return $this->competeRequestEpoch($kind, $directory, $worker, $now);
+        }
+
+        if (in_array($kind, ['login-lock-race', 'login-lock-first', 'login-first-lock'], true)) {
+            return $this->competeLoginLock($kind, $directory, $worker, $now);
         }
 
         if ($kind === 'pat-epoch') {
@@ -242,6 +248,39 @@ final readonly class AuthContentionFixture
             $current instanceof RefreshTokenRecord => $this->store('refresh')->rotateIfActive($current, self::token('refresh', 'family-first', $now, 'revocation-race')),
             $current instanceof RememberTokenRecord => $this->store('remember')->rotateIfActive($current, self::token('remember', 'family-first', $now, 'revocation-race')),
         };
+    }
+
+    /** @throws \Throwable */
+    private function competeLoginLock(string $kind, string $directory, string $worker, int $now): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $accounts = new DBLayerAccountStore($services, $this->tables);
+        $locks = new DBLayerLockoutStore($services, $this->tables, new SystemClock());
+        $sessions = $this->store('session');
+        $expected = $accounts->findById($kind);
+        if ($expected === null) {
+            throw new RuntimeException('Missing login contention account.');
+        }
+        // Both processes have observed the original account before admission.
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        if ($worker === 'second') {
+            if ($kind === 'login-first-lock') {
+                self::waitFor($directory . '/done-first');
+            }
+            $locks->lock($kind, LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
+            touch($directory . '/done-second');
+
+            return true;
+        }
+        if ($kind === 'login-lock-first') {
+            self::waitFor($directory . '/done-second');
+        }
+        $session = new AuthSession($kind, $kind, null, $now, $now, $now + 300, securityEpoch: $expected->securityEpoch());
+        $accepted = $accounts->commitLogin($expected, $session, $sessions, $locks, 'rehash');
+        touch($directory . '/done-first');
+
+        return $accepted;
     }
 
     /** @throws \Throwable */
