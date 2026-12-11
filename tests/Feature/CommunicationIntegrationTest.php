@@ -453,10 +453,11 @@ it('delegates configured webhook replay TTL validation to TalkingBytes before re
             throw new LogicException('Replay store resolution must not occur: ' . $id);
         }
 
+        /** @throws LogicException */
         #[\Override]
         public function has(string $id): bool
         {
-            return false;
+            throw new LogicException('Replay store lookup must not occur: ' . $id);
         }
     };
     expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(new CommunicationProfiles($config), $config, $services))

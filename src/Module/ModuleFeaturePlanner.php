@@ -148,6 +148,51 @@ final readonly class ModuleFeaturePlanner
     }
 
     /**
+     * @phpstan-param FeatureState $state
+     * @phpstan-param Context $context
+     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
+     */
+    private function planAssets(array $state, array $context, array &$effects): void
+    {
+        $published = array_fill_keys($context['published_configs'] ?? [], true);
+        $scheduled = array_fill_keys($effects['publish'], true);
+        foreach ($state['config'] as $filename) {
+            if (isset($published[$filename]) || isset($scheduled[$filename])) {
+                continue;
+            }
+
+            $effects['publish'][] = $filename;
+            $scheduled[$filename] = true;
+        }
+
+        foreach ($state['schemas'] as $schema) {
+            if (!in_array($schema, $effects['schemas'], true)) {
+                $effects['schemas'][] = $schema;
+            }
+        }
+    }
+
+    /**
+     * @phpstan-param array<string,PackageState> $packages
+     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
+     * @param list<string> $warnings
+     */
+    private function planPackages(array $packages, array &$effects, array &$warnings): void
+    {
+        foreach ($packages as $package => $state) {
+            if ($state['direct'] && $state['version'] !== null) {
+                continue;
+            }
+
+            $effects['require'][$package] = $state['root_constraint'] ?? $state['constraint'];
+
+            if ($state['transitive']) {
+                $warnings[] = sprintf('Package %s is available transitively; make ownership direct.', $package);
+            }
+        }
+    }
+
+    /**
      * @param list<string> $requested
      * @phpstan-param Resolution $snapshot
      * @phpstan-param Context $context
@@ -193,51 +238,6 @@ final readonly class ModuleFeaturePlanner
             }
         }
         $effects['remove'] = array_keys($removable);
-    }
-
-    /**
-     * @phpstan-param FeatureState $state
-     * @phpstan-param Context $context
-     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
-     */
-    private function planAssets(array $state, array $context, array &$effects): void
-    {
-        $published = array_fill_keys($context['published_configs'] ?? [], true);
-        $scheduled = array_fill_keys($effects['publish'], true);
-        foreach ($state['config'] as $filename) {
-            if (isset($published[$filename]) || isset($scheduled[$filename])) {
-                continue;
-            }
-
-            $effects['publish'][] = $filename;
-            $scheduled[$filename] = true;
-        }
-
-        foreach ($state['schemas'] as $schema) {
-            if (!in_array($schema, $effects['schemas'], true)) {
-                $effects['schemas'][] = $schema;
-            }
-        }
-    }
-
-    /**
-     * @phpstan-param array<string,PackageState> $packages
-     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
-     * @param list<string> $warnings
-     */
-    private function planPackages(array $packages, array &$effects, array &$warnings): void
-    {
-        foreach ($packages as $package => $state) {
-            if ($state['direct'] && $state['version'] !== null) {
-                continue;
-            }
-
-            $effects['require'][$package] = $state['root_constraint'] ?? $state['constraint'];
-
-            if ($state['transitive']) {
-                $warnings[] = sprintf('Package %s is available transitively; make ownership direct.', $package);
-            }
-        }
     }
 
     /**
