@@ -769,7 +769,7 @@ it('requires the original authorized account epoch for passkey registration', fu
             ->and($manager->finishRegistration($result, $account)->successful())->toBeFalse();
         $fresh = $services->accountProvider()->findById($account->id());
         \PHPUnit\Framework\Assert::assertNotNull($fresh);
-        expect(fn() => $manager->finishRegistration($result, $fresh))->toThrow(RuntimeException::class)
+        expect(fn() => $manager->finishRegistration($result, $fresh))->toThrow(\RuntimeException::class)
             ->and($store->findByCredentialId('stale-registration'))->toBeNull();
         $challenge = $manager->startRegistration($fresh)->challenge;
         \PHPUnit\Framework\Assert::assertNotNull($challenge);

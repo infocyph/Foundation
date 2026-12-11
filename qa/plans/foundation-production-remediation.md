@@ -2265,3 +2265,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bz.6c — Passkey epoch regression proof
 
 - Add memory HTTP owner mismatch, stale registration start/finish, rejected cross-account completion, old ceremony with fresh snapshot and fresh registration control. Extend real native WebAuthn signed assertion test to reject a correctly signed pre-reset targeted ceremony without credential revision mutation, then accept a fresh ceremony for the same enrolled authenticator at the new epoch. Hosted proof pending; no production code, dependencies or gates changed. Native stale registration attestation and independent-process account/credential races remain open.
+
+### EP12bm — Mandatory passkey regression namespace correction
+
+- Exact fb35e7b run 48722474816: PHP 8.6 analysis job 149772153062 and PHP 8.5 lowest QA job 149772153078 identify an unqualified RuntimeException in the namespaced registration test. Pest reports 1211 passes and one failure. Qualify the exception assertion; preserve the stale-ceremony and no-mutation assertions. No production code, dependency, suppression or gate changes. Exact-head hosted proof pending.
