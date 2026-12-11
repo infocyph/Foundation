@@ -745,3 +745,36 @@ it('rejects a targeted passkey assertion after account epoch changes without cha
             ->and($store->findByCredentialId('opaque')?->revision)->toBe(1);
     });
 });
+
+it('requires the original authorized account epoch for passkey registration', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('registration-epoch@example.test')->account;
+        $other = $services->accounts()->create('registration-other@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        \PHPUnit\Framework\Assert::assertNotNull($other);
+        $actions = $app->make(\Infocyph\Foundation\Auth\Http\AuthActions::class);
+        $manager = $services->passkeys();
+        $store = $app->make(\Infocyph\Foundation\Auth\Passkey\PasskeyCredentialStoreInterface::class);
+        expect($actions->startPasskeyRegistration(['account_id' => $other->id()], $account)->successful())->toBeFalse()
+            ->and($actions->finishPasskeyRegistration(['account_id' => $other->id()], $account)->successful())->toBeFalse();
+        $started = $manager->startRegistration($account)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($started);
+        $result = new PasskeyRegistrationResult($started->id, $account->id(), 'stale-registration', 'public-key');
+        expect($manager->finishRegistration($result, $other)->successful())->toBeFalse();
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($account->id(), 'reset');
+        expect($manager->startRegistration($account)->successful())->toBeFalse()
+            ->and($manager->finishRegistration($result, $account)->successful())->toBeFalse();
+        $fresh = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($fresh);
+        expect(fn() => $manager->finishRegistration($result, $fresh))->toThrow(RuntimeException::class)
+            ->and($store->findByCredentialId('stale-registration'))->toBeNull();
+        $challenge = $manager->startRegistration($fresh)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($challenge);
+        $registered = $manager->finishRegistration(new PasskeyRegistrationResult($challenge->id, $fresh->id(), 'fresh-registration', 'public-key'), $fresh);
+        expect($registered->successful())->toBeTrue()
+            ->and($store->findByCredentialId('fresh-registration')?->accountId)->toBe($fresh->id());
+    });
+});

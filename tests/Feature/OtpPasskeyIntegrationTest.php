@@ -396,5 +396,41 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1)
             ->and($services->passkeys()->finishAuthentication($result)->successful())->toBeFalse()
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1);
+
+        // A valid native assertion for a ceremony begun before reset must fail,
+        // whereas a new ceremony for the same enrolled authenticator can succeed.
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        foreach ([true, false] as $stale) {
+            $next = $services->passkeys()->startAuthentication($account->id())->challenge;
+            \PHPUnit\Framework\Assert::assertNotNull($next);
+            $nextClient = json_encode([
+                'type' => 'webauthn.get', 'challenge' => $next->challenge, 'origin' => 'https://foundation.test',
+            ], JSON_THROW_ON_ERROR);
+            $nextData = hash('sha256', 'foundation.test', true) . "\x05" . pack('N', 2);
+            $nextSignature = '';
+            if (!openssl_sign($nextData . hash('sha256', $nextClient, true), $nextSignature, $key, OPENSSL_ALGO_SHA256)) {
+                throw new RuntimeException('Unable to sign epoch-bound authenticator assertion.');
+            }
+            $nextAssertion = json_encode([
+                'id' => $credentialId, 'rawId' => $credentialId, 'type' => 'public-key',
+                'response' => [
+                    'authenticatorData' => foundationWebauthnBase64Url($nextData),
+                    'clientDataJSON' => foundationWebauthnBase64Url($nextClient),
+                    'signature' => foundationWebauthnBase64Url(foundationFixtureString($nextSignature)),
+                    'userHandle' => foundationWebauthnBase64Url(hash('sha3-256', "foundation:passkey:user:v1\0" . $account->id(), true)),
+                ],
+            ], JSON_THROW_ON_ERROR);
+            if ($stale) {
+                $owner->updatePasswordHash($account->id(), 'reset');
+            }
+            $nextResult = $services->passkeys()->finishAuthentication(new \Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult(
+                $next->id, $credentialId, '', '', '', metadata: ['credential_json' => $nextAssertion],
+            ));
+            expect($nextResult->successful())->toBe(!$stale)
+                ->and($store->findByCredentialId($credentialId)?->revision)->toBe($stale ? 1 : 2);
+            if (!$stale) {
+                expect($nextResult->verification?->securityEpoch)->toBe(2);
+            }
+        }
     });
 });
