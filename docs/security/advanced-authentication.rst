@@ -404,3 +404,19 @@ admission check, so a concurrent denial can require new factor evidence.
 The development-only simple MFA driver uses its configured
 ``auth.mfa_default_code`` exclusively. Challenge metadata cannot override the
 expected response. Production must use an approved native MFA driver.
+
+Account failure budgets and lockouts
+-----------------------------------
+
+Database-backed authentication stores the three independent fixed-window
+login, MFA and passkey failure budgets with the account restriction in one
+DBLayer transaction. Unlock clears all budgets and the restriction together.
+CacheLayer remains responsible for temporary challenge state and separately
+configured atomic coordination, not authoritative account failure budgets.
+Audit delivery follows the committed mutation and is not part of that
+transaction. Provision the additive auth budget migration before starting
+new workers. For a deployment replacing the old cache-backed budget owner,
+stop old writers and keep authentication unavailable for at least the old
+configured failure-window duration before starting the new version; existing
+persisted restrictions remain in place. Do not silently clear active cache
+budgets while old workers can still accept authentication.

@@ -7,9 +7,10 @@ namespace Infocyph\Foundation\Tests\Feature;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 
 use Infocyph\Foundation\Application\RuntimeMode;
-use Infocyph\Foundation\Auth\Adapter\CacheLayer\AtomicCounterStore;
+use Infocyph\CacheLayer\Counter\AtomicCounterStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Cache\CounterStoreInterface;
-use Infocyph\Foundation\Auth\Support\InMemoryCounterStore;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
+use Infocyph\Foundation\Auth\Support\InMemoryLockoutStore;
 use Infocyph\Foundation\Bootstrap\Bootstrapper;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Config\ConfigValidator;
@@ -190,7 +191,7 @@ it('preserves strict auth production policy when auth is explicitly selected', f
     );
 });
 
-it('requires an atomic counter when auth uses shared cache state', function (): void {
+it('does not require a separate counter when auth uses shared cache state', function (): void {
     $config = new ConfigRepository([
         'app' => [
             'capabilities' => ['auth', 'cache'],
@@ -217,10 +218,10 @@ it('requires an atomic counter when auth uses shared cache state', function (): 
         'key',
     );
 
-    expect($keys)->toContain('cache.default_counter');
+    expect($keys)->not->toContain('cache.default_counter');
 });
 
-it('registers atomic auth counters and confines Webrick adapters to web graphs', function (RuntimeMode $mode): void {
+it('keeps native atomic counters independent from auth and confines Webrick adapters to web graphs', function (RuntimeMode $mode): void {
     $application = Foundation::cli([
         'app' => [
             'capabilities' => ['auth', 'cache'],
@@ -249,11 +250,11 @@ it('registers atomic auth counters and confines Webrick adapters to web graphs',
     ]);
     $definitions = foundationRuntimeCapabilityDefinitions($application->config(), $mode);
 
-    $authCounter = $definitions[CounterStoreInterface::class] ?? null;
+    $nativeCounter = $definitions[AtomicCounterStoreInterface::class] ?? null;
     $webrickCounter = $definitions[WebrickAtomicCounterInterface::class] ?? null;
 
-    \PHPUnit\Framework\Assert::assertInstanceOf(FactoryDefinition::class, $authCounter);
-    expect($authCounter->class)->toBe(AtomicCounterStore::class);
+    \PHPUnit\Framework\Assert::assertInstanceOf(FactoryDefinition::class, $nativeCounter);
+    expect($definitions[CounterStoreInterface::class] ?? null)->toBeNull();
     if ($mode === RuntimeMode::Web) {
         \PHPUnit\Framework\Assert::assertInstanceOf(FactoryDefinition::class, $webrickCounter);
         expect($webrickCounter->class)->toBe(AtomicCounterAdapter::class);
@@ -262,8 +263,8 @@ it('registers atomic auth counters and confines Webrick adapters to web graphs',
     }
 })->with(RuntimeMode::cases());
 
-it('fails composition when shared auth cache has no atomic counter selection', function (): void {
-    expect(fn() => Foundation::cli([
+it('composes shared auth cache without a separate atomic counter selection', function (): void {
+    $application = Foundation::cli([
         'app' => [
             'capabilities' => ['auth', 'cache'],
         ],
@@ -282,13 +283,12 @@ it('fails composition when shared auth cache has no atomic counter selection', f
             ],
             'counters' => [],
         ],
-    ]))->toThrow(
-        LogicException::class,
-        'Shared cache-backed authentication requires cache.default_counter to select an atomic counter resource.',
-    );
+    ]);
+    $definitions = foundationRuntimeCapabilityDefinitions($application->config());
+    expect($definitions[CounterStoreInterface::class] ?? null)->toBeNull();
 });
 
-it('uses an in-memory counter for process-local CacheLayer auth state', function (): void {
+it('uses the memory lockout owner for process-local auth state', function (): void {
     $application = Foundation::cli([
         'app' => [
             'capabilities' => ['auth', 'cache'],
@@ -308,10 +308,10 @@ it('uses an in-memory counter for process-local CacheLayer auth state', function
         ],
     ]);
     $definitions = foundationRuntimeCapabilityDefinitions($application->config());
-    $counter = $definitions[CounterStoreInterface::class] ?? null;
+    $locks = $definitions[LockoutStoreInterface::class] ?? null;
 
-    \PHPUnit\Framework\Assert::assertInstanceOf(FactoryDefinition::class, $counter);
-    expect($counter->class)->toBe(InMemoryCounterStore::class);
+    \PHPUnit\Framework\Assert::assertInstanceOf(FactoryDefinition::class, $locks);
+    expect($locks->class)->toBe(InMemoryLockoutStore::class);
 });
 
 /**

@@ -975,57 +975,28 @@ it('enforces signed application access-token epochs at manager and HTTP bearer a
     });
 })->with(['simple', 'security']);
 
-it('does not remove an authoritative lockout when explicit counter clearing fails', function (string $failedPurpose, array $attempted): void {
-    $counters = new class ($failedPurpose) implements \Infocyph\Foundation\Auth\Contract\Cache\CounterStoreInterface {
-        public bool $fail = true;
-
-        /** @var list<string> */
-        public array $resetKeys = [];
-
-        public function __construct(private readonly string $failedPurpose) {}
-
-        #[\Override]
-        public function increment(string $key, int $by = 1, ?int $ttlSeconds = null): int
-        {
-            unset($key, $ttlSeconds);
-
-            return $by;
-        }
-
-        /** @throws \RuntimeException */
-        #[\Override]
-        public function reset(string $key): void
-        {
-            $this->resetKeys[] = $key;
-            if ($this->fail && $key === 'lockout:' . $this->failedPurpose . ':owner') {
-                throw new \RuntimeException('Counter provider unavailable.');
-            }
-        }
-    };
-    $locks = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore();
+it('clears all failure budgets before recording a successful unlock audit', function (): void {
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
     $audit = new InMemoryAuditEventStore();
     $manager = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager(
-        $counters,
-        $locks,
+        new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock),
         $audit,
         new \Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator(new \Infocyph\Foundation\Config\ConfigRepository()),
+        new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(2, 2, 2),
+        $clock,
     );
-    $manager->lock('owner', \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
-    expect(fn() => $manager->unlock('owner'))->toThrow(\RuntimeException::class, 'Counter provider unavailable.')
-        ->and($manager->isLocked('owner'))->toBeTrue()
-        ->and($audit->events())->toHaveCount(1)
-        ->and($counters->resetKeys)->toBe($attempted);
-
-    $counters->fail = false;
+    expect($manager->recordLoginFailure('owner')->attempts)->toBe(1)
+        ->and($manager->recordMfaFailure('owner')->attempts)->toBe(1)
+        ->and($manager->recordPasskeyFailure('owner')->attempts)->toBe(1)
+        ->and($manager->recordLoginFailure('owner')->attempts)->toBe(2)
+        ->and($manager->isLocked('owner'))->toBeTrue();
     expect($manager->unlock('owner')->successful())->toBeTrue()
         ->and($manager->isLocked('owner'))->toBeFalse()
         ->and($audit->events())->toHaveCount(2)
-        ->and($counters->resetKeys)->toBe([...$attempted, 'lockout:login:owner', 'lockout:mfa:owner', 'lockout:passkey:owner']);
-})->with([
-    'login' => ['login', ['lockout:login:owner']],
-    'mfa' => ['mfa', ['lockout:login:owner', 'lockout:mfa:owner']],
-    'passkey' => ['passkey', ['lockout:login:owner', 'lockout:mfa:owner', 'lockout:passkey:owner']],
-]);
+        ->and($manager->recordLoginFailure('owner')->attempts)->toBe(1)
+        ->and($manager->recordMfaFailure('owner')->attempts)->toBe(1)
+        ->and($manager->recordPasskeyFailure('owner')->attempts)->toBe(1);
+});
 
 it('rejects invalid lockout policy and deadlines before recording a restriction', function (): void {
     expect(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxLoginFailures: 0))->toThrow(\InvalidArgumentException::class)
@@ -1037,7 +1008,6 @@ it('rejects invalid lockout policy and deadlines before recording a restriction'
     $locks = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock);
     $audit = new InMemoryAuditEventStore();
     $manager = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager(
-        new \Infocyph\Foundation\Auth\Support\InMemoryCounterStore($clock),
         $locks,
         $audit,
         new \Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator(new \Infocyph\Foundation\Config\ConfigRepository()),
@@ -1063,7 +1033,6 @@ it('returns the actual threshold attempt count and effective restriction togethe
     $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
     $audit = new InMemoryAuditEventStore();
     $manager = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager(
-        new \Infocyph\Foundation\Auth\Support\InMemoryCounterStore($clock),
         new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock),
         $audit,
         new \Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator(new \Infocyph\Foundation\Config\ConfigRepository()),

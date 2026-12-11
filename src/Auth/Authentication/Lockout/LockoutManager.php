@@ -6,7 +6,6 @@ namespace Infocyph\Foundation\Auth\Authentication\Lockout;
 
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
-use Infocyph\Foundation\Auth\Contract\Cache\CounterStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
@@ -21,7 +20,6 @@ final readonly class LockoutManager
 
     /** @throws \InvalidArgumentException */
     public function __construct(
-        private CounterStoreInterface $counters,
         private LockoutStoreInterface $locks,
         private AuditEventStoreInterface $audit,
         private AuthIdGeneratorInterface $ids,
@@ -94,23 +92,10 @@ final readonly class LockoutManager
      */
     public function unlock(string $accountId, array $context = []): LockoutResult
     {
-        $this->clearFailures($accountId);
         $this->locks->unlock($accountId);
         $this->recordAudit(AuthEventType::LOCKOUT_CLEARED, $accountId, $context);
 
         return new LockoutResult(LockoutStatus::UNLOCKED, $accountId, code: 'account_unlocked', context: $context);
-    }
-
-    private function clearFailures(string $accountId): void
-    {
-        $this->counters->reset($this->counterKey('login', $accountId));
-        $this->counters->reset($this->counterKey('mfa', $accountId));
-        $this->counters->reset($this->counterKey('passkey', $accountId));
-    }
-
-    private function counterKey(string $type, string $accountId): string
-    {
-        return 'lockout:' . $type . ':' . $accountId;
     }
 
     /**
@@ -135,22 +120,12 @@ final readonly class LockoutManager
      */
     private function recordFailure(string $accountId, LockoutReason $reason, array $context): LockoutResult
     {
-        [$type, $threshold] = $this->config->failurePolicy($reason);
-        $attempts = $this->counters->increment($this->counterKey($type, $accountId), ttlSeconds: $this->config->windowSeconds);
-
-        if ($attempts >= $threshold) {
-            $effective = $this->lock($accountId, $reason, null, ['attempts' => $attempts] + $context);
-
-            return new LockoutResult($effective->status, $accountId, $effective->reason, $effective->lockedUntil, $attempts, $effective->code, $effective->context);
+        $result = $this->locks->recordFailure($accountId, $reason, $this->config);
+        if ($result->status === LockoutStatus::LOCKED) {
+            $context = ['attempts' => $result->attempts] + $context;
+            $this->recordAudit(AuthEventType::LOCKOUT_TRIGGERED, $accountId, ['reason' => $reason->value, 'until' => $result->lockedUntil, 'effective_reason' => $result->reason?->value] + $context, AuthEventSeverity::WARNING);
         }
 
-        return new LockoutResult(
-            LockoutStatus::FAILURE_RECORDED,
-            $accountId,
-            $reason,
-            attempts: $attempts,
-            code: $type . '_failure_recorded',
-            context: $context,
-        );
+        return new LockoutResult($result->status, $accountId, $result->reason, $result->lockedUntil, $result->attempts, $result->code, $context);
     }
 }

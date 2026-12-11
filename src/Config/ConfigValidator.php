@@ -169,22 +169,8 @@ final readonly class ConfigValidator
             return;
         }
 
-        $scope = new SharedStateTopology($this->config)->cacheStoreScope($store);
-        if (!in_array($scope, [SharedStateTopology::HOST, SharedStateTopology::CLUSTER], true)) {
-            return;
-        }
-
         $counter = $this->config->getString('cache.default_counter', '') ?? '';
-        if ($counter === '') {
-            $issues[] = new ConfigIssue(
-                'cache.default_counter must select an atomic counter when auth.drivers.cache uses shared state.',
-                'cache.default_counter',
-            );
-
-            return;
-        }
-
-        if (!$this->config->has('cache.counters.' . $counter)) {
+        if ($counter !== '' && !$this->config->has('cache.counters.' . $counter)) {
             $issues[] = new ConfigIssue(
                 sprintf('cache.counters.%s must exist when cache.default_counter is configured.', $counter),
                 'cache.counters.' . $counter,

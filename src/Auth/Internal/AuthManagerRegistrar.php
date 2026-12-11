@@ -18,7 +18,7 @@ use Infocyph\Foundation\Auth\Authentication\RememberMe\{RememberMeManager, Remem
 use Infocyph\Foundation\Auth\Authentication\Session\{SessionConfig, SessionManager};
 use Infocyph\Foundation\Auth\Authentication\StepUp\StepUpManager;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\{RefreshTokenServiceInterface, TokenAuthManager};
-use Infocyph\Foundation\Auth\Contract\Cache\{CounterStoreInterface, TtlStoreInterface};
+use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
@@ -75,7 +75,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
             $this->ref(AccountProviderInterface::class), $this->ref(SessionConfig::class), $this->ref(ClockInterface::class),
         ]);
         $this->recipe(LockoutManager::class, LockoutManager::class, [
-            $this->ref(CounterStoreInterface::class), $this->ref(LockoutStoreInterface::class),
+            $this->ref(LockoutStoreInterface::class),
             $this->ref(AuditEventStoreInterface::class), $this->ref(AuthIdGeneratorInterface::class),
             $this->ref(LockoutConfig::class), $this->ref(ClockInterface::class),
         ]);

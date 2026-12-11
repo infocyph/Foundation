@@ -35,7 +35,6 @@ final readonly class ProductionSecurityValidator
             $this->validatePasswordPolicy($issues);
             $this->validateAuthStorage($issues);
             $this->validateAuthState($issues);
-            $this->validateAtomicCounter($issues);
         }
         if ($capabilities->enabled('communication')) {
             $this->validateWebhookReplay($issues);
@@ -74,29 +73,6 @@ final readonly class ProductionSecurityValidator
     private function string(mixed $value): ?string
     {
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
-    }
-
-    /** @param list<ConfigIssue> $issues */
-    private function validateAtomicCounter(array &$issues): void
-    {
-        $counter = $this->string($this->config->get('cache.default_counter'));
-        if ($counter === null) {
-            $issues[] = new ConfigIssue(
-                'cache.default_counter must select an atomic Redis/Valkey counter for production authentication lockouts.',
-                'cache.default_counter',
-            );
-
-            return;
-        }
-
-        $definition = $this->config->get('cache.counters.' . $counter);
-        $driver = is_array($definition) ? $this->normalizeDriver($definition['driver'] ?? null) : null;
-        if (!in_array($driver, ['redis', 'valkey'], true)) {
-            $issues[] = new ConfigIssue(
-                sprintf('cache.counters.%s must use Redis or Valkey for atomic authentication lockouts.', $counter),
-                'cache.counters.' . $counter,
-            );
-        }
     }
 
     /** @param list<ConfigIssue> $issues */
