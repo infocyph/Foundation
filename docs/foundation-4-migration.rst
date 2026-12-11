@@ -21,7 +21,7 @@ their active scope. Unused integrations remain cold through scope cleanup.
 
 Passwordless login links now require atomic single-use redemption through
 ``AuthServices::passwordless()``. Direct ``PasswordlessManager`` construction adds
-the auth TTL store and matching ``auth.passwordless_ttl`` constructor arguments.
+the auth TTL store, matching ``auth.passwordless_ttl`` and authoritative account provider constructor arguments.
 Use shared persistent atomic auth state across PHP/FPM requests or workers;
 process-local state cannot carry a link across processes. Previously issued
 stateless links have no redemption marker and must be reissued. See the
@@ -674,3 +674,10 @@ account snapshot, not a bare account ID. Use the snapshot from the verified
 authentication context; do not reload a newer account to renew a stale
 credential. Issuance, rotation and verification enforce the persisted epoch.
 Other account credential boundaries and hosted qualification remain required.
+
+Passwordless redemption v2 binds the single-use marker to the original active
+account ID, identifier, security epoch and trusted destination. Legacy markers
+are invalid; reissue links after migration. Successful redemption exposes the
+accepted account ID and security epoch; subsequent credential issuance must
+preserve that epoch, not silently reload a newer one. HTTP issuance deliberately
+returns a generic acknowledgement even for unknown or ineligible accounts.

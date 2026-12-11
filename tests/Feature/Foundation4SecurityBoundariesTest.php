@@ -637,6 +637,7 @@ it('keeps bearer issuance tokens in trusted auth services but never in HTTP-faci
         \PHPUnit\Framework\Assert::assertNotNull($account);
         $email = $actions->requestEmailVerification(['account_id' => $account->id()]);
         $reset = $actions->requestPasswordReset(['identifier' => $account->identifier()]);
+        $services->accounts()->markVerified($account->id());
         $passwordless = $actions->requestPasswordless(['identifier' => $account->identifier()]);
 
         expect($email->successful())->toBeTrue()
@@ -753,6 +754,7 @@ it('keeps verified email and passwordless tokens bound to trusted notification r
             'email' => $account->identifier(),
             'context' => ['email' => 'attacker@example.test', 'recipient_email' => 'attacker@example.test'],
         ]);
+        $services->accounts()->markVerified($account->id());
         $passwordless = $actions->requestPasswordless([
             'identifier' => $account->identifier(),
             'email' => 'attacker@example.test',

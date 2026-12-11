@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\TalkingBytes;
 
 use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
@@ -100,14 +101,17 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
      */
     private function passwordlessRecipient(AuthNotification $notification): ?string
     {
-        $identifier = $notification->payload['identifier'] ?? null;
-        if (!is_string($identifier) || $identifier === '') {
+        $account = $notification->accountId === null ? null : $this->accounts->findById($notification->accountId);
+        if ($account === null || $account->id() !== $notification->accountId || $account->status() !== AccountStatus::ACTIVE
+            || $account->securityEpoch() < 1 || $account->securityEpoch() !== ($notification->payload['security_epoch'] ?? null)
+            || $account->identifier() !== ($notification->payload['identifier'] ?? null)
+        ) {
             return null;
         }
 
-        $account = $this->accounts->findByIdentifier($identifier);
+        $recipient = $this->storedAddress($account);
 
-        return $account === null ? null : $this->storedAddress($account);
+        return $recipient !== null && $recipient === ($notification->payload['destination'] ?? null) ? $recipient : null;
     }
 
     private function resolveRecipient(AuthNotification $notification): ?string

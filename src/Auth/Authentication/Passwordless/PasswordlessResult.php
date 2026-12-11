@@ -20,6 +20,8 @@ final readonly class PasswordlessResult
         public ?TokenVerificationResult $verification = null,
         public ?string $code = null,
         public array $context = [],
+        public ?string $accountId = null,
+        public ?int $securityEpoch = null,
     ) {}
 
     /**

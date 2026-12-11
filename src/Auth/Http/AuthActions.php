@@ -189,8 +189,8 @@ final readonly class AuthActions
         );
 
         return new PasswordlessResult(
-            $result->status,
-            code: $result->code,
+            \Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessStatus::ISSUED,
+            code: 'passwordless_token_issued',
             context: $result->context,
         );
     }

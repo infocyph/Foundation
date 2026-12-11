@@ -197,6 +197,9 @@ with an appropriate shared durable store.
 A process-local array marker can be lost
 when PHP workers restart or requests
 land on different hosts.
+Passwordless links also require an active account at issue and redemption,
+with matching identity, security epoch and delivery destination. The HTTP
+request acknowledgement does not disclose whether an account exists.
 
 Email verification must target the
 authoritative account email, not an
