@@ -111,13 +111,10 @@ it('rejects noninteger and inconsistent MFA challenge timestamps and unbound epo
         'security_epoch' => 1,
         'session_binding' => null,
     ];
-    /** @var \Closure(array<string, mixed>): ?\Infocyph\Foundation\Auth\Mfa\MfaChallenge $decode */
-    $decode = static fn(array $value): ?\Infocyph\Foundation\Auth\Mfa\MfaChallenge
-        => \Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray($value);
-    expect($decode($payload)?->securityEpoch)->toBe(1)
-        ->and($decode(['issued_at' => '100'] + $payload))->toBeNull()
-        ->and($decode(['expires_at' => 200.5] + $payload))->toBeNull()
-        ->and($decode(['expires_at' => 100] + $payload))->toBeNull()
-        ->and($decode(['security_epoch' => 0] + $payload))->toBeNull()
-        ->and($decode(['security_epoch' => '1'] + $payload))->toBeNull();
+    expect(\Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray($payload)?->securityEpoch)->toBe(1)
+        ->and(\Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray(['issued_at' => '100'] + $payload))->toBeNull()
+        ->and(\Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray(['expires_at' => 200.5] + $payload))->toBeNull()
+        ->and(\Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray(['expires_at' => 100] + $payload))->toBeNull()
+        ->and(\Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray(['security_epoch' => 0] + $payload))->toBeNull()
+        ->and(\Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray(['security_epoch' => '1'] + $payload))->toBeNull();
 });

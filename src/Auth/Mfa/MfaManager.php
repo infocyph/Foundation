@@ -343,7 +343,7 @@ final readonly class MfaManager
     private function challengeAccepted(MfaChallenge $challenge, ?AuthSession $session): bool
     {
         $bound = $challenge->sessionBinding;
-        $matches = $session === null ? $bound === null : $bound !== null && hash_equals($bound, $this->sessionBinding($session));
+        $matches = $session === null ? $bound === null : ($bound !== null && hash_equals($bound, $this->sessionBinding($session)));
 
         return $matches && $this->acceptedEpoch($challenge->accountId, $session) === $challenge->securityEpoch;
     }
@@ -436,7 +436,7 @@ final readonly class MfaManager
 
     private function sessionBinding(AuthSession $session): string
     {
-        return hash('sha3-256', sprintf(
+        $identity = sprintf(
             'foundation:mfa:session:v3:%d:%d:%d:%s%d:%s',
             $session->securityEpoch,
             $session->createdAt,
@@ -444,6 +444,8 @@ final readonly class MfaManager
             $session->accountId,
             strlen($session->id),
             $session->id,
-        ));
+        );
+
+        return hash('sha3-256', $identity);
     }
 }

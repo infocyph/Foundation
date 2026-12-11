@@ -2397,3 +2397,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bz.9e — Five-engine independent PAT binding/reset contention
 
 - Reuse existing independent DBLayer authentication subprocess runner and five-engine PAT transaction fixture. Seed a distinct owner/unbound native record, synchronize two independent connections at the existing ready/start barrier, race binding at epoch 1 against password reset. Require exact account epoch 2, reconcile stored epoch with actual bind outcome (0 or 1), reject obsolete acceptance/usage/rebinding and preserve the original unrelated-subject revision and rollback controls. Run on SQLite, MySQL, MariaDB, PostgreSQL and SQL Server through unchanged mandatory QA; no new production types, dependencies or gate changes. Hosted verification pending; cross-engine OAuth contention remains open.
+
+### EP12bx — Resolve remaining MFA fixture typing and formatting
+
+- Exact c61122b run 48740305305: PHP 8.6 analysis 149830922214 passed Psalm/audit; PHPStan retained two diagnostics for the negatively typed closure in Foundation4SecurityFeedbackTest. Call the typed native parser directly with known string-keyed arrays, retaining every negative assertion. Stable QA 149830922452 reported only MfaManager Pint; split nested multiline hash arguments into a typed identity expression and align conditional formatting. No gates, suppression, behavior or dependency changes. Hosted proof pending.
