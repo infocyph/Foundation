@@ -185,3 +185,22 @@ it('accepts a fresh project without a configuration directory when capturing the
         foundationB6Clean($path);
     }
 });
+
+it('projects application capability restrictions into fresh feature plans without requiring existing activation', function (bool $override): void {
+    $path = foundationB6Project();
+    try {
+        $app = Foundation::cli([
+            'base_path' => $path,
+            '_config_cache' => false,
+            'app' => ['capabilities' => ['auth']],
+            'modules' => ['features' => ['data.database' => false], 'capabilities' => ['database' => $override]],
+        ]);
+        $snapshot = new ModuleFeatureCommandSnapshot($app)->capture();
+        $plan = new ModuleFeaturePlanner()->plan('enable', ['data.database'], $snapshot);
+        expect($snapshot['enabled'])->toBe([])
+            ->and($plan['states']['data.database']['allowed'])->toBe($override)
+            ->and($plan['applicable'])->toBe($override);
+    } finally {
+        foundationB6Clean($path);
+    }
+})->with([false, true]);

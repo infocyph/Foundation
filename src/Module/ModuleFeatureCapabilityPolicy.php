@@ -90,6 +90,12 @@ final class ModuleFeatureCapabilityPolicy
         return $normalized;
     }
 
+    /** @return array<string,string> Capability names mapped to their optional feature owners. */
+    public static function owners(): array
+    {
+        return self::CAPABILITY_OWNERS;
+    }
+
     public static function owner(string $capability): ?string
     {
         return self::CAPABILITY_OWNERS[$capability] ?? null;

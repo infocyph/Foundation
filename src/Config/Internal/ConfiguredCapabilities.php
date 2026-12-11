@@ -31,7 +31,7 @@ final readonly class ConfiguredCapabilities
     {
         return $capability === 'runwire'
             || (ModuleFeatureCapabilityPolicy::permits($capability, $this->featureSelections)
-                && $this->legacyEnabled($capability));
+                && $this->permitsSelection($capability));
     }
 
     public function explicit(?string $capability = null): bool
@@ -52,7 +52,8 @@ final readonly class ConfiguredCapabilities
             || is_array($this->config->get('modules.capabilities'));
     }
 
-    private function legacyEnabled(string $capability): bool
+    /** Application capability policy before applying optional feature flags. */
+    public function permitsSelection(string $capability): bool
     {
         if ($this->config->has('modules.capabilities.' . $capability)) {
             return ValueNormalizer::bool(

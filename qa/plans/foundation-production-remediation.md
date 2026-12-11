@@ -2570,3 +2570,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B13a.6 — Fail closed on unknown feature ownership at the shared removal plan
 
 - SEC-01, DATA-01, OPS-07: removal previously checked missing selected_features only in the lifecycle mutation phase, after a dry-run exit, while direct Composer execution used the planner alone. Reject unknown selection ownership in the planner before proposing package removal, remove redundant lifecycle guard and preserve known-empty selections/shared package semantics. Planner, lifecycle dry-run and direct Composer dry-run/mutation regressions require rejection before invocation. No new production type or dependency, no gate changes; hosted verification pending.
+
+### B13a.7 / B16R04 — Project runtime capability restrictions into lifecycle plans
+
+- CONFIG-04, SEC-01, OPS-07: CLI snapshots previously omitted the feature planner's allowlist even when app.capabilities or modules.capabilities denied an optional capability. Reuse ConfiguredCapabilities' pre-feature policy and the canonical capability owner mapping to derive the snapshot allowlist. Disabled feature flags themselves do not prevent a permitted enable request; explicit application capability denial does. Preserve install-only reconciliation, dependency checks, override precedence and runtime discovery when no explicit allowlist exists. Add actual CLI snapshot/planner regression with denied/allowed overrides and disabled feature state. Hosted verification pending. No new production type, dependency or gate change.

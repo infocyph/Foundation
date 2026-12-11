@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Module;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Config\ConfigLoader;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 
 /**
  * CLI-only fresh Composer/project snapshot for the v2 feature planner.
@@ -67,7 +68,16 @@ final readonly class ModuleFeatureCommandSnapshot
             throw new \RuntimeException('Application configuration changed while capturing the feature snapshot; retry.');
         }
 
+        $policy = new ConfiguredCapabilities($config);
+        $allowlist = [];
+        foreach (ModuleFeatureCapabilityPolicy::owners() as $capability => $feature) {
+            if ($policy->permitsSelection($capability)) {
+                $allowlist[] = $feature;
+            }
+        }
+
         return [
+            'allowlist' => $allowlist,
             'configuration_fingerprint' => $configuration['sources'],
             'activation_fingerprint' => $configuration['activation'],
             'root_known' => $root['known'],
