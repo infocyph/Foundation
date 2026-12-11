@@ -37,7 +37,6 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
                 return false;
             }
 
-
             if (!$connection->table($this->table('tokenFamilies'))->insertIfAbsent([
                 'id' => hash('sha3-256', $table . ':' . $familyId),
                 'account_id' => $accountId,

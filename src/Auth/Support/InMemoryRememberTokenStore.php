@@ -32,9 +32,9 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
 
     /** @throws \LogicException */
     #[\Override]
-    public function markUsed(RememberTokenRecord $expected, int $usedAt, ?AccountProviderInterface $accounts = null): ?RememberTokenRecord
+    public function markUsed(RememberTokenRecord $expected, int $usedAt, AccountProviderInterface $accounts): ?RememberTokenRecord
     {
-        if ($accounts !== null && !$this->matchesAccount($expected, $accounts)) {
+        if (!$this->matchesAccount($expected, $accounts)) {
             return null;
         }
 

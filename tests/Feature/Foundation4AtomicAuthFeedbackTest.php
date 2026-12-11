@@ -371,3 +371,65 @@ it('invalidates application refresh and remember credentials after account secur
             ->and($remember->verify($newCookie->token->value)->verified())->toBeFalse();
     });
 });
+
+it('enforces account epochs before native and memory family credential transitions', function (string $backend): void {
+    $clock = new SystemClock();
+    if ($backend === 'sqlite') {
+        $config = new ConfigRepository(['database' => [
+            'default' => 'family-epoch',
+            'connections' => ['family-epoch' => ['driver' => 'sqlite', 'database' => ':memory:']],
+        ]]);
+        $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+        $tables = new AuthTables();
+        new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
+        $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+        $accounts = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore($state, $tables);
+        $refresh = new DBLayerRefreshTokenStore($state, $tables, $clock);
+        $remember = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRememberTokenStore($state, $tables, $clock);
+    } else {
+        $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
+        $refresh = new \Infocyph\Foundation\Auth\Support\InMemoryRefreshTokenStore($clock);
+        $remember = new \Infocyph\Foundation\Auth\Support\InMemoryRememberTokenStore($clock);
+    }
+
+    $accounts->save(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test'));
+    $now = $clock->now();
+    $makeRefresh = static fn(string $id, string $family, int $epoch): RefreshTokenRecord
+        => new RefreshTokenRecord(hash('sha3-256', $id), null, null, $id, 'owner', $family, $now, $now + 300, securityEpoch: $epoch);
+    $makeRemember = static fn(string $id, string $family, int $epoch): \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord
+        => new \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord('device', $id, hash('sha3-256', $id), $id, 'owner', $family, $now, $now + 300, securityEpoch: $epoch);
+
+    $oldRefresh = $makeRefresh('refresh-old', 'refresh-family', 1);
+    $oldRemember = $makeRemember('remember-old', 'remember-family', 1);
+    expect($refresh->saveForAccount($oldRefresh, $accounts))->toBeTrue()
+        ->and($remember->saveForAccount($oldRemember, $accounts))->toBeTrue()
+        ->and($refresh->accept($oldRefresh, $accounts))->toBeTrue()
+        ->and($remember->markUsed($oldRemember, $now, $accounts)?->lastUsedAt)->toBe($now);
+
+    $accounts->updatePasswordHash('owner', 'reset');
+    expect($refresh->accept($oldRefresh, $accounts))->toBeFalse()
+        ->and($remember->markUsed($oldRemember, $now + 1, $accounts))->toBeNull()
+        ->and($remember->find('remember-old')?->lastUsedAt)->toBe($now)
+        ->and($refresh->rotateIfActive($oldRefresh, $makeRefresh('refresh-successor', 'refresh-family', 1), $accounts))->toBeFalse()
+        ->and($remember->rotateIfActive($oldRemember, $makeRemember('remember-successor', 'remember-family', 1), $accounts))->toBeFalse()
+        ->and($refresh->find('refresh-successor'))->toBeNull()
+        ->and($remember->find('remember-successor'))->toBeNull()
+        ->and($refresh->find('refresh-old')?->rotatedAt)->toBeNull()
+        ->and($remember->find('remember-old')?->rotatedAt)->toBeNull();
+
+    $legacyRefresh = $makeRefresh('legacy-refresh', 'legacy-refresh-family', 0);
+    $legacyRemember = $makeRemember('legacy-remember', 'legacy-remember-family', 0);
+    $refresh->save($legacyRefresh);
+    $remember->save($legacyRemember);
+    expect($refresh->accept($legacyRefresh, $accounts))->toBeFalse()
+        ->and($remember->markUsed($legacyRemember, $now, $accounts))->toBeNull()
+        ->and($refresh->saveForAccount($makeRefresh('stale-issue', 'stale-family', 1), $accounts))->toBeFalse()
+        ->and($remember->saveForAccount($makeRemember('stale-issue', 'stale-family', 1), $accounts))->toBeFalse();
+
+    $freshRefresh = $makeRefresh('refresh-new', 'refresh-new-family', 2);
+    $freshRemember = $makeRemember('remember-new', 'remember-new-family', 2);
+    expect($refresh->saveForAccount($freshRefresh, $accounts))->toBeTrue()
+        ->and($remember->saveForAccount($freshRemember, $accounts))->toBeTrue()
+        ->and($refresh->rotateIfActive($freshRefresh, $makeRefresh('refresh-current', 'refresh-new-family', 2), $accounts))->toBeTrue()
+        ->and($remember->rotateIfActive($freshRemember, $makeRemember('remember-current', 'remember-new-family', 2), $accounts))->toBeTrue();
+})->with(['memory', 'sqlite']);

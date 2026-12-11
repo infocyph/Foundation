@@ -56,15 +56,12 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
      * @throws \Throwable
      */
     #[\Override]
-    public function markUsed(RememberTokenRecord $expected, int $usedAt, ?AccountProviderInterface $accounts = null): ?RememberTokenRecord
+    public function markUsed(RememberTokenRecord $expected, int $usedAt, AccountProviderInterface $accounts): ?RememberTokenRecord
     {
-        $connection = $accounts === null ? $this->connection() : $this->accountConnection($accounts);
-
-        return $this->recordResult($connection->transaction(function (Connection $connection) use ($expected, $usedAt, $accounts): ?RememberTokenRecord {
-            if ($accounts !== null && !$this->lockEligibleAccount($connection, $expected->accountId, $expected->securityEpoch)) {
-                return null;
-            }
-            if (!$this->lockActiveFamily($connection, 'rememberTokens', $expected->familyId, $expected->accountId)) {
+        return $this->recordResult($this->accountConnection($accounts)->transaction(function (Connection $connection) use ($expected, $usedAt): ?RememberTokenRecord {
+            if (!$this->lockEligibleAccount($connection, $expected->accountId, $expected->securityEpoch)
+                || !$this->lockActiveFamily($connection, 'rememberTokens', $expected->familyId, $expected->accountId)
+            ) {
                 return null;
             }
 
