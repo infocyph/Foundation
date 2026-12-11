@@ -2610,3 +2610,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R07o — Detect disabled default production webhook replay at readiness
 
 - SEC-01, CONFIG-04: readiness previously skipped a disabled default inbound replay profile even though the production receiver rejects it. Report the same violation at preflight, while preserving optional non-default profile handling and native store topology checks. Separate profile admission from existing store qualification to keep cognitive complexity bounded. Add readiness/receiver parity regression for an explicit disabled named default. No new production class or dependency; hosted verification pending.
+
+### B16R07p — Centralize inbound gRPC method identity validation
+
+- SEC-01, STRUCT-05, PERF-06: TalkingBytes 2.4 GrpcInboundDispatcher normalizes aliases but overwrites collisions. Move Foundation's existing duplicate normalized identity guard from DI-only registration into CommunicationProfiles::grpcInbound, covering direct composition and configured service dispatch alike. Iterate configured handler values directly without array_keys allocation; preserve lazy service lookup, native normalization, and fail-closed duplicate rejection before dispatch. Add direct-profile collision regression alongside existing provider control. No new production method/class/dependency or gate change. Hosted verification pending.

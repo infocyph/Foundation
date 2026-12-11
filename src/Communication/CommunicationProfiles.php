@@ -10,6 +10,7 @@ use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\TalkingBytes\Grpc\GrpcClient;
 use Infocyph\TalkingBytes\Grpc\GrpcClientFactory;
 use Infocyph\TalkingBytes\Grpc\GrpcInboundDispatcher;
+use Infocyph\TalkingBytes\Grpc\GrpcMethodGuard;
 use Infocyph\TalkingBytes\Grpc\Native\NativeGrpcInvoker;
 use Infocyph\TalkingBytes\Grpc\Native\NativeGrpcStreamingInvoker;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest;
@@ -72,7 +73,16 @@ final readonly class CommunicationProfiles
      */
     public function grpcInbound(array $handlers = []): GrpcInboundDispatcher
     {
-        return new GrpcInboundDispatcher($handlers);
+        $normalized = [];
+        foreach ($handlers as $method => $handler) {
+            $key = GrpcMethodGuard::normalize($method);
+            if (isset($normalized[$key])) {
+                throw new \InvalidArgumentException('Duplicate normalized gRPC inbound method.');
+            }
+            $normalized[$key] = $handler;
+        }
+
+        return new GrpcInboundDispatcher($normalized);
     }
 
     /**

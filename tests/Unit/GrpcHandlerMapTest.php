@@ -19,3 +19,12 @@ it('rejects colliding native gRPC method aliases before resolving a handler', fu
         'test.Service/Read' => 'second',
     ]))->toThrow(InvalidArgumentException::class, 'Duplicate normalized gRPC inbound method');
 });
+
+it('rejects colliding method aliases in directly composed native gRPC dispatchers', function (): void {
+    $profiles = new CommunicationProfiles(new ConfigRepository());
+    $handler = static fn(\Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest $request): \Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundResponse => throw new \LogicException('Unexpected dispatch: ' . $request->method);
+    expect(fn() => $profiles->grpcInbound([
+        '/test.Service/Read' => $handler,
+        'test.Service/Read' => $handler,
+    ]))->toThrow(InvalidArgumentException::class, 'Duplicate normalized gRPC inbound method');
+});

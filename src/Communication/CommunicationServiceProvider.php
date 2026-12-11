@@ -17,7 +17,6 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\TalkingBytes\Grpc\GrpcInboundDispatcher;
-use Infocyph\TalkingBytes\Grpc\GrpcMethodGuard;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundHandlerInterface;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundResponse;
@@ -48,19 +47,14 @@ final class CommunicationServiceProvider extends ServiceProvider
         }
 
         $handlers = [];
-        foreach (array_keys($configured) as $method) {
-            if (!is_string($method) || trim($method) === '' || !is_string($configured[$method]) || trim($configured[$method]) === '') {
+        foreach ($configured as $method => $service) {
+            if (!is_string($method) || trim($method) === '' || !is_string($service) || trim($service) === '') {
                 throw new \InvalidArgumentException(
                     'communication.grpc.inbound.handlers must map non-empty method names to service identifiers.',
                 );
             }
 
-            $normalized = GrpcMethodGuard::normalize($method);
-            if (isset($handlers[$normalized])) {
-                throw new \InvalidArgumentException('Duplicate normalized gRPC inbound method.');
-            }
-            $service = $configured[$method];
-            $handlers[$normalized] = static fn(GrpcInboundRequest $request): GrpcInboundResponse => self::invokeGrpcHandler($services, $service, $request);
+            $handlers[$method] = static fn(GrpcInboundRequest $request): GrpcInboundResponse => self::invokeGrpcHandler($services, $service, $request);
         }
 
         return $profiles->grpcInbound($handlers);
