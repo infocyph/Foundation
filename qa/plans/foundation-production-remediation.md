@@ -2550,3 +2550,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08ca.12 — Validate lockout policy and deadline before publication
 
 - SEC-01, TYPE-01, CONFIG-05: reject nonpositive failure thresholds and durations when constructing LockoutConfig. Manager rejects explicit expired/equal deadlines and default deadline overflow before mutating the authoritative store or audit. Preserve direct storage support for historical/indefinite records. Regression validates invalid policy, unchanged state/audit on rejection, retained effective reason/deadline and audit metadata separation; no new production class, dependency or gate change. Hosted verification pending. Previous 774dd8e run 48821549271 at inspection: 24 success, 6 skipped.
+
+### B16R04m / EP03al — Reuse configuration path resolution and capability traversal
+
+- STRUCT-05, PERF-06, MEM-01, CONFIG-04: reuse the same project-relative/absolute path resolver for configured source and cache paths; preserve defaults and trimming semantics. Traverse capability values directly rather than allocating an array_keys copy and repeatedly indexing the original array. Add hosted coverage for custom relative/absolute source and cache paths plus mixed capability ordering, malformed entries and readiness parity. No new production method, class or dependency; no measured performance claim. Hosted verification pending.

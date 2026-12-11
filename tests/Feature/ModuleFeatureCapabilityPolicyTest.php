@@ -228,3 +228,14 @@ it('requires crypto only for OTP MFA, never for standalone passkeys or simple MF
         RuntimeMode::Cli,
     )->hasFeature('security.mfa'))->toBeFalse();
 });
+
+it('normalizes mixed capability entries in original order without losing explicit overrides', function (): void {
+    $config = new ConfigRepository([
+        'app' => ['capabilities' => ['database', 'database' => false, 'cache' => false, 'cache', '', null, 'auth' => true]],
+    ]);
+    $context = FoundationBuildContext::fromConfig($config, RuntimeMode::Cli);
+    $configured = new ConfiguredCapabilities($config);
+    expect($context->capabilities)->toBe(['auth' => true, 'cache' => true, 'database' => false])
+        ->and($configured->enabled('database'))->toBeFalse()
+        ->and($configured->enabled('cache'))->toBeTrue();
+});

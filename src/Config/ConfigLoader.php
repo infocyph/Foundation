@@ -117,7 +117,7 @@ final class ConfigLoader
             : (getcwd() ?: dirname(__DIR__, 2));
     }
 
-    private function cachePath(string $basePath, string $path): string
+    private function baseRelativePath(string $basePath, string $path): string
     {
         return PathManager::isAbsolute($path)
             ? rtrim($path, DIRECTORY_SEPARATOR)
@@ -172,21 +172,19 @@ final class ConfigLoader
             return $basePath . DIRECTORY_SEPARATOR . 'config';
         }
 
-        return PathManager::isAbsolute($configured)
-            ? rtrim($configured, DIRECTORY_SEPARATOR)
-            : $basePath . DIRECTORY_SEPARATOR . trim($configured, DIRECTORY_SEPARATOR);
+        return $this->baseRelativePath($basePath, $configured);
     }
 
     private function configuredCachePath(mixed $control, string $basePath): string
     {
         if (is_string($control) && $this->configCacheEnabled($control) && $control !== '') {
-            return $this->cachePath($basePath, $control);
+            return $this->baseRelativePath($basePath, $control);
         }
 
         $configured = Environment::get('APP_CONFIG_CACHE');
 
         return is_string($configured) && $this->configCacheEnabled($configured) && $configured !== ''
-            ? $this->cachePath($basePath, $configured)
+            ? $this->baseRelativePath($basePath, $configured)
             : $basePath . DIRECTORY_SEPARATOR . 'bootstrap/cache/config';
     }
 

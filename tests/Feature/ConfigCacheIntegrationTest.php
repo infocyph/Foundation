@@ -739,3 +739,23 @@ it('refuses a non-file native generation pointer before replacing configuration 
         configCacheRemoveDirectory($project);
     }
 })->with([ConfigLoader::TYPE_SINGLE, ConfigLoader::TYPE_SHARDED]);
+
+it('resolves custom source and cache paths consistently for relative and absolute configuration', function (bool $absolute): void {
+    $project = configCacheProject([
+        'settings/app.php' => "<?php\n\nreturn ['name' => 'custom-source'];\n",
+    ]);
+
+    try {
+        $config = new ConfigLoader()->load([
+            'base_path' => $project,
+            'paths' => ['config' => $absolute ? $project . '/settings/' : 'settings/'],
+            '_config_cache' => $absolute ? $project . '/custom-cache/' : 'custom-cache/',
+        ]);
+        $config->warmLazyCache();
+        expect($config->get('app.name'))->toBe('custom-source')
+            ->and($config->cacheDirectory())->toBe($project . '/custom-cache')
+            ->and(configCacheNamespaceArtifact($project . '/custom-cache', 'app'))->toBeFile();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([false, true]);
