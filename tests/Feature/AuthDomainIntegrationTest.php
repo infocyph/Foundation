@@ -1005,3 +1005,35 @@ it('does not remove an authoritative lockout when explicit counter clearing fail
         ->and($manager->isLocked('owner'))->toBeTrue()
         ->and($audit->events())->toHaveCount(1);
 });
+
+it('rejects invalid lockout policy and deadlines before recording a restriction', function (): void {
+    expect(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxLoginFailures: 0))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxMfaFailures: -1))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxPasskeyFailures: 0))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(windowSeconds: 0))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(lockSeconds: 0))->toThrow(\InvalidArgumentException::class);
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    $locks = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock);
+    $audit = new InMemoryAuditEventStore();
+    $manager = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager(
+        new \Infocyph\Foundation\Auth\Support\InMemoryCounterStore($clock),
+        $locks,
+        $audit,
+        new \Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator(new \Infocyph\Foundation\Config\ConfigRepository()),
+        clock: $clock,
+    );
+    $manual = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE;
+    $automatic = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS;
+    expect(fn() => $manager->lock('owner', $manual, 100))->toThrow(\InvalidArgumentException::class)
+        ->and($manager->isLocked('owner'))->toBeFalse()
+        ->and($audit->events())->toBe([]);
+    $manager->lock('owner', $manual, 2000);
+    $effective = $manager->lock('owner', $automatic);
+    expect($effective->reason)->toBe($manual)
+        ->and($effective->lockedUntil)->toBe(2000)
+        ->and($audit->events()[1]->metadata ?? [])->toMatchArray(['reason' => $automatic->value, 'effective_reason' => $manual->value, 'until' => 2000]);
+    $clock->set(PHP_INT_MAX - 1);
+    expect(fn() => $manager->lock('other', $manual))->toThrow(\InvalidArgumentException::class)
+        ->and($manager->isLocked('other'))->toBeFalse()
+        ->and($audit->events())->toHaveCount(2);
+});

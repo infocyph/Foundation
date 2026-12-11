@@ -33,10 +33,19 @@ final readonly class LockoutManager
 
     /**
      * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
      */
     public function lock(string $accountId, LockoutReason $reason, ?int $until = null, array $context = []): LockoutResult
     {
-        $effective = $this->locks->lock($accountId, $reason, $until ?? ($this->clock->now() + $this->config->lockSeconds));
+        $now = $this->clock->now();
+        if ($until === null && $now > PHP_INT_MAX - $this->config->lockSeconds) {
+            throw new \InvalidArgumentException('Authentication lockout deadline exceeds the integer range.');
+        }
+        $until ??= $now + $this->config->lockSeconds;
+        if ($until <= $now) {
+            throw new \InvalidArgumentException('Authentication lockout deadline must be in the future.');
+        }
+        $effective = $this->locks->lock($accountId, $reason, $until);
         $this->recordAudit(AuthEventType::LOCKOUT_TRIGGERED, $accountId, ['reason' => $reason->value, 'until' => $effective->lockedUntil, 'effective_reason' => $effective->reason?->value] + $context, AuthEventSeverity::WARNING);
 
         return new LockoutResult(LockoutStatus::LOCKED, $accountId, $effective->reason, $effective->lockedUntil, code: 'account_locked', context: $context);
@@ -44,6 +53,7 @@ final readonly class LockoutManager
 
     /**
      * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
      */
     public function recordLoginFailure(string $accountId, array $context = []): LockoutResult
     {
@@ -52,6 +62,7 @@ final readonly class LockoutManager
 
     /**
      * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
      */
     public function recordMfaFailure(string $accountId, array $context = []): LockoutResult
     {
@@ -60,6 +71,7 @@ final readonly class LockoutManager
 
     /**
      * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
      */
     public function recordPasskeyFailure(string $accountId, array $context = []): LockoutResult
     {
@@ -114,6 +126,7 @@ final readonly class LockoutManager
 
     /**
      * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
      */
     private function recordFailure(string $accountId, string $type, int $threshold, LockoutReason $reason, array $context): LockoutResult
     {

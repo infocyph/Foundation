@@ -346,7 +346,9 @@ effective reason and deadline from ``lock()`` as a ``LockoutResult`` (null
 means indefinite at the store boundary). The manager's null deadline requests
 the configured temporary duration; its result reports the persisted reason
 and deadline. Audit metadata records the requested reason separately from
-``effective_reason``.
+``effective_reason``. Failure thresholds and durations must be positive;
+the manager rejects expired explicit deadlines and overflowing default
+deadlines before mutating the lockout store.
 
 Passkey authentication checks the same authoritative lockout owner while
 accepting the credential revision at the verified account epoch. A locked

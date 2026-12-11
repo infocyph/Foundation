@@ -2546,3 +2546,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08ca.11 — Report the authoritative retained lockout restriction
 
 - Return the existing LockoutResult from native and memory lockout stores, including the actual persisted reason and effective deadline from the same owning mutation. Manager reports that effective reason and deadline and keeps the requested reason separately in audit metadata. Document manager null as configured temporary duration versus store null as indefinite; preserve existing caller admission policy and direct store indefinite support. Shared memory/SQLite tests assert stronger finite and indefinite retained reasons. Custom store signature changes are intentional under clean-break policy. No new production type, dependency, gate or suppression. Hosted verification pending; cross-cache/database unlock atomicity is not claimed.
+
+### EP08ca.12 — Validate lockout policy and deadline before publication
+
+- SEC-01, TYPE-01, CONFIG-05: reject nonpositive failure thresholds and durations when constructing LockoutConfig. Manager rejects explicit expired/equal deadlines and default deadline overflow before mutating the authoritative store or audit. Preserve direct storage support for historical/indefinite records. Regression validates invalid policy, unchanged state/audit on rejection, retained effective reason/deadline and audit metadata separation; no new production class, dependency or gate change. Hosted verification pending. Previous 774dd8e run 48821549271 at inspection: 24 success, 6 skipped.
