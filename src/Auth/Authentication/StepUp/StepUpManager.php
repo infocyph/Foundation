@@ -10,6 +10,7 @@ use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
  * Application-facing step-up authentication policy operations.
@@ -44,8 +45,7 @@ final readonly class StepUpManager
             return new StepUpResult(true, $requirement, null, 'step_up_required', $context);
         }
 
-        $satisfiedAt = $this->ttl->get($this->key($session, $ability, $method));
-        $satisfiedAt = is_int($satisfiedAt) ? $satisfiedAt : null;
+        $satisfiedAt = ValueNormalizer::nullableInt($this->ttl->get($this->key($session, $ability, $method)));
         if ($satisfiedAt !== null && $satisfiedAt <= $now && $satisfiedAt >= $now - $requirement->maxAgeSeconds) {
             return new StepUpResult(false, $requirement, $satisfiedAt, 'step_up_already_satisfied', $context);
         }

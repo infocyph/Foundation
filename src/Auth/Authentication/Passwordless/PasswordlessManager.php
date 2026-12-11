@@ -13,6 +13,7 @@ use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Cache\FoundationCacheKey;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class PasswordlessManager
 {
@@ -88,9 +89,9 @@ final readonly class PasswordlessManager
             return $identifier;
         }
 
-        $email = $account->metadata()['email'] ?? null;
+        $email = ValueNormalizer::nullableString($account->metadata()['email'] ?? null);
 
-        return is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+        return $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
     }
 
     /**

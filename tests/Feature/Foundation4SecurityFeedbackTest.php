@@ -99,3 +99,24 @@ it('binds passkey revocation to account ownership and uses credential revision C
             ->and(fn() => $manager->revokeCredential('other', 'stored-two'))->toThrow(InvalidArgumentException::class);
     });
 });
+
+it('rejects noninteger and inconsistent MFA challenge timestamps and unbound epochs', function (): void {
+    $payload = [
+        'id' => 'challenge',
+        'account_id' => 'owner',
+        'factor_id' => 'factor',
+        'purpose' => 'login',
+        'issued_at' => 100,
+        'expires_at' => 200,
+        'security_epoch' => 1,
+        'session_binding' => null,
+    ];
+    $decode = static fn(array $value): ?\Infocyph\Foundation\Auth\Mfa\MfaChallenge
+        => \Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray($value);
+    expect($decode($payload)?->securityEpoch)->toBe(1)
+        ->and($decode(['issued_at' => '100'] + $payload))->toBeNull()
+        ->and($decode(['expires_at' => 200.5] + $payload))->toBeNull()
+        ->and($decode(['expires_at' => 100] + $payload))->toBeNull()
+        ->and($decode(['security_epoch' => 0] + $payload))->toBeNull()
+        ->and($decode(['security_epoch' => '1'] + $payload))->toBeNull();
+});

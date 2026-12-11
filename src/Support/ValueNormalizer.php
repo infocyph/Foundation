@@ -66,6 +66,11 @@ final class ValueNormalizer
         return $normalized;
     }
 
+    public static function nullableInt(mixed $value): ?int
+    {
+        return is_int($value) ? $value : null;
+    }
+
     public static function nullableString(mixed $value): ?string
     {
         return is_string($value) && $value !== ''

@@ -2385,3 +2385,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12bu — PAT subprocess entrypoint analyzer reconciliation
 
 - Exact cdd9580 run 48733295999 analysis job 149807802946: PHPStan and Composer audit passed; Psalm reported one UnusedMethod for private PatConcurrentWorker::execute because its enclosing public run entrypoint is invoked through an independent PHP process command string. Consolidate the operation dispatch back into run using one switch, retaining wait deadline, DB reset, error diagnostics, bind/reset and issue/revoke semantics without unused private method or additional suppression. No production code, dependency, gate or assertion change. Hosted verification pending.
+
+### EP12bv / EP08bz.10e — Strict authentication cache scalar boundaries
+
+- Current review alerts 24831/24832 report mixed assignments in StepUpManager and PasswordlessManager. Reuse canonical nullableString for metadata destination and add strict nullableInt normalization shared by step-up cache timestamps and MFA challenge parsing (no numeric string/float coercion). Reject invalid or reversed MFA challenge times and nonpositive epochs; add negative and valid parsing controls. New v3 cache namespace already invalidates historical challenges. No analyzer suppressions or weakened validation; hosted proof pending. Review alerts 24835/24836 refer to explicit accepted MFA identity/epoch consumed by the new domain regression; reconcile after exact-head scanner evidence, not by deleting the security contract.
