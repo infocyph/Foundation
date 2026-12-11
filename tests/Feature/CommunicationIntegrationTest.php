@@ -463,3 +463,32 @@ it('delegates configured webhook replay TTL validation to TalkingBytes before re
     expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(new CommunicationProfiles($config), $config, $services))
         ->toThrow(\InvalidArgumentException::class);
 })->with([0, -1, '1e3', 1.5, 'invalid']);
+
+it('uses the same default replay store at production readiness and receiver composition', function (mixed $store): void {
+    $config = new ConfigRepository([
+        'app' => ['env' => 'production', 'capabilities' => ['communication']],
+        'communication' => ['webhooks' => ['inbound' => ['default' => [
+            'secret' => 'test-webhook-key', 'replay' => ['store' => $store],
+        ]]]],
+        'cache' => ['default' => 'fallback', 'stores' => ['fallback' => ['driver' => 'memory', 'fail_open' => false]]],
+    ]);
+    $services = new class implements ContainerInterface {
+        /** @throws LogicException */
+        #[\Override]
+        public function get(string $id): never
+        {
+            throw new LogicException('Unexpected replay cache lookup: ' . $id);
+        }
+
+        /** @throws LogicException */
+        #[\Override]
+        public function has(string $id): bool
+        {
+            throw new LogicException('Unexpected replay cache lookup: ' . $id);
+        }
+    };
+    expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(new CommunicationProfiles($config), $config, $services))
+        ->toThrow(ConfigurationException::class, 'host-visible');
+    $messages = array_map(static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->message, new ProductionSecurityValidator($config)->validate());
+    expect(implode('; ', $messages))->toContain('host-visible');
+})->with([null, '', '   ', false]);

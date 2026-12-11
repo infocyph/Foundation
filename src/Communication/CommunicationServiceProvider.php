@@ -99,7 +99,10 @@ final class CommunicationServiceProvider extends ServiceProvider
         $inbound = ValueNormalizer::associativeArray($config->get('communication.webhooks.inbound', []));
         $configured = ValueNormalizer::associativeArray($inbound[$profile] ?? null);
         $replay = ValueNormalizer::associativeArray($configured['replay'] ?? []);
-        $store = trim(ValueNormalizer::string($replay['store'] ?? $config->get('cache.default')));
+        $store = trim(ValueNormalizer::string($replay['store'] ?? null));
+        if ($store === '') {
+            $store = trim(ValueNormalizer::string($config->get('cache.default')));
+        }
         if ($store === '') {
             throw new \LogicException('Webhook replay protection requires a configured CacheLayer store.');
         }

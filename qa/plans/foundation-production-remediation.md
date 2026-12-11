@@ -2598,3 +2598,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B13a.9 — Share strict root Composer ownership parsing
 
 - DATA-01, OPS-07, STRUCT-05: share the existing root requirements parser across capture and locked Composer execution. Reject JSON list roots and explicit null requirements rather than treating them as known-empty ownership. Preserve absent/empty requirements (including existing empty array manifests), exact string requirement keys/constraints and stale ownership comparison. Add real snapshot and direct dry-run rejection controls; no extra production class or method, dependency or gate change. Hosted verification pending.
+
+### B16R07n — Align replay store fallback with readiness policy
+
+- CONFIG-04, SEC-01: runtime protected receiver now follows existing readiness fallback when a profile store is absent, blank or non-string. Both resolve the configured default store and still require host-visible atomic fail-closed topology in production. Previously readiness inspected the default while runtime rejected a blank override. Add parity controls for four inputs against an unsafe default; fail before lazy backend resolution. Hosted verification pending; no new types, dependencies or weakened topology checks.
