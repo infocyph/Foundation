@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\PasswordResetStoreInterface;
 
 final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore implements PasswordResetStoreInterface
@@ -36,6 +39,32 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
     public function consumeAndApply(string $requestId, callable $apply): bool
     {
         return $this->consumeRequestAndApply('passwordResets', $requestId, $apply);
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function consumeAtEpoch(PasswordResetRequest $request, int $epoch, #[\SensitiveParameter] string $passwordHash, AccountProviderInterface $accounts): bool
+    {
+        if (!$accounts instanceof DBLayerAccountStore) {
+            throw new \LogicException('Password reset requires the owning account store.');
+        }
+
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $passwordHash, $accounts): bool {
+            $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
+            if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
+                || $this->int($account['security_epoch'] ?? null) !== $epoch
+                || AccountStatus::tryFrom($this->string($account['status'] ?? null))?->allowsPasswordReset() !== true
+            ) {
+                return false;
+            }
+
+            $row = $connection->table($this->table('passwordResets'))->where('id', '=', $request->id)->lockForUpdate()->first();
+            if ($row === null || !$this->mapRequest($row)->matchesEpoch($request, $epoch)) {
+                return false;
+            }
+
+            return $this->consumeRequestAndApply('passwordResets', $request->id, fn() => $accounts->updatePasswordHash($request->accountId, $passwordHash));
+        }, 3) === true;
     }
 
     /**

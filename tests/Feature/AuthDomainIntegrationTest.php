@@ -118,7 +118,9 @@ it('composes the complete credential and token lifecycle without eager sibling s
             ->and($sessionStore->find($rotated->id))->toBeNull();
 
         $reset = $services->passwordResets()->issue($account->id());
+        $otherReset = $services->passwordResets()->issue($account->id(), ['security_epoch' => 999]);
         \PHPUnit\Framework\Assert::assertNotNull($reset->token);
+        \PHPUnit\Framework\Assert::assertNotNull($otherReset->token);
         expect($services->passwordResets()->completeWithPlainPassword(
             $reset->token,
             'reset-secret',
@@ -128,7 +130,8 @@ it('composes the complete credential and token lifecycle without eager sibling s
             ->and($services->passwordResets()->complete(
                 $reset->token,
                 $hasher->hash('replayed-secret'),
-            )->failed())->toBeTrue();
+            )->failed())->toBeTrue()
+            ->and($services->passwordResets()->complete($otherReset->token, $hasher->hash('stale-reset'))->code)->toBe('reset_request_stale');
 
         $passwordless = $services->passwordless()->issue($account->identifier());
         \PHPUnit\Framework\Assert::assertNotNull($passwordless->token);

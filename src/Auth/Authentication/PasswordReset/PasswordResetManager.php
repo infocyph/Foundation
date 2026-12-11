@@ -12,20 +12,21 @@ use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordHasherInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordPolicyInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
-use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\PasswordResetStoreInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class PasswordResetManager
 {
     public function __construct(
         private PasswordResetTokenServiceInterface $tokens,
         private PasswordResetStoreInterface $store,
-        private AccountStoreInterface $accounts,
+        private AccountProviderInterface $accounts,
         private AuthNotifierInterface $notifier,
         private AuditEventStoreInterface $audit,
         private AuthIdGeneratorInterface $ids,
@@ -36,7 +37,7 @@ final readonly class PasswordResetManager
     /**
      * @param array<string, mixed> $context
      */
-    public function complete(string $token, string $passwordHash, array $context = []): PasswordResetResult
+    public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $passwordHash, array $context = []): PasswordResetResult
     {
         $verification = $this->tokens->verify($token);
 
@@ -62,11 +63,11 @@ final readonly class PasswordResetManager
             return new PasswordResetResult(PasswordResetStatus::EXPIRED, $request, code: 'reset_request_expired', context: $context);
         }
 
-        if (!$this->store->consumeAndApply(
-            $request->id,
-            fn() => $this->accounts->updatePasswordHash($request->accountId, $passwordHash),
-        )) {
-            return new PasswordResetResult(PasswordResetStatus::CONSUMED, $request, code: 'reset_request_consumed', context: $context);
+        $epoch = ValueNormalizer::nullableInt($request->context['security_epoch'] ?? null);
+        if ($epoch === null || $epoch < 1 || ($verification->claims['security_epoch'] ?? null) !== $epoch
+            || !$this->store->consumeAtEpoch($request, $epoch, $passwordHash, $this->accounts)
+        ) {
+            return new PasswordResetResult(PasswordResetStatus::INVALID, code: 'reset_request_stale', context: $context);
         }
         $this->recordEvent(AuthEventType::PASSWORD_RESET_COMPLETED, $request->accountId, $context, ['request_id' => $request->id], AuthEventSeverity::NOTICE);
 
@@ -103,12 +104,17 @@ final readonly class PasswordResetManager
      */
     public function issue(string $accountId, array $context = []): PasswordResetResult
     {
+        $account = $this->accounts->findById($accountId);
+        if ($account === null || $account->id() !== $accountId || $account->securityEpoch() < 1 || !$account->status()->allowsPasswordReset()) {
+            return new PasswordResetResult(PasswordResetStatus::INVALID, code: 'reset_account_invalid', context: $context);
+        }
         $now = $this->clock->now();
         $requestId = $this->ids->challengeId();
-        $request = new PasswordResetRequest($requestId, $accountId, $now, $now + $this->ttlSeconds, context: $context);
+        $boundContext = ['security_epoch' => $account->securityEpoch()] + $context;
+        $request = new PasswordResetRequest($requestId, $accountId, $now, $now + $this->ttlSeconds, context: $boundContext);
 
         $this->store->save($request);
-        $token = $this->tokens->issue($accountId, ['request_id' => $requestId] + $context);
+        $token = $this->tokens->issue($accountId, ['request_id' => $requestId] + $boundContext);
         $this->notifier->send(new AuthNotification(AuthNotificationType::PASSWORD_RESET_REQUESTED, $accountId, ['request_id' => $requestId, 'token' => $token] + $context));
         $this->recordEvent(AuthEventType::PASSWORD_RESET_REQUESTED, $accountId, $context, ['request_id' => $requestId], AuthEventSeverity::NOTICE);
 

@@ -19,4 +19,9 @@ enum AccountStatus: string
     case PENDING_VERIFICATION = 'pending_verification';
 
     case SUSPENDED = 'suspended';
+
+    public function allowsPasswordReset(): bool
+    {
+        return $this !== self::DISABLED && $this !== self::SUSPENDED;
+    }
 }

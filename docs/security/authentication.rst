@@ -297,3 +297,11 @@ the :doc:`advanced-authentication` and
 For explicitly selected credential-stuffing protection, see
 :doc:`risk-admission`. It is optional and does not replace ordinary
 login, lockout, MFA or CSRF.
+
+Password-reset requests are bound to the account's security epoch at issuance.
+A successful password replacement advances the epoch, invalidating every
+other outstanding reset request from the earlier epoch. Disabling or
+suspending an account prevents new resets, and a status change invalidates
+prior requests. Historical reset tokens lacking this binding must be reissued.
+Custom password-reset stores must implement the atomic ``consumeAtEpoch()``
+contract with the owning account persistence provider.

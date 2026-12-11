@@ -98,7 +98,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
         if ($tokenServicesAvailable) {
             $this->recipe(PasswordResetManager::class, PasswordResetManager::class, [
                 $this->ref(PasswordResetTokenServiceInterface::class), $this->ref(PasswordResetStoreInterface::class),
-                $this->ref(AccountStoreInterface::class), $this->ref(AuthNotifierInterface::class),
+                $this->ref(AccountProviderInterface::class), $this->ref(AuthNotifierInterface::class),
                 $this->ref(AuditEventStoreInterface::class), $this->ref(AuthIdGeneratorInterface::class),
                 $this->intConfig('auth.password_reset_ttl', 3600), $this->ref(ClockInterface::class),
             ], LifetimeEnum::Scoped);
