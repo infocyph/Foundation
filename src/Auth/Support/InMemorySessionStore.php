@@ -84,14 +84,18 @@ final class InMemorySessionStore implements SessionStoreInterface
         }
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool
+    public function rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool
     {
-        if (($this->sessions[$current->id] ?? null) != $current
-            || $current->isExpiredAt($now)
-            || $current->securityEpoch < 1
-            || $replacement->securityEpoch !== $current->securityEpoch
-            || $replacement->accountId !== $current->accountId
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory session rotation requires the in-memory account owner.');
+        }
+
+        $account = $accounts->findById($current->accountId);
+        $actual = $this->find($current->id);
+        if ($account === null || !$current->matchesAccount($account) || !$current->canRotateTo($replacement, $now)
+            || $actual === null || !$actual->matchesCredential($current) || $actual->lastSeenAt !== $current->lastSeenAt
             || isset($this->sessions[$replacement->id])
         ) {
             return false;

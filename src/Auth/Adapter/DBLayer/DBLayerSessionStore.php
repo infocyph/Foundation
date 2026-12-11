@@ -147,32 +147,25 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Throwable
      */
     #[\Override]
-    public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool
+    public function rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool
     {
-        if ($replacement->id === $current->id || $replacement->accountId !== $current->accountId || $current->securityEpoch < 1 || $replacement->securityEpoch !== $current->securityEpoch) {
+        if (!$current->canRotateTo($replacement, $now)) {
             return false;
         }
 
-        return $this->connection()->transaction(function (Connection $connection) use ($current, $replacement, $now): bool {
-            $query = $connection->table($this->table('sessions'))
-                ->where('id', '=', $current->id)
-                ->where('account_id', '=', $current->accountId)
-                ->where('security_epoch', '=', $current->securityEpoch)
-                ->where('created_at', '=', $current->createdAt)
-                ->where('last_seen_at', '=', $current->lastSeenAt)
-                ->where('expires_at', '=', $current->expiresAt)
-                ->where('expires_at', '>', $now);
-            foreach (['device_id' => $current->deviceId, 'recent_auth_at' => $current->recentAuthAt] as $column => $value) {
-                $value === null ? $query->whereNull($column) : $query->where($column, '=', $value);
-            }
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || ($row['id'] ?? null) !== $current->id || ($row['account_id'] ?? null) !== $current->accountId
-                || $this->stringOrNull($row['device_id'] ?? null) !== $current->deviceId
-            ) {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($current, $replacement): bool {
+            if (!$this->lockEligibleAccount($connection, $current)) {
                 return false;
             }
 
-            if ($query->delete() !== 1) {
+            $query = $connection->table($this->table('sessions'))->where('id', '=', $current->id);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null) {
+                return false;
+            }
+
+            $actual = $this->mapSession($row);
+            if (!$actual->matchesCredential($current) || $actual->lastSeenAt !== $current->lastSeenAt || $query->delete() !== 1) {
                 return false;
             }
 

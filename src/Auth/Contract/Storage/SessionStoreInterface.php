@@ -23,8 +23,8 @@ interface SessionStoreInterface
 
     public function revokeAllForAccount(string $accountId, ?string $exceptSessionId = null): void;
 
-    /** Atomically replace an unchanged, live session; return false after revocation or contention. */
-    public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool;
+    /** Atomically replace a live session while its account epoch and credential remain authoritative. */
+    public function rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool;
 
     /** Return the authoritative live session with monotonic usage, or null. */
     public function touch(string $sessionId, int $lastSeenAt): ?AuthSession;

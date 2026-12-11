@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Tests\Fixtures;
 
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEmailVerificationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
@@ -154,7 +155,7 @@ final readonly class AuthContentionFixture
                 ? $this->store('remember')->rotateIfActive($current, self::token('remember', $worker, $now))
                 : throw new RuntimeException('Unexpected remember source record.'),
             'session' => $current instanceof AuthSession
-                ? $this->store('session')->rotate($current, new AuthSession($worker, 'owner', null, $now, $now, $now + 300, securityEpoch: $current->securityEpoch), $now)
+                ? $this->store('session')->rotate($current, new AuthSession($worker, 'owner', null, $now, $now, $now + 300, securityEpoch: $current->securityEpoch), $now, new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $this->factory]), $this->tables))
                 : throw new RuntimeException('Unexpected session source record.'),
             'passkey' => $current instanceof PasskeyCredential
                 ? $this->store('passkey')->compareAndSwap($current, $current->revokedAt($now))

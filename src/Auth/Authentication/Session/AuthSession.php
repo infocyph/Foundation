@@ -24,6 +24,19 @@ final readonly class AuthSession
         public int $securityEpoch = 0,
     ) {}
 
+    public function canRotateTo(self $replacement, int $now): bool
+    {
+        return $replacement->id !== $this->id
+            && $replacement->accountId === $this->accountId
+            && $this->securityEpoch > 0
+            && $replacement->securityEpoch === $this->securityEpoch
+            && $replacement->deviceId === $this->deviceId
+            && $replacement->recentAuthAt === $this->recentAuthAt
+            && $replacement->metadata === $this->metadata
+            && !$this->isExpiredAt($now)
+            && !$replacement->isExpiredAt($now);
+    }
+
     public function isExpiredAt(?int $timestamp = null): bool
     {
         return $this->expiresAt <= ($timestamp ?? time());

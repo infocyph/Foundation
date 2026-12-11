@@ -338,17 +338,20 @@ it('commits one persisted auth transition across independent competing processes
 
         // The child has already read the source when another connection revokes it.
         $sessions = $fixture->store('session');
+        $sessionAccounts = new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]), $fixture->tables);
         $sessions->create(new AuthSession('source', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
         expect($sessions->find('SOURCE'))->toBeNull()
             ->and($sessions->rotate(
                 new AuthSession('SOURCE', 'owner', null, $now, $now, $now + 300, securityEpoch: 1),
                 new AuthSession('wrong-case-session', 'owner', null, $now, $now, $now + 300, securityEpoch: 1),
                 $now,
+                $sessionAccounts,
             ))->toBeFalse()
             ->and($sessions->rotate(
                 new AuthSession('source', 'OWNER', null, $now, $now, $now + 300, securityEpoch: 1),
                 new AuthSession('wrong-case-owner', 'OWNER', null, $now, $now, $now + 300, securityEpoch: 1),
                 $now,
+                $sessionAccounts,
             ))->toBeFalse()
             ->and($sessions->find('source'))->not->toBeNull();
         expect($sessions->touch('SOURCE', $now + 10))->toBeNull()

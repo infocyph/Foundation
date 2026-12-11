@@ -6,6 +6,8 @@ namespace Infocyph;
 
 use Fiber;
 use Infocyph\DBLayer\Migration\MigrationRunner;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerSessionStore;
 use Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
@@ -15,6 +17,7 @@ use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Exception\SessionException;
+use Infocyph\Foundation\Auth\Support\InMemoryAccountStore;
 use Infocyph\Foundation\Auth\Support\InMemorySessionStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
@@ -27,6 +30,7 @@ use Infocyph\Foundation\Tests\Fixtures\OAuth21FlowFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 
 /**
+ * @return array{SessionStoreInterface, InMemoryAccountStore|DBLayerAccountStore}
  * @throws \Infocyph\Foundation\Exception\ConfigurationException
  * @throws \LogicException
  * @throws \Psr\Container\ContainerExceptionInterface
@@ -36,10 +40,13 @@ use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
  * @throws \Infocyph\DBLayer\Exceptions\SchemaException
  * @throws \Throwable
  */
-function atomicAuthSessionStore(string $backend): SessionStoreInterface
+function atomicAuthSessionOwners(string $backend): array
 {
     if ($backend === 'memory') {
-        return new InMemorySessionStore();
+        $accounts = new InMemoryAccountStore();
+        $accounts->save(new Account('owner', 'owner@example.test'));
+
+        return [new InMemorySessionStore(), $accounts];
     }
 
     $config = new ConfigRepository(['database' => [
@@ -50,36 +57,40 @@ function atomicAuthSessionStore(string $backend): SessionStoreInterface
     $tables = new AuthTables();
     new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
 
-    return new DBLayerSessionStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $accounts = new DBLayerAccountStore($state, $tables);
+    $accounts->save(new Account('owner', 'owner@example.test'));
+
+    return [new DBLayerSessionStore($state, $tables), $accounts];
 }
 
 it('allows only one rotation and rejects revoked changed expired and cross-account sessions', function (string $backend): void {
-    $store = atomicAuthSessionStore($backend);
+    [$store, $accounts] = atomicAuthSessionOwners($backend);
     $now = time();
     $original = new AuthSession('original', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $first = new AuthSession('first', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $second = new AuthSession('second', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $store->create($original);
-    expect($store->rotate($original, $first, $now))->toBeTrue()
-        ->and($store->rotate($original, $second, $now))->toBeFalse()
+    expect($store->rotate($original, $first, $now, $accounts))->toBeTrue()
+        ->and($store->rotate($original, $second, $now, $accounts))->toBeFalse()
         ->and($store->find('second'))->toBeNull();
 
     $store->revokeAllForAccount('owner');
-    expect($store->rotate($first, $second, $now))->toBeFalse()
+    expect($store->rotate($first, $second, $now, $accounts))->toBeFalse()
         ->and($store->find('second'))->toBeNull();
 
     $store->create($original);
     $store->touch('original', $now + 1);
-    expect($store->rotate($original, $second, $now))->toBeFalse();
+    expect($store->rotate($original, $second, $now, $accounts))->toBeFalse();
     $fresh = $store->find('original');
     \PHPUnit\Framework\Assert::assertNotNull($fresh);
-    expect($store->rotate($fresh, $second, $now + 301))->toBeFalse()
-        ->and($store->rotate($fresh, new AuthSession('foreign', 'other', null, $now, $now, $now + 300, securityEpoch: 1), $now))->toBeFalse()
+    expect($store->rotate($fresh, $second, $now + 301, $accounts))->toBeFalse()
+        ->and($store->rotate($fresh, new AuthSession('foreign', 'other', null, $now, $now, $now + 300, securityEpoch: 1), $now, $accounts))->toBeFalse()
         ->and($store->find('original'))->not->toBeNull();
 })->with(['memory', 'sqlite']);
 
 it('does not resurrect a session revoked while manager rotation is in flight', function (string $backend): void {
-    $store = atomicAuthSessionStore($backend);
+    [$store, $accounts] = atomicAuthSessionOwners($backend);
     $barrier = new class ($store) implements SessionStoreInterface {
         public ?AuthSession $replacement = null;
 
@@ -122,12 +133,12 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
         }
 
         #[\Override]
-        public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool
+        public function rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool
         {
             $this->replacement = $replacement;
             expect(Fiber::suspend())->toBeNull();
 
-            return $this->store->rotate($current, $replacement, $now);
+            return $this->store->rotate($current, $replacement, $now, $accounts);
         }
 
         #[\Override]
@@ -139,8 +150,8 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
     $now = time();
     $store->create(new AuthSession('race', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
     $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
-    $app->container()->withinScope('webrick.request', static function () use ($app, $store, $barrier): void {
-        $manager = new SessionManager($barrier, $app->make(AuthIdGeneratorInterface::class), $app->make(AccountProviderInterface::class));
+    $app->container()->withinScope('webrick.request', static function () use ($app, $store, $barrier, $accounts): void {
+        $manager = new SessionManager($barrier, $app->make(AuthIdGeneratorInterface::class), $accounts);
         $rotation = new Fiber(static fn(): AuthSession => $manager->rotate('race'));
         $rotation->start();
         $store->revokeAllForAccount('owner');
@@ -152,13 +163,13 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
 })->with(['memory', 'sqlite']);
 
 it('preserves the original persisted session when replacement insertion fails', function (): void {
-    $store = atomicAuthSessionStore('sqlite');
+    [$store, $accounts] = atomicAuthSessionOwners('sqlite');
     $now = time();
     $original = new AuthSession('original', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $occupied = new AuthSession('occupied', 'other', null, $now, $now, $now + 300, securityEpoch: 1);
     $store->create($original);
     $store->create($occupied);
-    expect(fn() => $store->rotate($original, new AuthSession('occupied', 'owner', null, $now, $now, $now + 300, securityEpoch: 1), $now))
+    expect(fn() => $store->rotate($original, new AuthSession('occupied', 'owner', null, $now, $now, $now + 300, securityEpoch: 1), $now, $accounts))
         ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
         ->and($store->find('original'))->toEqual($original)
         ->and($store->find('occupied'))->toEqual($occupied);
@@ -168,6 +179,8 @@ it('preserves OIDC authentication evidence through rotation and native session p
     $now = 1_700_000_000;
     $fixture = new OAuth21FlowFixture(now: $now);
     $store = new InMemorySessionStore();
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('account-1', 'account-1@example.test'));
     $authenticatedAt = $now - 3_600;
     $stored = new AuthSession(
         'verified-session',
@@ -183,11 +196,11 @@ it('preserves OIDC authentication evidence through rotation and native session p
     $config = new ConfigRepository();
     $services = new RuntimeStateContainer([
         SessionStoreInterface::class => $store,
-        AccountProviderInterface::class => $fixture->accounts,
+        AccountProviderInterface::class => $accounts,
         ClockInterface::class => $fixture->clock,
     ]);
     $resolver = new SessionPrincipalResolver($config, $services);
-    $manager = new SessionManager($store, new UidAuthIdGenerator($config), $fixture->accounts, clock: $fixture->clock);
+    $manager = new SessionManager($store, new UidAuthIdGenerator($config), $accounts, clock: $fixture->clock);
 
     try {
         $original = $resolver->resolve(\Infocyph\Webrick\Request\Request::fake(
@@ -222,7 +235,7 @@ it('preserves OIDC authentication evidence through rotation and native session p
 });
 
 it('preserves the selected string session identity during account-wide revocation', function (string $backend): void {
-    $store = atomicAuthSessionStore($backend);
+    [$store] = atomicAuthSessionOwners($backend);
     $now = time();
     $selected = new AuthSession('1', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $other = new AuthSession('01', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
@@ -243,7 +256,7 @@ it('preserves the selected string session identity during account-wide revocatio
 })->with(['memory', 'sqlite']);
 
 it('returns only authoritative live sessions and preserves monotonic activity', function (string $backend): void {
-    $store = atomicAuthSessionStore($backend);
+    [$store] = atomicAuthSessionOwners($backend);
     $now = time();
     $session = new AuthSession('activity', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
     $store->create($session);
@@ -312,6 +325,10 @@ it('creates sessions only against a current eligible account and preserves exist
     expect($store->createForAccount($fresh, $accounts))->toBeTrue()
         ->and($store->find('fresh'))->toEqual($fresh);
     $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+    $replacement = new AuthSession('rotated', 'owner', null, $now, $now, $now + 300, securityEpoch: 2);
+    expect($store->rotate($fresh, $replacement, $now, $accounts))->toBeFalse()
+        ->and($store->find('rotated'))->toBeNull()
+        ->and($store->find('fresh'))->toEqual($fresh);
     $disabled = new AuthSession('disabled', 'owner', null, $now, $now, $now + 300, securityEpoch: 3);
     expect($store->createForAccount($disabled, $accounts))->toBeFalse()
         ->and($store->find('disabled'))->toBeNull()

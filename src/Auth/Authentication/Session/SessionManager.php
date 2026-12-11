@@ -93,7 +93,7 @@ final readonly class SessionManager
             securityEpoch: $existing->securityEpoch,
         );
 
-        if (!$this->sessions->rotate($existing, $replacement, $this->clock->now())) {
+        if (!$this->sessions->rotate($existing, $replacement, $this->clock->now(), $this->accounts)) {
             throw new SessionException(sprintf('Session "%s" changed, expired or was revoked during rotation.', $sessionId));
         }
 
