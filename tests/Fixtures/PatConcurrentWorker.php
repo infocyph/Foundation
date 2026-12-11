@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Tests\Fixtures;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -17,6 +18,19 @@ use Psr\Container\ContainerInterface;
 final class PatConcurrentWorker
 {
     public const string TOKEN_ID = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public static function epochRecord(): PersonalAccessTokenRecord
+    {
+        return new PersonalAccessTokenRecord(
+            tokenId: 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+            subject: 'account-1',
+            name: 'epoch-race',
+            abilities: ['orders.read'],
+            createdAt: 1_700_000_202,
+            expiresAt: 1_700_003_600,
+        );
+    }
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
@@ -76,7 +90,19 @@ final class PatConcurrentWorker
             }
 
             DB::purge();
-            $store = self::store($database);
+            $tables = new AuthTables();
+            $services = new RuntimeStateContainer([DBLayerFactory::class => self::factory($database)]);
+            $store = new DBLayerEpicryptPersonalAccessTokenStore($services, $tables);
+            if ($operation === 'bind' || $operation === 'reset') {
+                $accounts = new DBLayerAccountStore($services, $tables);
+                if ($operation === 'bind') {
+                    fwrite(STDOUT, $store->bindAccountEpoch(self::epochRecord(), 1, $accounts) ? '1' : '0');
+                } else {
+                    $accounts->updatePasswordHash('account-1', 'reset');
+                }
+
+                return 0;
+            }
             if ($operation === 'issue') {
                 $created = $store->create(new PersonalAccessTokenRecord(
                     tokenId: self::TOKEN_ID,
