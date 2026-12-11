@@ -64,6 +64,7 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
                 'device_id' => $session->deviceId,
                 'session_id' => $session->id,
                 'auth_time' => $session->recentAuthAt,
+                'security_epoch' => $session->securityEpoch,
             ],
         );
     }

@@ -2281,3 +2281,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R02 / EP08bz.6d — Native stale registration attestation control
 
 - Extend existing real native none-attested WebAuthn registration fixture: valid original attestation is refused with stale authenticated snapshot after password reset, then rejected under fresh snapshot because its original OTP namespace is bound to the older epoch. Assert no credential persisted in either case. Fresh ceremony and rebuilt browser challenge with same authenticator succeeds, subsequent native signed assertions retain previous replay and reset controls at advanced epoch. No production, dependency or gate change. Hosted proof pending, independent-process account/credential contention remains open.
+
+### B16R02 / EP08bz.8a — Propagate accepted account epoch into principals
+
+- Preserve the accepted epoch and authentication time from the committed password-login session, and from the authoritative HTTP session acceptance result. Shared account principal mapping for remember/application bearer/OAuth bearer exposes the validated account epoch, with trusted values taking precedence over metadata. This is a prerequisite for OAuth issuance: do not obtain a newer epoch by looking up an unbound/stale principal. Impersonated and externally constructed principals still require explicit authorization/epoch policy; OAuth issuance enforcement remains pending. SEC-01: hosted verification pending. No dependency, gate or new type changes.

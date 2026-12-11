@@ -89,7 +89,10 @@ final readonly class Authenticator implements AuthenticatorInterface
         }
         $this->lockouts->clearFailures($account->id());
 
-        $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), $account->metadata());
+        $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), [
+            'security_epoch' => $session->securityEpoch,
+            'auth_time' => $session->recentAuthAt,
+        ] + $account->metadata());
 
         AuthEventRecorder::record(
             $this->audit,

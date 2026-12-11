@@ -69,7 +69,7 @@ abstract class AbstractPrincipalResolver implements PrincipalResolverInterface
             id: $accountId,
             type: PrincipalType::ACCOUNT,
             accountId: $accountId,
-            metadata: $metadata,
+            metadata: ['security_epoch' => $account->securityEpoch()] + $metadata,
         );
     }
 
