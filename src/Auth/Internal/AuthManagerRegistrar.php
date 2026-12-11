@@ -158,6 +158,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
         ]);
         $this->recipe(ImpersonationManager::class, ImpersonationManager::class, [
             $this->ref(AuditEventStoreInterface::class), $this->ref(AuthIdGeneratorInterface::class),
+            $this->ref(AccountProviderInterface::class), $this->ref(SessionStoreInterface::class),
             $this->ref(ClockInterface::class),
         ]);
         $this->recipe(StepUpManager::class, StepUpManager::class, [

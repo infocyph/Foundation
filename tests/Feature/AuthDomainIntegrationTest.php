@@ -368,16 +368,27 @@ it('composes MFA passkeys devices impersonation and step-up state', function ():
                 signature: 'signature',
             ))->successful())->toBeTrue();
 
-        $actor = new Principal('operator', accountId: 'operator');
+        $operator = $services->accounts()->create('operator@example.test')->account;
+        if (!$operator instanceof Account) {
+            throw new LogicException('Expected operator account.');
+        }
+        $actor = $services->sessions()->create($operator);
         $impersonation = $services->impersonation()->startImpersonation($actor, $target);
         expect($impersonation->successful())->toBeTrue();
         if ($impersonation->principal === null || $impersonation->session === null) {
             throw new LogicException('Expected an impersonation session.');
         }
 
-        $stopped = $services->impersonation()->stopImpersonation($impersonation->session);
+        $stopped = $services->impersonation()->stopImpersonation($impersonation->session, ['security_epoch' => 999, 'auth_time' => 999]);
         expect($impersonation->principal->accountId())->toBe($target->id())
-            ->and($stopped->principal?->id())->toBe('operator');
+            ->and($services->impersonation()->resumeImpersonation($impersonation->session)->successful())->toBeTrue()
+            ->and($stopped->principal?->id())->toBe($operator->id())
+            ->and($stopped->principal?->metadata()['security_epoch'] ?? null)->toBe($operator->securityEpoch())
+            ->and($stopped->principal?->metadata()['auth_time'] ?? null)->toBe($actor->recentAuthAt);
+        $services->sessions()->revoke($actor->id);
+        expect($services->impersonation()->resumeImpersonation($impersonation->session)->successful())->toBeFalse()
+            ->and($services->impersonation()->stopImpersonation($impersonation->session)->successful())->toBeFalse()
+            ->and($services->impersonation()->startImpersonation($actor, $target)->successful())->toBeFalse();
 
         $oldSession = new AuthSession(
             id: 'old-session',

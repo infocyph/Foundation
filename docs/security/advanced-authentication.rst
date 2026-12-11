@@ -294,6 +294,20 @@ Do not copy example client secrets to source control.
 Rate limits, step-up and incident response
 ------------------------------------------
 
+Step-up evaluation accepts only an authoritative live account session. Pass the
+original session snapshot to ``markSatisfied()`` after successful method
+verification; never reconstruct authentication evidence from request fields.
+Approval state is bound to session identity, account epoch, ability and method.
+Older approval cache keys are not accepted.
+
+Impersonation requires the original authenticated actor session and an authorized
+target account snapshot. Applications must authorize the operation (including
+recent authentication), protect its server-owned session state, call
+``resumeImpersonation()`` before each subsequent impersonated use and discard
+it on stop. Account and session invalidation prevents restoration of obsolete
+actor evidence. The manager does not grant permission to impersonate, persist
+an impersonation session, or make it single-use; those are application policies.
+
 A secure factor workflow needs more than code
 verification:
 
