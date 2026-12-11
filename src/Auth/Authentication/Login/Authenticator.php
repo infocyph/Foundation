@@ -17,6 +17,7 @@ use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
@@ -34,6 +35,7 @@ final readonly class Authenticator implements AuthenticatorInterface
         private AuthIdGeneratorInterface $ids,
         private AuditEventStoreInterface $audit,
         private LockoutManager $lockouts,
+        private LockoutStoreInterface $lockoutStore,
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
@@ -79,6 +81,7 @@ final readonly class Authenticator implements AuthenticatorInterface
 
         $session = $this->sessions->createAuthenticated(
             $this->accountStore,
+            $this->lockoutStore,
             $account,
             $verification->needsRehash ? $verification->rehash : null,
             ValueNormalizer::nullableString($request->context['device_id'] ?? null),

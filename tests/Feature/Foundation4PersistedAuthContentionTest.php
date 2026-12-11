@@ -508,32 +508,46 @@ it('commits one persisted auth transition across independent competing processes
             ->and($accounts->findById('account-claim')?->passwordHash())->toBe('original')
             ->and($accounts->findById('different-claim'))->toBeNull();
 
+        $locks = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
+            new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]),
+            $fixture->tables,
+            new \Infocyph\Foundation\Auth\Support\SystemClock(),
+        );
         $expectedLogin = new Account('login-cas', 'login-cas@example.test', passwordHash: 'verified');
         $accounts->save($expectedLogin);
         $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300, securityEpoch: 1);
         $accounts->updateStatus('login-cas', AccountStatus::DISABLED);
-        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks, 'rehash'))->toBeFalse()
             ->and($sessions->find($loginSession->id))->toBeNull();
         $accounts->updateStatus('login-cas', AccountStatus::ACTIVE);
         $accounts->updatePasswordHash('login-cas', 'reset');
-        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks, 'rehash'))->toBeFalse()
             ->and($sessions->find($loginSession->id))->toBeNull();
         $accounts->updatePasswordHash('login-cas', 'verified');
-        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions))->toBeFalse();
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks))->toBeFalse();
         $expectedLogin = $accounts->findById('login-cas');
         \PHPUnit\Framework\Assert::assertNotNull($expectedLogin);
         expect($expectedLogin->securityEpoch())->toBe(5);
         $loginSession = new AuthSession('login-cas-session', 'login-cas', null, $now, $now, $now + 300, securityEpoch: $expectedLogin->securityEpoch());
         $sessions->create(new AuthSession($loginSession->id, 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
-        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))
+        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks, 'rehash'))
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
             ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified')
             ->and($sessions->find($loginSession->id)?->accountId)->toBe('owner');
         $sessions->revoke($loginSession->id);
-        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, new \Infocyph\Foundation\Auth\Support\InMemorySessionStore(), 'rehash'))
+        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, new \Infocyph\Foundation\Auth\Support\InMemorySessionStore(), $locks, 'rehash'))
             ->toThrow(\LogicException::class)
             ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified');
-        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeTrue()
+        $locks->lock('login-cas', \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks, 'rehash'))->toBeFalse()
+            ->and($sessions->find($loginSession->id))->toBeNull()
+            ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified');
+        $locks->unlock('login-cas');
+        expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore(), 'rehash'))->toThrow(\LogicException::class);
+        $db->transaction(function () use ($accounts, $expectedLogin, $loginSession, $sessions, $locks): void {
+            expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks, 'rehash'))->toThrow(\LogicException::class);
+        });
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, $locks, 'rehash'))->toBeTrue()
             ->and($sessions->find($loginSession->id)?->accountId)->toBe('login-cas')
             ->and($accounts->findById('login-cas')?->passwordHash())->toBe('rehash')
             ->and($accounts->findById('login-cas')?->securityEpoch())->toBe(5);

@@ -9,6 +9,7 @@ use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Exception\SessionException;
 use Infocyph\Foundation\Auth\Support\SystemClock;
@@ -38,11 +39,11 @@ final readonly class SessionManager
     }
 
     /** @param array<string, mixed> $metadata */
-    public function createAuthenticated(AccountStoreInterface $accounts, AccountInterface $expected, #[\SensitiveParameter] ?string $rehash, ?string $deviceId = null, array $metadata = []): ?AuthSession
+    public function createAuthenticated(AccountStoreInterface $accounts, LockoutStoreInterface $locks, AccountInterface $expected, #[\SensitiveParameter] ?string $rehash, ?string $deviceId = null, array $metadata = []): ?AuthSession
     {
         $session = $this->newSession($expected, $deviceId, $metadata);
 
-        return $accounts->commitLogin($expected, $session, $this->sessions, $rehash) ? $session : null;
+        return $accounts->commitLogin($expected, $session, $this->sessions, $locks, $rehash) ? $session : null;
     }
 
     public function isExpired(AuthSession $session): bool

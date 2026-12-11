@@ -720,29 +720,35 @@ it('does not replace a newer in-memory account credential from a stale password 
 it('commits a login session only against the current verified account snapshot', function (): void {
     $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
     $sessions = new \Infocyph\Foundation\Auth\Support\InMemorySessionStore();
+    $locks = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore();
     $expected = new Account('owner', 'owner@example.test', passwordHash: 'verified');
     $accounts->save($expected);
     $session = new AuthSession('session', 'owner', null, 100, 100, 200, securityEpoch: 1);
     $accounts->updateStatus('owner', AccountStatus::DISABLED);
-    expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse()
+    expect($accounts->commitLogin($expected, $session, $sessions, $locks))->toBeFalse()
         ->and($sessions->find('session'))->toBeNull();
     $accounts->updateStatus('owner', AccountStatus::ACTIVE);
     $accounts->updatePasswordHash('owner', 'reset');
-    expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse()
+    expect($accounts->commitLogin($expected, $session, $sessions, $locks))->toBeFalse()
         ->and($sessions->find('session'))->toBeNull();
     $accounts->updatePasswordHash('owner', 'verified');
-    expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse();
+    expect($accounts->commitLogin($expected, $session, $sessions, $locks))->toBeFalse();
     $expected = $accounts->findById('owner');
     \PHPUnit\Framework\Assert::assertNotNull($expected);
     expect($expected->securityEpoch())->toBe(5);
     $session = new AuthSession('session', 'owner', null, 100, 100, 200, securityEpoch: $expected->securityEpoch());
     $occupied = new AuthSession('session', 'other-owner', null, 100, 100, 200);
     $sessions->create($occupied);
-    expect($accounts->commitLogin($expected, $session, $sessions, 'rehash'))->toBeFalse()
+    expect($accounts->commitLogin($expected, $session, $sessions, $locks, 'rehash'))->toBeFalse()
         ->and($accounts->findById('owner')?->passwordHash())->toBe('verified')
         ->and($sessions->find('session'))->toBe($occupied);
     $sessions->revoke('session');
-    expect($accounts->commitLogin($expected, $session, $sessions, 'rehash'))->toBeTrue()
+    $locks->lock('owner', \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
+    expect($accounts->commitLogin($expected, $session, $sessions, $locks, 'rehash'))->toBeFalse()
+        ->and($sessions->find('session'))->toBeNull()
+        ->and($accounts->findById('owner')?->passwordHash())->toBe('verified');
+    $locks->unlock('owner');
+    expect($accounts->commitLogin($expected, $session, $sessions, $locks, 'rehash'))->toBeTrue()
         ->and($sessions->find('session'))->toBe($session)
         ->and($accounts->findById('owner')?->passwordHash())->toBe('rehash')
         ->and($accounts->findById('owner')?->securityEpoch())->toBe(5);

@@ -12,9 +12,10 @@ interface AccountStoreInterface
 {
     /**
      * Revalidate the verified account snapshot and atomically persist its session
-     * and optional password rehash. Reject incompatible persistence owners.
+     * and optional password rehash, only when the authoritative login lockout
+     * is inactive. Reject incompatible persistence owners.
      */
-    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, ?string $rehash = null): bool;
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, ?string $rehash = null): bool;
 
     /** Replace a password only if the previously verified credential is still authoritative. */
     public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash): bool;

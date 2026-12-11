@@ -707,3 +707,8 @@ discard unbound queued verification notifications. Custom verification stores
 must implement ``EmailVerificationStoreInterface::consumeAtEpoch()`` with the
 owning account store; custom notifiers must check the original epoch and
 destination before delivery.
+
+The password-login ``commitLogin()`` contract now also requires the selected
+``LockoutStoreInterface``. Native DBLayer login rejects mixed persistence
+owners and existing caller transactions. Direct authenticator construction
+must supply the same lockout store as its lockout manager.

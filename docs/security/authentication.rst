@@ -319,3 +319,14 @@ Custom verification stores must implement the atomic ``consumeAtEpoch()``
 contract. Custom notifiers must recheck account identity, the original
 ``security_epoch`` and destination before sending. Unbound historical links
 and queued notifications must be replaced, not upgraded to the current epoch.
+
+Password login rechecks authoritative lockout state at account-owned session
+commit. Native DBLayer account, session and lockout stores must share the
+connection and account table; lockout changes acquire the account row before
+the lockout row. Password verification remains outside the transaction.
+A native login must own a fresh transaction, not an application-started
+database snapshot. Custom account stores must implement the same atomic
+admission guarantee with their selected session and lockout stores.
+Temporary login lockouts do not themselves revoke already accepted sessions.
+The separate cache failure-counter update/reset is not part of this SQL
+transaction.

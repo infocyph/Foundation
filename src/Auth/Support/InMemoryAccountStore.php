@@ -10,6 +10,7 @@ use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Exception\StorageException;
 
@@ -22,10 +23,10 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
 
     /** @throws \LogicException|\OverflowException */
     #[\Override]
-    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, #[\SensitiveParameter] ?string $rehash = null): bool
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, #[\SensitiveParameter] ?string $rehash = null): bool
     {
-        if (!$sessions instanceof InMemorySessionStore) {
-            throw new \LogicException('In-memory login requires the in-memory session owner.');
+        if (!$sessions instanceof InMemorySessionStore || !$locks instanceof InMemoryLockoutStore) {
+            throw new \LogicException('In-memory login requires the in-memory session and lockout owners.');
         }
         $actual = $this->accounts[$expected->id()] ?? null;
         if (!$actual instanceof Account || !$session->matchesAccount($expected) || !$session->matchesAccount($actual)
@@ -34,7 +35,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         ) {
             return false;
         }
-        if ($sessions->find($session->id) !== null) {
+        if ($sessions->find($session->id) !== null || $locks->isLocked($expected->id())) {
             return false;
         }
 

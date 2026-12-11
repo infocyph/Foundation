@@ -11,23 +11,24 @@ use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 
 final readonly class DBLayerAccountStore extends DBLayerStore implements AccountProviderInterface, AccountStoreInterface
 {
     /** @throws \Throwable */
     #[\Override]
-    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, #[\SensitiveParameter] ?string $rehash = null): bool
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, #[\SensitiveParameter] ?string $rehash = null): bool
     {
-        $connection = $this->connection();
-        if (!$sessions instanceof DBLayerSessionStore || $sessions->connection() !== $connection) {
-            throw new \LogicException('Account and session persistence must share the login transaction.');
+        if (!$sessions instanceof DBLayerSessionStore || !$locks instanceof DBLayerLockoutStore) {
+            throw new \LogicException('Account, session and lockout persistence must share the login transaction.');
         }
+        $connection = $this->loginConnection($sessions, $locks);
         if (!$session->matchesAccount($expected) || $expected->passwordHash() === null) {
             return false;
         }
 
-        return $connection->transaction(function (Connection $connection) use ($expected, $session, $sessions, $rehash): bool {
+        return $connection->transaction(function (Connection $connection) use ($expected, $session, $sessions, $locks, $rehash): bool {
             $query = $connection->table($this->table('accounts'))->where('id', '=', $expected->id());
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             if ($row === null || ($row['id'] ?? null) !== $expected->id()) {
@@ -35,7 +36,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
             $actual = $this->mapAccount($row);
             $hash = $actual->passwordHash();
-            if (!$this->matchesLoginSnapshot($actual, $expected)) {
+            if (!$this->matchesLoginSnapshot($actual, $expected) || $locks->isLocked($expected->id(), true)) {
                 return false;
             }
 
@@ -234,6 +235,18 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
         return Account::emailDestination($identifier, DBLayerJson::decode($row['metadata'] ?? null))
             !== Account::emailDestination($identifier, DBLayerJson::decode($values['metadata']));
+    }
+
+    /** @throws \Throwable */
+    private function loginConnection(DBLayerSessionStore $sessions, DBLayerLockoutStore $locks): Connection
+    {
+        $connection = $sessions->accountConnection($this);
+        $locks->accountConnection($this);
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('Login requires a fresh owning transaction, not an existing database snapshot.');
+        }
+
+        return $connection;
     }
 
     /**
