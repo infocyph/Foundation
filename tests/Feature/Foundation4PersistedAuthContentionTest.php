@@ -186,6 +186,17 @@ function finishPersistedAuthEpochWorkers(array &$processes): void
     }
 }
 
+/** @throws \UnexpectedValueException|\JsonException */
+function persistedAuthEpochResult(string $directory, string $worker): bool
+{
+    $outcome = json_decode((string) file_get_contents($directory . '/result-' . $worker), true, flags: JSON_THROW_ON_ERROR);
+    if (!is_array($outcome) || !is_bool($outcome['changed'] ?? null)) {
+        throw new \UnexpectedValueException('Auth epoch worker result is malformed.');
+    }
+
+    return $outcome['changed'];
+}
+
 /**
  * @throws \RuntimeException
  * @throws \UnexpectedValueException
@@ -202,13 +213,13 @@ function runPersistedAuthEpochRace(string $directory, string $kind): bool
         AuthContentionFixture::waitFor($directory . '/ready-second');
         touch($directory . '/start');
         finishPersistedAuthEpochWorkers($processes);
-        $first = json_decode((string) file_get_contents($directory . '/result-first'), true, flags: JSON_THROW_ON_ERROR);
-        $second = json_decode((string) file_get_contents($directory . '/result-second'), true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($first) || !is_bool($first['changed'] ?? null) || !is_array($second) || ($second['changed'] ?? null) !== true) {
-            throw new \UnexpectedValueException('Auth epoch worker result is malformed.');
+        $first = persistedAuthEpochResult($directory, 'first');
+        $second = persistedAuthEpochResult($directory, 'second');
+        if ($kind === 'reset-epoch' ? $first === $second : !$second) {
+            throw new \UnexpectedValueException('Auth epoch worker outcome violates the transition contract.');
         }
 
-        return $first['changed'];
+        return $first;
     } finally {
         foreach ($processes as [$process, $stdout, $stderr]) {
             proc_terminate($process);
@@ -1208,6 +1219,27 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($store->touch($race->tokenId, 'pat-race-owner', 205, 0))->toBeNull()
             ->and($store->bindAccountEpoch($race, 1, $accounts))->toBeFalse()
             ->and(\foundationFixtureInteger($database->table($tables->personalAccessTokens())->where('token_id', '=', $race->tokenId)->value('security_epoch')))->toBe($bound ? 1 : 0);
+
+        // Two distinct reset requests issued at the same epoch can never both
+        // replace the password, even across independent connections.
+        expect($accounts->createIfAbsent(new Account('reset-epoch-owner', 'reset-epoch@example.test', passwordHash: 'before')))->toBeTrue();
+        $resets = $fixture->store('reset');
+        $now = time();
+        $resetFirst = new PasswordResetRequest('reset-epoch-first', 'reset-epoch-owner', $now, $now + 300, context: ['security_epoch' => 1]);
+        $resetSecond = new PasswordResetRequest('reset-epoch-second', 'reset-epoch-owner', $now, $now + 300, context: ['security_epoch' => 1]);
+        $resets->save($resetFirst);
+        $resets->save($resetSecond);
+        $firstWon = runPersistedAuthEpochRace($directory, 'reset-epoch');
+        expect($accounts->findById('reset-epoch-owner')?->securityEpoch())->toBe(2)
+            ->and($accounts->findById('reset-epoch-owner')?->passwordHash())->toBe($firstWon ? 'reset-first' : 'reset-second')
+            ->and($resets->wasConsumed($resetFirst->id))->toBe($firstWon)
+            ->and($resets->wasConsumed($resetSecond->id))->toBe(!$firstWon)
+            ->and($resets->consumeAtEpoch($firstWon ? $resetSecond : $resetFirst, 1, 'stale', $accounts))->toBeFalse();
+        $fresh = new PasswordResetRequest('reset-epoch-fresh', 'reset-epoch-owner', $now, $now + 300, context: ['security_epoch' => 2]);
+        $resets->save($fresh);
+        expect($resets->consumeAtEpoch($fresh, 2, 'fresh', $accounts))->toBeTrue()
+            ->and($accounts->findById('reset-epoch-owner')?->securityEpoch())->toBe(3)
+            ->and($accounts->findById('reset-epoch-owner')?->passwordHash())->toBe('fresh');
 
         // An unrelated SQL failure must not be treated as a duplicate subject.
         $schema->dropIfExists($tables->personalAccessTokens());

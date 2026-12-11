@@ -25,7 +25,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $record->authorizationId);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             if ($row === null || $this->int($row['security_epoch'] ?? null) !== 0
-                || $this->map($row, $record->authorizationId) != $record || $record->revokedAt !== null
+                || (array) $this->map($row, $record->authorizationId) !== (array) $record || $record->revokedAt !== null
             ) {
                 return false;
             }

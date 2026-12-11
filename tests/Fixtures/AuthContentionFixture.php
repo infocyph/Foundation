@@ -131,6 +131,10 @@ final readonly class AuthContentionFixture
             return $this->competeOAuthEpoch($kind, $directory, $worker);
         }
 
+        if ($kind === 'reset-epoch') {
+            return $this->competeResetEpoch($directory, $worker);
+        }
+
         if ($kind === 'pat-epoch') {
             return $this->competePatEpoch($directory, $worker);
         }
@@ -285,5 +289,21 @@ final readonly class AuthContentionFixture
         $accounts->updatePasswordHash('pat-race-owner', 'reset');
 
         return true;
+    }
+
+    /** @throws \Throwable */
+    private function competeResetEpoch(string $directory, string $worker): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $accounts = new DBLayerAccountStore($services, $this->tables);
+        $store = $this->store('reset');
+        $request = $store->find('reset-epoch-' . $worker);
+        if ($request === null) {
+            throw new RuntimeException('Missing epoch-bound password reset request.');
+        }
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+
+        return $store->consumeAtEpoch($request, 1, 'reset-' . $worker, $accounts);
     }
 }

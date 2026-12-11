@@ -348,8 +348,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \Throwable
      * @throws \LogicException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @param array<string,mixed>|null $expected
      */
-    /** @param array<string,mixed>|null $expected */
     private function rotateTransaction(
         Connection $transaction,
         RefreshTokenRecord $current,

@@ -214,7 +214,8 @@ final readonly class MfaManager
     /** @param array<string, mixed> $context */
     public function verifyChallenge(
         string $challengeId,
-        #[\SensitiveParameter] string $code,
+        #[\SensitiveParameter]
+        string $code,
         array $context = [],
         ?AuthSession $session = null,
     ): MfaChallengeResult {
@@ -276,7 +277,8 @@ final readonly class MfaManager
     /** @param array<string, mixed> $context */
     public function verifyRecoveryCode(
         string $accountId,
-        #[\SensitiveParameter] string $code,
+        #[\SensitiveParameter]
+        string $code,
         array $context = [],
         ?AuthSession $session = null,
     ): MfaChallengeResult {
