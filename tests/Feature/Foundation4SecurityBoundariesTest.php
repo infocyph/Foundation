@@ -103,8 +103,8 @@ it('delivers account password resets only to the authoritative stored address', 
     // caller-supplied email fields may not redirect its bearer token.
     $notifier->send(new AuthNotification(
         AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED,
-        null,
-        ['identifier' => 'victim@example.test', 'email' => 'attacker@example.test', 'token' => 'test-passwordless-token'],
+        'victim',
+        ['identifier' => 'victim@example.test', 'security_epoch' => 1, 'destination' => 'victim@example.test', 'email' => 'attacker@example.test', 'token' => 'test-passwordless-token'],
     ));
     $notifier->send(new AuthNotification(
         AuthNotificationType::MFA_CHALLENGE_REQUESTED,
@@ -122,6 +122,12 @@ it('delivers account password resets only to the authoritative stored address', 
         ['identifier' => 'unknown@example.test', 'email' => 'attacker@example.test', 'token' => 'no-delivery'],
     ));
 
+    $accounts->updatePasswordHash('victim', 'reset');
+    $notifier->send(new AuthNotification(
+        AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED,
+        'victim',
+        ['identifier' => 'victim@example.test', 'security_epoch' => 1, 'destination' => 'victim@example.test', 'token' => 'stale-delivery'],
+    ));
     $mailer->assertable()->assertSentCount(5);
     $mailer->assertable()->assertSentTo('victim@example.test');
     expect(fn() => $mailer->assertable()->assertSentTo('attacker@example.test'))
@@ -204,11 +210,11 @@ it('binds every security notification purpose to a trusted recipient despite nes
         }
         if ($type === AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED) {
             $payload['identifier'] = 'recipient@example.test';
+            $payload['security_epoch'] = 1;
+            $payload['destination'] = 'recipient@example.test';
         }
 
-        $accountId = $type === AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED
-            ? null
-            : 'notification-owner';
+        $accountId = 'notification-owner';
         $notifier->send(new AuthNotification($type, $accountId, $payload));
         $mailer->assertable()->assertSentCount(++$issued);
         $message = $mailer->assertable()->lastMessage();

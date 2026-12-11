@@ -211,7 +211,10 @@ it('redeems one shared passwordless link across independent application processe
 })->with(['simple', 'security']);
 
 it('binds single-use passwordless redemption to the original account epoch and destination', function (string $driver): void {
-    $app = Foundation::web(['auth' => ['drivers' => ['tokens' => $driver]]]);
+    $app = Foundation::web([
+        'auth' => ['drivers' => ['tokens' => $driver]],
+        'security' => ['jwt' => ['issuer' => 'passwordless.test', 'audience' => 'passwordless.test']],
+    ]);
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $services = $app->make(AuthServices::class);
         $account = $services->accounts()->create('passwordless-owner', metadata: ['email' => 'old@example.test'])->account;
