@@ -1313,6 +1313,22 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
                 ->and($loginSessions->find($later->id)?->accountId)->toBe($kind);
         }
 
+        foreach (['lockout-duration-race', 'lockout-indefinite-race'] as $kind) {
+            expect($accounts->createIfAbsent(new Account($kind, $kind . '@example.test')))->toBeTrue()
+                ->and(runPersistedAuthEpochRace($directory, $kind))->toBeTrue();
+            $row = $database->table($tables->lockouts())->where('account_id', '=', $kind)->first();
+            \PHPUnit\Framework\Assert::assertNotNull($row);
+            expect($row['reason'] ?? null)->toBe('administrative')
+                ->and($loginLocks->isLocked($kind))->toBeTrue();
+            if ($kind === 'lockout-indefinite-race') {
+                expect($row['until_at'] ?? null)->toBeNull();
+            } else {
+                expect(\foundationFixtureInteger($row['until_at'] ?? null))->toBe(AuthContentionFixture::LOCKOUT_RACE_DEADLINE);
+            }
+            $loginLocks->unlock($kind);
+            expect($loginLocks->isLocked($kind))->toBeFalse();
+        }
+
         expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
         $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);
         expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(1);

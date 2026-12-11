@@ -40,6 +40,8 @@ use RuntimeException;
 /** Independent connections and bounded process barriers for persisted auth races. */
 final readonly class AuthContentionFixture
 {
+    public const int LOCKOUT_RACE_DEADLINE = 2_000_000_000;
+
     public DBLayerFactory $factory;
 
     public AuthTables $tables;
@@ -139,6 +141,10 @@ final readonly class AuthContentionFixture
 
         if (in_array($kind, ['login-lock-race', 'login-lock-first', 'login-first-lock'], true)) {
             return $this->competeLoginLock($kind, $directory, $worker, $now);
+        }
+
+        if (in_array($kind, ['lockout-duration-race', 'lockout-indefinite-race'], true)) {
+            return $this->competeLockoutDuration($kind, $directory, $worker);
         }
 
         if ($kind === 'pat-epoch') {
@@ -281,6 +287,23 @@ final readonly class AuthContentionFixture
         touch($directory . '/done-first');
 
         return $accepted;
+    }
+
+    /** @throws \Throwable */
+    private function competeLockoutDuration(string $kind, string $directory, string $worker): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $locks = new DBLayerLockoutStore($services, $this->tables, new SystemClock());
+        $deadline = match (true) {
+            $worker === 'second' => self::LOCKOUT_RACE_DEADLINE - 100,
+            $kind === 'lockout-indefinite-race' => null,
+            default => self::LOCKOUT_RACE_DEADLINE,
+        };
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        $locks->lock($kind, $worker === 'first' ? LockoutReason::ADMINISTRATIVE : LockoutReason::TOO_MANY_LOGIN_ATTEMPTS, $deadline);
+
+        return true;
     }
 
     /** @throws \Throwable */
