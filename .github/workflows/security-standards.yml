@@ -189,6 +189,11 @@ jobs:
           coverage: none
       - name: Install published dependencies
         run: composer update --no-interaction --no-progress --prefer-dist --prefer-stable
+      - name: Diagnose remaining module command formatting (temporary)
+        if: matrix.php == '8.5'
+        shell: bash
+        run: |
+          vendor/bin/pint --test -v --config=vendor/infocyph/phpforge/resources/pint.json src/Command/System/ModuleSystemCommand.php || echo "Targeted diagnostic only; the mandatory PHPForge Pint gate remains authoritative."
       - name: Release and storage boundary regressions
         shell: bash
         run: |

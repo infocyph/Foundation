@@ -30,7 +30,9 @@ use Infocyph\Foundation\Release\FoundationReleaseCompiler;
  */
 final class ModuleSystemCommand extends SystemCommand
 {
-    public function __construct(private readonly Application $application) {}
+    public function __construct(
+        private readonly Application $application,
+    ) {}
 
     #[\Override]
     protected function handle(): int
