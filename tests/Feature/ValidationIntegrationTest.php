@@ -429,3 +429,10 @@ it('fails closed on malformed or colliding configured schema definitions', funct
     'invalid name' => [[' ' => ['email' => 'required']]],
     'duplicate normalized name' => [['users.profile' => ['email' => 'required'], ' users.profile ' => ['email' => 'email']]],
 ]);
+
+it('preserves string schema keys through native normalization without PHP integer key coercion', function (): void {
+    $registry = \Infocyph\Foundation\Validation\ValidationServiceProvider::schemaRegistry(new ConfigRepository([
+        'validation' => ['schemas' => [' 42 ' => ['email' => 'required']]],
+    ]));
+    expect($registry->schema('42'))->toBe(['email' => 'required']);
+});

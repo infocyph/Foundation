@@ -143,15 +143,17 @@ final class ValidationServiceProvider extends ServiceProvider
         }
 
         $normalized = [];
+        $seen = [];
         foreach ($schemas as $name => $schema) {
             if (!is_string($name) || trim($name) === '' || !is_array($schema)) {
                 throw InvalidSchemaException::forField('schema', 'Configured schemas must map non-empty names to rule arrays.');
             }
             $key = trim($name);
-            if (isset($normalized[$key])) {
+            if (isset($seen[$key])) {
                 throw InvalidSchemaException::forField('schema', 'Duplicate configured schema name: ' . $key);
             }
-            $normalized[$key] = $schema;
+            $seen[$key] = true;
+            $normalized[$name] = $schema;
         }
 
         return $normalized;

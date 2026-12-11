@@ -2630,3 +2630,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R07q — Fail closed on malformed configured ReqShield schemas
 
 - SEC-01, CONFIG-04: Foundation no longer silently drops malformed schema or extension definitions before native registration. Reject invalid map shapes and normalized name collisions with ReqShield's native InvalidSchemaException; preserve native rule normalization, intentional replace/extend of built-in schemas, and frozen registry. Add both schema and extension invalid-map/duplicate controls. Intentional stricter configuration contract, no new production type or method, dependency or quality gate change. Hosted verification pending.
+
+### B16R07r — Preserve native schema name normalization without PHP key coercion
+
+- TYPE-01, CONFIG-04: use a canonical-name membership set only for collision detection and preserve original string keys when passing configured definitions to native ReqShield. Numeric names surrounded by whitespace otherwise become integer keys when normalized in PHP, bypassing the native string parameter boundary. Add regression for a whitespace-padded numeric schema name; ordinary numeric array keys remain invalid at the configured map boundary. No new types/methods/dependencies or gate changes. Hosted verification pending.
