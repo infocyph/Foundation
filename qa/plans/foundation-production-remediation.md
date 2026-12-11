@@ -2670,3 +2670,7 @@ Tracker reconciliation: top-level status and B16R summary rows now cite exact cb
 ### EP12cn — Narrow assigned permission owner at the trust boundary
 
 - TYPE-01, SEC-01: eliminate the mixed assignment reported in [Psalm review 24852](https://github.com/infocyph/Foundation/security/code-scanning/24852). Validate the returned owner offset as a string before membership lookup; retain exact permission identity and owner membership, no string coercion or suppression. Prior exact 4a3001b run 48838335889 had 16 mandatory successes, eight pending, six deferred at inspection (PHP 8.5 analysis passed); not final acceptance. Hosted scanner and mandatory QA pending; do not resolve the thread solely on source inspection.
+
+### B16R03o.1a — Additive budget storage design
+
+- Add native DBLayer migration for one exact account budget row with three independent count/deadline pairs and an indexed maximum expiry for future bounded reclamation. Keep existing restriction records unchanged; the base migration and its table list remain unchanged so prior applied migrations do not acquire new rollback semantics. This migration is not yet wired into the installer in this batch and no runtime ownership has changed. Future mutation must lock account first, serialize missing-account cases through the budget row, and maintain the expiry index transactionally. No dependency or gate change; hosted verification pending.

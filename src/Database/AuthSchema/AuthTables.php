@@ -80,6 +80,11 @@ final class AuthTables
         return 'auth_grants';
     }
 
+    public function lockoutBudgets(): string
+    {
+        return 'auth_lockout_budgets';
+    }
+
     public function lockouts(): string
     {
         return 'auth_lockouts';
