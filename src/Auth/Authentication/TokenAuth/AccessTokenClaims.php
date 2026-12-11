@@ -26,11 +26,6 @@ final readonly class AccessTokenClaims
         public ?int $actorSecurityEpoch = null,
     ) {}
 
-    public function currentAccount(AccountProviderInterface $accounts): ?AccountInterface
-    {
-        return self::resolveAccount($accounts, $this->subjectId, $this->securityEpoch, $this->actorId, $this->actorSecurityEpoch);
-    }
-
     public static function resolveVerifiedAccount(TokenVerificationResult $verification, AccountProviderInterface $accounts): ?AccountInterface
     {
         $epoch = $verification->claims['security_epoch'] ?? null;
@@ -43,6 +38,11 @@ final readonly class AccessTokenClaims
         }
 
         return self::resolveAccount($accounts, $verification->subjectId, $epoch, $actor, $actorEpoch);
+    }
+
+    public function currentAccount(AccountProviderInterface $accounts): ?AccountInterface
+    {
+        return self::resolveAccount($accounts, $this->subjectId, $this->securityEpoch, $this->actorId, $this->actorSecurityEpoch);
     }
 
     private static function eligible(?AccountInterface $account, string $id, int $epoch): bool

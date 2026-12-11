@@ -178,22 +178,6 @@ final readonly class AuthorizationCodeManager
         }
     }
 
-    /** @throws OAuthProtocolException */
-    private function authenticatedEpoch(PrincipalInterface $principal, string $accountId): int
-    {
-        $metadata = $principal->metadata();
-        $securityEpoch = $metadata['security_epoch'] ?? null;
-        $account = $this->accounts->findById($accountId);
-        if ($principal->type() !== PrincipalType::ACCOUNT || !is_int($securityEpoch) || $securityEpoch < 1
-            || $account === null || $account->id() !== $accountId || $account->status() !== AccountStatus::ACTIVE
-            || $account->securityEpoch() !== $securityEpoch
-        ) {
-            throw new OAuthProtocolException('login_required', 'OAuth authorization requires current account authentication.', 400, true);
-        }
-
-        return $securityEpoch;
-    }
-
     private function auditConsumeResult(EpicryptConsumeResult $result, string $clientId): void
     {
         $code = $result->code;
@@ -232,6 +216,22 @@ final readonly class AuthorizationCodeManager
                 severity: AuthEventSeverity::WARNING,
             ),
         };
+    }
+
+    /** @throws OAuthProtocolException */
+    private function authenticatedEpoch(PrincipalInterface $principal, string $accountId): int
+    {
+        $metadata = $principal->metadata();
+        $securityEpoch = $metadata['security_epoch'] ?? null;
+        $account = $this->accounts->findById($accountId);
+        if ($principal->type() !== PrincipalType::ACCOUNT || !is_int($securityEpoch) || $securityEpoch < 1
+            || $account === null || $account->id() !== $accountId || $account->status() !== AccountStatus::ACTIVE
+            || $account->securityEpoch() !== $securityEpoch
+        ) {
+            throw new OAuthProtocolException('login_required', 'OAuth authorization requires current account authentication.', 400, true);
+        }
+
+        return $securityEpoch;
     }
 
     private function authorization(OAuthAuthorizationRecord $record, int $securityEpoch): OAuthAuthorization

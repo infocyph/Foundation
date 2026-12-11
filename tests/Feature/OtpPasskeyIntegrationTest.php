@@ -432,6 +432,9 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
         // whereas a new ceremony for the same enrolled authenticator can succeed.
         foreach ([true, false] as $stale) {
             $next = $services->passkeys()->startAuthentication($account->id())->challenge;
+            if (!$next instanceof \Infocyph\Foundation\Auth\Passkey\PasskeyChallenge) {
+                throw new RuntimeException('Expected an epoch-bound passkey challenge.');
+            }
             $nextClient = json_encode([
                 'type' => 'webauthn.get', 'challenge' => $next->challenge, 'origin' => 'https://foundation.test',
             ], JSON_THROW_ON_ERROR);

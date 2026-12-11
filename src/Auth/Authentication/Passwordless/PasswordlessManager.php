@@ -83,13 +83,15 @@ final readonly class PasswordlessManager
 
     private function destination(AccountInterface $account): ?string
     {
-        foreach ([$account->identifier(), $account->metadata()['email'] ?? null] as $candidate) {
-            if (is_string($candidate) && filter_var($candidate, FILTER_VALIDATE_EMAIL) !== false) {
-                return $candidate;
-            }
+        $identifier = $account->identifier();
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false) {
+            return $identifier;
         }
 
-        return null;
+        /** @var mixed $email */
+        $email = $account->metadata()['email'] ?? null;
+
+        return is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
     }
 
     /**

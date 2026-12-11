@@ -25,38 +25,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
         return $this->connection()->transaction(function (Connection $transaction) use ($record): bool {
-            if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $record->grant->authorizationId), $record->grant, $record->issuedAt)) {
-                return false;
-            }
-
-            $families = $this->table('oauthRefreshFamilies');
-            if (!$transaction->table($families)->insertIfAbsent([
-                'id' => $record->familyId,
-                'authorization_id' => $record->grant->authorizationId,
-                'expires_at' => $record->grant->expiresAt,
-                'revision' => 0,
-            ], ['id'])) {
-                if ($transaction->table($families)->where('id', '=', $record->familyId)->lockForUpdate()->first() === null) {
-                    throw new \RuntimeException('OAuth refresh family was not inserted.');
-                }
-
-                return false;
-            }
-
-            if ($transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($record), ['id'])) {
-                return true;
-            }
-
-            if ($this->findRow($transaction, $record->tokenId, true) === null) {
-                throw new \RuntimeException('Initial OAuth refresh token was not inserted.');
-            }
-
-            // A token identity conflict must not reserve an otherwise unused family.
-            if ($transaction->table($families)->where('id', '=', $record->familyId)->delete() !== 1) {
-                throw new \RuntimeException('Unused OAuth refresh family was not released.');
-            }
-
-            return false;
+            return $this->createTransaction($transaction, $record);
         }, self::ROTATION_TRANSACTION_ATTEMPTS) === true;
     }
 
@@ -213,6 +182,51 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             : throw new \RuntimeException('OAuth refresh-token transaction returned an invalid status.');
     }
 
+    /** @param array<string, mixed> $authorization */
+    private function containsGrantScopes(array $authorization, RefreshTokenGrant $grant): bool
+    {
+        $scopes = DBLayerJson::decodeStringList($authorization['scopes'] ?? null);
+
+        return array_all($grant->scopes, static fn(string $scope): bool => in_array($scope, $scopes, true));
+    }
+
+    /** @throws \Throwable */
+    private function createTransaction(Connection $transaction, #[\SensitiveParameter] RefreshTokenRecord $record): bool
+    {
+        if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $record->grant->authorizationId), $record->grant, $record->issuedAt)) {
+            return false;
+        }
+
+        $families = $this->table('oauthRefreshFamilies');
+        if (!$transaction->table($families)->insertIfAbsent([
+            'id' => $record->familyId,
+            'authorization_id' => $record->grant->authorizationId,
+            'expires_at' => $record->grant->expiresAt,
+            'revision' => 0,
+        ], ['id'])) {
+            if ($transaction->table($families)->where('id', '=', $record->familyId)->lockForUpdate()->first() === null) {
+                throw new \RuntimeException('OAuth refresh family was not inserted.');
+            }
+
+            return false;
+        }
+
+        if ($transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($record), ['id'])) {
+            return true;
+        }
+
+        if ($this->findRow($transaction, $record->tokenId, true) === null) {
+            throw new \RuntimeException('Initial OAuth refresh token was not inserted.');
+        }
+
+        // A token identity conflict must not reserve an otherwise unused family.
+        if ($transaction->table($families)->where('id', '=', $record->familyId)->delete() !== 1) {
+            throw new \RuntimeException('Unused OAuth refresh family was not released.');
+        }
+
+        return false;
+    }
+
     /** @param array<string, mixed>|null $authorization */
     private function eligibleGrant(?array $authorization, RefreshTokenGrant $grant, int $now): bool
     {
@@ -225,14 +239,6 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             && $grant->expiresAt > $now
             && DBLayerJson::decodeStringList($authorization['audiences'] ?? null) === $grant->audiences
             && $this->containsGrantScopes($authorization, $grant);
-    }
-
-    /** @param array<string, mixed> $authorization */
-    private function containsGrantScopes(array $authorization, RefreshTokenGrant $grant): bool
-    {
-        $scopes = DBLayerJson::decodeStringList($authorization['scopes'] ?? null);
-
-        return array_all($grant->scopes, static fn(string $scope): bool => in_array($scope, $scopes, true));
     }
 
     /**
