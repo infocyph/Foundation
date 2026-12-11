@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\Passwordless;
 
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
@@ -13,7 +14,6 @@ use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Cache\FoundationCacheKey;
-use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class PasswordlessManager
 {
@@ -84,14 +84,7 @@ final readonly class PasswordlessManager
 
     private function destination(AccountInterface $account): ?string
     {
-        $identifier = $account->identifier();
-        if (filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false) {
-            return $identifier;
-        }
-
-        $email = ValueNormalizer::nullableString($account->metadata()['email'] ?? null);
-
-        return $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+        return Account::emailDestination($account->identifier(), $account->metadata());
     }
 
     /**

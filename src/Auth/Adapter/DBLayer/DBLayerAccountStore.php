@@ -157,7 +157,9 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             $actual = $this->mapAccount($row);
             $epoch = $actual->securityEpoch();
-            if ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash()) {
+            if ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash()
+                || Account::emailDestination($actual->identifier(), $actual->metadata()) !== Account::emailDestination($account->identifier(), $account->metadata())
+            ) {
                 $epoch = Account::nextSecurityEpoch($epoch);
             }
             $updates = $record;
@@ -220,6 +222,21 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     }
 
     /**
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $values
+     */
+    private function changesRecoveryDestination(array $row, array $values): bool
+    {
+        if (!array_key_exists('metadata', $values)) {
+            return false;
+        }
+        $identifier = $this->string($row['identifier'] ?? null);
+
+        return Account::emailDestination($identifier, DBLayerJson::decode($row['metadata'] ?? null))
+            !== Account::emailDestination($identifier, DBLayerJson::decode($values['metadata']));
+    }
+
+    /**
      * @param array<string, mixed> $row
      */
     private function mapAccount(array $row): Account
@@ -236,10 +253,9 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
     private function matchesEmail(Account $account, string $email): bool
     {
-        $identifier = $account->identifier();
-        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false ? $identifier : $this->stringOrNull($account->metadata()['email'] ?? null);
+        $storedEmail = Account::emailDestination($account->identifier(), $account->metadata());
 
-        return $storedEmail !== null && filter_var($storedEmail, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($storedEmail, $email) === 0;
+        return $storedEmail !== null && strcasecmp($storedEmail, $email) === 0;
     }
 
     private function matchesLoginSnapshot(AccountInterface $actual, AccountInterface $expected): bool
@@ -265,7 +281,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
                 return;
             }
 
-            if ($invalidate && ($values['status'] ?? null) !== ($row['status'] ?? null)) {
+            if (($invalidate && ($values['status'] ?? null) !== ($row['status'] ?? null)) || $this->changesRecoveryDestination($row, $values)) {
                 $values['security_epoch'] = Account::nextSecurityEpoch($this->int($row['security_epoch'] ?? null));
             }
             $query->update($values);

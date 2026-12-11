@@ -116,14 +116,8 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             return false;
         }
 
-        $identifier = $account->identifier();
-        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false
-            ? $identifier
-            : ($account->metadata()['email'] ?? null);
-        if (!is_string($storedEmail)
-            || filter_var($storedEmail, FILTER_VALIDATE_EMAIL) === false
-            || strcasecmp($storedEmail, $email) !== 0
-        ) {
+        $storedEmail = Account::emailDestination($account->identifier(), $account->metadata());
+        if ($storedEmail === null || strcasecmp($storedEmail, $email) !== 0) {
             return false;
         }
 
@@ -144,7 +138,9 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
     {
         $actual = $this->accounts[$account->id()] ?? null;
         $epoch = $actual?->securityEpoch() ?? 1;
-        if ($actual !== null && ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash())) {
+        if ($actual !== null && ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash()
+            || Account::emailDestination($actual->identifier(), $actual->metadata()) !== Account::emailDestination($account->identifier(), $account->metadata())
+        )) {
             $epoch = Account::nextSecurityEpoch($epoch);
         }
 
@@ -158,7 +154,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         );
     }
 
-    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException */
+    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException|\OverflowException */
     #[\Override]
     public function updateMetadata(string $accountId, array $metadata): void
     {

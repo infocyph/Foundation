@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\TalkingBytes;
 
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
@@ -63,26 +64,10 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
         }
     }
 
-    /**
-     * @throws \RuntimeException
-     */
     private function accountRecipient(AuthNotification $notification): ?string
     {
         $account = $notification->accountId === null ? null : $this->accounts->findById($notification->accountId);
-        if ($account === null) {
-            if ($notification->type === AuthNotificationType::PASSWORD_RESET_REQUESTED) {
-                throw new \RuntimeException('Password reset requires an existing account recipient.');
-            }
-
-            return null;
-        }
-
-        $recipient = $this->storedAddress($account);
-        if ($recipient === null && $notification->type === AuthNotificationType::PASSWORD_RESET_REQUESTED) {
-            throw new \RuntimeException('Password reset account has no valid trusted email recipient.');
-        }
-
-        return $recipient;
+        return $account !== null && $account->id() === $notification->accountId ? $this->storedAddress($account) : null;
     }
 
     private function isCriticalByDefault(AuthNotificationType $type): bool
@@ -114,10 +99,33 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
         return $recipient !== null && $recipient === ($notification->payload['destination'] ?? null) ? $recipient : null;
     }
 
+    /** @throws \RuntimeException */
+    private function resetRecipient(AuthNotification $notification): string
+    {
+        $account = $notification->accountId === null ? null : $this->accounts->findById($notification->accountId);
+        if ($account === null || $account->id() !== $notification->accountId) {
+            throw new \RuntimeException('Password reset requires an existing account recipient.');
+        }
+        $recipient = $this->storedAddress($account);
+        if ($recipient === null) {
+            throw new \RuntimeException('Password reset account has no valid trusted email recipient.');
+        }
+        if (!$account->status()->allowsPasswordReset() || $account->securityEpoch() < 1
+            || $account->securityEpoch() !== ($notification->payload['security_epoch'] ?? null)
+            || Account::emailDestination($account->identifier(), $account->metadata()) !== ($notification->payload['destination'] ?? null)
+        ) {
+            throw new \RuntimeException('Password reset recipient or account epoch changed.');
+        }
+
+        return $recipient;
+    }
+
+    /** @throws \RuntimeException */
     private function resolveRecipient(AuthNotification $notification): ?string
     {
         return match ($notification->type) {
             AuthNotificationType::EMAIL_VERIFICATION_REQUESTED => $this->verificationRecipient($notification),
+            AuthNotificationType::PASSWORD_RESET_REQUESTED => $this->resetRecipient($notification),
             AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED => $this->passwordlessRecipient($notification),
             default => $this->accountRecipient($notification),
         };
@@ -135,22 +143,16 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
 
     private function storedAddress(AccountInterface $account): ?string
     {
-        foreach ([$account->identifier(), $account->metadata()['email'] ?? null] as $candidate) {
-            // Match the verification manager's authoritative-email rule:
-            // a username that looks like a display-name mailbox is not an
-            // account email and must not shadow stored metadata.email.
-            if (!is_string($candidate) || filter_var($candidate, FILTER_VALIDATE_EMAIL) === false) {
-                continue;
-            }
-
-            try {
-                return EmailAddress::fromMailbox($candidate)->email;
-            } catch (\InvalidArgumentException) {
-                continue;
-            }
+        $email = Account::emailDestination($account->identifier(), $account->metadata());
+        if ($email === null) {
+            return null;
         }
 
-        return null;
+        try {
+            return EmailAddress::fromMailbox($email)->email;
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
     }
 
     /**

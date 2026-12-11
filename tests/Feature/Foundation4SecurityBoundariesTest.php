@@ -59,6 +59,8 @@ it('delivers account password resets only to the authoritative stored address', 
         [
             'token' => 'test-reset-token',
             'request_id' => 'req-1',
+            'security_epoch' => 1,
+            'destination' => 'victim@example.test',
             'email' => 'attacker@example.test',
             'recipient_email' => 'attacker@example.test',
             'context' => ['account_email' => 'attacker@example.test'],
@@ -157,7 +159,7 @@ it('does not treat a display-name mailbox username as the trusted account recipi
     $notifier->send(new AuthNotification(
         AuthNotificationType::PASSWORD_RESET_REQUESTED,
         'username-owner',
-        ['token' => 'reset-token', 'recipient_email' => 'attacker@example.test'],
+        ['token' => 'reset-token', 'security_epoch' => 1, 'destination' => 'trusted-owner@example.test', 'recipient_email' => 'attacker@example.test'],
     ));
     expect(fn() => $notifier->send(new AuthNotification(
         AuthNotificationType::EMAIL_VERIFICATION_REQUESTED,
@@ -208,7 +210,7 @@ it('binds every security notification purpose to a trusted recipient despite nes
         if ($type === AuthNotificationType::EMAIL_VERIFICATION_REQUESTED) {
             $payload['email'] = 'recipient@example.test';
         }
-        if ($type === AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED) {
+        if ($type === AuthNotificationType::PASSWORD_RESET_REQUESTED || $type === AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED) {
             $payload['identifier'] = 'recipient@example.test';
             $payload['security_epoch'] = 1;
             $payload['destination'] = 'recipient@example.test';
@@ -948,4 +950,22 @@ it('cannot verify a stale email token after the authoritative account email chan
             ->and($store->find($issued->request->id)?->isConsumed())->toBeFalse()
             ->and($services->accountProvider()->findById($account->id())?->status())->toBe(AccountStatus::PENDING_VERIFICATION);
     });
+});
+
+it('invalidates recovery credentials and queued reset delivery only when the authoritative email changes', function (): void {
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('recovery-owner', 'username', metadata: ['email' => 'old@example.test']));
+    $mailer = Emailer::fake();
+    $notifier = new TalkingBytesAuthNotifier($mailer, new AuthNotificationMapper(new NotificationTemplateRegistry(new ConfigRepository())), $accounts);
+    $notification = new AuthNotification(AuthNotificationType::PASSWORD_RESET_REQUESTED, 'recovery-owner', ['security_epoch' => 1, 'destination' => 'old@example.test', 'token' => 'reset']);
+    $accounts->updateMetadata('recovery-owner', ['email' => 'old@example.test', 'profile' => 'changed']);
+    expect($accounts->findById('recovery-owner')?->securityEpoch())->toBe(1);
+    $notifier->send($notification);
+    $accounts->updateMetadata('recovery-owner', ['email' => 'new@example.test']);
+    expect($accounts->findById('recovery-owner')?->securityEpoch())->toBe(2)
+        ->and(fn() => $notifier->send($notification))->toThrow(RuntimeException::class, 'account epoch changed');
+    $accounts->updateMetadata('recovery-owner', ['email' => 'old@example.test']);
+    expect($accounts->findById('recovery-owner')?->securityEpoch())->toBe(3)
+        ->and(fn() => $notifier->send($notification))->toThrow(RuntimeException::class, 'account epoch changed');
+    $mailer->assertable()->assertSentCount(1);
 });

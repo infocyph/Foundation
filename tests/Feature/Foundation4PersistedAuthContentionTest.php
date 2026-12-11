@@ -1241,6 +1241,14 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($accounts->findById('reset-epoch-owner')?->securityEpoch())->toBe(3)
             ->and($accounts->findById('reset-epoch-owner')?->passwordHash())->toBe('fresh');
 
+        expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
+        $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);
+        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(1);
+        $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'new@example.test']);
+        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(2);
+        $accounts->save(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test']));
+        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(3);
+
         // An unrelated SQL failure must not be treated as a duplicate subject.
         $schema->dropIfExists($tables->personalAccessTokens());
         expect(fn() => $store->create($first))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);

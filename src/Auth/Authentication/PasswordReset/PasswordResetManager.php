@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\PasswordReset;
 
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
@@ -115,7 +116,12 @@ final readonly class PasswordResetManager
 
         $this->store->save($request);
         $token = $this->tokens->issue($accountId, ['request_id' => $requestId] + $boundContext);
-        $this->notifier->send(new AuthNotification(AuthNotificationType::PASSWORD_RESET_REQUESTED, $accountId, ['request_id' => $requestId, 'token' => $token] + $context));
+        $this->notifier->send(new AuthNotification(AuthNotificationType::PASSWORD_RESET_REQUESTED, $accountId, [
+            'request_id' => $requestId,
+            'token' => $token,
+            'security_epoch' => $account->securityEpoch(),
+            'destination' => Account::emailDestination($account->identifier(), $account->metadata()),
+        ] + $context));
         $this->recordEvent(AuthEventType::PASSWORD_RESET_REQUESTED, $accountId, $context, ['request_id' => $requestId], AuthEventSeverity::NOTICE);
 
         return new PasswordResetResult(PasswordResetStatus::REQUESTED, $request, $token, 'password_reset_requested', $context);

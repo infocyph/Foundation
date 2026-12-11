@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\EmailVerification;
 
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
@@ -206,13 +207,8 @@ final readonly class EmailVerificationManager
             return false;
         }
 
-        $identifier = $account->identifier();
-        $stored = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false
-            ? $identifier
-            : ($account->metadata()['email'] ?? null);
+        $stored = Account::emailDestination($account->identifier(), $account->metadata());
 
-        return is_string($stored)
-            && filter_var($stored, FILTER_VALIDATE_EMAIL) !== false
-            && strcasecmp($stored, $email) === 0;
+        return $account->id() === $accountId && $stored !== null && strcasecmp($stored, $email) === 0;
     }
 }

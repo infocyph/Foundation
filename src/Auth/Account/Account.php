@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Account;
 
+use Infocyph\Foundation\Support\ValueNormalizer;
+
 /** @api */
 final readonly class Account implements AccountInterface
 {
@@ -18,6 +20,18 @@ final readonly class Account implements AccountInterface
         private array $metadata = [],
         private int $securityEpoch = 1,
     ) {}
+
+    /** @param array<string,mixed> $metadata */
+    public static function emailDestination(string $identifier, array $metadata): ?string
+    {
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false) {
+            return $identifier;
+        }
+
+        $email = ValueNormalizer::nullableString($metadata['email'] ?? null);
+
+        return $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+    }
 
     /** @throws \OverflowException */
     public static function nextSecurityEpoch(int $epoch): int
@@ -67,6 +81,7 @@ final readonly class Account implements AccountInterface
 
     /**
      * @param array<string, mixed> $metadata
+     * @throws \OverflowException
      */
     public function withMetadata(array $metadata): self
     {
@@ -76,7 +91,8 @@ final readonly class Account implements AccountInterface
             status: $this->status,
             passwordHash: $this->passwordHash,
             metadata: $metadata,
-            securityEpoch: $this->securityEpoch,
+            securityEpoch: self::emailDestination($this->identifier, $this->metadata) === self::emailDestination($this->identifier, $metadata)
+                ? $this->securityEpoch : self::nextSecurityEpoch($this->securityEpoch),
         );
     }
 
