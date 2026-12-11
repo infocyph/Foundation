@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutResult;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
@@ -54,9 +56,9 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
      * @throws \Throwable
      */
     #[\Override]
-    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): ?int
+    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): LockoutResult
     {
-        return $this->intOrNull($this->connection()->transaction(function (Connection $connection) use ($accountId, $reason, $until): ?int {
+        $result = $this->connection()->transaction(function (Connection $connection) use ($accountId, $reason, $until): LockoutResult {
             if (!$this->lockAccountIdentity($connection, $accountId)) {
                 throw new \RuntimeException('Lockout account identity conflicts with another exact account.');
             }
@@ -67,7 +69,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             ];
             $table = $this->table('lockouts');
             if ($connection->table($table)->insertIfAbsentAny($record)) {
-                return $until;
+                return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
             }
 
             $query = $connection->table($table)->where('account_id', '=', $accountId);
@@ -78,13 +80,20 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
 
             $current = $this->intOrNull($row['until_at'] ?? null);
             if ($current === null || ($until !== null && $until <= $current)) {
-                return $current;
+                $storedReason = LockoutReason::from($this->string($row['reason'] ?? null));
+
+                return new LockoutResult(LockoutStatus::LOCKED, $accountId, $storedReason, $current, code: 'account_locked');
             }
 
             $query->update(['reason' => $reason->value, 'until_at' => $until]);
 
-            return $until;
-        }, 3));
+            return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
+        }, 3);
+        if (!$result instanceof LockoutResult) {
+            throw new \LogicException('Unexpected lockout transaction result.');
+        }
+
+        return $result;
     }
 
     /**

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutResult;
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
@@ -53,16 +55,16 @@ final class InMemoryLockoutStore implements LockoutStoreInterface
     }
 
     #[\Override]
-    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): ?int
+    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): LockoutResult
     {
         $current = $this->locks[$accountId] ?? null;
         if ($current !== null && ($current['until'] === null || ($until !== null && $until <= $current['until']))) {
-            return $current['until'];
+            return new LockoutResult(LockoutStatus::LOCKED, $accountId, $current['reason'], $current['until'], code: 'account_locked');
         }
 
         $this->locks[$accountId] = ['reason' => $reason, 'until' => $until];
 
-        return $until;
+        return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
     }
 
     #[\Override]

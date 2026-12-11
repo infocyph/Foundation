@@ -2542,3 +2542,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B07c / EP05 — Index exact permission-assignment owners
 
 - PERF-06, STRUCT-05, DATA-01, SEC-01: build a per-query membership set once instead of scanning the complete requested role list for every returned assignment. Require the returned owner to be a string before set lookup, preserving strict identity (including distinct numeric-string spellings), existing physical table prefixes, exact permission identity and deduplication. Extend the prefixed SQLite regression with overlapping roles, duplicate input and distinct numeric-string identities. No new production types or dependencies; hosted verification pending, no measured throughput claim.
+
+### EP08ca.11 — Report the authoritative retained lockout restriction
+
+- Return the existing LockoutResult from native and memory lockout stores, including the actual persisted reason and effective deadline from the same owning mutation. Manager reports that effective reason and deadline and keeps the requested reason separately in audit metadata. Document manager null as configured temporary duration versus store null as indefinite; preserve existing caller admission policy and direct store indefinite support. Shared memory/SQLite tests assert stronger finite and indefinite retained reasons. Custom store signature changes are intentional under clean-break policy. No new production type, dependency, gate or suppression. Hosted verification pending; cross-cache/database unlock atomicity is not claimed.

@@ -461,18 +461,22 @@ it('never shortens an existing lockout through a later lock request', function (
 
     $manual = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE;
     $automatic = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS;
-    expect($store->lock('owner', $manual, 300))->toBe(300)
-        ->and($store->lock('owner', $automatic, 150))->toBe(300);
+    expect($store->lock('owner', $manual, 300)->lockedUntil)->toBe(300);
+    $retained = $store->lock('owner', $automatic, 150);
+    expect($retained->lockedUntil)->toBe(300)
+        ->and($retained->reason)->toBe($manual);
     $clock->advance(100);
     expect($store->isLocked('owner'))->toBeTrue()
-        ->and($store->lock('owner', $automatic, 400))->toBe(400)
-        ->and($store->lock('owner', $manual))->toBeNull()
-        ->and($store->lock('owner', $automatic, 500))->toBeNull();
+        ->and($store->lock('owner', $automatic, 400)->lockedUntil)->toBe(400)
+        ->and($store->lock('owner', $manual)->lockedUntil)->toBeNull();
+    $indefinite = $store->lock('owner', $automatic, 500);
+    expect($indefinite->lockedUntil)->toBeNull()
+        ->and($indefinite->reason)->toBe($manual);
     $clock->advance(500);
     expect($store->isLocked('owner'))->toBeTrue();
     $store->unlock('owner');
     expect($store->isLocked('owner'))->toBeFalse()
-        ->and($store->lock('owner', $automatic, 800))->toBe(800);
+        ->and($store->lock('owner', $automatic, 800)->lockedUntil)->toBe(800);
     $clock->advance(100);
     expect($store->isLocked('owner'))->toBeFalse();
 })->with(['memory', 'sqlite']);

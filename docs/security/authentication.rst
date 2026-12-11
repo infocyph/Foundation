@@ -342,9 +342,11 @@ later concurrent lock remain possible and an operator may retry unlock.
 Repeated lock requests cannot shorten the existing deadline or replace an
 indefinite restriction with a temporary one. Explicit unlock is required to
 remove the stronger restriction. Custom lockout stores must return the
-effective deadline from ``lock()`` (null means indefinite); the request's
-reason remains the audit event reason, not a claim that an older persisted
-reason was replaced.
+effective reason and deadline from ``lock()`` as a ``LockoutResult`` (null
+means indefinite at the store boundary). The manager's null deadline requests
+the configured temporary duration; its result reports the persisted reason
+and deadline. Audit metadata records the requested reason separately from
+``effective_reason``.
 
 Passkey authentication checks the same authoritative lockout owner while
 accepting the credential revision at the verified account epoch. A locked
