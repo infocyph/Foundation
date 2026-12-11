@@ -76,6 +76,7 @@ final readonly class AuthSchema implements Migration
             $table->string('identifier', 255)->unique();
             $table->string('status', 32)->index();
             $table->text('password_hash')->nullable();
+            $table->bigInteger('security_epoch')->default(1);
             $table->json('metadata')->nullable();
         });
     }

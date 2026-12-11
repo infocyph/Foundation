@@ -652,3 +652,13 @@ explicitly. Do not disable constraints or retry an uncertain claim.
 Catalog preflight remains live; performance qualification is still required.
 DBLayer 6.3 introduced versioned query-result cache identities; quiesce older
 workers and invalidate obsolete result caches at cutover from pre-6.3 versions.
+
+Account security epoch (candidate schema)
+-----------------------------------------
+
+The account table now requires a positive ``security_epoch`` column.
+For retained accounts, explicitly provision this column with initial value 1
+in the migrated current-layout schema. Password and account-status changes
+advance the persisted epoch; login password rehash does not. Account providers
+must implement ``securityEpoch()``. Session and token epoch binding is a
+separate mandatory migration step before the candidate can be activated.

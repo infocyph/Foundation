@@ -176,6 +176,8 @@ it('rejects disabled accounts disabled clients and revoked authorizations', func
                     #[\Override]
                     public function passwordHash(): ?string { return null; }
                     #[\Override]
+                    public function securityEpoch(): int { return 1; }
+                    #[\Override]
                     public function status(): AccountStatus { return AccountStatus::DISABLED; }
                 } : null;
             }

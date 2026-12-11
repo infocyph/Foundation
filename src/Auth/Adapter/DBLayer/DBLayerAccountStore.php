@@ -60,7 +60,10 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
                 return false;
             }
 
-            return hash_equals($stored, $passwordHash) || $query->update(['password_hash' => $passwordHash]) === 1;
+            return $query->update([
+                'password_hash' => $passwordHash,
+                'security_epoch' => Account::nextSecurityEpoch($this->int($row['security_epoch'] ?? null)),
+            ]) === 1;
         }, 3) === true;
     }
 
@@ -139,7 +142,29 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function save(AccountInterface $account): void
     {
-        $this->upsertRecord('accounts', 'id', $this->accountRecord($account));
+        $record = $this->accountRecord($account);
+        $this->connection()->transaction(function (Connection $connection) use ($record, $account): void {
+            $table = $this->table('accounts');
+            if ($connection->table($table)->insertIfAbsentAny($record)) {
+                return;
+            }
+
+            $query = $connection->table($table)->where('id', '=', $account->id());
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $account->id()) {
+                throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
+            }
+
+            $actual = $this->mapAccount($row);
+            $epoch = $actual->securityEpoch();
+            if ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash()) {
+                $epoch = Account::nextSecurityEpoch($epoch);
+            }
+            $updates = $record;
+            unset($updates['id']);
+            $updates['security_epoch'] = $epoch;
+            $query->update($updates);
+        }, 3);
     }
 
     /**
@@ -165,7 +190,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function updatePasswordHash(string $accountId, string $passwordHash): void
     {
-        $this->updateExact($accountId, ['password_hash' => $passwordHash]);
+        $this->updateExact($accountId, ['password_hash' => $passwordHash], true);
     }
 
     /**
@@ -178,7 +203,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     #[\Override]
     public function updateStatus(string $accountId, AccountStatus $status): void
     {
-        $this->updateExact($accountId, ['status' => $status->value]);
+        $this->updateExact($accountId, ['status' => $status->value], true);
     }
 
     /** @return array<string, mixed> */
@@ -190,6 +215,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             'status' => $account->status()->value,
             'password_hash' => $account->passwordHash(),
             'metadata' => DBLayerJson::encode($account->metadata()),
+            'security_epoch' => 1,
         ];
     }
 
@@ -204,6 +230,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             status: AccountStatus::from($this->string($row['status'] ?? AccountStatus::ACTIVE->value, AccountStatus::ACTIVE->value)),
             passwordHash: $this->stringOrNull($row['password_hash'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
+            securityEpoch: $this->int($row['security_epoch'] ?? null),
         );
     }
 
@@ -218,6 +245,8 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     private function matchesLoginSnapshot(AccountInterface $actual, AccountInterface $expected): bool
     {
         return $actual->status() === AccountStatus::ACTIVE
+            && $actual->securityEpoch() > 0
+            && $actual->securityEpoch() === $expected->securityEpoch()
             && $actual->identifier() === $expected->identifier()
             && $actual->passwordHash() === $expected->passwordHash()
             && $actual->metadata() === $expected->metadata();
@@ -227,14 +256,19 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @param array<string,mixed> $values
      * @throws \Throwable
      */
-    private function updateExact(string $accountId, array $values): void
+    private function updateExact(string $accountId, array $values, bool $invalidate = false): void
     {
-        $this->connection()->transaction(function (Connection $connection) use ($accountId, $values): void {
+        $this->connection()->transaction(function (Connection $connection) use ($accountId, $values, $invalidate): void {
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
-            if ($row !== null && ($row['id'] ?? null) === $accountId) {
-                $query->update($values);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $accountId) {
+                return;
             }
+
+            if ($invalidate && ($values['status'] ?? null) !== ($row['status'] ?? null)) {
+                $values['security_epoch'] = Account::nextSecurityEpoch($this->int($row['security_epoch'] ?? null));
+            }
+            $query->update($values);
         }, 3);
     }
 
@@ -261,7 +295,11 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             $metadata['verified_at'] = $verifiedAt;
 
-            return $query->update(['status' => $status->value, 'metadata' => DBLayerJson::encode($metadata)]) === 1;
+            return $query->update([
+                'status' => $status->value,
+                'metadata' => DBLayerJson::encode($metadata),
+                'security_epoch' => $status === $account->status() ? $account->securityEpoch() : Account::nextSecurityEpoch($account->securityEpoch()),
+            ]) === 1;
         }, 3) === true;
     }
 }

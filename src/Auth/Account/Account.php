@@ -16,6 +16,7 @@ final readonly class Account implements AccountInterface
         private AccountStatus $status = AccountStatus::ACTIVE,
         private ?string $passwordHash = null,
         private array $metadata = [],
+        private int $securityEpoch = 1,
     ) {}
 
     #[\Override]
@@ -42,6 +43,22 @@ final readonly class Account implements AccountInterface
         return $this->passwordHash;
     }
 
+    /** @throws \OverflowException */
+    public static function nextSecurityEpoch(int $epoch): int
+    {
+        if ($epoch < 1 || $epoch === PHP_INT_MAX) {
+            throw new \OverflowException('Account security epoch cannot be advanced.');
+        }
+
+        return $epoch + 1;
+    }
+
+    #[\Override]
+    public function securityEpoch(): int
+    {
+        return $this->securityEpoch;
+    }
+
     #[\Override]
     public function status(): AccountStatus
     {
@@ -59,10 +76,12 @@ final readonly class Account implements AccountInterface
             status: $this->status,
             passwordHash: $this->passwordHash,
             metadata: $metadata,
+            securityEpoch: $this->securityEpoch,
         );
     }
 
-    public function withPasswordHash(string $passwordHash): self
+    /** @throws \OverflowException */
+    public function withPasswordHash(string $passwordHash, bool $invalidate = true): self
     {
         return new self(
             id: $this->id,
@@ -70,9 +89,11 @@ final readonly class Account implements AccountInterface
             status: $this->status,
             passwordHash: $passwordHash,
             metadata: $this->metadata,
+            securityEpoch: $invalidate ? self::nextSecurityEpoch($this->securityEpoch) : $this->securityEpoch,
         );
     }
 
+    /** @throws \OverflowException */
     public function withStatus(AccountStatus $status): self
     {
         return new self(
@@ -81,6 +102,7 @@ final readonly class Account implements AccountInterface
             status: $status,
             passwordHash: $this->passwordHash,
             metadata: $this->metadata,
+            securityEpoch: $status === $this->status ? $this->securityEpoch : self::nextSecurityEpoch($this->securityEpoch),
         );
     }
 }

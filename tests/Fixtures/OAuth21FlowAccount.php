@@ -36,6 +36,12 @@ final readonly class OAuth21FlowAccount implements AccountInterface
     }
 
     #[\Override]
+    public function securityEpoch(): int
+    {
+        return 1;
+    }
+
+    #[\Override]
     public function status(): AccountStatus
     {
         return AccountStatus::ACTIVE;

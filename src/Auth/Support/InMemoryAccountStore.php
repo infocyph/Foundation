@@ -20,7 +20,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
      */
     private array $accounts = [];
 
-    /** @throws \LogicException */
+    /** @throws \LogicException|\OverflowException */
     #[\Override]
     public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, #[\SensitiveParameter] ?string $rehash = null): bool
     {
@@ -30,6 +30,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         $actual = $this->accounts[$expected->id()] ?? null;
         if (!$actual instanceof Account || $expected->id() !== $session->accountId
             || $expected->status() !== AccountStatus::ACTIVE || $actual->status() !== AccountStatus::ACTIVE
+            || $actual->securityEpoch() < 1 || $actual->securityEpoch() !== $expected->securityEpoch()
             || $actual->identifier() !== $expected->identifier() || $actual->passwordHash() === null
             || $actual->passwordHash() !== $expected->passwordHash() || $actual->metadata() !== $expected->metadata()
         ) {
@@ -41,12 +42,13 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
 
         $sessions->create($session);
         if ($rehash !== null) {
-            $this->accounts[$expected->id()] = $actual->withPasswordHash($rehash);
+            $this->accounts[$expected->id()] = $actual->withPasswordHash($rehash, false);
         }
 
         return true;
     }
 
+    /** @throws \OverflowException */
     #[\Override]
     public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash): bool
     {
@@ -61,6 +63,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         return true;
     }
 
+    /** @throws \OverflowException */
     #[\Override]
     public function createIfAbsent(AccountInterface $account): bool
     {
@@ -68,7 +71,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             return false;
         }
 
-        $this->accounts[$account->id()] = $account;
+        $this->save($account);
 
         return true;
     }
@@ -91,7 +94,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         return null;
     }
 
-    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException */
+    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException|\OverflowException */
     #[\Override]
     public function markVerified(string $accountId, int $verifiedAt): void
     {
@@ -106,6 +109,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         $this->accounts[$accountId] = $updated;
     }
 
+    /** @throws \OverflowException */
     #[\Override]
     public function markVerifiedForEmail(string $accountId, string $email, int $verifiedAt): bool
     {
@@ -136,10 +140,19 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         return true;
     }
 
+    /** @throws \OverflowException */
     #[\Override]
     public function save(AccountInterface $account): void
     {
-        $this->accounts[$account->id()] = $account;
+        $actual = $this->accounts[$account->id()] ?? null;
+        $epoch = $actual?->securityEpoch() ?? 1;
+        if ($actual !== null && ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash())) {
+            $epoch = Account::nextSecurityEpoch($epoch);
+        }
+
+        $this->accounts[$account->id()] = new Account(
+            $account->id(), $account->identifier(), $account->status(), $account->passwordHash(), $account->metadata(), $epoch,
+        );
     }
 
     /** @throws \Infocyph\Foundation\Auth\Exception\StorageException */
@@ -150,7 +163,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         $this->accounts[$accountId] = $account->withMetadata($metadata);
     }
 
-    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException */
+    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException|\OverflowException */
     #[\Override]
     public function updatePasswordHash(string $accountId, string $passwordHash): void
     {
@@ -158,7 +171,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         $this->accounts[$accountId] = $account->withPasswordHash($passwordHash);
     }
 
-    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException */
+    /** @throws \Infocyph\Foundation\Auth\Exception\StorageException|\OverflowException */
     #[\Override]
     public function updateStatus(string $accountId, AccountStatus $status): void
     {

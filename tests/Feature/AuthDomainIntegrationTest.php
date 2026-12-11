@@ -687,6 +687,10 @@ it('commits a login session only against the current verified account snapshot',
     expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse()
         ->and($sessions->find('session'))->toBeNull();
     $accounts->updatePasswordHash('owner', 'verified');
+    expect($accounts->commitLogin($expected, $session, $sessions))->toBeFalse();
+    $expected = $accounts->findById('owner');
+    \PHPUnit\Framework\Assert::assertNotNull($expected);
+    expect($expected->securityEpoch())->toBe(5);
     $occupied = new AuthSession('session', 'other-owner', null, 100, 100, 200);
     $sessions->create($occupied);
     expect($accounts->commitLogin($expected, $session, $sessions, 'rehash'))->toBeFalse()
@@ -695,7 +699,8 @@ it('commits a login session only against the current verified account snapshot',
     $sessions->revoke('session');
     expect($accounts->commitLogin($expected, $session, $sessions, 'rehash'))->toBeTrue()
         ->and($sessions->find('session'))->toBe($session)
-        ->and($accounts->findById('owner')?->passwordHash())->toBe('rehash');
+        ->and($accounts->findById('owner')?->passwordHash())->toBe('rehash')
+        ->and($accounts->findById('owner')?->securityEpoch())->toBe(5);
 });
 
 it('claims account identities without overwriting an existing credential', function (): void {

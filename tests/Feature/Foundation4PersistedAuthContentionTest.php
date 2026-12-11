@@ -446,6 +446,10 @@ it('commits one persisted auth transition across independent competing processes
         expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeFalse()
             ->and($sessions->find($loginSession->id))->toBeNull();
         $accounts->updatePasswordHash('login-cas', 'verified');
+        expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions))->toBeFalse();
+        $expectedLogin = $accounts->findById('login-cas');
+        \PHPUnit\Framework\Assert::assertNotNull($expectedLogin);
+        expect($expectedLogin->securityEpoch())->toBe(5);
         $sessions->create(new AuthSession($loginSession->id, 'owner', null, $now, $now, $now + 300));
         expect(fn() => $accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))
             ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
@@ -457,7 +461,8 @@ it('commits one persisted auth transition across independent competing processes
             ->and($accounts->findById('login-cas')?->passwordHash())->toBe('verified');
         expect($accounts->commitLogin($expectedLogin, $loginSession, $sessions, 'rehash'))->toBeTrue()
             ->and($sessions->find($loginSession->id)?->accountId)->toBe('login-cas')
-            ->and($accounts->findById('login-cas')?->passwordHash())->toBe('rehash');
+            ->and($accounts->findById('login-cas')?->passwordHash())->toBe('rehash')
+            ->and($accounts->findById('login-cas')?->securityEpoch())->toBe(5);
 
         $accounts->save(new Account('password-cas', 'password-cas@example.test', passwordHash: 'before'));
         expect($accounts->compareAndSwapPasswordHash('PASSWORD-CAS', 'before', 'wrong'))->toBeFalse()
