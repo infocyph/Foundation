@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Mfa;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
-use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
@@ -212,8 +212,12 @@ final readonly class MfaManager
     }
 
     /** @param array<string, mixed> $context */
-    public function verifyChallenge(string $challengeId, #[\SensitiveParameter] string $code, array $context = [], ?AuthSession $session = null): MfaChallengeResult
-    {
+    public function verifyChallenge(
+        string $challengeId,
+        #[\SensitiveParameter] string $code,
+        array $context = [],
+        ?AuthSession $session = null,
+    ): MfaChallengeResult {
         $challenge = $this->challenge($this->ttl->get($this->challengeKey($challengeId)));
 
         if (!$challenge instanceof MfaChallenge || $challenge->id !== $challengeId) {
@@ -252,7 +256,7 @@ final readonly class MfaManager
             );
         }
 
-        if (!$this->challengeAccepted($challenge, $session)) {
+        if (!$this->challengeAccepted($consumed, $session)) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
         $this->markSatisfied($session);
@@ -270,8 +274,12 @@ final readonly class MfaManager
     }
 
     /** @param array<string, mixed> $context */
-    public function verifyRecoveryCode(string $accountId, #[\SensitiveParameter] string $code, array $context = [], ?AuthSession $session = null): MfaChallengeResult
-    {
+    public function verifyRecoveryCode(
+        string $accountId,
+        #[\SensitiveParameter] string $code,
+        array $context = [],
+        ?AuthSession $session = null,
+    ): MfaChallengeResult {
         $epoch = $this->acceptedEpoch($accountId, $session);
         if ($epoch === null || !$this->hasEnabledPrimaryFactor($accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'recovery_code_unavailable', context: $context);
@@ -334,8 +342,10 @@ final readonly class MfaManager
 
     private function challengeAccepted(MfaChallenge $challenge, ?AuthSession $session): bool
     {
-        return $challenge->sessionBinding === ($session === null ? null : $this->sessionBinding($session))
-            && $this->acceptedEpoch($challenge->accountId, $session) === $challenge->securityEpoch;
+        $bound = $challenge->sessionBinding;
+        $matches = $session === null ? $bound === null : $bound !== null && hash_equals($bound, $this->sessionBinding($session));
+
+        return $matches && $this->acceptedEpoch($challenge->accountId, $session) === $challenge->securityEpoch;
     }
 
     private function challengeKey(string $challengeId): string

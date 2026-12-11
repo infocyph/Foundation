@@ -111,6 +111,7 @@ it('rejects noninteger and inconsistent MFA challenge timestamps and unbound epo
         'security_epoch' => 1,
         'session_binding' => null,
     ];
+    /** @var \Closure(array<string, mixed>): ?\Infocyph\Foundation\Auth\Mfa\MfaChallenge $decode */
     $decode = static fn(array $value): ?\Infocyph\Foundation\Auth\Mfa\MfaChallenge
         => \Infocyph\Foundation\Auth\Mfa\MfaChallenge::fromArray($value);
     expect($decode($payload)?->securityEpoch)->toBe(1)
