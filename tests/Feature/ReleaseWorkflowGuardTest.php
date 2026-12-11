@@ -183,10 +183,13 @@ it('gates extended integration on explicit same-repository qualification without
 
     expect($workflow['on'])->toHaveKey('workflow_dispatch')
         ->and(foundationStringMap($jobs['phpforge']['with'] ?? null)['run_benchmark'] ?? null)->toBeFalse();
-    foreach (['infbyte-module-lifecycle', 'runtime-hosts', 'talkingbytes-mailpit', 'talkingbytes-grpc', 'redis-cluster', 'documentation'] as $job) {
+    foreach (['infbyte-module-lifecycle', 'runtime-hosts', 'talkingbytes-mailpit', 'talkingbytes-grpc', 'redis-cluster'] as $job) {
         expect($jobs[$job]['if'] ?? null)->toBe($gate)
             ->and($jobs['release']['needs'])->toContain($job);
     }
+    expect($jobs['documentation']['if'] ?? null)->toBe("github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)")
+        ->and($jobs['release']['needs'])->toContain('documentation')
+        ->and($jobs['documentation'])->not->toHaveKey('continue-on-error');
     foreach (['phpforge', 'production-consumer', 'remediation-regressions', 'risk-provider-wire', 'risk-host-qualification'] as $job) {
         expect($jobs[$job])->not->toHaveKey('if');
     }
