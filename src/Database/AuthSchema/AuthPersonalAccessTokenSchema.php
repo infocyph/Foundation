@@ -61,6 +61,7 @@ final readonly class AuthPersonalAccessTokenSchema implements Migration
                 $table->string('token_id', 128)->primary();
                 $table->string('subject_hash', 64)->index();
                 $table->text('subject');
+                $table->bigInteger('security_epoch')->default(0);
                 $table->string('name', 255);
                 $table->json('abilities');
                 $table->bigInteger('created_at')->index();

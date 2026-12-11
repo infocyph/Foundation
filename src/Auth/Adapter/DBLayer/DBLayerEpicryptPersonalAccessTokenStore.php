@@ -8,12 +8,35 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenUsageStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
 final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStore implements
     PersonalAccessTokenStoreInterface,
     PersonalAccessTokenUsageStoreInterface
 {
     private const int TRANSACTION_ATTEMPTS = 3;
+
+    /** @throws \Throwable */
+    public function bindAccountEpoch(PersonalAccessTokenRecord $record, int $securityEpoch, AccountProviderInterface $accounts): bool
+    {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($record, $securityEpoch): bool {
+            if (!$this->lockEligibleAccount($connection, $record->subject, $securityEpoch)) {
+                return false;
+            }
+
+            $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $record->tokenId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || $this->int($row['security_epoch'] ?? null) !== 0
+                || ($row['subject_hash'] ?? null) !== $this->subjectHash($record->subject)
+                || $this->map($row) != $record || $record->revokedAt !== null
+            ) {
+                return false;
+            }
+
+            return $query->where('security_epoch', '=', 0)->whereNull('revoked_at')
+                ->update(['security_epoch' => $securityEpoch]) === 1;
+        }, self::TRANSACTION_ATTEMPTS) === true;
+    }
 
     /**
      * @throws \LogicException
@@ -35,6 +58,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
                 'token_id' => $record->tokenId,
                 'subject_hash' => $this->subjectHash($record->subject),
                 'subject' => $record->subject,
+                'security_epoch' => 0,
                 'name' => $record->name,
                 'abilities' => DBLayerJson::encodeList($record->abilities),
                 'created_at' => $record->createdAt,

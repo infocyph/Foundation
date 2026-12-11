@@ -104,6 +104,9 @@ final readonly class AuthSchemaInstaller
         if ($this->oauthEnabled) {
             $requiredColumns[] = [$this->tables->oauthAuthorizations(), 'security_epoch'];
         }
+        if ($this->personalAccessTokensEnabled) {
+            $requiredColumns[] = [$this->tables->personalAccessTokens(), 'security_epoch'];
+        }
         foreach ($requiredColumns as [$table, $column]) {
             if ($schema->hasTable($table) && !$schema->hasColumn($table, $column)) {
                 $missingColumns[] = $table . '.' . $column;

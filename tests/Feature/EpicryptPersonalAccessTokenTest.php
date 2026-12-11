@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
 use Infocyph\Epicrypt\Certificate\KeyPairGenerator;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -30,6 +34,7 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
             ],
         ],
         'auth' => [
+            'drivers' => ['storage' => 'database'],
             'personal_access_tokens' => [
                 'enabled' => true,
                 'issuer' => 'https://issuer.example.test',
@@ -57,8 +62,19 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
         $app->container()->withinScope('webrick.request', static function () use ($app): void {
             $app->make(AuthSchemaInstaller::class)->install();
 
+            $accounts = $app->make(AccountProviderInterface::class);
+            if (!$accounts instanceof DBLayerAccountStore) {
+                throw new \LogicException('Expected database account ownership.');
+            }
+            $account = new Account('account-1', 'pat@example.test');
+            expect($accounts->createIfAbsent($account))->toBeTrue();
             $tokens = $app->make(PersonalAccessTokenManager::class);
+            $store = $app->make(DBLayerEpicryptPersonalAccessTokenStore::class);
             $first = $tokens->issue('account-1', 'automation', ['orders.read']);
+            expect($store->bindAccountEpoch($first->record, 0, $accounts))->toBeFalse()
+                ->and($store->bindAccountEpoch($first->record, 2, $accounts))->toBeFalse()
+                ->and($store->bindAccountEpoch($first->record, $account->securityEpoch(), $accounts))->toBeTrue()
+                ->and($store->bindAccountEpoch($first->record, $account->securityEpoch(), $accounts))->toBeFalse();
             $verified = $tokens->verify($first->token);
 
             expect($verified->accepted())->toBeTrue()
@@ -73,6 +89,7 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
                 [$first->record->tokenId],
             )[0] ?? null;
             expect($row)->toBeArray()
+                ->and($row['security_epoch'] ?? null)->toEqual(1)
                 ->and(json_encode($row, JSON_THROW_ON_ERROR))->not->toContain($first->token);
 
             $revoked = $tokens->revoke($first->record->tokenId, 'account-1');
