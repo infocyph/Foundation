@@ -266,41 +266,57 @@ final readonly class ProductionSecurityValidator
             }
             $replay = ValueNormalizer::associativeArray($definition['replay'] ?? []);
             if (!ValueNormalizer::bool($replay['enabled'] ?? null, $profile === $default)) {
-                continue;
-            }
-
-            $store = $this->string($replay['store'] ?? null)
-                ?? $this->string($this->config->get('cache.default'));
-            if ($store === null || !$this->config->has('cache.stores.' . $store)) {
-                $issues[] = new ConfigIssue(
-                    sprintf('Webhook replay profile "%s" requires a configured CacheLayer store.', $profile),
-                    'communication.webhooks.inbound.' . $profile . '.replay.store',
-                );
+                if ($profile === $default) {
+                    $issues[] = new ConfigIssue(
+                        'Production WebhookReceiver requires replay protection.',
+                        'communication.webhooks.inbound.' . $profile . '.replay.enabled',
+                    );
+                }
 
                 continue;
             }
 
-            try {
-                $this->state->assertCacheStore(
-                    $store,
-                    sprintf('Webhook replay profile "%s"', $profile),
-                    $this->state->requiredSecurityScope(),
-                    true,
-                );
-            } catch (ConfigurationException $exception) {
-                $issues[] = new ConfigIssue(
-                    $exception->getMessage(),
-                    'communication.webhooks.inbound.' . $profile . '.replay.store',
-                );
-            }
+            $this->validateWebhookStore($profile, $replay, $issues);
+        }
+    }
 
-            $storeDefinition = ValueNormalizer::associativeArray($this->config->get('cache.stores.' . $store, []));
-            if (($storeDefinition['fail_open'] ?? true) !== false) {
-                $issues[] = new ConfigIssue(
-                    sprintf('Webhook replay store "%s" must be fail-closed in production.', $store),
-                    'cache.stores.' . $store . '.fail_open',
-                );
-            }
+    /**
+     * @param array<string,mixed> $replay
+     * @param list<ConfigIssue> $issues
+     */
+    private function validateWebhookStore(string $profile, array $replay, array &$issues): void
+    {
+        $store = $this->string($replay['store'] ?? null)
+            ?? $this->string($this->config->get('cache.default'));
+        if ($store === null || !$this->config->has('cache.stores.' . $store)) {
+            $issues[] = new ConfigIssue(
+                sprintf('Webhook replay profile "%s" requires a configured CacheLayer store.', $profile),
+                'communication.webhooks.inbound.' . $profile . '.replay.store',
+            );
+
+            return;
+        }
+
+        try {
+            $this->state->assertCacheStore(
+                $store,
+                sprintf('Webhook replay profile "%s"', $profile),
+                $this->state->requiredSecurityScope(),
+                true,
+            );
+        } catch (ConfigurationException $exception) {
+            $issues[] = new ConfigIssue(
+                $exception->getMessage(),
+                'communication.webhooks.inbound.' . $profile . '.replay.store',
+            );
+        }
+
+        $storeDefinition = ValueNormalizer::associativeArray($this->config->get('cache.stores.' . $store, []));
+        if (($storeDefinition['fail_open'] ?? true) !== false) {
+            $issues[] = new ConfigIssue(
+                sprintf('Webhook replay store "%s" must be fail-closed in production.', $store),
+                'cache.stores.' . $store . '.fail_open',
+            );
         }
     }
 }

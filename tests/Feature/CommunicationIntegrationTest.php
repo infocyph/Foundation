@@ -492,3 +492,17 @@ it('uses the same default replay store at production readiness and receiver comp
     $messages = array_map(static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->message, new ProductionSecurityValidator($config)->validate());
     expect(implode('; ', $messages))->toContain('host-visible');
 })->with([null, '', '   ', false]);
+
+it('reports disabled default inbound replay protection during production readiness', function (): void {
+    $config = new ConfigRepository([
+        'app' => ['env' => 'production', 'capabilities' => ['communication']],
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'partner',
+            'inbound' => ['partner' => ['secret' => 'test-webhook-key', 'replay' => ['enabled' => false]]],
+        ]],
+    ]);
+    $issues = new ProductionSecurityValidator($config)->validate();
+    $keys = array_map(static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->key, $issues);
+    expect($keys)->toContain('communication.webhooks.inbound.partner.replay.enabled')
+        ->and(fn() => new CommunicationProfiles($config)->webhookReceiver())->toThrow(LogicException::class, 'replay protection');
+});

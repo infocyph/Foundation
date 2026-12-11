@@ -2606,3 +2606,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B13a.10 — Require explicit Composer ownership at activation
 
 - DATA-01, OPS-07: installation already promotes transitive optional packages to direct root ownership, but enable previously accepted them based solely on installed version. Enforce the same ownership requirement at activation so unrelated package removal cannot silently invalidate an enabled feature. Preserve compatible version checks and conditional prerequisite validation; direct but absent packages still block. Add transitive-to-direct reconciliation control. Intentional lifecycle contract tightening; hosted verification pending, no dependency or gate changes.
+
+### B16R07o — Detect disabled default production webhook replay at readiness
+
+- SEC-01, CONFIG-04: readiness previously skipped a disabled default inbound replay profile even though the production receiver rejects it. Report the same violation at preflight, while preserving optional non-default profile handling and native store topology checks. Separate profile admission from existing store qualification to keep cognitive complexity bounded. Add readiness/receiver parity regression for an explicit disabled named default. No new production class or dependency; hosted verification pending.
