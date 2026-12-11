@@ -721,3 +721,27 @@ it('claims account identities without overwriting an existing credential', funct
         ->and($accounts->findById('owner')?->passwordHash())->toBe('original')
         ->and($accounts->findById('other'))->toBeNull();
 });
+
+it('rejects a targeted passkey assertion after account epoch changes without changing credential usage', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('passkey-epoch@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $store = $app->make(\Infocyph\Foundation\Auth\Passkey\PasskeyCredentialStoreInterface::class);
+        $store->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('key', $account->id(), 'opaque', null, 'public-key', 0, [], time()));
+        $challenge = $services->passkeys()->startAuthentication($account->id())->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($challenge);
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($account->id(), 'reset');
+        $stale = $services->passkeys()->finishAuthentication(new PasskeyAuthenticationResult($challenge->id, 'opaque', '', '', ''));
+        expect($stale->successful())->toBeFalse()
+            ->and($store->findByCredentialId('opaque')?->revision)->toBe(0);
+        $fresh = $services->passkeys()->startAuthentication($account->id())->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($fresh);
+        $verified = $services->passkeys()->finishAuthentication(new PasskeyAuthenticationResult($fresh->id, 'opaque', '', '', ''));
+        expect($verified->successful())->toBeTrue()
+            ->and($verified->verification?->securityEpoch)->toBe(2)
+            ->and($store->findByCredentialId('opaque')?->revision)->toBe(1);
+    });
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Otp;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
@@ -27,7 +28,7 @@ use Infocyph\OTP\ValueObjects\PasskeyCeremony;
  */
 final readonly class OtpPasskeyService implements PasskeyServiceInterface
 {
-    private const string AUTHENTICATION_BINDING = 'foundation:passkey:authentication:v1';
+    private const string AUTHENTICATION_BINDING = 'foundation:passkey:authentication:v2';
 
     public function __construct(
         private Passkey $passkey,
@@ -58,9 +59,24 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
             );
         }
 
+        $account = $this->accounts->findById($credential->accountId);
+        if ($account === null || $account->id() !== $credential->accountId || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_account_ineligible');
+        }
+
+        $prefix = substr($result->challengeId, 0, 2);
+        $binding = match ($prefix) {
+            'a.' => $this->authenticationBinding($account->id(), $account->securityEpoch()),
+            'd.' => self::AUTHENTICATION_BINDING,
+            default => null,
+        };
+        if ($binding === null) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_challenge_invalid');
+        }
+
         $verification = $this->passkey->finishAuthentication(
-            binding: self::AUTHENTICATION_BINDING,
-            ceremonyId: $result->challengeId,
+            binding: $binding,
+            ceremonyId: substr($result->challengeId, 2),
             credentialRecordJson: $this->credentialRecordJson($credential),
             credentialJson: $credentialJson,
             now: $this->clock->now(),
@@ -82,6 +98,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
             ],
             credentialRecordJson: $verification->credentialRecordJson,
             expectedRevision: $credential->revision,
+            securityEpoch: $account->securityEpoch(),
         );
     }
 
@@ -139,22 +156,29 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
     {
         $records = [];
         $userHandle = null;
+        $binding = self::AUTHENTICATION_BINDING;
 
         if ($accountId !== null) {
-            $records = $this->activeCredentialRecords($accountId);
+            $account = $this->accounts->findById($accountId);
+            $epoch = $account !== null && $account->id() === $accountId && $account->status() === AccountStatus::ACTIVE
+                ? $account->securityEpoch() : 0;
+            if ($epoch > 0) {
+                $records = $this->activeCredentialRecords($accountId);
+            }
             $userHandle = $this->userHandle($accountId);
+            $binding = $this->authenticationBinding($accountId, $epoch);
         }
 
         $now = $this->clock->now();
         $ceremony = $this->passkey->beginAuthentication(
-            binding: self::AUTHENTICATION_BINDING,
+            binding: $binding,
             credentialRecordsJson: $records,
             userHandle: $userHandle,
             now: $now,
             runwire: CacheRunwire::current(),
         );
 
-        return $this->challenge($ceremony, $accountId, $now);
+        return $this->challenge($ceremony, $accountId, $now, $accountId === null ? 'd.' : 'a.');
     }
 
     /**
@@ -212,10 +236,15 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         return $records;
     }
 
+    private function authenticationBinding(string $accountId, int $securityEpoch): string
+    {
+        return self::AUTHENTICATION_BINDING . ':' . hash('sha3-256', $accountId) . ':' . $securityEpoch;
+    }
+
     /**
      * @throws \RuntimeException
      */
-    private function challenge(PasskeyCeremony $ceremony, ?string $accountId, int $issuedAt): PasskeyChallenge
+    private function challenge(PasskeyCeremony $ceremony, ?string $accountId, int $issuedAt, string $prefix = ''): PasskeyChallenge
     {
         $options = json_decode($ceremony->optionsJson, true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($options)) {
@@ -225,7 +254,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         $challenge = $options['challenge'] ?? '';
 
         return new PasskeyChallenge(
-            id: $ceremony->id,
+            id: $prefix . $ceremony->id,
             accountId: $accountId,
             purpose: $ceremony->type,
             challenge: is_string($challenge) ? $challenge : '',

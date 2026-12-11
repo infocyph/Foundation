@@ -11,6 +11,7 @@ use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
@@ -25,6 +26,7 @@ final readonly class PasskeyManager
         private AuditEventStoreInterface $audit,
         private AuthNotifierInterface $notifier,
         private AuthIdGeneratorInterface $ids,
+        private AccountProviderInterface $accounts,
         private ?LockoutManager $lockouts = null,
         private ClockInterface $clock = new SystemClock(),
     ) {}
@@ -220,6 +222,8 @@ final readonly class PasskeyManager
             $verification->credentialId === null
             || $verification->credentialRecordJson === null
             || $verification->expectedRevision === null
+            || $verification->securityEpoch === null || $verification->securityEpoch < 1
+            || $verification->accountId === null
         ) {
             return $this->persistenceFailure($verification, 'passkey_state_invalid');
         }
@@ -228,6 +232,7 @@ final readonly class PasskeyManager
         if (
             !$expected instanceof PasskeyCredential
             || $expected->revision !== $verification->expectedRevision
+            || $expected->accountId !== $verification->accountId
         ) {
             return $this->persistenceFailure($verification, 'passkey_state_stale');
         }
@@ -238,7 +243,7 @@ final readonly class PasskeyManager
             $verification->signCount,
         );
 
-        return $this->credentials->compareAndSwap($expected, $updated)
+        return $this->credentials->compareAndSwapForAccount($expected, $updated, $verification->securityEpoch, $this->accounts)
             ? null
             : $this->persistenceFailure($verification, 'passkey_state_stale');
     }

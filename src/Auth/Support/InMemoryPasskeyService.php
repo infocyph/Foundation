@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Support;
 
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult;
 use Infocyph\Foundation\Auth\Passkey\PasskeyChallenge;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
@@ -21,6 +23,7 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
     public function __construct(
         private readonly PasskeyCredentialStoreInterface $credentials,
         private readonly ClockInterface $clock,
+        private readonly AccountProviderInterface $accounts,
         private readonly int $ttlSeconds = 300,
     ) {}
 
@@ -41,6 +44,13 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
             return new PasskeyVerificationResult(false, reason: 'passkey_account_mismatch');
         }
 
+        $account = $this->accounts->findById($credential->accountId);
+        if ($account === null || $account->id() !== $credential->accountId || $account->status() !== AccountStatus::ACTIVE
+            || $account->securityEpoch() < 1 || ($challenge->accountId !== null && ($challenge->metadata['security_epoch'] ?? null) !== $account->securityEpoch())
+        ) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_account_ineligible');
+        }
+
         $record = $credential->credentialRecordJson ?? $this->memoryRecord($credential->credentialId);
 
         return new PasskeyVerificationResult(
@@ -50,6 +60,7 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
             signCount: $credential->signCount + 1,
             credentialRecordJson: $record,
             expectedRevision: $credential->revision,
+            securityEpoch: $account->securityEpoch(),
         );
     }
 
@@ -112,6 +123,9 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
     private function storeChallenge(?string $accountId, string $purpose): PasskeyChallenge
     {
         $now = $this->clock->now();
+        $account = $accountId === null ? null : $this->accounts->findById($accountId);
+        $epoch = $account !== null && $account->id() === $accountId && $account->status() === AccountStatus::ACTIVE
+            ? $account->securityEpoch() : 0;
         $challenge = new PasskeyChallenge(
             id: bin2hex(random_bytes(16)),
             accountId: $accountId,
@@ -119,6 +133,7 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
             challenge: bin2hex(random_bytes(24)),
             issuedAt: $now,
             expiresAt: $now + $this->ttlSeconds,
+            metadata: ['security_epoch' => $epoch],
         );
 
         $this->challenges[$challenge->id] = $challenge;

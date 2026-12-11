@@ -105,6 +105,7 @@ final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
         $this->recipe(PasskeyServiceInterface::class, InMemoryPasskeyService::class, [
             $this->ref(PasskeyCredentialStoreInterface::class),
             $this->ref(ClockInterface::class),
+            $this->ref(AccountProviderInterface::class),
             $this->intConfig('auth.passkey_challenge_ttl', 300),
         ]);
     }

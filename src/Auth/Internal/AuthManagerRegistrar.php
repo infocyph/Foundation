@@ -148,6 +148,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
             $this->ref(PasskeyServiceInterface::class), $this->ref(PasskeyCredentialCompareAndSwapStoreInterface::class),
             $this->ref(AuditEventStoreInterface::class), $this->ref(AuthNotifierInterface::class),
             $this->ref(AuthIdGeneratorInterface::class),
+            $this->ref(AccountProviderInterface::class),
             $this->ref(LockoutManager::class),
             $this->ref(ClockInterface::class),
         ], LifetimeEnum::Scoped);

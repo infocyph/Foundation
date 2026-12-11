@@ -135,6 +135,7 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
             [],
             time(),
         ));
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test'));
         $service = $app->make(PasskeyServiceInterface::class);
         $challenge = $service->startAuthentication('owner');
         $clientData = json_encode([
@@ -165,6 +166,7 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
         $services = $app->make(\Infocyph\Foundation\Auth\AuthServices::class);
         $outcome = $services->passkeys()->finishAuthentication($result);
         expect($outcome->successful())->toBeTrue()
+            ->and($outcome->verification?->securityEpoch)->toBe(1)
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1);
         $now = time();
         $session = new \Infocyph\Foundation\Auth\Authentication\Session\AuthSession(

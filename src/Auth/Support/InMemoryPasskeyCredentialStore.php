@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Support;
 
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredentialCompareAndSwapStoreInterface;
 
@@ -51,6 +53,19 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         $this->credentials[$updated->id] = $updated;
 
         return true;
+    }
+
+    /** @throws \LogicException */
+    #[\Override]
+    public function compareAndSwapForAccount(?PasskeyCredential $expected, PasskeyCredential $updated, int $securityEpoch, AccountProviderInterface $accounts): bool
+    {
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory passkeys require the in-memory account owner.');
+        }
+        $account = $accounts->findById($updated->accountId);
+
+        return $account !== null && $account->id() === $updated->accountId && $account->status() === AccountStatus::ACTIVE
+            && $securityEpoch > 0 && $account->securityEpoch() === $securityEpoch && $this->compareAndSwap($expected, $updated);
     }
 
     #[\Override]
