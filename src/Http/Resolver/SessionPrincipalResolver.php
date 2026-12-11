@@ -45,8 +45,9 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
         }
 
         $store = $this->service(SessionStoreInterface::class);
-        $session = $store->touch($sessionId, $this->service(ClockInterface::class)->now());
-        if ($session === null) {
+        $session = $store->find($sessionId);
+        $now = $this->service(ClockInterface::class)->now();
+        if ($session === null || $session->isExpiredAt($now)) {
             return null;
         }
 
@@ -55,11 +56,22 @@ final class SessionPrincipalResolver extends AbstractPrincipalResolver
             return null;
         }
 
-        return $this->principalForAccount($account, [
+        $principal = $this->principalForAccount($account, [
             'auth_via' => 'session',
             'device_id' => $session->deviceId,
             'session_id' => $session->id,
             'auth_time' => $session->recentAuthAt,
         ]);
+        if ($principal === null) {
+            return null;
+        }
+
+        $current = $store->touch($sessionId, $now);
+
+        return $current !== null && $current->accountId === $session->accountId
+            && $current->createdAt === $session->createdAt
+            && $current->deviceId === $session->deviceId
+            && $current->recentAuthAt === $session->recentAuthAt
+            ? $principal : null;
     }
 }
