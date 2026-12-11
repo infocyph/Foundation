@@ -140,6 +140,7 @@ final readonly class TokenAuthManager
             issuedAt: $claims->issuedAt,
             expiresAt: $issued->expiresAt,
             metadata: $claims->metadata,
+            securityEpoch: $current->securityEpoch,
         );
 
         if (!$this->refreshTokens->rotateIfActive($current, $replacement)) {

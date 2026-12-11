@@ -72,6 +72,7 @@ final readonly class RememberMeManager
             issuedAt: $this->clock->now(),
             expiresAt: $issued->expiresAt,
             metadata: $context ?: $current->metadata,
+            securityEpoch: $current->securityEpoch,
         );
 
         if ($current->rotatedAt !== null || $current->isRevoked() || $current->isExpiredAt($this->clock->now())

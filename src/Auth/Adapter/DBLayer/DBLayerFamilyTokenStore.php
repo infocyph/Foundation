@@ -108,6 +108,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         string $familyId,
         string $hashColumn,
         string $tokenHash,
+        int $securityEpoch,
         array $bindings,
         callable $saveReplacement,
     ): bool {
@@ -118,6 +119,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $familyId,
             $hashColumn,
             $tokenHash,
+            $securityEpoch,
             $bindings,
             $saveReplacement,
         ): bool {
@@ -128,10 +130,13 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
             $now = $this->now();
             $query = $connection->table($this->table($table))->where('id', '=', $tokenId)
                 ->where('account_id', '=', $accountId)->where('family_id', '=', $familyId)
+                ->where('security_epoch', '=', $securityEpoch)
                 ->where($hashColumn, '=', $tokenHash)->whereNull('rotated_at')->whereNull('revoked_at')
                 ->where('expires_at', '>', $now);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash, $bindings)) {
+            if ($row === null || $this->int($row['security_epoch'] ?? null) !== $securityEpoch
+                || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash, $bindings)
+            ) {
                 return false;
             }
 

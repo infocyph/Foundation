@@ -178,6 +178,20 @@ it('persists single-use reset and refresh transitions through native DBLayer tra
             securityEpoch: 7,
         );
         $refresh->save($current);
+        $wrongEpoch = new RefreshTokenRecord(
+            tokenHash: $replacement->tokenHash,
+            clientId: null,
+            deviceId: null,
+            id: $replacement->id,
+            accountId: $replacement->accountId,
+            familyId: $replacement->familyId,
+            issuedAt: $now,
+            expiresAt: $now + 300,
+            securityEpoch: 8,
+        );
+        expect($refresh->rotateIfActive($current, $wrongEpoch))->toBeFalse()
+            ->and($refresh->find($current->id)?->rotatedAt)->toBeNull()
+            ->and($refresh->find($replacement->id))->toBeNull();
         expect($refresh->rotateIfActive($current, $replacement))->toBeTrue()
             ->and($refresh->rotateIfActive($current, $replacement))->toBeFalse()
             ->and($refresh->find($current->id)?->rotatedAt)->toBeInt()

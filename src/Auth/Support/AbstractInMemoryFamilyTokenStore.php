@@ -60,8 +60,10 @@ abstract class AbstractInMemoryFamilyTokenStore
         if (!$actual instanceof AbstractFamilyTokenRecord
             || $actual->accountId !== $expected->accountId
             || $actual->familyId !== $expected->familyId
+            || $actual->securityEpoch !== $expected->securityEpoch
             || $replacement->accountId !== $expected->accountId
             || $replacement->familyId !== $expected->familyId
+            || $replacement->securityEpoch !== $expected->securityEpoch
             || $actual->rotatedAt !== null
             || $actual->isRevoked()
             || $actual->isExpiredAt($now)
