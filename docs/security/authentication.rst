@@ -323,29 +323,31 @@ and queued notifications must be replaced, not upgraded to the current epoch.
 Password login rechecks authoritative lockout state at account-owned session
 commit. Native DBLayer account, session and lockout stores must share the
 connection and account table; lockout changes acquire the account row before
-the lockout row. Native lockout mutation requires its own transaction, not
+the failure-budget and lockout rows. Native lockout mutation requires its own transaction, not
 a nested application transaction that may later roll back a reported result.
 Password verification remains outside the transaction.
 A native login must own a fresh transaction, not an application-started
 database snapshot. Custom account stores must implement the same atomic
 admission guarantee with their selected session and lockout stores.
 Temporary login lockouts do not themselves revoke already accepted sessions.
-The separate cache failure-counter update/reset is not part of this SQL
-transaction. Failure budgets count all failures in the original fixed window,
-not consecutive failures: successful password or passkey authentication does
-not delete counters (including other authentication purposes). This prevents
-successful requests from erasing concurrent failures and removes a fallible
-post-commit counter operation. Counters expire naturally or are cleared by
-explicit operator unlock. The unlock clears counters before removing the
-persisted lock; a counter-provider failure leaves the lock intact. The cache
-and database do not share an atomic commit: partial counter clearing and a
-later concurrent lock remain possible and an operator may retry unlock.
+Failure budgets count all failures in the original fixed window, not consecutive
+failures: successful password or passkey authentication does not delete counters
+(including other authentication purposes). This prevents successful requests
+from erasing concurrent failures. The lockout store owns the failure budgets:
+recording a failure and escalating its restriction are one native DBLayer
+transaction, and explicit operator unlock removes all budgets and the restriction
+in one transaction. Expired budgets are reclaimed by auth pruning. A concurrent
+failure is ordered before or after unlock; it is cleared in the former case and
+retained in the latter. Audit delivery follows the committed mutation and is not
+part of its transaction. CacheLayer continues to own temporary challenge state
+and independent coordination, not account failure budgets.
 
 Repeated lock requests cannot shorten the existing deadline or replace an
 indefinite restriction with a temporary one. Explicit unlock is required to
 remove the stronger restriction. Custom lockout stores must return the
 effective reason and deadline from ``lock()`` as a ``LockoutResult`` (null
-means indefinite at the store boundary). The manager's null deadline requests
+means indefinite at the store boundary), atomically implement ``recordFailure()``
+and clear the restriction and all failure budgets in ``unlock()``. The manager's null deadline requests
 the configured temporary duration; its result reports the persisted reason
 and deadline. Audit metadata records the requested reason separately from
 ``effective_reason``. Failure thresholds and durations must be positive;

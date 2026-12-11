@@ -1104,7 +1104,7 @@ jobs:
           retention-days: 30
 
   documentation:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Infbyte documentation / Sphinx
     runs-on: ubuntu-latest
     timeout-minutes: 10

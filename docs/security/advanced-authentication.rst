@@ -406,7 +406,7 @@ The development-only simple MFA driver uses its configured
 expected response. Production must use an approved native MFA driver.
 
 Account failure budgets and lockouts
------------------------------------
+------------------------------------
 
 Database-backed authentication stores the three independent fixed-window
 login, MFA and passkey failure budgets with the account restriction in one
