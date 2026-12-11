@@ -521,18 +521,24 @@ it('activates installed bulk features once and invalidates only a changed releas
     file_put_contents($path . '/vendor/composer/installed.json', '{"packages":[{"name":"infocyph/dblayer","version":"6.4"},{"name":"infocyph/pathwise","version":"4.3"}]}');
     $generation = $path . '/storage/releases/generations/unchanged';
     mkdir($generation, 0775, true);
+    \Infocyph\Foundation\Runtime\ReleaseGenerationLease::initialize($generation);
     file_put_contents($generation . '/marker.txt', 'old');
     try {
         $dispatcher = moduleLifecycleDispatcher($path);
         $io = new FoundationModuleLifecycleIO();
-        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', '--enable'], $io))->toBe(ExitCode::SUCCESS)
-            ->and(foundationStringMap($io->lastPayload())['status'])->toBe('complete')
+        $status = moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', '--enable'], $io);
+        \PHPUnit\Framework\Assert::assertSame(ExitCode::SUCCESS, $status, json_encode([$io->errors, $io->lastPayload()], JSON_THROW_ON_ERROR));
+        expect(foundationStringMap($io->lastPayload())['status'])->toBe('complete')
             ->and($path . '/config/modules.php')->toBeFile()
             ->and($generation . '/marker.txt')->not->toBeFile();
-        $flags = require $path . '/config/modules.php';
-        expect($flags)->toBe(['features' => ['data.database' => true, 'data.filesystem' => true]])
+        $config = new \Infocyph\Foundation\Config\ConfigLoader()->load([
+            'app' => ['base_path' => $path, 'load_env' => false],
+            '_config_cache' => false,
+        ]);
+        expect($config->get('modules.features'))->toBe(['data.database' => true, 'data.filesystem' => true])
             ->and($path . '/commands.jsonl')->not->toBeFile();
         mkdir($generation, 0775, true);
+        \Infocyph\Foundation\Runtime\ReleaseGenerationLease::initialize($generation);
         file_put_contents($generation . '/marker.txt', 'retain');
         $again = new FoundationModuleLifecycleIO();
         expect(moduleLifecycleRun(moduleLifecycleDispatcher($path), ['infbyte', 'module:install', 'data', '--enable'], $again))->toBe(ExitCode::SUCCESS)

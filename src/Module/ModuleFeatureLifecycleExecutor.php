@@ -98,20 +98,7 @@ final readonly class ModuleFeatureLifecycleExecutor
         }
 
         if ($operation === 'remove') {
-            if (!isset($context['selected_features'])) {
-                throw new \RuntimeException('Selected feature ownership is unknown; cannot safely remove packages.');
-            }
-            $result = $this->composer->applyPackages('remove', $features, $context);
-            if (ProcessRunner::exitCode($result) !== 0) {
-                return $this->failed($operation, $plan['requested'], 'composer', ProcessRunner::exitCode($result));
-            }
-
-            return $this->outcome(
-                $operation,
-                $plan['requested'],
-                'complete',
-                [$this->phase('composer', 'complete', 'Selected packages reconciled; schemas and data retained.')],
-            );
+            return $this->applyRemove($features, $context, $plan['requested']);
         }
 
         $result = $this->applyInstallOrRepair($operation, $features, $context, $plan['requested'], $refresh, $connection);
@@ -195,10 +182,38 @@ final readonly class ModuleFeatureLifecycleExecutor
     }
 
     /**
+     * @param list<string> $features
+     * @param list<string> $requested
+     * @phpstan-param Context $context
+     * @phpstan-return Outcome
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Throwable
+     */
+    private function applyRemove(array $features, array $context, array $requested): array
+    {
+        if (!isset($context['selected_features'])) {
+            throw new \RuntimeException('Selected feature ownership is unknown; cannot safely remove packages.');
+        }
+        $result = $this->composer->applyPackages('remove', $features, $context);
+        if (ProcessRunner::exitCode($result) !== 0) {
+            return $this->failed('remove', $requested, 'composer', ProcessRunner::exitCode($result));
+        }
+
+        return $this->outcome(
+            'remove',
+            $requested,
+            'complete',
+            [$this->phase('composer', 'complete', 'Selected packages reconciled; schemas and data retained.')],
+        );
+    }
+
+    /**
      * @param list<string> $required
      * @param list<string> $requested
      * @phpstan-param Context $context
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function assertActivationSelection(array $required, array $requested, array $context): void
     {

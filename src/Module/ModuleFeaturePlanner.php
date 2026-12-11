@@ -68,7 +68,7 @@ final readonly class ModuleFeaturePlanner
             $this->planRequiredEffects($required, $snapshot, $context, $effects, $blockers, $warnings);
         } elseif ($operation === 'enable' || $operation === 'disable') {
             $this->checkFinalActivation($effects['activate'], $context, $blockers);
-        } elseif ($operation === 'remove') {
+        } else {
             $effects['remove'] = array_values(array_unique($effects['remove']));
         }
 

@@ -112,10 +112,9 @@ final class ModuleSystemCommand extends SystemCommand
             $snapshot->assertCurrent($context);
 
             return $result;
-        } catch (\Throwable) {
-            // Changed or unreadable project state cannot certify a compiled release.
-        }
+        } catch (\Throwable) {}
 
+        // Changed or unreadable project state cannot certify a compiled release.
         try {
             $this->invalidateRelease();
             $result['phases'][] = ['name' => 'release', 'status' => 'complete', 'detail' => 'Changed project state invalidated compiled release.'];

@@ -127,7 +127,7 @@ it('refuses to disable a dependency while an enabled feature still requires it',
         $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
 
         expect(fn() => $activation->applyFeatures('disable', ['data.database'], $context))
-            ->toThrow(RuntimeException::class, 'still depends on data.database')
+            ->toThrow(RuntimeException::class, 'Enable required feature data.database before execution.messaging.')
             ->and(file_get_contents($path . '/config/modules.php'))->toBe($original);
     } finally {
         featureActivationCleanup($path);
