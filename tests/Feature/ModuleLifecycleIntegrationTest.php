@@ -513,3 +513,31 @@ it('preserves a compiled release generation when disabling an already disabled f
         moduleLifecycleRemoveDirectory($path);
     }
 });
+
+it('activates installed bulk features once and invalidates only a changed release', function (): void {
+    $path = moduleLifecycleBasePath('bulk-enable-release');
+    moduleLifecycleWriteComposer($path, ['infocyph/dblayer' => '^6.4', 'infocyph/pathwise' => '^4.3']);
+    mkdir($path . '/vendor/composer', 0775, true);
+    file_put_contents($path . '/vendor/composer/installed.json', '{"packages":[{"name":"infocyph/dblayer","version":"6.4"},{"name":"infocyph/pathwise","version":"4.3"}]}');
+    $generation = $path . '/storage/releases/generations/unchanged';
+    mkdir($generation, 0775, true);
+    file_put_contents($generation . '/marker.txt', 'old');
+    try {
+        $dispatcher = moduleLifecycleDispatcher($path);
+        $io = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', '--enable'], $io))->toBe(ExitCode::SUCCESS)
+            ->and(foundationStringMap($io->lastPayload())['status'])->toBe('complete')
+            ->and($path . '/config/modules.php')->toBeFile()
+            ->and($generation . '/marker.txt')->not->toBeFile();
+        $flags = require $path . '/config/modules.php';
+        expect($flags)->toBe(['features' => ['data.database' => true, 'data.filesystem' => true]])
+            ->and($path . '/commands.jsonl')->not->toBeFile();
+        mkdir($generation, 0775, true);
+        file_put_contents($generation . '/marker.txt', 'retain');
+        $again = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun(moduleLifecycleDispatcher($path), ['infbyte', 'module:install', 'data', '--enable'], $again))->toBe(ExitCode::SUCCESS)
+            ->and(file_get_contents($generation . '/marker.txt'))->toBe('retain');
+    } finally {
+        moduleLifecycleRemoveDirectory($path);
+    }
+});

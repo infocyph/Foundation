@@ -266,11 +266,11 @@ final readonly class ModuleFeaturePlanner
     private function planPackages(array $packages, array &$effects, array &$warnings): void
     {
         foreach ($packages as $package => $state) {
-            if ($state['direct']) {
+            if ($state['direct'] && $state['version'] !== null) {
                 continue;
             }
 
-            $effects['require'][$package] = $state['constraint'];
+            $effects['require'][$package] = $state['root_constraint'] ?? $state['constraint'];
 
             if ($state['transitive']) {
                 $warnings[] = sprintf('Package %s is available transitively; make ownership direct.', $package);

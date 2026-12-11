@@ -346,3 +346,24 @@ it('validates bulk activation against the entire intended final topology', funct
     expect($planner->plan('remove', $selected, $context)['applicable'])->toBeTrue()
         ->and($planner->plan('remove', $selected, $context)['effects']['remove'])->toHaveCount(4);
 });
+
+it('reconciles declared but uninstalled packages without changing the root constraint', function (): void {
+    $planner = new ModuleFeaturePlanner();
+    $context = f4FeatureFixture();
+    $context['root_requirements'] = ['infocyph/dblayer' => '^6.4'];
+    $plan = $planner->plan('repair', ['data.database'], $context);
+    expect($plan['applicable'])->toBeTrue()
+        ->and($plan['effects']['require'])->toBe(['infocyph/dblayer' => '^6.4']);
+    $context['installed'] = ['infocyph/dblayer' => '6.4'];
+    expect($planner->plan('repair', ['data.database'], $context)['effects']['require'])->toBe([]);
+});
+
+it('plans all eight optional features with one deduplicated shared dependency set', function (): void {
+    $features = new \Infocyph\Foundation\Module\ModuleFeatureCommandCatalog()->selection('all');
+    $plan = new ModuleFeaturePlanner()->plan('install', $features, f4FeatureFixture());
+    expect($plan['applicable'])->toBeTrue()
+        ->and($plan['requested'])->toBe($features)
+        ->and($plan['effects']['require'])->toHaveCount(8)
+        ->and($plan['effects']['require']['infocyph/otp'])->toBe('^7.1')
+        ->and($plan['effects']['activate'])->toBe([]);
+});

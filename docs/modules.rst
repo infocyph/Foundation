@@ -265,3 +265,10 @@ them first. The whole final topology is published atomically; if activation
 fails, report a partial result and retain installed packages, configuration
 and data. ``--dry-run`` performs Foundation planning only, including the
 requested activation intent; it does not run Composer's solver or mutate files.
+
+A direct Composer declaration is not sufficient when its package is missing
+from installed metadata. Install and repair reconcile the missing package with
+its existing root constraint; shared package requirements are deduplicated in
+one invocation, preserving Composer's installed development mode. Changed or
+unverifiable project state invalidates compiled release artifacts, including
+partial lifecycle outcomes; an unchanged repeat operation retains them.

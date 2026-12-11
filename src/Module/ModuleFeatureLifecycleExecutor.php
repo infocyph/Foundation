@@ -172,13 +172,12 @@ final readonly class ModuleFeatureLifecycleExecutor
 
         try {
             $updated = $refresh();
-            $postPlan = $this->planner->plan('repair', $features, $updated);
-            if (!$postPlan['applicable'] || $postPlan['effects']['require'] !== []) {
-                throw new \RuntimeException('Composer still has unresolved selected feature packages.');
-            }
+            $this->assertReconciled($features, $updated);
             $configs = $this->configs->publish($features, $updated);
             $phases[] = $this->phase('config', 'complete', sprintf('Published %d selected templates.', count($configs['published'])));
-            $this->schemas->install($features, $refresh(), $connection);
+            $updated = $refresh();
+            $this->assertReconciled($features, $updated);
+            $this->schemas->install($features, $updated, $connection);
             $phases[] = $this->phase('schema', 'complete', 'Applicable owner schemas verified without destructive reset.');
         } catch (\Throwable $failure) {
             $phases[] = $this->phase('reconcile', 'failed', $failure->getMessage());
@@ -212,6 +211,20 @@ final readonly class ModuleFeatureLifecycleExecutor
             if (!$state['allowed']) {
                 throw new \RuntimeException(sprintf('Production capability policy does not allow %s.', $id));
             }
+        }
+    }
+
+    /**
+     * @param list<string> $features
+     * @phpstan-param Context $context
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
+    private function assertReconciled(array $features, array $context): void
+    {
+        $plan = $this->planner->plan('repair', $features, $context);
+        if (!$plan['applicable'] || $plan['effects']['require'] !== []) {
+            throw new \RuntimeException('Composer still has unresolved selected feature packages.');
         }
     }
 

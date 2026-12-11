@@ -317,3 +317,27 @@ it('reports a post-install activation failure without compensating installed pac
         moduleB3Cleanup($path);
     }
 });
+
+it('uses one deduplicated Composer invocation for bulk install and preserves no-dev mode', function (): void {
+    $path = moduleB3Dir();
+    $restore = moduleB3ComposerStub($path);
+    try {
+        mkdir($path . '/vendor/composer', 0775, true);
+        file_put_contents($path . '/vendor/composer/installed.json', '{"dev":false,"packages":[]}');
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $context = moduleB3Context();
+        $result = new ModuleFeatureLifecycleExecutor($app)->apply('install', ['security.mfa', 'security.passkey'], $context, static fn(): array => $context);
+        $commands = file($path . '/commands.jsonl', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        \PHPUnit\Framework\Assert::assertIsArray($commands);
+        expect($commands)->toHaveCount(1)
+            ->and(json_decode($commands[0], true, flags: JSON_THROW_ON_ERROR))->toBe([
+                'require', 'infocyph/otp:^7.1', 'web-auth/webauthn-lib:^5.3.18',
+                '--with-all-dependencies', '--no-interaction', '--update-no-dev',
+            ])
+            ->and($result['status'])->toBe('partial')
+            ->and($path . '/config/modules.php')->not->toBeFile();
+    } finally {
+        $restore();
+        moduleB3Cleanup($path);
+    }
+});

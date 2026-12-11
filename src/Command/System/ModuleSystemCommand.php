@@ -26,6 +26,7 @@ use Infocyph\Foundation\Release\FoundationReleaseCompiler;
  * pure planner + safe lifecycle. No legacy-module fallback or aliases.
  *
  * @phpstan-import-type Context from \Infocyph\Foundation\Module\ModuleFeatureResolver
+ * @phpstan-import-type Outcome from ModuleFeatureLifecycleExecutor
  */
 final class ModuleSystemCommand extends SystemCommand
 {
@@ -45,22 +46,6 @@ final class ModuleSystemCommand extends SystemCommand
             'module:schema:sync' => $this->schemas(),
             default => throw new \LogicException('Unknown Foundation 4 module command.'),
         };
-    }
-
-    /**
-     * @param list<string> $features
-     * @param list<string> $enabled
-     */
-    private function activationChanged(string $operation, array $features, array $enabled): bool
-    {
-        if ($operation === 'enable') {
-            return array_any($features, static fn(string $feature): bool => !in_array($feature, $enabled, true));
-        }
-        if ($operation === 'disable') {
-            return array_any($features, static fn(string $feature): bool => in_array($feature, $enabled, true));
-        }
-
-        return true;
     }
 
     private function catalog(): ModuleFeatureCommandCatalog
@@ -111,6 +96,36 @@ final class ModuleSystemCommand extends SystemCommand
         }
 
         return ExitCode::SUCCESS;
+    }
+
+    /**
+     * @phpstan-param Context $context
+     * @phpstan-param Outcome $result
+     * @phpstan-return Outcome
+     */
+    private function invalidateChangedRelease(ModuleFeatureCommandSnapshot $snapshot, array $context, array $result): array
+    {
+        if ($result['status'] === 'planned') {
+            return $result;
+        }
+        try {
+            $snapshot->assertCurrent($context);
+
+            return $result;
+        } catch (\Throwable) {
+            // Changed or unreadable project state cannot certify a compiled release.
+        }
+
+        try {
+            $this->invalidateRelease();
+            $result['phases'][] = ['name' => 'release', 'status' => 'complete', 'detail' => 'Changed project state invalidated compiled release.'];
+        } catch (\Throwable $failure) {
+            $result['phases'][] = ['name' => 'release', 'status' => 'failed', 'detail' => $failure->getMessage()];
+            $result['status'] = 'partial';
+            $result['recovery'] = trim(($result['recovery'] ?? '') . ' Clear stale release artifacts before compiling or deploying again.');
+        }
+
+        return $result;
     }
 
     /**
@@ -170,12 +185,7 @@ final class ModuleSystemCommand extends SystemCommand
             $operation === 'install' && $this->flag('enable'),
         );
 
-        if ($result['status'] === 'complete'
-            && ((!in_array($operation, ['install', 'repair'], true) && $this->activationChanged($operation, $features, $context['enabled']))
-                || ($operation === 'install' && $this->flag('enable') && $this->activationChanged('enable', $features, $context['enabled'])))
-        ) {
-            $this->invalidateRelease();
-        }
+        $result = $this->invalidateChangedRelease($snapshot, $context, $result);
 
         if ($this->io()->machineReadable()) {
             $this->io()->json(['schema_version' => 2, ...$result]);
