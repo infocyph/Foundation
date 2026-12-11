@@ -176,9 +176,7 @@ final readonly class ModuleFeaturePlanner
         $usedPackages = [];
 
         foreach ($otherRequired as $feature) {
-            foreach (array_keys($this->catalog->resolve($feature)['definition']['packages']) as $package) {
-                $usedPackages[$package] = true;
-            }
+            $usedPackages += $this->catalog->resolve($feature)['definition']['packages'];
         }
 
         $removable = [];
