@@ -24,7 +24,7 @@ final class InMemorySessionStore implements SessionStoreInterface
         }
 
         $account = $accounts->findById($expected->accountId);
-        $current = $this->sessions[$sessionId] ?? null;
+        $current = $this->find($sessionId);
         if ($account === null || $current === null || !$current->matchesCredential($expected) || !$current->matchesAccount($account)) {
             return null;
         }

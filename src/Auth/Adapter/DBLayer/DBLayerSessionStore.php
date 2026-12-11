@@ -26,6 +26,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             return null;
         }
 
+        /** @var mixed $result */
         $result = $connection->transaction(function (Connection $connection) use ($expected, $now): ?AuthSession {
             if (!$this->lockEligibleAccount($connection, $expected)) {
                 return null;
@@ -179,6 +180,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function touch(string $sessionId, int $lastSeenAt): ?AuthSession
     {
+        /** @var mixed $result */
         $result = $this->connection()->transaction(
             fn(Connection $connection): ?AuthSession => $this->touchLocked($connection, $sessionId, $lastSeenAt),
             3,

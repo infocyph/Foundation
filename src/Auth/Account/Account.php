@@ -17,8 +17,7 @@ final readonly class Account implements AccountInterface
         private ?string $passwordHash = null,
         private array $metadata = [],
         private int $securityEpoch = 1,
-    ) {
-    }
+    ) {}
 
     /** @throws \OverflowException */
     public static function nextSecurityEpoch(int $epoch): int
