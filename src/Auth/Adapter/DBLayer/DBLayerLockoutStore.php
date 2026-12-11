@@ -66,34 +66,8 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             if (!$this->lockAccountIdentity($connection, $accountId)) {
                 throw new \RuntimeException('Lockout account identity conflicts with another exact account.');
             }
-            $record = [
-                'account_id' => $accountId,
-                'reason' => $reason->value,
-                'until_at' => $until,
-            ];
-            $table = $this->table('lockouts');
-            if ($connection->table($table)->insertIfAbsentAny($record)) {
-                return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
-            }
 
-            $query = $connection->table($table)->where('account_id', '=', $accountId);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || ($row['account_id'] ?? null) !== $accountId) {
-                throw new \RuntimeException('Lockout record conflicts with another exact account.');
-            }
-
-            $current = $this->intOrNull($row['until_at'] ?? null);
-            if ($current === null || ($until !== null && $until <= $current)) {
-                $storedReason = LockoutReason::from($this->string($row['reason'] ?? null));
-
-                return new LockoutResult(LockoutStatus::LOCKED, $accountId, $storedReason, $current, code: 'account_locked');
-            }
-
-            if ($query->update(['reason' => $reason->value, 'until_at' => $until]) !== 1) {
-                throw new \RuntimeException('Required lockout restriction was not updated.');
-            }
-
-            return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
+            return $this->persistRestriction($connection, $accountId, $reason, $until);
         }, 3);
         if (!$result instanceof LockoutResult) {
             throw new \LogicException('Unexpected lockout transaction result.');
@@ -135,5 +109,38 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             ->addSelectAs('id', 'id')->lockForUpdate()->first();
 
         return $row === null || ($row['id'] ?? null) === $accountId;
+    }
+
+    /** @throws \Throwable */
+    private function persistRestriction(Connection $connection, string $accountId, LockoutReason $reason, ?int $until): LockoutResult
+    {
+        $record = [
+            'account_id' => $accountId,
+            'reason' => $reason->value,
+            'until_at' => $until,
+        ];
+        $table = $this->table('lockouts');
+        if ($connection->table($table)->insertIfAbsentAny($record)) {
+            return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
+        }
+
+        $query = $connection->table($table)->where('account_id', '=', $accountId);
+        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        if ($row === null || ($row['account_id'] ?? null) !== $accountId) {
+            throw new \RuntimeException('Lockout record conflicts with another exact account.');
+        }
+
+        $current = $this->intOrNull($row['until_at'] ?? null);
+        if ($current === null || ($until !== null && $until <= $current)) {
+            $storedReason = LockoutReason::from($this->string($row['reason'] ?? null));
+
+            return new LockoutResult(LockoutStatus::LOCKED, $accountId, $storedReason, $current, code: 'account_locked');
+        }
+
+        if ($query->update(['reason' => $reason->value, 'until_at' => $until]) !== 1) {
+            throw new \RuntimeException('Required lockout restriction was not updated.');
+        }
+
+        return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
     }
 }

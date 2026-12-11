@@ -310,11 +310,12 @@ it('does not delete expired lockouts during reads and unlocks only exact account
     expect($store->lock('owner', $reason, 150)->lockedUntil)->toBe(200);
     $db->getPdo()->exec('CREATE TRIGGER ignore_lockout_update BEFORE UPDATE ON auth_lockouts BEGIN SELECT RAISE(IGNORE); END');
     $db->getPdo()->exec('CREATE TRIGGER ignore_lockout_delete BEFORE DELETE ON auth_lockouts BEGIN SELECT RAISE(IGNORE); END');
-    expect(fn() => $store->lock('owner', $reason, 300))->toThrow(\RuntimeException::class, 'not updated')
+    expect(fn() => $store->lock('owner', $reason, 300))->toThrow(\RuntimeException::class, 'Atomic claim requires an eligible ordinary table')
         ->and(fn() => $store->unlock('owner'))->toThrow(\RuntimeException::class, 'not removed')
-        ->and($store->lock('owner', $reason, 150)->lockedUntil)->toBe(200);
+        ->and($store->isLocked('owner'))->toBeTrue();
     $db->getPdo()->exec('DROP TRIGGER ignore_lockout_update');
     $db->getPdo()->exec('DROP TRIGGER ignore_lockout_delete');
+    expect($store->lock('owner', $reason, 150)->lockedUntil)->toBe(200);
     $store->unlock('OWNER');
     expect($store->isLocked('OWNER'))->toBeFalse()
         ->and($store->isLocked('owner'))->toBeTrue();
