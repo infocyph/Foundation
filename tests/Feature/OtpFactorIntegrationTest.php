@@ -75,6 +75,7 @@ it('keeps AOTP private keys device-owned and composes native challenges', functi
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-aotp-1', 'aotp@example.test'));
         $keys = AOTP::generateKeyPair();
         $enrollment = $otp->enrollAotp(
             accountId: 'acct-aotp-1',
@@ -143,6 +144,7 @@ it('enrolls GridOTP without exposing its secret through generic enrollment conte
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-grid-1', 'grid@example.test'));
         $enrollment = $otp->enrollGridOtp('acct-grid-1');
         $factor = $enrollment->enrollment->factor;
 

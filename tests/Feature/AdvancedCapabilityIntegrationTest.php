@@ -48,6 +48,10 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
 
     $app->container()->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static function () use ($app): void {
         $mfa = $app->make(AuthServices::class)->mfa();
+        $accounts = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        foreach (['account-hotp', 'account-canonical-totp', 'account-ocra'] as $accountId) {
+            $accounts->save(new \Infocyph\Foundation\Auth\Account\Account($accountId, $accountId . '@example.test'));
+        }
         $hotpSecret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
         $hotp = new HOTP($hotpSecret);
         $hotpEnrollment = $mfa->enrollFactor(
@@ -65,7 +69,6 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
         $firstChallenge = $mfa->issueChallenge('account-hotp', factorId: $hotpFactorId);
         $firstVerification = $mfa->verifyChallenge((string) $firstChallenge->challenge?->id, $hotp->generate(0));
         expect($firstVerification->successful())->toBeTrue();
-        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('account-hotp', 'hotp@example.test'));
         $stepUp = $app->make(AuthServices::class)->stepUp();
         $now = time();
         $session = new \Infocyph\Foundation\Auth\Authentication\Session\AuthSession(
@@ -111,6 +114,7 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
         foreach ($invalidBase32 as $index => $malformedSecret) {
             expect(fn() => new TOTP($malformedSecret))->toThrow(InvalidArgumentException::class);
             $account = 'account-invalid-totp-' . $index;
+            $accounts->save(new \Infocyph\Foundation\Auth\Account\Account($account, $account . '@example.test'));
             $badFactor = $mfa->enrollFactor(
                 $account,
                 MfaFactorType::TOTP,
@@ -175,6 +179,10 @@ it('rejects host-cancelled native HOTP mutation and retains the unconsumed count
 
     $app->container()->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static function () use ($app): void {
         $mfa = $app->make(AuthServices::class)->mfa();
+        $accounts = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        foreach (['account-cancelled-hotp', 'account-committed-hotp'] as $accountId) {
+            $accounts->save(new \Infocyph\Foundation\Auth\Account\Account($accountId, $accountId . '@example.test'));
+        }
         $secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
         $factor = $mfa->enrollFactor(
             'account-cancelled-hotp',

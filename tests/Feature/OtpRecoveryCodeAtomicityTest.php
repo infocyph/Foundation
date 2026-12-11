@@ -145,6 +145,7 @@ it('preserves single-use recovery-code semantics through the selected Foundation
 
     $app->container()->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static function () use ($app): void {
         $mfa = $app->make(AuthServices::class)->mfa();
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('recovery-owner', 'recovery@example.test'));
         $secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
         $enrolled = $mfa->enrollFactor(
             'recovery-owner',
