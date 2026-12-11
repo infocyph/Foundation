@@ -8,8 +8,11 @@ use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -33,7 +36,7 @@ it('persists access and authorization revocation across fresh processes without 
     $authorizationId = 'authorization-durable';
     $tables = new AuthTables();
     $factory = oauth21DurableRevocationFactory($database, 'setup');
-    $runner = new MigrationRunner($factory->connection(), [new AuthOAuthRevisionSchema($tables)]);
+    $runner = new MigrationRunner($factory->connection(), [new AuthSchema($tables), new AuthOAuthRevisionSchema($tables)]);
     $authorizations = new DBLayerEpicryptOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
 
     $writerScript = <<<'PHP'
@@ -121,7 +124,9 @@ PHP;
 
     try {
         $runner->run();
-        expect($authorizations->create(new OAuthAuthorizationRecord(
+        $accounts = new DBLayerAccountStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $accounts->save(new Account('account-1', 'account@example.test'));
+        $authorization = new OAuthAuthorizationRecord(
             authorizationId: $authorizationId,
             subject: 'account-1',
             clientId: 'oc_durable',
@@ -129,7 +134,9 @@ PHP;
             audiences: ['https://api.example.test'],
             authorizedAt: $now - 10,
             expiresAt: $now + 3600,
-        )))->toBeTrue();
+        );
+        expect($authorizations->create($authorization))->toBeTrue()
+            ->and($authorizations->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
         DB::purge();
         file_put_contents($writer, $writerScript);
         file_put_contents($reader, $readerScript);

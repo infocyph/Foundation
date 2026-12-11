@@ -10,12 +10,15 @@ use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeConsumeStatus;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAccessTokenStatusRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -121,11 +124,21 @@ it('projects Epicrypt authorizations through the authoritative Foundation author
     );
 
     try {
+        $accounts = new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $accounts->save(new Account('account-1', 'account@example.test'));
         expect($store->create($record))->toBeTrue()
             ->and($store->create($record))->toBeFalse()
+            ->and($store->find($record->authorizationId))->toBeNull()
+            ->and($store->bindAccountEpoch($record, 1, $accounts))->toBeTrue()
             ->and($store->find($record->authorizationId)?->subject)->toBe('account-1')
+            ->and($store->findBound($record->authorizationId)['securityEpoch'] ?? null)->toBe(1)
             ->and($store->recent(1, 'oc_client')[0]->authorizationId)->toBe($record->authorizationId)
             ->and($store->recent(1, 'OC_CLIENT'))->toBe([]);
+
+        $accounts->updatePasswordHash('account-1', 'reset');
+        expect($store->find($record->authorizationId))->toBeNull()
+            ->and($store->findBound($record->authorizationId))->toBeNull()
+            ->and($store->recent(1, 'oc_client')[0]->authorizationId)->toBe($record->authorizationId);
 
         $revocation = $store->revokeWithResult($record->authorizationId, 1_700_000_100);
         $revoked = $revocation['record'];
@@ -152,6 +165,7 @@ it('projects Epicrypt authorizations through the authoritative Foundation author
 function oauth21EpicryptStateMigrations(DBLayerFactory $factory, AuthTables $tables): void
 {
     new MigrationRunner($factory->connection(), [
+        new AuthSchema($tables),
         new AuthOAuthRevisionSchema($tables),
     ])->run();
 }

@@ -14,6 +14,9 @@ interface OAuthAuthorizationStoreInterface extends EpicryptAuthorizationStore
     /** Bind a newly issued native authorization exactly once to its original authenticated epoch. */
     public function bindAccountEpoch(OAuthAuthorizationRecord $record, int $securityEpoch, AccountProviderInterface $accounts): bool;
 
+    /** @return array{record:OAuthAuthorizationRecord,securityEpoch:int}|null */
+    public function findBound(string $authorizationId): ?array;
+
     /** @return list<OAuthAuthorizationRecord> */
     public function recent(int $limit = 100, ?string $clientId = null): array;
 

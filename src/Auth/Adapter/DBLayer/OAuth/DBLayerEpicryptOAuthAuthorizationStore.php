@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
@@ -67,9 +68,39 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     #[\Override]
     public function find(string $authorizationId): ?OAuthAuthorizationRecord
     {
-        $row = $this->query('oauthAuthorizations')->where('id', '=', $authorizationId)->first();
+        return $this->findBound($authorizationId)['record'] ?? null;
+    }
 
-        return $row !== null ? $this->map($row, $authorizationId) : null;
+    /**
+     * @return array{record:OAuthAuthorizationRecord,securityEpoch:int}|null
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function findBound(string $authorizationId): ?array
+    {
+        $row = $this->query('oauthAuthorizations')->as('g')
+            ->joinAs($this->table('accounts'), 'a', 'g.account_id', '=', 'a.id')
+            ->addSelect('g.*')
+            ->addSelectAs('a.id', 'epoch_account_id')
+            ->addSelectAs('a.security_epoch', 'current_security_epoch')
+            ->addSelectAs('a.status', 'epoch_account_status')
+            ->where('g.id', '=', $authorizationId)
+            ->first();
+        if ($row === null || ($row['id'] ?? null) !== $authorizationId
+            || ($row['account_id'] ?? null) !== ($row['epoch_account_id'] ?? null)
+            || ($row['epoch_account_status'] ?? null) !== AccountStatus::ACTIVE->value
+        ) {
+            return null;
+        }
+
+        $securityEpoch = $this->int($row['security_epoch'] ?? null);
+        if ($securityEpoch < 1 || $securityEpoch !== $this->int($row['current_security_epoch'] ?? null)) {
+            return null;
+        }
+
+        $record = $this->map($row, $authorizationId);
+
+        return $record === null ? null : ['record' => $record, 'securityEpoch' => $securityEpoch];
     }
 
     /** @throws \Throwable */
