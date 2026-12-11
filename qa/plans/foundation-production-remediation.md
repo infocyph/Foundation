@@ -2497,3 +2497,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12cf — Correct remaining mandatory PHPCS fixture warnings
 
 - Exact 6197b76 [48806413107](https://github.com/infocyph/Foundation/actions/runs/48806413107): 18 mandatory passed, six QA failures, six deferred; zero unresolved reviews. All three analyzer lanes passed. Sampled 8.5 stable (150058313124) and 8.6 lowest (150058313159) pass Pest, Pint, Deptrac and Rector, with only five PHPCS unused-parameter warnings in AuthDomainIntegrationTest. Assert actual password verifier inputs and exact first reset key, explicitly discard intentionally unused stub inputs. No production change or suppression. Hosted exact-head verification pending.
+
+### EP08ca.5 — Preserve stronger lockout restrictions
+
+- Native and memory lock mutations retain the maximum deadline, with null dominating as an indefinite restriction. Native insert-if-absent then locked exact-identity read/update replaces generic unconditional upsert; account-first ordering remains intact. Preserve existing reason when deadline is not extended; return effective deadline to LockoutManager and audit requested reason. Clean-break LockoutStoreInterface return contract now nullable int. Add shared memory/SQLite regression covering shorter, longer, indefinite, explicit unlock and expiry. Five-engine contention evidence for this new strengthening pending. No new dependency, class, gate or suppression.

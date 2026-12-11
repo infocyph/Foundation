@@ -8,7 +8,8 @@ interface LockoutStoreInterface
 {
     public function isLocked(string $accountId): bool;
 
-    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): void;
+    /** Retain the longest restriction; return the effective deadline (null is indefinite). */
+    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): ?int;
 
     public function unlock(string $accountId): void;
 }

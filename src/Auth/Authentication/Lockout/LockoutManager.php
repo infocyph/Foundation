@@ -37,7 +37,7 @@ final readonly class LockoutManager
     public function lock(string $accountId, LockoutReason $reason, ?int $until = null, array $context = []): LockoutResult
     {
         $lockedUntil = $until ?? ($this->clock->now() + $this->config->lockSeconds);
-        $this->locks->lock($accountId, $reason, $lockedUntil);
+        $lockedUntil = $this->locks->lock($accountId, $reason, $lockedUntil);
         $this->recordAudit(AuthEventType::LOCKOUT_TRIGGERED, $accountId, ['reason' => $reason->value, 'until' => $lockedUntil] + $context, AuthEventSeverity::WARNING);
 
         return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $lockedUntil, code: 'account_locked', context: $context);

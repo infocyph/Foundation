@@ -338,3 +338,10 @@ explicit operator unlock. The unlock clears counters before removing the
 persisted lock; a counter-provider failure leaves the lock intact. The cache
 and database do not share an atomic commit: partial counter clearing and a
 later concurrent lock remain possible and an operator may retry unlock.
+
+Repeated lock requests cannot shorten the existing deadline or replace an
+indefinite restriction with a temporary one. Explicit unlock is required to
+remove the stronger restriction. Custom lockout stores must return the
+effective deadline from ``lock()`` (null means indefinite); the request's
+reason remains the audit event reason, not a claim that an older persisted
+reason was replaced.

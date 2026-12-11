@@ -40,18 +40,37 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
      * @throws \Throwable
      */
     #[\Override]
-    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): void
+    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): ?int
     {
-        $this->connection()->transaction(function (Connection $connection) use ($accountId, $reason, $until): void {
+        return $this->intOrNull($this->connection()->transaction(function (Connection $connection) use ($accountId, $reason, $until): ?int {
             if (!$this->lockAccountIdentity($connection, $accountId)) {
                 throw new \RuntimeException('Lockout account identity conflicts with another exact account.');
             }
-            $this->upsertRecord('lockouts', 'account_id', [
+            $record = [
                 'account_id' => $accountId,
                 'reason' => $reason->value,
                 'until_at' => $until,
-            ]);
-        }, 3);
+            ];
+            $table = $this->table('lockouts');
+            if ($connection->table($table)->insertIfAbsentAny($record)) {
+                return $until;
+            }
+
+            $query = $connection->table($table)->where('account_id', '=', $accountId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['account_id'] ?? null) !== $accountId) {
+                throw new \RuntimeException('Lockout record conflicts with another exact account.');
+            }
+
+            $current = $this->intOrNull($row['until_at'] ?? null);
+            if ($current === null || ($until !== null && $until <= $current)) {
+                return $current;
+            }
+
+            $query->update(['reason' => $reason->value, 'until_at' => $until]);
+
+            return $until;
+        }, 3));
     }
 
     /**

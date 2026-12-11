@@ -433,3 +433,38 @@ it('enforces account epochs before native and memory family credential transitio
         ->and($refresh->rotateIfActive($freshRefresh, $makeRefresh('refresh-current', 'refresh-new-family', 2), $accounts))->toBeTrue()
         ->and($remember->rotateIfActive($freshRemember, $makeRemember('remember-current', 'remember-new-family', 2), $accounts))->toBeTrue();
 })->with(['memory', 'sqlite']);
+
+it('never shortens an existing lockout through a later lock request', function (string $backend): void {
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    if ($backend === 'sqlite') {
+        $config = new ConfigRepository(['database' => [
+            'default' => 'lock-duration',
+            'connections' => ['lock-duration' => ['driver' => 'sqlite', 'database' => ':memory:']],
+        ]]);
+        $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+        $tables = new AuthTables();
+        new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
+        $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
+            new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables, $clock,
+        );
+    } else {
+        $store = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock);
+    }
+
+    $manual = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE;
+    $automatic = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS;
+    expect($store->lock('owner', $manual, 300))->toBe(300)
+        ->and($store->lock('owner', $automatic, 150))->toBe(300);
+    $clock->advance(100);
+    expect($store->isLocked('owner'))->toBeTrue()
+        ->and($store->lock('owner', $automatic, 400))->toBe(400)
+        ->and($store->lock('owner', $manual))->toBeNull()
+        ->and($store->lock('owner', $automatic, 500))->toBeNull();
+    $clock->advance(500);
+    expect($store->isLocked('owner'))->toBeTrue();
+    $store->unlock('owner');
+    expect($store->isLocked('owner'))->toBeFalse()
+        ->and($store->lock('owner', $automatic, 800))->toBe(800);
+    $clock->advance(100);
+    expect($store->isLocked('owner'))->toBeFalse();
+})->with(['memory', 'sqlite']);

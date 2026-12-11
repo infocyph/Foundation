@@ -38,9 +38,16 @@ final class InMemoryLockoutStore implements LockoutStoreInterface
     }
 
     #[\Override]
-    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): void
+    public function lock(string $accountId, LockoutReason $reason, ?int $until = null): ?int
     {
+        $current = $this->locks[$accountId] ?? null;
+        if ($current !== null && ($current['until'] === null || ($until !== null && $until <= $current['until']))) {
+            return $current['until'];
+        }
+
         $this->locks[$accountId] = ['reason' => $reason, 'until' => $until];
+
+        return $until;
     }
 
     #[\Override]
