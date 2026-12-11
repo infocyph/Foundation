@@ -88,8 +88,6 @@ final readonly class Authenticator implements AuthenticatorInterface
         if ($session === null) {
             return $this->failure(LoginStatus::INVALID_CREDENTIALS, $account, 'invalid_credentials', $request->context, $feedback);
         }
-        $this->lockouts->clearFailures($account->id());
-
         $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), [
             'security_epoch' => $session->securityEpoch,
             'auth_time' => $session->recentAuthAt,

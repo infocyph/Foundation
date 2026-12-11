@@ -181,7 +181,7 @@ it('composes the complete credential and token lifecycle without eager sibling s
     });
 });
 
-it('locks repeated login failures and supports an explicit unlock', function (): void {
+it('preserves fixed-window failure budgets across successful login and supports explicit unlock', function (): void {
     $app = foundationAuthApplication();
     $services = $app->make(AuthServices::class);
     $account = $services->accounts()->create(
@@ -192,12 +192,24 @@ it('locks repeated login failures and supports an explicit unlock', function ():
         throw new LogicException('Expected an account.');
     }
 
-    for ($attempt = 0; $attempt < 5; ++$attempt) {
+    for ($attempt = 0; $attempt < 4; ++$attempt) {
         $services->authenticator()->login(new \Infocyph\Foundation\Auth\Authentication\Login\LoginRequest(
             $account->identifier(),
             'wrong-secret',
         ));
     }
+
+    expect($services->lockouts()->isLocked($account->id()))->toBeFalse()
+        ->and($services->lockouts()->recordMfaFailure($account->id())->attempts)->toBe(1)
+        ->and($services->authenticator()->login(new \Infocyph\Foundation\Auth\Authentication\Login\LoginRequest(
+            $account->identifier(),
+            'correct-secret',
+        ))->authenticated())->toBeTrue()
+        ->and($services->lockouts()->recordMfaFailure($account->id())->attempts)->toBe(2);
+    $services->authenticator()->login(new \Infocyph\Foundation\Auth\Authentication\Login\LoginRequest(
+        $account->identifier(),
+        'wrong-secret',
+    ));
 
     expect($services->lockouts()->isLocked($account->id()))->toBeTrue()
         ->and($services->authenticator()->login(new \Infocyph\Foundation\Auth\Authentication\Login\LoginRequest(
@@ -208,7 +220,9 @@ it('locks repeated login failures and supports an explicit unlock', function ():
         ->and($services->authenticator()->login(new \Infocyph\Foundation\Auth\Authentication\Login\LoginRequest(
             $account->identifier(),
             'correct-secret',
-        ))->authenticated())->toBeTrue();
+        ))->authenticated())->toBeTrue()
+        ->and($services->lockouts()->recordLoginFailure($account->id())->attempts)->toBe(1)
+        ->and($services->lockouts()->recordMfaFailure($account->id())->attempts)->toBe(1);
 });
 
 it('composes permissions roles grants gates and denial auditing', function (): void {
@@ -922,3 +936,32 @@ it('enforces signed application access-token epochs at manager and HTTP bearer a
             ->and($resolver->resolve($request($freshToken)))->toBeNull();
     });
 })->with(['simple', 'security']);
+
+it('does not remove an authoritative lockout when explicit counter clearing fails', function (): void {
+    $counters = new class implements \Infocyph\Foundation\Auth\Contract\Cache\CounterStoreInterface {
+        #[\Override]
+        public function increment(string $key, int $by = 1, ?int $ttlSeconds = null): int
+        {
+            return $by;
+        }
+
+        /** @throws \RuntimeException */
+        #[\Override]
+        public function reset(string $key): void
+        {
+            throw new \RuntimeException('Counter provider unavailable.');
+        }
+    };
+    $locks = new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore();
+    $audit = new InMemoryAuditEventStore();
+    $manager = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager(
+        $counters,
+        $locks,
+        $audit,
+        new \Infocyph\Foundation\Auth\Adapter\Uid\UidAuthIdGenerator(new \Infocyph\Foundation\Config\ConfigRepository()),
+    );
+    $manager->lock('owner', \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS);
+    expect(fn() => $manager->unlock('owner'))->toThrow(\RuntimeException::class, 'Counter provider unavailable.')
+        ->and($manager->isLocked('owner'))->toBeTrue()
+        ->and($audit->events())->toHaveCount(1);
+});

@@ -61,7 +61,6 @@ final readonly class PasskeyManager
                 );
             }
 
-            $this->lockouts?->clearFailures($verification->accountId);
             $this->record(
                 AuthEventType::PASSKEY_USED,
                 $verification->accountId,

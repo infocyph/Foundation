@@ -26,13 +26,6 @@ final readonly class LockoutManager
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
-    public function clearFailures(string $accountId): void
-    {
-        $this->counters->reset($this->counterKey('login', $accountId));
-        $this->counters->reset($this->counterKey('mfa', $accountId));
-        $this->counters->reset($this->counterKey('passkey', $accountId));
-    }
-
     public function isLocked(string $accountId): bool
     {
         return $this->locks->isLocked($accountId);
@@ -85,11 +78,18 @@ final readonly class LockoutManager
      */
     public function unlock(string $accountId, array $context = []): LockoutResult
     {
-        $this->locks->unlock($accountId);
         $this->clearFailures($accountId);
+        $this->locks->unlock($accountId);
         $this->recordAudit(AuthEventType::LOCKOUT_CLEARED, $accountId, $context);
 
         return new LockoutResult(LockoutStatus::UNLOCKED, $accountId, code: 'account_unlocked', context: $context);
+    }
+
+    private function clearFailures(string $accountId): void
+    {
+        $this->counters->reset($this->counterKey('login', $accountId));
+        $this->counters->reset($this->counterKey('mfa', $accountId));
+        $this->counters->reset($this->counterKey('passkey', $accountId));
     }
 
     private function counterKey(string $type, string $accountId): string

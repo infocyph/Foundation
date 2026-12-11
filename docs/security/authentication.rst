@@ -329,4 +329,12 @@ database snapshot. Custom account stores must implement the same atomic
 admission guarantee with their selected session and lockout stores.
 Temporary login lockouts do not themselves revoke already accepted sessions.
 The separate cache failure-counter update/reset is not part of this SQL
-transaction.
+transaction. Failure budgets count all failures in the original fixed window,
+not consecutive failures: successful password or passkey authentication does
+not delete counters (including other authentication purposes). This prevents
+successful requests from erasing concurrent failures and removes a fallible
+post-commit counter operation. Counters expire naturally or are cleared by
+explicit operator unlock. The unlock clears counters before removing the
+persisted lock; a counter-provider failure leaves the lock intact. The cache
+and database do not share an atomic commit: partial counter clearing and a
+later concurrent lock remain possible and an operator may retry unlock.
