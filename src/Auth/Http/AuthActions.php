@@ -74,6 +74,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \InvalidArgumentException
      */
     public function login(array $payload): LoginResult
     {
@@ -302,6 +303,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \InvalidArgumentException
      */
     public function verifyMfa(array $payload, ?AuthSession $session = null): MfaChallengeResult
     {

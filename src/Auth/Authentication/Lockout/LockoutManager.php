@@ -17,6 +17,7 @@ use Infocyph\Foundation\Auth\Support\SystemClock;
 
 final readonly class LockoutManager
 {
+    /** @throws \InvalidArgumentException */
     public function __construct(
         private CounterStoreInterface $counters,
         private LockoutStoreInterface $locks,

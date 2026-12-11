@@ -810,6 +810,7 @@ it('rejects a password login when the same authoritative manager locks the accou
                 private string $accountId,
             ) {}
 
+            /** @throws \InvalidArgumentException */
             #[\Override]
             public function verify(string $plainPassword, string $storedHash): \Infocyph\Foundation\Auth\Contract\Security\PasswordVerificationResult
             {

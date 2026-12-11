@@ -37,7 +37,10 @@ final readonly class Authenticator implements AuthenticatorInterface
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
-    /** @param null|\Closure(bool):void $feedback Best-effort protected-route outcome observer, after authoritative auth state and audit. */
+    /**
+     * @param null|\Closure(bool):void $feedback Best-effort protected-route outcome observer, after authoritative auth state and audit.
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function login(LoginRequest $request, ?\Closure $feedback = null): LoginResult
     {

@@ -214,7 +214,10 @@ final readonly class MfaManager
         return new MfaEnrollmentResult(MfaStatus::REMOVED, $factor, code: 'mfa_factor_removed', context: $context);
     }
 
-    /** @param array<string, mixed> $context */
+    /**
+     * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
+     */
     public function verifyChallenge(
         string $challengeId,
         #[\SensitiveParameter]
@@ -279,7 +282,10 @@ final readonly class MfaManager
         );
     }
 
-    /** @param array<string, mixed> $context */
+    /**
+     * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
+     */
     public function verifyRecoveryCode(
         string $accountId,
         #[\SensitiveParameter]
@@ -370,7 +376,10 @@ final readonly class MfaManager
             && $account->securityEpoch() > 0 ? $account->securityEpoch() : null;
     }
 
-    /** @param array<string, mixed> $context */
+    /**
+     * @param array<string, mixed> $context
+     * @throws \InvalidArgumentException
+     */
     private function failureCode(string $accountId, string $code, array $context): string
     {
         $lockout = $this->lockouts->recordMfaFailure($accountId, $context);

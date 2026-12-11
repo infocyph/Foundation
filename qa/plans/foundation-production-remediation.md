@@ -2554,3 +2554,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R04m / EP03al — Reuse configuration path resolution and capability traversal
 
 - STRUCT-05, PERF-06, MEM-01, CONFIG-04: reuse the same project-relative/absolute path resolver for configured source and cache paths; preserve defaults and trimming semantics. Traverse capability values directly rather than allocating an array_keys copy and repeatedly indexing the original array. Add hosted coverage for custom relative/absolute source and cache paths plus mixed capability ordering, malformed entries and readiness parity. No new production method, class or dependency; no measured performance claim. Hosted verification pending.
+
+### EP12ch — Propagate lockout validation exception contracts
+
+- Exact 2390f9d run [48823417392](https://github.com/infocyph/Foundation/actions/runs/48823417392), sampled PHP 8.5 analysis 150118534723: four Psalm MissingThrowsDocblock findings following EP08ca.12. Declare the new validation exception at constructor, login/interface, MFA verification/helper and HTTP action boundaries and the deliberate verifier fixture. Preserve exception behavior, admission checks and analyzer settings; no suppression. QA lanes were still active at inspection; exact-head hosted verification pending.
