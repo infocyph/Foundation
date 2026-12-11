@@ -683,3 +683,13 @@ preserve that epoch, not silently reload a newer one. HTTP issuance deliberately
 returns a generic acknowledgement even for unknown or ineligible accounts.
 
 Application access tokens now require the subject security epoch in AccessTokenClaims from the original authenticated account snapshot. An actor also requires its original actorSecurityEpoch. Both token adapters sign these claims; the application manager and bearer resolver validate current account eligibility and exact epochs. Historical unbound tokens are invalid at application authentication boundaries. Direct low-level adapter verification establishes cryptographic validity only. Preserve the accepted epoch during subsequent credential issuance. OAuth and personal access tokens have separate contracts and require separate qualification.
+
+Account-bound OAuth authorizations now require an immutable security_epoch
+column in the OAuth authorization table. Retained historical authorizations
+must remain unbound (0) and require fresh authorization; do not populate them
+with a newer account epoch. Custom account principals supplied to OAuth code
+issuance must contain the epoch from trusted authentication, not browser input.
+OAuth code exchange, access validation, refresh exchange and application
+introspection reject obsolete authorizations. Client-credentials grants remain
+independent of account epochs. Account-owned native transitions and contention
+qualification remain required before release.
