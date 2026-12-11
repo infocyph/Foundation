@@ -70,6 +70,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
             return [];
         }
 
+        $roleIds = array_values(array_unique($roleIds, SORT_STRING));
         $placeholders = implode(', ', array_fill(0, count($roleIds), '?'));
 
         $connection = $this->connection();

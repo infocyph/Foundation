@@ -48,7 +48,7 @@ final class InMemoryPermissionStore implements PermissionAssignmentStoreInterfac
     {
         $ids = [];
 
-        foreach ($roleIds as $roleId) {
+        foreach (array_unique($roleIds, SORT_STRING) as $roleId) {
             foreach ($this->rolePermissions[$roleId] ?? [] as $permissionId) {
                 $ids[$permissionId] = $permissionId;
             }

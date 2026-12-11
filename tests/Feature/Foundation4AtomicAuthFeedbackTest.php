@@ -334,11 +334,12 @@ it('resolves role and permission joins using the configured physical table prefi
     $permissions->assignPermissionToRole('1', 'write');
     expect($roles->rolesForAccount('owner'))->toHaveCount(1)
         ->and($permissions->permissionsForAccount('owner'))->toHaveCount(1)
-        ->and($permissions->permissionsForRoles(['reader', 'reader']))->toHaveCount(1)
+        ->and($permissions->permissionsForRoles(array_fill(0, 2200, 'reader')))->toHaveCount(1)
         ->and($permissions->permissionsForRoles(['READER']))->toBe([])
         ->and($permissions->permissionsForRoles(['reader', '01', '01']))->toHaveCount(1)
         ->and($permissions->permissionsForRoles(['01'])[0]->id ?? null)->toBe('read')
-        ->and($permissions->permissionsForRoles(['1'])[0]->id ?? null)->toBe('write');
+        ->and($permissions->permissionsForRoles(['1'])[0]->id ?? null)->toBe('write')
+        ->and($permissions->permissionsForRoles(['1', '01', '1']))->toHaveCount(2);
 });
 
 it('invalidates application refresh and remember credentials after account security changes', function (): void {

@@ -2558,3 +2558,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP12ch — Propagate lockout validation exception contracts
 
 - Exact 2390f9d run [48823417392](https://github.com/infocyph/Foundation/actions/runs/48823417392), sampled PHP 8.5 analysis 150118534723: four Psalm MissingThrowsDocblock findings following EP08ca.12. Declare the new validation exception at constructor, login/interface, MFA verification/helper and HTTP action boundaries and the deliberate verifier fixture. Preserve exception behavior, admission checks and analyzer settings; no suppression. QA lanes were still active at inspection; exact-head hosted verification pending.
+
+### B07d — Deduplicate role selectors before native permission resolution
+
+- PERF-06, DATA-01, SEC-01: normalize repeated role IDs once with string equality before generating bound SQL placeholders or iterating in-memory assignments. Preserve first occurrence, distinct numeric-string identities and existing strict assignment identity checks. Extend native and memory controls for 2,200 repeated selectors and mixed numeric-string roles; this removes duplicate binding/traversal work, not a claim of unlimited distinct role cardinality. No production type, method, dependency or gate change. Hosted verification pending.

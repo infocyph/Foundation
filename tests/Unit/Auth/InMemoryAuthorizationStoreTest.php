@@ -19,9 +19,13 @@ it('preserves permission assignment order, string identities and role deduplicat
     $store->assignPermissionToRole('role-a', '1');
     $store->assignPermissionToRole('role-b', '01');
     $store->assignPermissionToRole('role-b', '1');
+    $store->assignPermissionToRole('01', '01');
+    $store->assignPermissionToRole('1', '1');
 
     expect($store->permissionsForAccount('account'))->toBe([$first, $second])
         ->and($store->permissionsForRoles(['role-a', 'role-b', 'role-a']))->toBe([$first, $second])
+        ->and($store->permissionsForRoles(['01', '1', '01']))->toBe([$second, $first])
+        ->and($store->permissionsForRoles(array_fill(0, 2200, 'role-a')))->toBe([$first])
         ->and($store->permissionsForAccount('other'))->toBe([]);
 
     $store->revokePermissionFromAccount('missing', '1');
