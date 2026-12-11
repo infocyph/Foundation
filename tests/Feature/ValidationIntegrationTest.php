@@ -416,3 +416,16 @@ it('retains the named profile string-key boundary for numeric schema names', fun
     expect($factory->make('42')->validate($input)->passes())->toBeTrue()
         ->and($factory->make('042')->validate($input)->errors())->toHaveKey('extra');
 });
+
+it('fails closed on malformed or colliding configured schema definitions', function (mixed $schemas): void {
+    foreach (['schemas', 'extend'] as $key) {
+        $config = new ConfigRepository(['validation' => [$key => $schemas]]);
+        expect(fn() => \Infocyph\Foundation\Validation\ValidationServiceProvider::schemaRegistry($config))
+            ->toThrow(\Infocyph\ReqShield\Exceptions\InvalidSchemaException::class);
+    }
+})->with([
+    'scalar' => ['invalid'],
+    'invalid rule map' => [['users.profile' => 'required']],
+    'invalid name' => [[' ' => ['email' => 'required']]],
+    'duplicate normalized name' => [['users.profile' => ['email' => 'required'], ' users.profile ' => ['email' => 'email']]],
+]);

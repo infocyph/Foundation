@@ -14,6 +14,7 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\ReqShield\Bridge\DBLayerDatabaseProvider;
 use Infocyph\ReqShield\Contracts\DatabaseProvider;
+use Infocyph\ReqShield\Exceptions\InvalidSchemaException;
 use Infocyph\ReqShield\Schema\SchemaRegistry;
 use Infocyph\ReqShield\Validator;
 use Psr\Container\ContainerInterface;
@@ -131,18 +132,26 @@ final class ValidationServiceProvider extends ServiceProvider
         }
     }
 
-    /** @return array<string, array<int|string, mixed>> */
+    /**
+     * @return array<string, array<int|string, mixed>>
+     * @throws InvalidSchemaException
+     */
     private static function schemaMap(mixed $schemas): array
     {
         if (!is_array($schemas)) {
-            return [];
+            throw InvalidSchemaException::forField('schema', 'Configured schemas must map names to rule arrays.');
         }
 
         $normalized = [];
         foreach ($schemas as $name => $schema) {
-            if (is_string($name) && $name !== '' && is_array($schema)) {
-                $normalized[$name] = $schema;
+            if (!is_string($name) || trim($name) === '' || !is_array($schema)) {
+                throw InvalidSchemaException::forField('schema', 'Configured schemas must map non-empty names to rule arrays.');
             }
+            $key = trim($name);
+            if (isset($normalized[$key])) {
+                throw InvalidSchemaException::forField('schema', 'Duplicate configured schema name: ' . $key);
+            }
+            $normalized[$key] = $schema;
         }
 
         return $normalized;

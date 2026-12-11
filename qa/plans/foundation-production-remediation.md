@@ -2626,3 +2626,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### EP08ca.14 / B16R04 — Share strict configured lockout policy parsing
 
 - CONFIG-04, TYPE-01, SEC-01: avoid silent float/scientific/invalid lockout policy coercion in the auth manager registrar. Reuse ValueNormalizer::unsignedInt and a single ordered argument parser owned by LockoutConfig, shared by config readiness and native constructor recipes. Preserve numeric canonical strings and omitted defaults, reject nonpositive or malformed values. Readiness reports first invalid lockout key in the diagnostic; direct registration fails closed. Add malformed and canonical input regression cases. No new production class or dependency; two methods added for shared policy and readiness. Hosted verification pending.
+
+### B16R07q — Fail closed on malformed configured ReqShield schemas
+
+- SEC-01, CONFIG-04: Foundation no longer silently drops malformed schema or extension definitions before native registration. Reject invalid map shapes and normalized name collisions with ReqShield's native InvalidSchemaException; preserve native rule normalization, intentional replace/extend of built-in schemas, and frozen registry. Add both schema and extension invalid-map/duplicate controls. Intentional stricter configuration contract, no new production type or method, dependency or quality gate change. Hosted verification pending.
