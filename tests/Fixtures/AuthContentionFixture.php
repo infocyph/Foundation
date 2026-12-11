@@ -131,7 +131,7 @@ final readonly class AuthContentionFixture
             return true;
         }
 
-        if ($kind === 'oauth-code-epoch' || $kind === 'oauth-refresh-epoch') {
+        if (in_array($kind, ['oauth-code-epoch', 'oauth-refresh-epoch'], true)) {
             return $this->competeOAuthEpoch($kind, $directory, $worker);
         }
 
@@ -159,7 +159,7 @@ final readonly class AuthContentionFixture
             return $this->competePatEpoch($directory, $worker);
         }
 
-        if ($kind === 'refresh-family' || $kind === 'remember-family') {
+        if (in_array($kind, ['refresh-family', 'remember-family'], true)) {
             return $this->competeFamily($kind, $directory, $worker, $now);
         }
 
