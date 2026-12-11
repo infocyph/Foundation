@@ -380,3 +380,17 @@ it('blocks removal plans when selected feature ownership is missing', function (
         ->and($plan['effects']['remove'])->toBe([])
         ->and($plan['blockers'])->toContain('Selected feature ownership is unknown; cannot safely remove packages.');
 });
+
+it('retains disabled conditional owners during a mixed bulk removal', function (): void {
+    $context = f4FeatureFixture();
+    $context['config'] = ['messaging' => ['durable' => ['enabled' => true]], 'auth' => ['drivers' => ['mfa' => 'otp']]];
+    $context['selected_features'] = ['execution.messaging', 'security.mfa'];
+    $context['root_requirements'] = ['infocyph/dblayer' => '^6.4', 'infocyph/epicrypt' => '^3.4', 'infocyph/pathwise' => '^4.3'];
+    $context['installed'] = ['infocyph/dblayer' => '6.4', 'infocyph/epicrypt' => '3.4', 'infocyph/pathwise' => '4.3'];
+    $planner = new ModuleFeaturePlanner();
+    $requested = ['security.crypto', 'data.filesystem', 'data.database', 'data.database'];
+    $plan = $planner->plan('remove', $requested, $context);
+    expect($plan['applicable'])->toBeTrue()
+        ->and($plan['effects']['remove'])->toBe(['infocyph/pathwise'])
+        ->and($planner->plan('remove', array_reverse($requested), $context))->toBe($plan);
+});

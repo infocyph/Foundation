@@ -60,16 +60,13 @@ final readonly class ModuleFeaturePlanner
             $blockers[] = 'Root Composer ownership is unknown; refusing feature mutation.';
         }
 
-        foreach ($requested as $id) {
-            $this->applyRequested($operation, $id, $requested, $snapshot, $context, $effects, $blockers);
-        }
-
         if (in_array($operation, ['install', 'repair'], true)) {
             $this->planRequiredEffects($required, $snapshot, $context, $effects, $blockers, $warnings);
         } elseif ($operation === 'enable' || $operation === 'disable') {
+            $effects['activate'] = array_fill_keys($requested, $operation === 'enable');
             $this->checkFinalActivation($effects['activate'], $context, $blockers);
         } else {
-            $effects['remove'] = array_values(array_unique($effects['remove']));
+            $this->planRemoval($requested, $snapshot, $context, $effects, $blockers);
         }
 
         $warnings = array_values(array_unique($warnings));
@@ -89,52 +86,11 @@ final readonly class ModuleFeaturePlanner
     }
 
     /**
-     * @param list<string> $requested
-     * @phpstan-param Resolution $snapshot
-     * @phpstan-param Context $context
-     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
+     * @phpstan-param array<string,FeatureState> $active
      * @param list<string> $blockers
-     * @throws \InvalidArgumentException
      */
-    private function applyRequested(
-        string $operation,
-        string $id,
-        array $requested,
-        array $snapshot,
-        array $context,
-        array &$effects,
-        array &$blockers,
-    ): void {
-        $state = $snapshot['states'][$id];
-
-        if ($operation === 'install' || $operation === 'repair') {
-            return;
-        }
-
-        if ($operation === 'enable') {
-            $effects['activate'][$id] = true;
-
-            return;
-        }
-
-        if ($operation === 'disable') {
-            $effects['activate'][$id] = false;
-
-            return;
-        }
-
-        $this->checkRemove($id, $requested, $state, $context, $effects, $blockers);
-    }
-
-    /**
-     * @phpstan-param Context $context
-     * @param list<string> $blockers
-     * @throws \InvalidArgumentException
-     */
-    private function checkDependents(string $id, array $context, array &$blockers): void
+    private function checkDependents(string $id, array $active, array &$blockers): void
     {
-        $active = $this->resolver->resolve($context['enabled'], $context)['states'];
-
         foreach ($active as $dependent => $state) {
             if ($dependent !== $id && in_array($id, $state['dependencies'], true)) {
                 $blockers[] = sprintf('Feature %s still depends on %s.', $dependent, $id);
@@ -193,16 +149,15 @@ final readonly class ModuleFeaturePlanner
 
     /**
      * @param list<string> $requested
-     * @phpstan-param FeatureState $state
+     * @phpstan-param Resolution $snapshot
      * @phpstan-param Context $context
      * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
      * @param list<string> $blockers
      * @throws \InvalidArgumentException
      */
-    private function checkRemove(
-        string $id,
+    private function planRemoval(
         array $requested,
-        array $state,
+        array $snapshot,
         array $context,
         array &$effects,
         array &$blockers,
@@ -212,12 +167,7 @@ final readonly class ModuleFeaturePlanner
 
             return;
         }
-        $this->checkDependents($id, $context, $blockers);
-
-        if ($state['enabled']) {
-            $blockers[] = sprintf('Disable feature %s before removal.', $id);
-        }
-
+        $active = $this->resolver->resolve($context['enabled'], $context)['states'];
         $other = array_values(array_diff(
             array_unique([...$context['enabled'], ...$context['selected_features']]),
             $requested,
@@ -231,11 +181,20 @@ final readonly class ModuleFeaturePlanner
             }
         }
 
-        foreach ($state['packages'] as $package => $packageState) {
-            if ($packageState['direct'] && !isset($usedPackages[$package])) {
-                $effects['remove'][] = $package;
+        $removable = [];
+        foreach ($requested as $id) {
+            $state = $snapshot['states'][$id];
+            $this->checkDependents($id, $active, $blockers);
+            if ($state['enabled']) {
+                $blockers[] = sprintf('Disable feature %s before removal.', $id);
+            }
+            foreach ($state['packages'] as $package => $packageState) {
+                if ($packageState['direct'] && !isset($usedPackages[$package])) {
+                    $removable[$package] = true;
+                }
             }
         }
+        $effects['remove'] = array_keys($removable);
     }
 
     /**
