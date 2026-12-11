@@ -16,10 +16,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     #[\Override]
     public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession
     {
-        $connection = $this->connection();
-        if (!$accounts instanceof DBLayerAccountStore || $accounts->connection() !== $connection || $accounts->table('accounts') !== $this->table('accounts')) {
-            throw new \LogicException('Account and session persistence must share the acceptance transaction.');
-        }
+        $connection = $this->accountConnection($accounts);
 
         $expected = $this->find($sessionId);
         if ($expected === null || $expected->securityEpoch < 1 || $expected->isExpiredAt($now)) {
@@ -59,6 +56,21 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             'metadata' => DBLayerJson::encode($session->metadata),
             'security_epoch' => $session->securityEpoch,
         ]);
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool
+    {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($session): bool {
+            if (!$this->lockEligibleAccount($connection, $session)) {
+                return false;
+            }
+
+            $this->create($session);
+
+            return true;
+        }, 3) === true;
     }
 
     /**
@@ -187,6 +199,17 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
         );
 
         return $result instanceof AuthSession ? $result : null;
+    }
+
+    /** @throws \Throwable */
+    private function accountConnection(AccountProviderInterface $accounts): Connection
+    {
+        $connection = $this->connection();
+        if (!$accounts instanceof DBLayerAccountStore || $accounts->connection() !== $connection || $accounts->table('accounts') !== $this->table('accounts')) {
+            throw new \LogicException('Account and session persistence must share the acceptance transaction.');
+        }
+
+        return $connection;
     }
 
     /** @throws \Throwable */

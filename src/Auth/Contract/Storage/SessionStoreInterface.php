@@ -11,7 +11,11 @@ interface SessionStoreInterface
     /** Accept a live session against its authoritative account and update usage atomically. */
     public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession;
 
+    /** Insert a record inside an already authorized persistence boundary. */
     public function create(AuthSession $session): void;
+
+    /** Insert only while the authoritative account is eligible and the credential epoch matches. */
+    public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool;
 
     public function find(string $sessionId): ?AuthSession;
 

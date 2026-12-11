@@ -38,6 +38,24 @@ final class InMemorySessionStore implements SessionStoreInterface
         $this->sessions[$session->id] = $session;
     }
 
+    /** @throws \LogicException */
+    #[\Override]
+    public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool
+    {
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory session creation requires the in-memory account owner.');
+        }
+
+        $account = $accounts->findById($session->accountId);
+        if ($account === null || !$session->matchesAccount($account) || isset($this->sessions[$session->id])) {
+            return false;
+        }
+
+        $this->create($session);
+
+        return true;
+    }
+
     #[\Override]
     public function find(string $sessionId): ?AuthSession
     {

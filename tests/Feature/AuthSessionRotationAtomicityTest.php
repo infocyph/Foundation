@@ -98,6 +98,12 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
         }
 
         #[\Override]
+        public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool
+        {
+            return $this->store->createForAccount($session, $accounts);
+        }
+
+        #[\Override]
         public function find(string $sessionId): ?AuthSession
         {
             return $this->store->find($sessionId);
@@ -134,7 +140,7 @@ it('does not resurrect a session revoked while manager rotation is in flight', f
     $store->create(new AuthSession('race', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
     $app = Foundation::web(['app' => ['base_path' => sys_get_temp_dir()], 'router' => ['files' => []]]);
     $app->container()->withinScope('webrick.request', static function () use ($app, $store, $barrier): void {
-        $manager = new SessionManager($barrier, $app->make(AuthIdGeneratorInterface::class));
+        $manager = new SessionManager($barrier, $app->make(AuthIdGeneratorInterface::class), $app->make(AccountProviderInterface::class));
         $rotation = new Fiber(static fn(): AuthSession => $manager->rotate('race'));
         $rotation->start();
         $store->revokeAllForAccount('owner');
@@ -181,7 +187,7 @@ it('preserves OIDC authentication evidence through rotation and native session p
         ClockInterface::class => $fixture->clock,
     ]);
     $resolver = new SessionPrincipalResolver($config, $services);
-    $manager = new SessionManager($store, new UidAuthIdGenerator($config), clock: $fixture->clock);
+    $manager = new SessionManager($store, new UidAuthIdGenerator($config), $fixture->accounts, clock: $fixture->clock);
 
     try {
         $original = $resolver->resolve(\Infocyph\Webrick\Request\Request::fake(
@@ -279,3 +285,35 @@ it('accepts sessions only against the authoritative epoch without touching rejec
     expect($store->accept('fresh', $now + 4, $accounts))->toBeNull()
         ->and($store->find('fresh')?->lastSeenAt)->toBe($now + 3);
 });
+
+it('creates sessions only against a current eligible account and preserves existing sessions', function (string $backend): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'auth-create-epoch',
+        'connections' => ['auth-create-epoch' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $tables = new AuthTables();
+    if ($backend === 'sqlite') {
+        new MigrationRunner($factory->connection(), [new AuthSchema($tables)])->run();
+    }
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $accounts = $backend === 'memory'
+        ? new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore()
+        : new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore($state, $tables);
+    $store = $backend === 'memory' ? new InMemorySessionStore() : new DBLayerSessionStore($state, $tables);
+    $accounts->save(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test', passwordHash: 'original'));
+    $now = time();
+    $stale = new AuthSession('stale', 'owner', null, $now, $now, $now + 300, securityEpoch: 1);
+    $accounts->updatePasswordHash('owner', 'reset');
+
+    expect($store->createForAccount($stale, $accounts))->toBeFalse()
+        ->and($store->find('stale'))->toBeNull();
+    $fresh = new AuthSession('fresh', 'owner', null, $now, $now, $now + 300, securityEpoch: 2);
+    expect($store->createForAccount($fresh, $accounts))->toBeTrue()
+        ->and($store->find('fresh'))->toEqual($fresh);
+    $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+    $disabled = new AuthSession('disabled', 'owner', null, $now, $now, $now + 300, securityEpoch: 3);
+    expect($store->createForAccount($disabled, $accounts))->toBeFalse()
+        ->and($store->find('disabled'))->toBeNull()
+        ->and($store->find('fresh'))->toEqual($fresh);
+})->with(['memory', 'sqlite']);

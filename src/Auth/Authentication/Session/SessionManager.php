@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Auth\Authentication\Session;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Exception\SessionException;
@@ -17,6 +18,7 @@ final readonly class SessionManager
     public function __construct(
         private SessionStoreInterface $sessions,
         private AuthIdGeneratorInterface $ids,
+        private AccountProviderInterface $accounts,
         private SessionConfig $config = new SessionConfig(),
         private ClockInterface $clock = new SystemClock(),
     ) {}
@@ -28,10 +30,9 @@ final readonly class SessionManager
     public function create(AccountInterface $account, ?string $deviceId = null, array $metadata = []): AuthSession
     {
         $session = $this->newSession($account, $deviceId, $metadata);
-        if (!$session->matchesAccount($account)) {
-            throw new SessionException('Cannot create a session for an ineligible account.');
+        if (!$session->matchesAccount($account) || !$this->sessions->createForAccount($session, $this->accounts)) {
+            throw new SessionException('Cannot create a session for an ineligible account or occupied session identity.');
         }
-        $this->sessions->create($session);
 
         return $session;
     }
