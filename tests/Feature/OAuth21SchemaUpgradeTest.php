@@ -102,14 +102,15 @@ it('installs optional OAuth schema alongside current auth state without disturbi
             new RuntimeStateContainer([DBLayerFactory::class => $factory]),
             $tables,
         );
+        $accounts = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
         $record = new OAuthAuthorizationRecord('epoch-grant', 'account-current', 'client', ['profile.read'], ['https://resource.example.test'], $now, $now + 300);
         expect($store->create($record))->toBeTrue()
-            ->and($store->bindAccountEpoch($record, 0))->toBeFalse()
-            ->and($store->bindAccountEpoch($record, 2))->toBeFalse()
-            ->and($store->bindAccountEpoch($record, 1))->toBeTrue()
-            ->and($store->bindAccountEpoch($record, 1))->toBeFalse();
+            ->and($store->bindAccountEpoch($record, 0, $accounts))->toBeFalse()
+            ->and($store->bindAccountEpoch($record, 2, $accounts))->toBeFalse()
+            ->and($store->bindAccountEpoch($record, 1, $accounts))->toBeTrue()
+            ->and($store->bindAccountEpoch($record, 1, $accounts))->toBeFalse();
         $connection->table($tables->accounts())->where('id', '=', 'account-current')->update(['security_epoch' => 2]);
-        expect($store->bindAccountEpoch($record, 2))->toBeFalse();
+        expect($store->bindAccountEpoch($record, 2, $accounts))->toBeFalse();
         $row = $connection->table($tables->oauthAuthorizations())->where('id', '=', 'epoch-grant')->first();
         expect((int) ($row['security_epoch'] ?? 0))->toBe(1);
     } finally {

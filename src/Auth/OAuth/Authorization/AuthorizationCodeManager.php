@@ -11,13 +11,17 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeConsumeStatus as Epicrypt
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationCodeIssuer;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRequest as EpicryptAuthorizationRequest;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Authorization\Gate\AuthorizerInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\OAuth\Audit\OAuthAuditRecorder;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
+use Infocyph\Foundation\Auth\Principal\PrincipalType;
 
 /**
  * Application-facing OAuth authorization code lifecycle manager.
@@ -34,6 +38,8 @@ final readonly class AuthorizationCodeManager
         private OAuthAuthorizationCodeConsumer $consumer,
         private AuthorizerInterface $authorizer,
         private ClockInterface $clock,
+        private OAuthAuthorizationStoreInterface $authorizations,
+        private AccountProviderInterface $accounts,
         private int $ttlSeconds = 60,
         private ?OAuthAuditRecorder $audit = null,
     ) {
@@ -94,6 +100,15 @@ final readonly class AuthorizationCodeManager
         $this->assertPermissions($principal, $request);
 
         $metadata = $principal->metadata();
+        $securityEpoch = $metadata['security_epoch'] ?? null;
+        $account = $this->accounts->findById($accountId);
+        if ($principal->type() !== PrincipalType::ACCOUNT || !is_int($securityEpoch) || $securityEpoch < 1
+            || $account === null || $account->id() !== $accountId || $account->status() !== AccountStatus::ACTIVE
+            || $account->securityEpoch() !== $securityEpoch
+        ) {
+            throw new OAuthProtocolException('login_required', 'OAuth authorization requires current account authentication.', 400, true);
+        }
+
         $authenticationTime = $metadata['auth_time'] ?? null;
         $now = $this->clock->now();
         if (!is_int($authenticationTime) || $authenticationTime < 1 || $authenticationTime > $now) {
@@ -144,6 +159,12 @@ final readonly class AuthorizationCodeManager
             $this->ttlSeconds,
             $request->openIdNonce,
         );
+
+        if (!$this->authorizations->bindAccountEpoch($issued->authorization, $securityEpoch, $this->accounts)) {
+            $this->authorizations->revoke($issued->authorization->authorizationId, $this->clock->now());
+
+            throw new OAuthProtocolException('login_required', 'OAuth authorization requires current account authentication.', 400, true);
+        }
 
         return new OAuthAuthorizationCodeIssue(
             code: $issued->token,

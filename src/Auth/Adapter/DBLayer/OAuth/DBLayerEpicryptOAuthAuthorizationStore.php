@@ -8,15 +8,16 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 
 final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore implements OAuthAuthorizationStoreInterface
 {
     /** @throws \Throwable */
     #[\Override]
-    public function bindAccountEpoch(OAuthAuthorizationRecord $record, int $securityEpoch): bool
+    public function bindAccountEpoch(OAuthAuthorizationRecord $record, int $securityEpoch, AccountProviderInterface $accounts): bool
     {
-        return $this->connection()->transaction(function (Connection $connection) use ($record, $securityEpoch): bool {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($record, $securityEpoch): bool {
             if (!$this->lockEligibleAccount($connection, $record->subject, $securityEpoch)) {
                 return false;
             }

@@ -334,6 +334,8 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
             $this->ref(OAuthAuthorizationCodeConsumer::class),
             $this->ref(AuthorizerInterface::class),
             $this->ref(ClockInterface::class),
+            $this->ref(OAuthAuthorizationStoreInterface::class),
+            $this->ref(AccountProviderInterface::class),
             $this->intConfig('auth.oauth.authorization_code_ttl', 60),
             $this->ref(OAuthAuditRecorder::class),
         ]);
