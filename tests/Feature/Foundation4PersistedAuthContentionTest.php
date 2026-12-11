@@ -1091,11 +1091,14 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the PAT fixture.');
     }
-    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $configuration = persistedAuthConnection($driver, $directory);
+    file_put_contents($directory . '/connection.json', json_encode($configuration, JSON_THROW_ON_ERROR));
+    $fixture = new AuthContentionFixture($configuration);
     $database = $fixture->factory->connection();
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
     $created = false;
+    $processes = [];
 
     try {
         expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
@@ -1139,6 +1142,37 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             ->and($store->listForSubject('other'))->toHaveCount(1)
             ->and($store->bindAccountEpoch($other, 2, $accounts))->toBeFalse();
 
+        expect($accounts->createIfAbsent(new Account('pat-race-owner', 'pat-race@example.test')))->toBeTrue();
+        $race = AuthContentionFixture::patEpochRecord();
+        expect($store->create($race))->toBeTrue();
+        foreach (['first', 'second'] as $worker) {
+            $processes[] = startPersistedAuthWorker($directory, 'pat-epoch', $worker, time());
+        }
+        AuthContentionFixture::waitFor($directory . '/ready-first');
+        AuthContentionFixture::waitFor($directory . '/ready-second');
+        touch($directory . '/start');
+        foreach ($processes as $index => [$process, $stdout, $stderr]) {
+            $output = stream_get_contents($stdout);
+            $error = stream_get_contents($stderr);
+            fclose($stdout);
+            fclose($stderr);
+            $exit = proc_close($process);
+            unset($processes[$index]);
+            if ($output === false || $error === false || $exit !== 0) {
+                throw new RuntimeException('PAT epoch worker failed: ' . ($error === false ? '' : $error) . ($output === false ? '' : $output));
+            }
+        }
+        $result = json_decode((string) file_get_contents($directory . '/result-first'), true, flags: JSON_THROW_ON_ERROR);
+        if (!is_array($result) || !is_bool($result['changed'] ?? null)) {
+            throw new \UnexpectedValueException('PAT epoch worker result is malformed.');
+        }
+        $bound = $result['changed'];
+        expect($accounts->findById('pat-race-owner')?->securityEpoch())->toBe(2)
+            ->and($store->find($race->tokenId))->toBeNull()
+            ->and($store->touch($race->tokenId, 'pat-race-owner', 205, 0))->toBeNull()
+            ->and($store->bindAccountEpoch($race, 1, $accounts))->toBeFalse()
+            ->and(\foundationFixtureInteger($database->table($tables->personalAccessTokens())->where('token_id', '=', $race->tokenId)->value('security_epoch')))->toBe($bound ? 1 : 0);
+
         // An unrelated SQL failure must not be treated as a duplicate subject.
         $schema->dropIfExists($tables->personalAccessTokens());
         expect(fn() => $store->create($first))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
@@ -1146,6 +1180,12 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
         expect($revision)->toBe(5)
             ->and($database->transactionLevel())->toBe(0);
     } finally {
+        foreach ($processes as [$process, $stdout, $stderr]) {
+            proc_terminate($process);
+            fclose($stdout);
+            fclose($stderr);
+            proc_close($process);
+        }
         if ($created) {
             $schema->dropIfExists($tables->personalAccessTokens());
             $schema->dropIfExists($tables->personalAccessTokenSubjects());

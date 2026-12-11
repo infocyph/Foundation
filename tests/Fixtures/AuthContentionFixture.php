@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Tests\Fixtures;
 
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEmailVerificationStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasswordResetStore;
@@ -48,6 +50,12 @@ final readonly class AuthContentionFixture
         ])), RuntimeStateContainer::execution());
         $this->factory->connection()->setQueryTimeoutMs(5000);
         $this->tables = new AuthTables();
+    }
+
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public static function patEpochRecord(): PersonalAccessTokenRecord
+    {
+        return new PersonalAccessTokenRecord(str_repeat('D', 32), 'pat-race-owner', 'epoch-race', ['reports.read'], 104);
     }
 
     /** @return ($kind is 'refresh' ? RefreshTokenRecord : RememberTokenRecord) */
@@ -96,6 +104,10 @@ final readonly class AuthContentionFixture
             $permissions->assignPermissionToRole('reader', 'admin');
 
             return true;
+        }
+
+        if ($kind === 'pat-epoch') {
+            return $this->competePatEpoch($directory, $worker);
         }
 
         if ($kind === 'refresh-family' || $kind === 'remember-family') {
@@ -201,5 +213,22 @@ final readonly class AuthContentionFixture
             $current instanceof RefreshTokenRecord => $this->store('refresh')->rotateIfActive($current, self::token('refresh', 'family-first', $now, 'revocation-race')),
             $current instanceof RememberTokenRecord => $this->store('remember')->rotateIfActive($current, self::token('remember', 'family-first', $now, 'revocation-race')),
         };
+    }
+
+    /** @throws \Throwable */
+    private function competePatEpoch(string $directory, string $worker): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $accounts = new DBLayerAccountStore($services, $this->tables);
+        $store = new DBLayerEpicryptPersonalAccessTokenStore($services, $this->tables);
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        if ($worker === 'first') {
+            return $store->bindAccountEpoch(self::patEpochRecord(), 1, $accounts);
+        }
+
+        $accounts->updatePasswordHash('pat-race-owner', 'reset');
+
+        return true;
     }
 }
