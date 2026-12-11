@@ -168,6 +168,25 @@ function startPersistedAuthWorker(string $directory, string $kind, string $worke
 }
 
 /**
+ * @param array<int,array{resource,resource,resource}> $processes
+ * @throws \RuntimeException
+ */
+function finishPersistedAuthEpochWorkers(array &$processes): void
+{
+    foreach ($processes as $index => [$process, $stdout, $stderr]) {
+        $output = stream_get_contents($stdout);
+        $error = stream_get_contents($stderr);
+        fclose($stdout);
+        fclose($stderr);
+        $exit = proc_close($process);
+        unset($processes[$index]);
+        if ($output === false || $error === false || $exit !== 0) {
+            throw new RuntimeException('Auth epoch worker failed: ' . ($error === false ? '' : $error) . ($output === false ? '' : $output));
+        }
+    }
+}
+
+/**
  * @throws \RuntimeException
  * @throws \UnexpectedValueException
  * @throws \JsonException
@@ -182,17 +201,7 @@ function runPersistedAuthEpochRace(string $directory, string $kind): bool
         AuthContentionFixture::waitFor($directory . '/ready-first');
         AuthContentionFixture::waitFor($directory . '/ready-second');
         touch($directory . '/start');
-        foreach ($processes as $index => [$process, $stdout, $stderr]) {
-            $output = stream_get_contents($stdout);
-            $error = stream_get_contents($stderr);
-            fclose($stdout);
-            fclose($stderr);
-            $exit = proc_close($process);
-            unset($processes[$index]);
-            if ($output === false || $error === false || $exit !== 0) {
-                throw new RuntimeException('Auth epoch worker failed: ' . ($error === false ? '' : $error) . ($output === false ? '' : $output));
-            }
-        }
+        finishPersistedAuthEpochWorkers($processes);
         $first = json_decode((string) file_get_contents($directory . '/result-first'), true, flags: JSON_THROW_ON_ERROR);
         $second = json_decode((string) file_get_contents($directory . '/result-second'), true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($first) || !is_bool($first['changed'] ?? null) || !is_array($second) || ($second['changed'] ?? null) !== true) {

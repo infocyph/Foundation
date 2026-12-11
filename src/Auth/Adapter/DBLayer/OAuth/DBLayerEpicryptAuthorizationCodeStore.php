@@ -25,7 +25,8 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         AuthorizationCodeRecord $record,
         int $now,
     ): AuthorizationCodeConsumeStatus {
-        $result = $this->connection()->transaction(fn(Connection $transaction): AuthorizationCodeConsumeStatus => $this->consumeTransaction($transaction, $record, $now), 3);
+        $expected = $this->oauthAuthorizationBinding($record->authorizationId);
+        $result = $this->connection()->transaction(fn(Connection $transaction): AuthorizationCodeConsumeStatus => $this->consumeTransaction($transaction, $record, $now, $expected), 3);
 
         if (!$result instanceof AuthorizationCodeConsumeStatus) {
             throw new \RuntimeException('OAuth authorization-code transaction returned an invalid result.');
@@ -51,10 +52,13 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         return $this->query('oauthAuthorizationCodeStates')->insertIfAbsent($values, ['id']);
     }
 
-    /** @throws \Throwable */
-    private function consumeTransaction(Connection $transaction, #[\SensitiveParameter] AuthorizationCodeRecord $record, int $now): AuthorizationCodeConsumeStatus
+    /**
+     * @param array<string,mixed>|null $expected
+     * @throws \Throwable
+     */
+    private function consumeTransaction(Connection $transaction, #[\SensitiveParameter] AuthorizationCodeRecord $record, int $now, ?array $expected): AuthorizationCodeConsumeStatus
     {
-        $authorization = $this->lockOAuthAuthorization($transaction, $record->authorizationId);
+        $authorization = $this->lockOAuthAuthorization($transaction, $record->authorizationId, $expected);
         if ($authorization === null) {
             return AuthorizationCodeConsumeStatus::INVALID;
         }

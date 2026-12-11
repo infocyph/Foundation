@@ -265,12 +265,9 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      */
     private function lockUsageToken(Connection $connection, QueryBuilder $query, string $tokenId, string $subject): ?array
     {
-        $expected = $query->cloneBuilder()->first();
-        if ($expected === null || ($expected['token_id'] ?? null) !== $tokenId || ($expected['subject'] ?? null) !== $subject) {
-            return null;
-        }
-        $epoch = $this->int($expected['security_epoch'] ?? null);
-        if ($epoch < 1 || !$this->lockEligibleAccount($connection, $subject, $epoch)) {
+        $account = $connection->table($this->table('accounts'))->where('id', '=', $subject)->lockForUpdate()->first();
+        $epoch = $this->int($account['security_epoch'] ?? null);
+        if ($account === null || ($account['id'] ?? null) !== $subject || ($account['status'] ?? null) !== AccountStatus::ACTIVE->value || $epoch < 1) {
             return null;
         }
         $row = $query->cloneBuilder()->where('security_epoch', '=', $epoch)->lockForUpdate()->first();

@@ -115,15 +115,14 @@ abstract readonly class DBLayerStore
     }
 
     /**
-     * Lock account before authorization, then recheck immutable binding.
+     * Lock account before authorization, then recheck the pretransaction binding.
      *
+     * @param array<string,mixed>|null $expected
      * @return array<string, mixed>|null
      * @throws \Throwable
      */
-    protected function lockOAuthAuthorization(Connection $connection, string $authorizationId): ?array
+    protected function lockOAuthAuthorization(Connection $connection, string $authorizationId, ?array $expected): ?array
     {
-        $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId);
-        $expected = $query->cloneBuilder()->first();
         if ($expected === null || ($expected['id'] ?? null) !== $authorizationId) {
             return null;
         }
@@ -134,7 +133,7 @@ abstract readonly class DBLayerStore
             return null;
         }
 
-        $row = $query->lockForUpdate()->first();
+        $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->lockForUpdate()->first();
         if ($row === null || ($row['id'] ?? null) !== $authorizationId
             || ($row['account_id'] ?? null) !== $accountId || $this->int($row['security_epoch'] ?? null) !== $epoch
             || ($row['revoked_at'] ?? null) !== null
@@ -143,6 +142,17 @@ abstract readonly class DBLayerStore
         }
 
         return $row;
+    }
+
+    /**
+     * Read the immutable owner and epoch before opening the mutation transaction.
+     * @return array<string,mixed>|null
+     * @throws \Throwable
+     */
+    protected function oauthAuthorizationBinding(string $authorizationId): ?array
+    {
+        return $this->query('oauthAuthorizations')->addSelect('id')->addSelect('account_id')->addSelect('security_epoch')
+            ->where('id', '=', $authorizationId)->first();
     }
 
     /**

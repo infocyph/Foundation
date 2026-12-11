@@ -24,7 +24,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     #[\Override]
     public function create(#[\SensitiveParameter] RefreshTokenRecord $record): bool
     {
-        return $this->connection()->transaction(fn(Connection $transaction): bool => $this->createTransaction($transaction, $record), self::ROTATION_TRANSACTION_ATTEMPTS) === true;
+        $expected = $this->oauthAuthorizationBinding($record->grant->authorizationId);
+
+        return $this->connection()->transaction(fn(Connection $transaction): bool => $this->createTransaction($transaction, $record, $expected), self::ROTATION_TRANSACTION_ATTEMPTS) === true;
     }
 
     /**
@@ -163,6 +165,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         ?string $dpopKeyThumbprint,
         int $now,
     ): RefreshTokenRotationStatus {
+        $expected = $this->oauthAuthorizationBinding($current->grant->authorizationId);
         $result = $this->connection()->transaction(
             fn(Connection $transaction): RefreshTokenRotationStatus => $this->rotateTransaction(
                 $transaction,
@@ -171,6 +174,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
                 $clientId,
                 $dpopKeyThumbprint,
                 $now,
+                $expected,
             ),
             self::ROTATION_TRANSACTION_ATTEMPTS,
         );
@@ -188,10 +192,13 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         return array_all($grant->scopes, static fn(string $scope): bool => in_array($scope, $scopes, true));
     }
 
-    /** @throws \Throwable */
-    private function createTransaction(Connection $transaction, #[\SensitiveParameter] RefreshTokenRecord $record): bool
+    /**
+     * @param array<string,mixed>|null $expected
+     * @throws \Throwable
+     */
+    private function createTransaction(Connection $transaction, #[\SensitiveParameter] RefreshTokenRecord $record, ?array $expected): bool
     {
-        if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $record->grant->authorizationId), $record->grant, $record->issuedAt)) {
+        if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $record->grant->authorizationId, $expected), $record->grant, $record->issuedAt)) {
             return false;
         }
 
@@ -342,6 +349,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
      * @throws \LogicException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
+    /** @param array<string,mixed>|null $expected */
     private function rotateTransaction(
         Connection $transaction,
         RefreshTokenRecord $current,
@@ -349,8 +357,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         string $clientId,
         ?string $dpopKeyThumbprint,
         int $now,
+        ?array $expected,
     ): RefreshTokenRotationStatus {
-        if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $current->grant->authorizationId), $current->grant, $now)) {
+        if (!$this->eligibleGrant($this->lockOAuthAuthorization($transaction, $current->grant->authorizationId, $expected), $current->grant, $now)) {
             return RefreshTokenRotationStatus::REVOKED;
         }
 
