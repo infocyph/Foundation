@@ -89,7 +89,9 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
                 return new LockoutResult(LockoutStatus::LOCKED, $accountId, $storedReason, $current, code: 'account_locked');
             }
 
-            $query->update(['reason' => $reason->value, 'until_at' => $until]);
+            if ($query->update(['reason' => $reason->value, 'until_at' => $until]) !== 1) {
+                throw new \RuntimeException('Required lockout restriction was not updated.');
+            }
 
             return new LockoutResult(LockoutStatus::LOCKED, $accountId, $reason, $until, code: 'account_locked');
         }, 3);
@@ -120,8 +122,8 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
             }
             $query = $connection->table($this->table('lockouts'))->where('account_id', '=', $accountId);
             $row = $query->cloneBuilder()->addSelectAs('account_id', 'account_id')->lockForUpdate()->first();
-            if ($row !== null && ($row['account_id'] ?? null) === $accountId) {
-                $query->delete();
+            if ($row !== null && ($row['account_id'] ?? null) === $accountId && $query->delete() !== 1) {
+                throw new \RuntimeException('Required lockout restriction was not removed.');
             }
         }, 3);
     }

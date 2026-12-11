@@ -2642,3 +2642,7 @@ CacheLayer 4.2 public cache grammar rejects colon and >64-byte keys, while Found
 ### B16R04n / B13a.12 — Share conditional dependency predicate
 
 - STRUCT-05, CONFIG-04: lifecycle planning and runtime feature policy now use the same strict condition predicate, retaining lazy ConfigRepository lookup and pure array traversal in their respective owners. Add parity regression for missing/empty and selected database connection values. No new production method count, class, dependency or gate change. Prior exact cbf6d7b [48833909957](https://github.com/infocyph/Foundation/actions/runs/48833909957) completed 24 mandatory successes, six intentionally deferred, zero failures; accepts the preceding five batches only. Hosted verification of newer commits pending.
+
+### EP08ca.16 — Verify native lockout mutation outcomes
+
+- DATA-01, DATA-03, SEC-01: DBLayer 6.4 update/delete report affected-row counts. Check exactly one changed row when replacing an existing restriction with a stronger one or removing a matching existing lock. A no-op trigger or other failed write can no longer yield an authoritative success result. Retain idempotent absent/foreign identity behavior and stronger-restriction no-op return. SQLite failure injection uses test-only native PDO trigger setup to suppress each write, requires exception and retained deadline, then restores normal unlock. Hosted verification pending; no production type, dependency or gate changes.
