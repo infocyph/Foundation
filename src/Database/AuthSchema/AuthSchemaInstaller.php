@@ -101,6 +101,9 @@ final readonly class AuthSchemaInstaller
             [$this->tables->passkeyCredentials(), 'credential_record'],
             [$this->tables->passkeyCredentials(), 'credential_id_hash'],
         ];
+        if ($this->oauthEnabled) {
+            $requiredColumns[] = [$this->tables->oauthAuthorizations(), 'security_epoch'];
+        }
         foreach ($requiredColumns as [$table, $column]) {
             if ($schema->hasTable($table) && !$schema->hasColumn($table, $column)) {
                 $missingColumns[] = $table . '.' . $column;

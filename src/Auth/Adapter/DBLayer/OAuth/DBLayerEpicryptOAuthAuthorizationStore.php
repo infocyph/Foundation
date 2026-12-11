@@ -12,6 +12,28 @@ use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 
 final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore implements OAuthAuthorizationStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function bindAccountEpoch(OAuthAuthorizationRecord $record, int $securityEpoch): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($record, $securityEpoch): bool {
+            if (!$this->lockEligibleAccount($connection, $record->subject, $securityEpoch)) {
+                return false;
+            }
+
+            $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $record->authorizationId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || $this->int($row['security_epoch'] ?? null) !== 0
+                || $this->map($row, $record->authorizationId) != $record || $record->revokedAt !== null
+            ) {
+                return false;
+            }
+
+            return $query->where('security_epoch', '=', 0)->whereNull('revoked_at')
+                ->update(['security_epoch' => $securityEpoch]) === 1;
+        }, 3) === true;
+    }
+
     /**
      * @throws \Throwable
      */

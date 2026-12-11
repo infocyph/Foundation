@@ -72,6 +72,7 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $table->string('id', 64)->primary();
             $table->string('client_id', 64)->index();
             $table->string('account_id', 64)->index();
+            $table->bigInteger('security_epoch')->default(0);
             $table->json('scopes');
             $table->json('audiences');
             $table->bigInteger('created_at');

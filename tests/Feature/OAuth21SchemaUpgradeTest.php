@@ -6,6 +6,8 @@ namespace Infocyph;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
@@ -95,6 +97,21 @@ it('installs optional OAuth schema alongside current auth state without disturbi
         foreach ($tables->oauth() as $oauthTable) {
             expect($after['installed_tables'])->toContain($oauthTable);
         }
+
+        $store = new DBLayerEpicryptOAuthAuthorizationStore(
+            new RuntimeStateContainer([DBLayerFactory::class => $factory]),
+            $tables,
+        );
+        $record = new OAuthAuthorizationRecord('epoch-grant', 'account-current', 'client', ['profile.read'], ['https://resource.example.test'], $now, $now + 300);
+        expect($store->create($record))->toBeTrue()
+            ->and($store->bindAccountEpoch($record, 0))->toBeFalse()
+            ->and($store->bindAccountEpoch($record, 2))->toBeFalse()
+            ->and($store->bindAccountEpoch($record, 1))->toBeTrue()
+            ->and($store->bindAccountEpoch($record, 1))->toBeFalse();
+        $connection->table($tables->accounts())->where('id', '=', 'account-current')->update(['security_epoch' => 2]);
+        expect($store->bindAccountEpoch($record, 2))->toBeFalse();
+        $row = $connection->table($tables->oauthAuthorizations())->where('id', '=', 'epoch-grant')->first();
+        expect((int) ($row['security_epoch'] ?? 0))->toBe(1);
     } finally {
         DB::purge();
     }

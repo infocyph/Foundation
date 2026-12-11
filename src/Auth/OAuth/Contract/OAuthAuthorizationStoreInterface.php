@@ -10,6 +10,9 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface as EpicryptAut
 /** Application administration extends the native protocol persistence contract. */
 interface OAuthAuthorizationStoreInterface extends EpicryptAuthorizationStore
 {
+    /** Bind a newly issued native authorization exactly once to its original authenticated epoch. */
+    public function bindAccountEpoch(OAuthAuthorizationRecord $record, int $securityEpoch): bool;
+
     /** @return list<OAuthAuthorizationRecord> */
     public function recent(int $limit = 100, ?string $clientId = null): array;
 
