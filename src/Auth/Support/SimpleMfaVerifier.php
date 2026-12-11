@@ -17,9 +17,7 @@ final readonly class SimpleMfaVerifier implements MfaVerifierInterface
     #[\Override]
     public function verify(MfaChallenge $challenge, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
-        $expected = $challenge->metadata['code'] ?? $this->defaultCode;
-
-        $verified = is_string($expected) && hash_equals($expected, $code);
+        $verified = hash_equals($this->defaultCode, $code);
 
         return new MfaVerificationResult(
             verified: $verified,

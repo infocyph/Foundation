@@ -400,3 +400,7 @@ MFA satisfaction; the final acceptance checks the original account epoch and
 lockout together. Already accepted session satisfaction is not revoked by a
 temporary login lockout. OTP and recovery consumption can precede the final
 admission check, so a concurrent denial can require new factor evidence.
+
+The development-only simple MFA driver uses its configured
+``auth.mfa_default_code`` exclusively. Challenge metadata cannot override the
+expected response. Production must use an approved native MFA driver.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Infocyph\Foundation\Auth\Mfa\MfaChallenge;
 use Infocyph\Foundation\Auth\Support\SimpleMfaVerifier;
 
-it('derives the development MFA outcome and reason from the same verification', function (): void {
+it('uses only the configured development MFA code and never challenge metadata', function (): void {
     $verifier = new SimpleMfaVerifier('123456');
     $default = new MfaChallenge('challenge', 'account', 'factor', 'login', 100, 200);
     $custom = new MfaChallenge('challenge', 'account', 'factor', 'login', 100, 200, ['code' => '654321']);
@@ -19,7 +19,7 @@ it('derives the development MFA outcome and reason from the same verification', 
     $failure = $verifier->verify($default, '123457');
     expect($failure->verified)->toBeFalse()
         ->and($failure->reason)->toBe('invalid_mfa_code')
-        ->and($verifier->verify($custom, '654321')->verified)->toBeTrue()
-        ->and($verifier->verify($custom, '123456')->verified)->toBeFalse()
-        ->and($verifier->verify($invalid, '123456')->verified)->toBeFalse();
+        ->and($verifier->verify($custom, '654321')->verified)->toBeFalse()
+        ->and($verifier->verify($custom, '123456')->verified)->toBeTrue()
+        ->and($verifier->verify($invalid, '123456')->verified)->toBeTrue();
 });

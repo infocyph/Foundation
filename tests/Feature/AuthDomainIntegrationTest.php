@@ -459,7 +459,7 @@ it('enforces the shared MFA failure budget before accepting fresh challenge or r
         expect($factor->successful())->toBeTrue()
             ->and($factor->recoveryCodes)->toHaveCount(1);
         $session = $services->sessions()->create($account);
-        $challenge = $mfa->issueChallenge($account->id(), session: $session)->challenge;
+        $challenge = $mfa->issueChallenge($account->id(), context: ['code' => 'incorrect'], session: $session)->challenge;
         \PHPUnit\Framework\Assert::assertNotNull($challenge);
         for ($attempt = 0; $attempt < 4; ++$attempt) {
             expect($mfa->verifyChallenge($challenge->id, 'incorrect', session: $session)->successful())->toBeFalse();
