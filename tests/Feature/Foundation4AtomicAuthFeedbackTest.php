@@ -533,3 +533,38 @@ it('owns fixed-window failure budgets and restrictions together', function (stri
         ->and($store->recordFailure('owner', $passkey, $policy)->attempts)->toBe(1);
 })->with(['memory', 'sqlite']);
 
+it('rolls back failure escalation and unlock when restriction persistence refuses a write', function (): void {
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    $config = new ConfigRepository(['database' => [
+        'default' => 'lock-budget-rollback',
+        'connections' => ['lock-budget-rollback' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $tables = new AuthTables();
+    $db = $factory->connection();
+    new MigrationRunner($db, [new AuthSchema($tables), new \Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema($tables)])->run();
+    $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore(
+        new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables, $clock,
+    );
+    $policy = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(2, 2, 2, 10, 30);
+    $reason = \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::TOO_MANY_LOGIN_ATTEMPTS;
+    expect($store->recordFailure('owner', $reason, $policy)->attempts)->toBe(1);
+    $db->getPdo()->exec('CREATE TRIGGER refuse_restriction_insert BEFORE INSERT ON auth_lockouts BEGIN SELECT RAISE(IGNORE); END');
+    expect(fn() => $store->recordFailure('owner', $reason, $policy))->toThrow(\RuntimeException::class, 'Atomic claim requires an eligible ordinary table')
+        ->and(\foundationFixtureInteger($db->table($tables->lockoutBudgets())->where('account_id', '=', 'owner')->value('login_count')))->toBe(1)
+        ->and($store->isLocked('owner'))->toBeFalse()
+        ->and($db->transactionLevel())->toBe(0);
+    $db->getPdo()->exec('DROP TRIGGER refuse_restriction_insert');
+    expect($store->recordFailure('owner', $reason, $policy)->attempts)->toBe(2)
+        ->and($store->isLocked('owner'))->toBeTrue();
+    $db->getPdo()->exec('CREATE TRIGGER refuse_restriction_delete BEFORE DELETE ON auth_lockouts BEGIN SELECT RAISE(IGNORE); END');
+    expect(fn() => $store->unlock('owner'))->toThrow(\RuntimeException::class, 'not removed')
+        ->and(\foundationFixtureInteger($db->table($tables->lockoutBudgets())->where('account_id', '=', 'owner')->value('login_count')))->toBe(2)
+        ->and($store->isLocked('owner'))->toBeTrue()
+        ->and($db->transactionLevel())->toBe(0);
+    $db->getPdo()->exec('DROP TRIGGER refuse_restriction_delete');
+    $store->unlock('owner');
+    expect($store->isLocked('owner'))->toBeFalse()
+        ->and($db->table($tables->lockoutBudgets())->where('account_id', '=', 'owner')->first())->toBeNull();
+});
+

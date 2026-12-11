@@ -1349,6 +1349,24 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
             expect($loginLocks->isLocked($kind))->toBeFalse();
         }
 
+        foreach (['lockout-budget-race', 'lockout-unlock-race'] as $kind) {
+            expect($accounts->createIfAbsent(new Account($kind, $kind . '@example.test')))->toBeTrue()
+                ->and(runPersistedAuthEpochRace($directory, $kind))->toBeTrue();
+            $budget = $database->table($tables->lockoutBudgets())->where('account_id', '=', $kind)->first();
+            if ($kind === 'lockout-budget-race') {
+                expect(\foundationFixtureInteger($budget['login_count'] ?? null))->toBe(2)
+                    ->and($loginLocks->isLocked($kind))->toBeTrue();
+            } elseif ($budget === null) {
+                expect($loginLocks->isLocked($kind))->toBeFalse();
+            } else {
+                expect(\foundationFixtureInteger($budget['login_count'] ?? null))->toBe(1)
+                    ->and($loginLocks->isLocked($kind))->toBeTrue();
+            }
+            $loginLocks->unlock($kind);
+            expect($database->table($tables->lockoutBudgets())->where('account_id', '=', $kind)->first())->toBeNull()
+                ->and($loginLocks->isLocked($kind))->toBeFalse();
+        }
+
         expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
         $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);
         expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(1);

@@ -55,21 +55,6 @@ final readonly class ProductionSecurityValidator
             : null;
     }
 
-    private function normalizeDriver(mixed $driver): ?string
-    {
-        if (!is_string($driver) || trim($driver) === '') {
-            return null;
-        }
-
-        return match (strtolower(trim($driver))) {
-            'array' => 'memory',
-            'memcached' => 'memcache',
-            'null' => 'null_store',
-            'scylla' => 'scylladb',
-            default => strtolower(trim($driver)),
-        };
-    }
-
     private function string(mixed $value): ?string
     {
         return is_string($value) && trim($value) !== '' ? trim($value) : null;

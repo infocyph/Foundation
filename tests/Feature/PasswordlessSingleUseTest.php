@@ -12,6 +12,7 @@ use Infocyph\Foundation\Auth\Http\AuthActions;
 use Infocyph\Foundation\Auth\Support\CollectingAuthNotifier;
 use Infocyph\Foundation\Auth\Support\ArrayTtlStore;
 use Infocyph\Foundation\Auth\Support\InMemoryAccountStore;
+use Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -152,7 +153,7 @@ it('redeems one shared passwordless link across independent application processe
     try {
         $app = Foundation::web($configuration);
         $app->container()->withinScope('webrick.request', static function () use ($app, $directory, $configuration, &$processes): void {
-            new MigrationRunner($app->make(DBLayerFactory::class)->connection(), [new AuthSchema(new AuthTables())])->run();
+            new MigrationRunner($app->make(DBLayerFactory::class)->connection(), [new AuthSchema(new AuthTables()), new AuthLockoutBudgetSchema(new AuthTables())])->run();
             $services = $app->make(AuthServices::class);
             $account = $services->accounts()->create('owner@example.test')->account;
             \PHPUnit\Framework\Assert::assertNotNull($account);

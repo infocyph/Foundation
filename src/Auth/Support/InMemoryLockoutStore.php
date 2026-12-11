@@ -15,12 +15,12 @@ use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 
 final class InMemoryLockoutStore implements LockoutStoreInterface
 {
+    private readonly InMemoryCounterStore $budgets;
+
     /**
      * @var array<string, array{reason: LockoutReason, until: int|null}>
      */
     private array $locks = [];
-
-    private readonly InMemoryCounterStore $budgets;
 
     public function __construct(
         private readonly ClockInterface $clock = new SystemClock(),

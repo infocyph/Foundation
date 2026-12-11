@@ -143,6 +143,10 @@ final readonly class AuthContentionFixture
             return $this->competeLoginLock($kind, $directory, $worker, $now);
         }
 
+        if (in_array($kind, ['lockout-budget-race', 'lockout-unlock-race'], true)) {
+            return $this->competeLockoutBudget($kind, $directory, $worker);
+        }
+
         if (in_array($kind, ['lockout-duration-race', 'lockout-indefinite-race'], true)) {
             return $this->competeLockoutDuration($kind, $directory, $worker);
         }
@@ -291,6 +295,23 @@ final readonly class AuthContentionFixture
         touch($directory . '/done-first');
 
         return $accepted;
+    }
+
+    /** @throws \Throwable */
+    private function competeLockoutBudget(string $kind, string $directory, string $worker): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $locks = new DBLayerLockoutStore($services, $this->tables, new SystemClock());
+        $policy = new \Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig(maxLoginFailures: $kind === 'lockout-budget-race' ? 2 : 1);
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        if ($kind === 'lockout-unlock-race' && $worker === 'second') {
+            $locks->unlock($kind);
+
+            return true;
+        }
+
+        return $locks->recordFailure($kind, LockoutReason::TOO_MANY_LOGIN_ATTEMPTS, $policy)->successful();
     }
 
     /** @throws \Throwable */

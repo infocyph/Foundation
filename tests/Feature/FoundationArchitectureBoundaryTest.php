@@ -85,13 +85,16 @@ it('keeps specialist native owners selected at Foundation integration seams', fu
     $cacheProvider = file_get_contents($root . '/src/Cache/CacheServiceProvider.php');
     $authCacheRegistrar = file_get_contents($root . '/src/Auth/Internal/AuthCacheRegistrar.php');
     $oauthRegistrar = file_get_contents($root . '/src/Auth/Internal/AuthOAuthRegistrar.php');
+    $lockoutStore = file_get_contents($root . '/src/Auth/Adapter/DBLayer/DBLayerLockoutStore.php');
 
     expect($cacheProvider)->toBeString()
         ->toContain('Webrick\\Interop\\CacheLayer\\AtomicCounterAdapter')
         ->not->toContain('WebrickAtomicCounter::class')
         ->and($authCacheRegistrar)->toBeString()
-        ->toContain('AtomicCounterStore::class')
-        ->not->toContain('CacheLayerCounterStore::class')
+        ->toContain('CacheLayerTtlStore::class')
+        ->not->toContain('AtomicCounterStore::class', 'CacheLayerCounterStore::class')
+        ->and($lockoutStore)->toBeString()
+        ->toContain('insertIfAbsentAny', 'lockBudget', 'transaction', 'recordFailure')
         ->and($oauthRegistrar)->toBeString()
         ->toContain('DBLayerEpicryptRefreshTokenStore::class')
         ->not->toContain('DBLayerOAuthRefreshTokenStore::class')
