@@ -700,3 +700,10 @@ using the original authorized account snapshot. Native Epicrypt issue alone
 creates an inactive unbound token. Existing PAT layouts lacking the epoch column
 must be explicitly upgraded or recreated before activation; do not assign a
 current epoch to historical tokens. Reissue credentials after cutover.
+
+Email verification requests and their signed tokens now require the original
+account security epoch. Reissue outstanding unbound verification links and
+discard unbound queued verification notifications. Custom verification stores
+must implement ``EmailVerificationStoreInterface::consumeAtEpoch()`` with the
+owning account store; custom notifiers must check the original epoch and
+destination before delivery.

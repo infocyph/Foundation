@@ -311,3 +311,11 @@ epoch. Unrelated profile changes do not. Custom reset notifiers must check the
 original ``security_epoch`` and ``destination`` in the notification against the
 current account before sending; delayed notifications from an earlier epoch
 must not be delivered, even if the former address is restored.
+
+Email verification also binds the exact issued account epoch and destination.
+The account mutation and one-time request consumption share the owning
+transaction. Changing and restoring an email does not restore an old link.
+Custom verification stores must implement the atomic ``consumeAtEpoch()``
+contract. Custom notifiers must recheck account identity, the original
+``security_epoch`` and destination before sending. Unbound historical links
+and queued notifications must be replaced, not upgraded to the current epoch.

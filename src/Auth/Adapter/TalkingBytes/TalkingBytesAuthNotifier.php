@@ -176,9 +176,15 @@ final readonly class TalkingBytesAuthNotifier implements AuthNotifierInterface
         $account = $notification->accountId === null
             ? null
             : $this->accounts->findById($notification->accountId);
-        $trusted = $account === null ? null : $this->storedAddress($account);
+        if ($account === null || $account->id() !== $notification->accountId) {
+            throw new \RuntimeException('Email verification requires an account-stored destination.');
+        }
+        $trusted = $this->storedAddress($account);
         if ($trusted === null || strcasecmp($trusted, $recipient) !== 0) {
             throw new \RuntimeException('Email verification requires an account-stored destination.');
+        }
+        if ($account->securityEpoch() < 1 || $account->securityEpoch() !== ($notification->payload['security_epoch'] ?? null)) {
+            throw new \RuntimeException('Email verification account epoch changed or is missing.');
         }
 
         return $recipient;

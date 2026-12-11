@@ -88,7 +88,7 @@ it('delivers account password resets only to the authoritative stored address', 
     $notifier->send(new AuthNotification(
         AuthNotificationType::EMAIL_VERIFICATION_REQUESTED,
         'victim',
-        ['email' => 'victim@example.test', 'token' => 'verification-token'],
+        ['email' => 'victim@example.test', 'security_epoch' => 1, 'token' => 'verification-token'],
     ));
     expect(fn() => $notifier->send(new AuthNotification(
         AuthNotificationType::EMAIL_VERIFICATION_REQUESTED,
@@ -169,7 +169,7 @@ it('does not treat a display-name mailbox username as the trusted account recipi
     $notifier->send(new AuthNotification(
         AuthNotificationType::EMAIL_VERIFICATION_REQUESTED,
         'username-owner',
-        ['email' => 'trusted-owner@example.test', 'token' => 'trusted-token'],
+        ['email' => 'trusted-owner@example.test', 'security_epoch' => 1, 'token' => 'trusted-token'],
     ));
 
     $mailer->assertable()->assertSentCount(2);
@@ -209,6 +209,7 @@ it('binds every security notification purpose to a trusted recipient despite nes
         ];
         if ($type === AuthNotificationType::EMAIL_VERIFICATION_REQUESTED) {
             $payload['email'] = 'recipient@example.test';
+            $payload['security_epoch'] = 1;
         }
         if ($type === AuthNotificationType::PASSWORD_RESET_REQUESTED || $type === AuthNotificationType::PASSWORDLESS_LOGIN_REQUESTED) {
             $payload['identifier'] = 'recipient@example.test';
@@ -773,6 +774,7 @@ it('keeps verified email and passwordless tokens bound to trusted notification r
         \PHPUnit\Framework\Assert::assertIsString($verificationToken);
         expect($services->emailVerification()->verify($verificationToken)->verified())->toBeTrue()
             ->and($services->emailVerification()->verify($verificationToken)->verified())->toBeFalse();
+        expect(fn() => $outbound->send($issued[0]))->toThrow(RuntimeException::class, 'account epoch changed');
 
         $passwordless = $actions->requestPasswordless([
             'identifier' => $account->identifier(),
@@ -970,4 +972,29 @@ it('invalidates recovery credentials and queued reset delivery only when the aut
     expect($accounts->findById('recovery-owner')?->securityEpoch())->toBe(3)
         ->and(fn() => $notifier->send($notification))->toThrow(RuntimeException::class, 'account epoch changed');
     $mailer->assertable()->assertSentCount(1);
+});
+
+it('rejects delayed email verification delivery after the original destination is restored', function (): void {
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('verification-owner', 'username', AccountStatus::PENDING_VERIFICATION, metadata: ['email' => 'old@example.test']));
+    $mailer = Emailer::fake();
+    $notifier = new TalkingBytesAuthNotifier(
+        $mailer,
+        new AuthNotificationMapper(new NotificationTemplateRegistry(new ConfigRepository())),
+        $accounts,
+        from: 'sender@example.test',
+    );
+    $payload = ['email' => 'old@example.test', 'token' => 'verification-token'];
+    $notification = new AuthNotification(AuthNotificationType::EMAIL_VERIFICATION_REQUESTED, 'verification-owner', ['security_epoch' => 1] + $payload);
+    expect(fn() => $notifier->send(new AuthNotification(AuthNotificationType::EMAIL_VERIFICATION_REQUESTED, 'verification-owner', $payload)))
+        ->toThrow(RuntimeException::class, 'account epoch changed');
+    $accounts->updateMetadata('verification-owner', ['email' => 'new@example.test']);
+    expect(fn() => $notifier->send($notification))->toThrow(RuntimeException::class, 'account-stored destination');
+    $accounts->updateMetadata('verification-owner', ['email' => 'old@example.test']);
+    expect(fn() => $notifier->send($notification))->toThrow(RuntimeException::class, 'account epoch changed');
+    $mailer->assertable()->assertSentCount(0);
+
+    $notifier->send(new AuthNotification(AuthNotificationType::EMAIL_VERIFICATION_REQUESTED, 'verification-owner', ['security_epoch' => 3] + $payload));
+    $mailer->assertable()->assertSentCount(1);
+    $mailer->assertable()->assertSentTo('old@example.test');
 });
