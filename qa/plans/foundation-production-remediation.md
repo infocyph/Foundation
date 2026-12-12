@@ -4098,3 +4098,65 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `resources/stubs/create/service.stub` (input blob `d1c90dfb6610e20489970fa7902f3e1406baf4a0`).
 - Reviewed `resources/stubs/create/test.stub` (input blob `24335bb97b3382923c1836709d435f83a9dc29b7`).
 - Reviewed `resources/stubs/create/worker.stub` (input blob `e12a2bf0becb426e9567f0e8f128bf966d521f2f`).
+
+### FS62 — Native integration test-contract screening (52 paths; four full-file credits)
+
+- Incoming head `fc8d0686f75e14f6ede89d0a3ce40be5a6903da4`; FS61 mandatory run [49007817672](https://github.com/infocyph/Foundation/actions/runs/49007817672) observed jobs {"success":24,"skipped":5,"in_progress":1}; HTTP qualification 49007816051 skipped. Do not infer extended qualification.
+- Scope: reviewed test titles, selected positive/negative assertions, cleanup/process/environment patterns and exact blob identities across 52 previously unreferenced feature tests: five Epicrypt, 15 module, 20 OAuth/OIDC, three CacheLayer, three DBLayer, four TalkingBytes and two UID. Full body inspection only for four identified below. Screening is not full semantic source review and does not grant remaining 48 ledger credits. Use these scoped records to avoid repeating initial triage.
+- TEST / EXEC / FLOW: ModuleFeatureActivationTest used unbounded blocking sequential pipe reads and could close already closed resources after an assertion failure. Use existing Symfony Process asynchronous start with 30-second timeout, checked barrier publication, wait with drained output, and stop all tracked processes in finally. Preserve two independent child executions, stale-snapshot error and exactly one winning persisted topology. No production changes.
+- TEST / SEC: EpicryptEnvironmentFileProtectionTest previously unset process environment and superglobal test keys rather than restoring previous values. Capture per-key ENV/SERVER entries and process values, restore them in cleanup, including cancellation fixture's process key. Preserve encrypted round-trip, tamper preservation and borrowed Runwire cancellation checks.
+- Full review: OAuth21HttpBoundaryTest covers malformed/duplicate/oversized parameters, authentication source separation, cache policy and redirect handling; follow up numeric PHP array-key coercion with native OAuth extension-parameter semantics before changing protocol. Epicrypt3MfaKeyResolverTest covers explicit independent production keys, missing keys, active-key cardinality and development-key rejection; existing fixed test environment names and missing-state assumption remain candidates. Other process-based OAuth fixtures and explicit test skip/qualification gates need full-body review before remediation. No skipped assertions, new dependencies, public contract changes, merge or release.
+- Ledger: 306 explicit, 222 unreferenced, 587 legacy reference entries, 1,115 baseline. Provisional coverage 874/1,115 (306 explicit + 568 historical), 241 remaining including historical reconciliation. Exact-head hosted QA pending. 48 screened-only paths remain unreferenced intentionally.
+
+- Reviewed `tests/Feature/Epicrypt3MfaKeyResolverTest.php` (input blob `10687a8c7c79df1d02e5d26095ecaf0ee28bef4a`).
+- Screened (test contract only) `tests/Feature/Epicrypt3MfaSecretProtectionTest.php` (input blob `9408f773570e00a5f562bbdd793b7109caa3ee53`).
+- Screened (test contract only) `tests/Feature/Epicrypt3SignedUrlKeyBridgeTest.php` (input blob `c994c9f75adad2f32a8ac4df2917ff211ce56111`).
+- Reviewed `tests/Feature/EpicryptEnvironmentFileProtectionTest.php` (input blob `e25b8e73ae30306e47c58b176cc3b9c3e6738f09`).
+- Screened (test contract only) `tests/Feature/EpicryptOidcIntegrationTest.php` (input blob `2dddb7f6a023cfe6606ea5a68abee7274d309681`).
+- Screened (test contract only) `tests/Feature/ModuleArchitectureCatalogTest.php` (input blob `78adf6c2bb94d25236854295443cbc4268d18fe4`).
+- Screened (test contract only) `tests/Feature/ModuleCatalogModelTest.php` (input blob `d9ad3ad7227697556ebae90fc34699e4d9a1771f`).
+- Screened (test contract only) `tests/Feature/ModuleCommandDocumentationParityTest.php` (input blob `ea3b66bd268738dc720522c51d28ff6d5940f1b2`).
+- Screened (test contract only) `tests/Feature/ModuleConfigPublicationTest.php` (input blob `5f4dbce7200d4d0e4ed0955ebcd0b0138bbee2d6`).
+- Reviewed `tests/Feature/ModuleFeatureActivationTest.php` (input blob `ecc7b58b485ba12c23640c9d78cc6a442f2667fe`).
+- Screened (test contract only) `tests/Feature/ModuleFeatureCapabilityPolicyTest.php` (input blob `f3d71b7ec0563f2680d80909e211124894ef7327`).
+- Screened (test contract only) `tests/Feature/ModuleFeatureCommandSnapshotTest.php` (input blob `f3edc57797c7de63aff84b24d8f4f63da2c8fe00`).
+- Screened (test contract only) `tests/Feature/ModuleFeatureComposerExecutorTest.php` (input blob `fd3f2299f8d978e20628d24ca4ab943e110392a8`).
+- Screened (test contract only) `tests/Feature/ModuleFeatureConfigPublisherTest.php` (input blob `4d06a29eca602d0ecfa1a4d7b422c8547b00b479`).
+- Screened (test contract only) `tests/Feature/ModuleFeatureLifecycleExecutorTest.php` (input blob `d8802adb83f6d1b11afc08e5aa4b336066bbdc56`).
+- Screened (test contract only) `tests/Feature/ModuleFeaturePlannerTest.php` (input blob `11fdbb69b2ce7113b068999d6d1d47a1a5817a3a`).
+- Screened (test contract only) `tests/Feature/ModuleLifecycleIntegrationTest.php` (input blob `4708a095d1e6341629bd7ad5af4d2f6ddaafa6e6`).
+- Screened (test contract only) `tests/Feature/ModuleProviderContributionSealingTest.php` (input blob `644e126c450c34d5420cac2f4f89455eb07bca68`).
+- Screened (test contract only) `tests/Feature/ModuleSpecialistSecurityGraphTest.php` (input blob `cad29bef34746ec56acdff4fa54ffdb321b443d9`).
+- Screened (test contract only) `tests/Feature/ModuleStateResolverTest.php` (input blob `bf77bc58fd44586d434b31f48acc53a0435a071a`).
+- Screened (test contract only) `tests/Feature/OAuth21AccessTokenTest.php` (input blob `aef4edefc62148bf62202be1d0c4a0395ba70150`).
+- Screened (test contract only) `tests/Feature/OAuth21AuthorizationCodeConcurrencyTest.php` (input blob `a723ac4ff9cc35a0d74fde50cf93c6ed52c2b3f8`).
+- Screened (test contract only) `tests/Feature/OAuth21BearerPrincipalIntegrationTest.php` (input blob `4178f51f75ada2696664e71d4feb92bfec3caeea`).
+- Screened (test contract only) `tests/Feature/OAuth21BearerSeparationTest.php` (input blob `e91eb64201ebad6a24dacb64e83b21e6d8129831`).
+- Screened (test contract only) `tests/Feature/OAuth21CliAdministrationTest.php` (input blob `21f36a71e97186144484df4a90d6338690a95540`).
+- Screened (test contract only) `tests/Feature/OAuth21DurableRevocationProcessTest.php` (input blob `87dd25617230d157a7aedf476a1c8428f87d2b5d`).
+- Screened (test contract only) `tests/Feature/OAuth21EpicryptAuthorizationStateTest.php` (input blob `4c6270b11e3736bcb40ad023e98a0fa9ae9dd5fa`).
+- Screened (test contract only) `tests/Feature/OAuth21FoundationHttpIntegrationTest.php` (input blob `71b4ee9cf95e331848c61597814362582e385d71`).
+- Reviewed `tests/Feature/OAuth21HttpBoundaryTest.php` (input blob `895c3bbeb0350a7ae72ce24cdb2794eb06cad310`).
+- Screened (test contract only) `tests/Feature/OAuth21MetadataAndKeyRotationTest.php` (input blob `92e96423964d24bf4853f342bc57bad656f416a5`).
+- Screened (test contract only) `tests/Feature/OAuth21PersistenceAtomicityTest.php` (input blob `9742ccada9cefe91cbfecfe0666ac519babda164`).
+- Screened (test contract only) `tests/Feature/OAuth21PrincipalCompatibilityTest.php` (input blob `e7615d742d3cd5e5b2b338e78667d7143d7d9170`).
+- Screened (test contract only) `tests/Feature/OAuth21ProtocolRejectionMatrixTest.php` (input blob `493a0189dacad165949d67a13121d20c602cbf9a`).
+- Screened (test contract only) `tests/Feature/OAuth21RefreshConcurrencyTest.php` (input blob `68407416578c1697fc9676b4327fdbe80c61429c`).
+- Screened (test contract only) `tests/Feature/OAuth21RefreshRotationTest.php` (input blob `a0d78f7a6590864669487b6ba213a88024b42d8a`).
+- Screened (test contract only) `tests/Feature/OAuth21ResourceRejectionMatrixTest.php` (input blob `19ad858a455df4a5084c34215993976812b697b3`).
+- Screened (test contract only) `tests/Feature/OAuth21RevocationIntrospectionTest.php` (input blob `615336b8f219e1d350a822ccf01e75d2f8e5142d`).
+- Screened (test contract only) `tests/Feature/OAuth21SchemaRollbackTest.php` (input blob `838841c5f9417025158ca54c98c216e6690b42ba`).
+- Screened (test contract only) `tests/Feature/OAuth21SchemaUpgradeTest.php` (input blob `003e7a5ee0969db4e57148079b7c2496eb5db915`).
+- Screened (test contract only) `tests/Feature/OidcConsentInteractionBoundaryTest.php` (input blob `eff37ade32429b902c29853fdc99933d51e2c49b`).
+- Screened (test contract only) `tests/Feature/CacheLayer4ClusterHistoryIntegrationTest.php` (input blob `5f6ee743d32d7bca79d33256fd78edb19e498315`).
+- Screened (test contract only) `tests/Feature/CacheLayer4PdoOutboxIntegrationTest.php` (input blob `a95c99c8cf1de60c16f288348beb7b3b890ba7e1`).
+- Screened (test contract only) `tests/Feature/CacheLayerSelectedBackendIntegrationTest.php` (input blob `4619851e2865bbd4bdb766034e79af2d2e5b800e`).
+- Screened (test contract only) `tests/Feature/DBLayerQueryCacheIntegrationTest.php` (input blob `fe11c39f6ffec34611c3193c87dc87f5c10ed78d`).
+- Screened (test contract only) `tests/Feature/DBLayerRetainedFailureIntegrationTest.php` (input blob `e6b5fb32fe0774f35a39e3e47b4003acc5474239`).
+- Screened (test contract only) `tests/Feature/DBLayerRuntimeIntegrationTest.php` (input blob `aaf0d7ad4d58e264d52e50ec89179abb9adf433f`).
+- Screened (test contract only) `tests/Feature/TalkingBytesEmailCapabilityTest.php` (input blob `725aa42edbaf9410f4da781fb6fd2b2c68dc0f16`).
+- Screened (test contract only) `tests/Feature/TalkingBytesIntegrationTest.php` (input blob `08114114b42fb47ad49fc1bffa976bce77041025`).
+- Screened (test contract only) `tests/Feature/TalkingBytesNetworkIntegrationTest.php` (input blob `969c3e19fb864e8f57112fa6c2acbdc82f9b20ea`).
+- Screened (test contract only) `tests/Feature/TalkingBytesRuntimeIsolationTest.php` (input blob `f4c230bb35b694ce97fdebad32f977df9c535b17`).
+- Screened (test contract only) `tests/Feature/UidFoundationIntegrationTest.php` (input blob `773e905f1679fd27242b604ce0f3ee77e026b0b4`).
+- Screened (test contract only) `tests/Feature/UidIntegrationTest.php` (input blob `97c7d975515e17e3cafa51ccd275af6252181c0e`).

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Module\ModuleActivationManager;
+use Symfony\Component\Process\Process;
 
 /**
  * @return array{
@@ -172,34 +173,22 @@ it('serializes overlapping feature plans without silently losing changes', funct
                 . '(new \\Infocyph\\Foundation\\Module\\ModuleActivationManager($application))'
                 . '->applyFeatures("enable", [' . var_export($feature, true) . '], $context);';
 
-            $pipes = [];
-            $process = proc_open(
-                [PHP_BINARY, '-r', $script],
-                [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
-                $pipes,
-            );
-            if (!is_resource($process)) {
-                throw new RuntimeException('Unable to start concurrent activation fixture.');
-            }
-            fclose($pipes[0]);
-            $processes[] = [$process, $pipes[1], $pipes[2]];
+            $process = new Process([PHP_BINARY, '-r', $script], timeout: 30);
+            $processes[] = $process;
+            $process->start();
         }
 
-        file_put_contents($barrier, 'go');
+        if (file_put_contents($barrier, 'go') !== 2) {
+            throw new RuntimeException('Unable to release concurrent activation fixture.');
+        }
         $successes = 0;
-        foreach ($processes as [$process, $stdout, $stderr]) {
-            stream_get_contents($stdout);
-            $error = stream_get_contents($stderr);
-            fclose($stdout);
-            fclose($stderr);
-            $code = proc_close($process);
-            if ($code === 0) {
+        foreach ($processes as $process) {
+            if ($process->wait() === 0) {
                 $successes++;
             } else {
-                expect($error)->toContain('Feature activation changed');
+                expect($process->getErrorOutput())->toContain('Feature activation changed');
             }
         }
-        $processes = [];
 
         $config = \Infocyph\foundationReadPhpFixtureArray($path . '/config/modules.php');
 
@@ -208,11 +197,8 @@ it('serializes overlapping feature plans without silently losing changes', funct
             ->and(count($config['features']))->toBe(1)
             ->and(in_array(array_keys($config['features']), [['security.passkey'], ['security.mfa']], true))->toBeTrue();
     } finally {
-        foreach ($processes as [$process, $stdout, $stderr]) {
-            fclose($stdout);
-            fclose($stderr);
-            proc_terminate($process);
-            proc_close($process);
+        foreach ($processes as $process) {
+            $process->stop();
         }
         featureActivationCleanup($path);
     }

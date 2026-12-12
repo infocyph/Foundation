@@ -19,6 +19,9 @@ it('round trips protected environment files and preserves an existing target on 
     mkdir($root, 0700, true);
     $environment = 'FOUNDATION_TEST_ENV_FILE_KEY';
     $key = (new KeyMaterialGenerator())->forSecretStream();
+    $previousEnv = array_intersect_key($_ENV, [$environment => true]);
+    $previousServer = array_intersect_key($_SERVER, [$environment => true]);
+    $previousProcess = getenv($environment);
     $_ENV[$environment] = $key;
     $_SERVER[$environment] = $key;
     putenv($environment . '=' . $key);
@@ -67,7 +70,9 @@ it('round trips protected environment files and preserves an existing target on 
             ->and(file_get_contents($preserved))->toBe('preserve-me');
     } finally {
         unset($_ENV[$environment], $_SERVER[$environment]);
-        putenv($environment);
+        $_ENV = array_replace($_ENV, $previousEnv);
+        $_SERVER = array_replace($_SERVER, $previousServer);
+        is_string($previousProcess) ? putenv($environment . '=' . $previousProcess) : putenv($environment);
         foundationEnvironmentProtectionRemove($root);
     }
 });
@@ -99,6 +104,7 @@ it('rejects cancelled borrowed Runwire context before writing an encrypted envir
     mkdir($root, 0700, true);
     file_put_contents($root . '/.env', "APP_ENV=testing\n");
     $environment = 'FOUNDATION_TEST_ENV_RUNWIRE_KEY';
+    $previousProcess = getenv($environment);
     $key = (new KeyMaterialGenerator())->forSecretStream();
     putenv($environment . '=' . $key);
     $runtime = \Infocyph\Runwire\RuntimeContext::standalone();
@@ -123,7 +129,7 @@ it('rejects cancelled borrowed Runwire context before writing an encrypted envir
     } finally {
         $request->complete();
         \Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration::release($runtime);
-        putenv($environment);
+        is_string($previousProcess) ? putenv($environment . '=' . $previousProcess) : putenv($environment);
         expect(is_file($root . '/.env.encrypted'))->toBeFalse();
         foundationEnvironmentProtectionRemove($root);
     }
