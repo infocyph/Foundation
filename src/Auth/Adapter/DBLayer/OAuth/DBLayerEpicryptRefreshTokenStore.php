@@ -184,6 +184,19 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             : throw new \RuntimeException('OAuth refresh-token transaction returned an invalid status.');
     }
 
+    /** @throws \Throwable */
+    private function claimReplacement(Connection $transaction, RefreshTokenRecord $replacement): bool
+    {
+        if ($transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($replacement), ['id'])) {
+            return true;
+        }
+        if ($this->findRow($transaction, $replacement->tokenId, true) !== null) {
+            return false;
+        }
+
+        throw new \RuntimeException('OAuth refresh replacement was not inserted.');
+    }
+
     /** @param array<string, mixed> $authorization */
     private function containsGrantScopes(array $authorization, RefreshTokenGrant $grant): bool
     {
@@ -272,19 +285,6 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             && ($row['authorization_id'] ?? null) === ($row['registry_authorization_id'] ?? null)
             && $this->validUnsignedFields($row, ['registry_expires_at', 'expires_at'])
             && $this->int($row['registry_expires_at']) === $this->int($row['expires_at']) ? $row : null;
-    }
-
-    /** @throws \Throwable */
-    private function claimReplacement(Connection $transaction, RefreshTokenRecord $replacement): bool
-    {
-        if ($transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($replacement), ['id'])) {
-            return true;
-        }
-        if ($this->findRow($transaction, $replacement->tokenId, true) !== null) {
-            return false;
-        }
-
-        throw new \RuntimeException('OAuth refresh replacement was not inserted.');
     }
 
     /**
