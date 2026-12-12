@@ -24,7 +24,7 @@ final class Foundation
      */
     public static function cli(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Cli, $config);
+        return Application::create($config, RuntimeMode::Cli);
     }
 
     /**
@@ -40,7 +40,7 @@ final class Foundation
     {
         $config['_preset'] = $preset->config();
 
-        return self::createFor($runtime, $config);
+        return Application::create($config, $runtime);
     }
 
     /**
@@ -52,7 +52,7 @@ final class Foundation
      */
     public static function scheduler(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Scheduler, $config);
+        return Application::create($config, RuntimeMode::Scheduler);
     }
 
     /**
@@ -64,7 +64,7 @@ final class Foundation
      */
     public static function web(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Web, $config);
+        return Application::create($config, RuntimeMode::Web);
     }
 
     /**
@@ -76,18 +76,6 @@ final class Foundation
      */
     public static function worker(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Worker, $config);
-    }
-
-    /**
-     * @param array<string, mixed> $config
-     * @throws \Exception
-     * @throws \LogicException
-     * @throws \Psr\Cache\InvalidArgumentException
-     * @throws \Throwable
-     */
-    private static function createFor(RuntimeMode $runtime, array $config): Application
-    {
-        return Application::create($config, $runtime);
+        return Application::create($config, RuntimeMode::Worker);
     }
 }
