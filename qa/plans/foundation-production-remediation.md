@@ -3453,3 +3453,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS42a — Review local auth state tests
 
 - Full contents reviewed: tests/Unit/Auth/{ArrayTtlStoreTest,InMemoryCounterStoreTest}.php. MEM/DATA: preserve fixed-window deadline, overflow before mutation, permanent counters, expiry at boundary, single consumption and actual retained-storage checks. Reflection checks are deliberate test-only evidence; they do not establish distributed provider guarantees. 2 additional baseline files; total 493/1,115, 622 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS42b — Review auth secret and token family tests
+
+- Full contents reviewed: tests/Unit/Auth/{AuthSecretResolverTest,InMemoryTokenFamilyTest}.php. SEC/DATA: retain production missing-secret rejection, explicit environment locator, raw-secret rejection, forged credential/family binding rejection, revocation and terminal family state. Environment tests clear fixture-specific variables; follow up restoration if test isolation requires it. No claim of independent-process or SQL parity. 2 additional baseline files; total 495/1,115, 620 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
