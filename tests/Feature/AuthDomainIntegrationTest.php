@@ -1160,3 +1160,25 @@ it('revokes only the exact opaque passkey identity at the low-level store bounda
     expect($store->findByCredentialId('collision'))->toBeNull()
         ->and($store->findByCredentialId('first-opaque'))->not->toBeNull();
 });
+
+it('regenerates recovery codes only for an active account at the expected security epoch', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('recovery-regeneration@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $mfa = $services->mfa();
+        $enrollment = $mfa->enrollFactor($account->id(), MfaFactorType::TOTP, 'Primary', enabled: true, recoveryCodeCount: 1);
+        \PHPUnit\Framework\Assert::assertNotNull($enrollment->factor);
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($account->id(), 'reset');
+        expect($mfa->regenerateRecoveryCodes($account->id(), $enrollment->factor->id, $account->securityEpoch(), 1)->successful())->toBeFalse();
+        $fresh = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($fresh);
+        $new = $mfa->regenerateRecoveryCodes($fresh->id(), $enrollment->factor->id, $fresh->securityEpoch(), 1);
+        expect($new->successful())->toBeTrue()
+            ->and($new->recoveryCodes)->toHaveCount(1)
+            ->and($mfa->verifyRecoveryCode($fresh->id(), $enrollment->recoveryCodes[0])->successful())->toBeFalse()
+            ->and($mfa->verifyRecoveryCode($fresh->id(), $new->recoveryCodes[0])->successful())->toBeTrue();
+    });
+});

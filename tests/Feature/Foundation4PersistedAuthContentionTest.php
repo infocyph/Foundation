@@ -1759,6 +1759,14 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($factors->findFactor('mfa-enroll-owner', $enrolled->id)?->enabled)->toBeFalse()
             ->and($factors->activateForAccount($enrolled, 2, $accounts))->toBeTrue()
             ->and($factors->findFactor('mfa-enroll-owner', $enrolled->id)?->enabled)->toBeTrue();
+        $active = $factors->findFactor('mfa-enroll-owner', $enrolled->id);
+        \PHPUnit\Framework\Assert::assertNotNull($active);
+        expect($factors->regenerateForAccount($enrolled, 2, $accounts, $recovery, 1)->successful())->toBeFalse()
+            ->and($factors->regenerateForAccount($active, 1, $accounts, $recovery, 1)->successful())->toBeFalse();
+        $regenerated = $factors->regenerateForAccount($active, 2, $accounts, $recovery, 1);
+        expect($regenerated->successful())->toBeTrue()
+            ->and($recovery->verify('mfa-enroll-owner', $result->recoveryCodes[1], 1)->verified)->toBeFalse()
+            ->and($recovery->verify('mfa-enroll-owner', $regenerated->recoveryCodes[0], 2)->verified)->toBeTrue();
 
 
         $database->transaction(function () use ($factors, $passkeys, $factor, $credential, $updatedFactor, $updatedCredential): void {

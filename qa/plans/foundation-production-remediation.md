@@ -3004,3 +3004,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21wa — Restore native recovery-service formatting gate (implemented; hosted QA pending)
 
 - Exact 5fdac57 sampled QA job 150548568459 reports a Pint violation in OtpRecoveryCodeService (ordered_class_elements and a truncated second rule). Move usesFactorStore before verify and format the multiline sensitive constructor parameter consistently with adjacent OTP adapters. No behavior changes or gate relaxation; fresh hosted lint required. Review count unchanged (250/1,115).
+
+### FS21x — Add account-authoritative recovery regeneration (implemented; hosted QA pending)
+
+- SEC-01, DATA-01: add an explicit trusted credential-management operation requiring the expected current account epoch and a current enabled primary factor. Both native persistence owners reject stale, inactive or nonprimary credentials; DBLayer locks account then factor before replacing recovery state in the same transaction. Reuse native recovery-owner checks and locked active-factor validation. Successful regeneration has a distinct result/audit event without plaintext codes in audit metadata. Caller must authorize with fresh proof; no automatic account unlock or public HTTP endpoint added. Added manager and five-engine persistence regressions for stale epochs, stale factor revisions, old code rejection and new-code acceptance. Required-enrollment status transition remains a separate policy/transaction task. No gates/dependencies changed; review count unchanged (250/1,115).

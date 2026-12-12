@@ -12,6 +12,7 @@ use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
+use Infocyph\Foundation\Auth\Mfa\MfaFactorType;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
 use Infocyph\Foundation\Auth\Mfa\RecoveryCodeServiceInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -45,15 +46,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
             if (!$expected->enabled) {
                 return $this->compareAndSwap($expected, $expected->activated());
             }
-            $row = $transaction->table($this->table('mfaFactors'))
-                ->where('id', '=', $expected->id)->where('removed', '=', false)->lockForUpdate()->first();
-
-            return $row !== null && ($row['id'] ?? null) === $expected->id
-                && ($row['account_id'] ?? null) === $expected->accountId
-                && ($row['type'] ?? null) === $expected->type
-                && ValueNormalizer::unsignedInt($row['created_at'] ?? null) === $expected->createdAt
-                && ValueNormalizer::unsignedInt($row['revision'] ?? null) === $expected->revision
-                && $this->truthy($row['enabled'] ?? false);
+            return $this->lockActiveFactor($transaction, $expected);
         }) === true;
     }
 
@@ -118,10 +111,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         RecoveryCodeServiceInterface $recovery,
         int $count,
     ): MfaEnrollmentResult {
-        $connection = $this->accountConnection($accounts);
-        if (!$recovery instanceof OtpRecoveryCodeService || !$recovery->usesFactorStore($this) || $connection->transactionLevel() !== 0) {
-            throw new \LogicException('MFA enrollment requires a fresh transaction with its own recovery storage.');
-        }
+        $connection = $this->recoveryConnection($accounts, $recovery);
 
         $result = $connection->transaction(function (Connection $transaction) use ($factor, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
             if (!$this->lockEnrollmentAccount($transaction, $factor->accountId, $securityEpoch)) {
@@ -175,6 +165,35 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         return $factors;
     }
 
+    /** @throws \Throwable */
+    #[\Override]
+    public function regenerateForAccount(
+        MfaFactor $expected,
+        int $securityEpoch,
+        AccountProviderInterface $accounts,
+        RecoveryCodeServiceInterface $recovery,
+        int $count,
+    ): MfaEnrollmentResult {
+        $connection = $this->recoveryConnection($accounts, $recovery);
+        $result = $connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
+            if (!$this->lockEligibleAccount($transaction, $expected->accountId, $securityEpoch)
+                || !$this->lockActiveFactor($transaction, $expected)
+            ) {
+                return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_recovery_unavailable');
+            }
+
+            return new MfaEnrollmentResult(
+                MfaStatus::RECOVERY_CODES_REGENERATED,
+                $expected,
+                $recovery->generate($expected->accountId, $count, $securityEpoch),
+                'mfa_recovery_regenerated',
+            );
+        });
+
+        return $result instanceof MfaEnrollmentResult
+            ? $result : throw new \LogicException('Invalid MFA recovery transaction result.');
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -219,6 +238,23 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     public function save(MfaFactor $factor): void
     {
         $this->insertRecord('mfaFactors', $this->record($factor));
+    }
+
+    /** @throws \Throwable */
+    private function lockActiveFactor(Connection $transaction, MfaFactor $expected): bool
+    {
+        if (!$expected->enabled || $expected->type === MfaFactorType::RECOVERY_CODE->value) {
+            return false;
+        }
+        $row = $transaction->table($this->table('mfaFactors'))
+            ->where('id', '=', $expected->id)->where('removed', '=', false)->lockForUpdate()->first();
+
+        return $row !== null && ($row['id'] ?? null) === $expected->id
+            && ($row['account_id'] ?? null) === $expected->accountId
+            && ($row['type'] ?? null) === $expected->type
+            && ValueNormalizer::unsignedInt($row['created_at'] ?? null) === $expected->createdAt
+            && ValueNormalizer::unsignedInt($row['revision'] ?? null) === $expected->revision
+            && $this->truthy($row['enabled'] ?? false);
     }
 
     /** @throws \Throwable */
@@ -274,5 +310,16 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
             'metadata' => DBLayerJson::encode($stored->metadata),
             'revision' => $stored->revision,
         ];
+    }
+
+    /** @throws \Throwable */
+    private function recoveryConnection(AccountProviderInterface $accounts, RecoveryCodeServiceInterface $recovery): Connection
+    {
+        $connection = $this->accountConnection($accounts);
+        if (!$recovery instanceof OtpRecoveryCodeService || !$recovery->usesFactorStore($this) || $connection->transactionLevel() !== 0) {
+            throw new \LogicException('MFA recovery requires a fresh transaction with its own recovery storage.');
+        }
+
+        return $connection;
     }
 }

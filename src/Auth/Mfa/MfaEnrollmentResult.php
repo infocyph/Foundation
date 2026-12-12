@@ -28,6 +28,6 @@ final readonly class MfaEnrollmentResult
     #[\Override]
     protected function successfulStatuses(): array
     {
-        return [MfaStatus::ENROLLED, MfaStatus::ACTIVATED, MfaStatus::REMOVED];
+        return [MfaStatus::ENROLLED, MfaStatus::ACTIVATED, MfaStatus::RECOVERY_CODES_REGENERATED, MfaStatus::REMOVED];
     }
 }

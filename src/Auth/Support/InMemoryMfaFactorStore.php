@@ -11,6 +11,7 @@ use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
+use Infocyph\Foundation\Auth\Mfa\MfaFactorType;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
 use Infocyph\Foundation\Auth\Mfa\RecoveryCodeServiceInterface;
 
@@ -77,11 +78,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
         RecoveryCodeServiceInterface $recovery,
         int $count,
     ): MfaEnrollmentResult {
-        if (!$recovery instanceof InMemoryRecoveryCodeService
-            && !($recovery instanceof OtpRecoveryCodeService && $recovery->usesFactorStore($this))
-        ) {
-            throw new \LogicException('In-memory MFA enrollment requires its native recovery storage.');
-        }
+        $this->requireRecoveryOwner($recovery);
         if (!$this->eligibleAccount($accounts, $factor->accountId, $securityEpoch)) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid');
         }
@@ -119,6 +116,31 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
         ));
     }
 
+    /** @throws \Throwable */
+    #[\Override]
+    public function regenerateForAccount(
+        MfaFactor $expected,
+        int $securityEpoch,
+        AccountProviderInterface $accounts,
+        RecoveryCodeServiceInterface $recovery,
+        int $count,
+    ): MfaEnrollmentResult {
+        $this->requireRecoveryOwner($recovery);
+        if (!$this->eligibleAccount($accounts, $expected->accountId, $securityEpoch, false)
+            || !$expected->enabled || $expected->type === MfaFactorType::RECOVERY_CODE->value
+            || $this->findFactor($expected->accountId, $expected->id) !== $expected
+        ) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_recovery_unavailable');
+        }
+
+        return new MfaEnrollmentResult(
+            MfaStatus::RECOVERY_CODES_REGENERATED,
+            $expected,
+            $recovery->generate($expected->accountId, $count, $securityEpoch),
+            'mfa_recovery_regenerated',
+        );
+    }
+
     #[\Override]
     public function remove(MfaFactor $expected): bool
     {
@@ -150,7 +172,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
     }
 
     /** @throws \LogicException */
-    private function eligibleAccount(AccountProviderInterface $accounts, string $accountId, int $securityEpoch): bool
+    private function eligibleAccount(AccountProviderInterface $accounts, string $accountId, int $securityEpoch, bool $allowRequired = true): bool
     {
         if (!$accounts instanceof InMemoryAccountStore) {
             throw new \LogicException('In-memory MFA requires the in-memory account owner.');
@@ -159,6 +181,16 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
 
         return $account instanceof Account && $account->id() === $accountId
             && $securityEpoch > 0 && $account->securityEpoch() === $securityEpoch
-            && in_array($account->status(), [AccountStatus::ACTIVE, AccountStatus::MFA_ENROLLMENT_REQUIRED], true);
+            && ($account->status() === AccountStatus::ACTIVE || ($allowRequired && $account->status() === AccountStatus::MFA_ENROLLMENT_REQUIRED));
+    }
+
+    /** @throws \LogicException */
+    private function requireRecoveryOwner(RecoveryCodeServiceInterface $recovery): void
+    {
+        if (!$recovery instanceof InMemoryRecoveryCodeService
+            && !($recovery instanceof OtpRecoveryCodeService && $recovery->usesFactorStore($this))
+        ) {
+            throw new \LogicException('In-memory MFA recovery requires its native recovery storage.');
+        }
     }
 }

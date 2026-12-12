@@ -18,6 +18,8 @@ enum MfaStatus: string
 
     case RECOVERY_CODE_VERIFIED = 'recovery_code_verified';
 
+    case RECOVERY_CODES_REGENERATED = 'recovery_codes_regenerated';
+
     case REMOVED = 'removed';
 
     case VERIFIED = 'verified';

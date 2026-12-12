@@ -212,6 +212,24 @@ final readonly class MfaManager
         );
     }
 
+    /**
+     * The caller must authorize credential management with a fresh authentication proof.
+     * @throws \Throwable
+     */
+    public function regenerateRecoveryCodes(string $accountId, string $factorId, int $expectedEpoch, int $count = 0): MfaEnrollmentResult
+    {
+        $factor = $this->ownedFactor($accountId, $factorId);
+        if ($factor === null) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found');
+        }
+        $result = $this->factors->regenerateForAccount($factor, $expectedEpoch, $this->accounts, $this->recoveryCodes, $count);
+        if ($result->successful()) {
+            $this->record(AuthEventType::RECOVERY_CODES_REGENERATED, $accountId, ['factor_id' => $factorId], AuthEventSeverity::NOTICE);
+        }
+
+        return $result;
+    }
+
     /** @param array<string, mixed> $context */
     public function removeFactor(string $accountId, string $factorId, array $context = []): MfaEnrollmentResult
     {
