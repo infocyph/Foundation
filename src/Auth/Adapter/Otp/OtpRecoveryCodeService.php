@@ -18,7 +18,8 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
     /** @throws \InvalidArgumentException */
     public function __construct(
         private OtpRecoveryCodeStore $store,
-        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter]
+        string $key,
         private int $defaultCount = 10,
         private int $codeLength = 12,
     ) {
@@ -45,6 +46,11 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
         return $result->plainCodes;
     }
 
+    public function usesFactorStore(MfaFactorCompareAndSwapStoreInterface $factors): bool
+    {
+        return $this->store->usesFactorStore($factors);
+    }
+
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \LogicException
@@ -62,11 +68,6 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
             verified: $result->consumed,
             reason: $result->consumed ? null : 'recovery_code_invalid',
         );
-    }
-
-    public function usesFactorStore(MfaFactorCompareAndSwapStoreInterface $factors): bool
-    {
-        return $this->store->usesFactorStore($factors);
     }
 
     /** @throws \InvalidArgumentException */
