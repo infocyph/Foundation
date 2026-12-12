@@ -4351,3 +4351,64 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/OAuth21DurableRevocationProcessTest.php` (input blob `87dd25617230d157a7aedf476a1c8428f87d2b5d`).
 - Reviewed `tests/Feature/Foundation4RetainedDataRestoreTest.php` (input blob `fb8bd05f58d603f25ab48dc97b905740d5138984`).
 - Reviewed `tests/Feature/FilesystemPathwiseTrustBoundaryTest.php` (input blob `e21e5f46b4af7b8e13e5707af42c9868105794a4`).
+
+### FS66 — Analyzer repair, contention and benchmark evidence (52 paths screened; 11 full-file reviews)
+
+- Incoming head `946ac1da63d3646f9675de2416120d290e014565`; FS65 mandatory [49011852730](https://github.com/infocyph/Foundation/actions/runs/49011852730) returned 22 success, three failures, five deferred; same one Psalm MissingThrowsDocblock for Symfony Process LogicException at OAuth21DurableRevocationProcessTest.php:207 across PHP 8.4/8.5/8.6. PHPStan and audit passed. Declare exact exception in existing helper. No suppression. Hosted verification of correction pending.
+- Selected 52 previously unreferenced paths by ascending size; 11 inspected in full (seven benchmark files, ProbeInput, retained-data rehearsal guide, two OAuth concurrency tests). Remaining 41 received targeted automated full-text screening of test names, process/cleanup, environment, evidence writes and stale contract markers, not full semantic review. Record exact input blobs without claiming full review for screening-only paths.
+- TEST/EXEC: both OAuth authorization-code and refresh concurrency tests now use existing Symfony Process start/wait with 30-second timeout, stop both child processes before cleanup on all parent exits, check script publication and release barriers. Refresh fixture now requires both independently initialized child processes to publish readiness before starting contenders, using existing bounded AuthContentionFixture::waitFor in child and parent. Preserve all accepted race outcomes and durable row assertions. No production OAuth change.
+- PERF/EVIDENCE: conventional median for even repetitions in shared benchmark support and maintenance measurement, positive elapsed nanosecond floor for throughput, symlink-aware shared cleanup, exact-length checked output writes for DI attribution, maintenance, and TalkingBytes report. Retain historical benchmark identifiers and output names for comparability; actual installed version metadata is separate. No new performance measurements or qualification claims; remaining benchmark evidence schemas and consumers require follow-up. Maintenance raw subprocess helper, other benchmark setup/cleanup, worker fork deadlines and legacy test metadata remain candidates. ProbeInput remains developer-only local workspace boundary, not production path authorization. Historical retained-data guide correctly distinguishes original reconstructed lock, prior qualification, and current production-specific recovery obligations.
+- Ledger: 435 explicit reviews, 93 unreferenced, 587 legacy references; provisional 1,003/1,115 (435 explicit + 568 historical), 112 remaining including 19 historical reconciliation items. No duplicate credits. Exact-head hosted QA pending; no dependency changes, gate changes, merge or release.
+
+- Reviewed `benchmarks/Support/BenchmarkSupport.php` (input blob `e1f61fdc8d70d74b7c401fffd24edeae033b4eff`).
+- Reviewed `benchmarks/dblayer-utilization.php` (input blob `4dd4ac5b279935f8138a528c9634ab118818a99f`).
+- Reviewed `benchmarks/otp-utilization.php` (input blob `3ab81bea1d1df25787c7de858c5af15c2e3f0ce3`).
+- Reviewed `benchmarks/pathwise-utilization.php` (input blob `662e6e372d478b5e2dbbc5af0eafda27728f7665`).
+- Reviewed `benchmarks/phase9-di-attribution.php` (input blob `ed78659e261ae949a95a967e325df913f38c17aa`).
+- Reviewed `benchmarks/maintenance-overhead.php` (input blob `9a46fc2f85ed0c57211e8714707d041518994969`).
+- Reviewed `benchmarks/talkingbytes-utilization.php` (input blob `c212c96898302c044c2a635ff8969c22224c3100`).
+- Reviewed `tests/Feature/OAuth21AuthorizationCodeConcurrencyTest.php` (input blob `a723ac4ff9cc35a0d74fde50cf93c6ed52c2b3f8`).
+- Screened (targeted only) `tests/Feature/WebRuntimeEmissionTest.php` (input blob `6997b03865af70a6287fd957c5deeca294e3b7b7`).
+- Screened (targeted only) `tests/Feature/Phase10ReleaseSourceIsolationTest.php` (input blob `4ef94cf47cb6edcc30d2c83060e730f460b0fae2`).
+- Screened (targeted only) `tests/Fixtures/risk_host_load.py` (input blob `98f34220bff0894fbca41c800e116929b6de0742`).
+- Screened (targeted only) `tests/Architecture/NativeProductionSymbolOwnerInventoryTest.php` (input blob `f9f59364f36da22f6443969f972d1eac32fd7c7f`).
+- Reviewed `tests/Fixtures/ProbeInput.php` (input blob `1ee3f52b949979ed8a0ea1bc731a55b6ca49a242`).
+- Screened (targeted only) `benchmarks/reqshield-utilization.php` (input blob `3174cf767c064cb3d912ef34d766c758934bad0e`).
+- Screened (targeted only) `tests/Feature/ModuleCatalogModelTest.php` (input blob `d9ad3ad7227697556ebae90fc34699e4d9a1771f`).
+- Screened (targeted only) `tests/Feature/DBLayerRetainedFailureIntegrationTest.php` (input blob `e6b5fb32fe0774f35a39e3e47b4003acc5474239`).
+- Screened (targeted only) `tests/Feature/Phase9RuntimeParityTest.php` (input blob `f2ea45706b44825b2ba77801d18f44e9e1d2f644`).
+- Screened (targeted only) `tests/Fixtures/risk_host_qualification.sh` (input blob `70f051975a09079a6551d0104813b227a55f9fc1`).
+- Screened (targeted only) `tests/Feature/ModuleFeatureCommandSnapshotTest.php` (input blob `f3edc57797c7de63aff84b24d8f4f63da2c8fe00`).
+- Screened (targeted only) `tests/Feature/WorkerPoolForkSafetyTest.php` (input blob `b54eae2f8c967dece6623796a211f15580c57ccd`).
+- Screened (targeted only) `tests/Feature/WorkerLifecycleClosureTest.php` (input blob `c1e172e5e9e396561e12d56e4f6eaea1561aec45`).
+- Screened (targeted only) `tests/Feature/OAuth21ResourceRejectionMatrixTest.php` (input blob `19ad858a455df4a5084c34215993976812b697b3`).
+- Screened (targeted only) `benchmarks/uid-runtime-utilization.php` (input blob `a0f596ae44465d5a3e3246415212a297be8545be`).
+- Screened (targeted only) `tests/Feature/OAuth21BearerPrincipalIntegrationTest.php` (input blob `4178f51f75ada2696664e71d4feb92bfec3caeea`).
+- Screened (targeted only) `tests/Feature/CacheLayerSelectedBackendIntegrationTest.php` (input blob `4619851e2865bbd4bdb766034e79af2d2e5b800e`).
+- Screened (targeted only) `tests/Feature/ArrayKitConfigIntegrationTest.php` (input blob `f007384124d9f524ee8d56aa393d99ac1d138207`).
+- Screened (targeted only) `tests/Feature/TalkingBytesIntegrationTest.php` (input blob `08114114b42fb47ad49fc1bffa976bce77041025`).
+- Screened (targeted only) `tests/Feature/PersistentExecutionStateIsolationTest.php` (input blob `369f8bfa4ea9c465cfd195d7076c67b362fece1e`).
+- Screened (targeted only) `tests/Feature/OidcConsentInteractionBoundaryTest.php` (input blob `eff37ade32429b902c29853fdc99933d51e2c49b`).
+- Screened (targeted only) `tests/Feature/Foundation4NativeRunwireOperationTest.php` (input blob `af6cbdd20b8d76065da2523d358fa1b743d78b0f`).
+- Screened (targeted only) `tests/Feature/DBLayerQueryCacheIntegrationTest.php` (input blob `fe11c39f6ffec34611c3193c87dc87f5c10ed78d`).
+- Screened (targeted only) `benchmarks/omnibus-utilization.php` (input blob `a0d042ad63961819334d005ef19e3c184cdeec75`).
+- Reviewed `docs/foundation-4-retained-data-rehearsal.rst` (input blob `8803ad577b13d2f92a8f3fdf7bb8d0e9b2745819`).
+- Screened (targeted only) `tests/Feature/ModuleArchitectureCatalogTest.php` (input blob `78adf6c2bb94d25236854295443cbc4268d18fe4`).
+- Screened (targeted only) `tests/Feature/ProcessInputDeadlineTest.php` (input blob `b6266236cfa7858eb18bb7830cd81b2a754f4356`).
+- Screened (targeted only) `tests/Feature/RunwireNonWebScopeTest.php` (input blob `628acf37191158eeaf59d6b3f4b609286d1c211d`).
+- Screened (targeted only) `tests/Feature/ModuleFeatureCapabilityPolicyTest.php` (input blob `f3d71b7ec0563f2680d80909e211124894ef7327`).
+- Screened (targeted only) `tests/Feature/OAuth21PrincipalCompatibilityTest.php` (input blob `e7615d742d3cd5e5b2b338e78667d7143d7d9170`).
+- Screened (targeted only) `tests/Feature/Foundation4CacheIdentityRegressionTest.php` (input blob `181de28f7738700ac98e3cc8fd37fb4014dbd8d8`).
+- Screened (targeted only) `tests/Feature/OAuth21EpicryptAuthorizationStateTest.php` (input blob `4c6270b11e3736bcb40ad023e98a0fa9ae9dd5fa`).
+- Screened (targeted only) `docs/otp.rst` (input blob `51bb088cb32dc62f09b251e490bcb50bce68f30e`).
+- Screened (targeted only) `tests/Feature/ServeCommandIntegrationTest.php` (input blob `858982f2fd141a9b21aff39086cd68284c07cbaf`).
+- Reviewed `tests/Feature/OAuth21RefreshConcurrencyTest.php` (input blob `68407416578c1697fc9676b4327fdbe80c61429c`).
+- Screened (targeted only) `tests/Feature/DBLayerRuntimeIntegrationTest.php` (input blob `aaf0d7ad4d58e264d52e50ec89179abb9adf433f`).
+- Screened (targeted only) `tests/Feature/OAuth21CliAdministrationTest.php` (input blob `21f36a71e97186144484df4a90d6338690a95540`).
+- Screened (targeted only) `tests/Feature/ReleaseWorkflowGuardTest.php` (input blob `fadcfa3d08cc230253b3974f05af63d1e411fe5a`).
+- Screened (targeted only) `tests/Feature/AdvancedCapabilityIntegrationTest.php` (input blob `acbf81bd551f57a6321aacd94fada87401128a6b`).
+- Screened (targeted only) `tests/Feature/RunwireCoroutineScopeIntegrationTest.php` (input blob `f3b737ce8f18daf389a37ef851d820752e622913`).
+- Screened (targeted only) `benchmarks/arraykit-config-utilization.php` (input blob `3da449a6d1ae165af3d420814677309fafa9738a`).
+- Screened (targeted only) `tests/Feature/EpicryptOidcIntegrationTest.php` (input blob `2dddb7f6a023cfe6606ea5a68abee7274d309681`).
+- Screened (targeted only) `tests/Feature/Foundation4AuthAuditPersistenceTest.php` (input blob `d93ea3ee0b40a6d47c378e0b3299bbc3cecb45dd`).
+- Screened (targeted only) `tests/Feature/MessagingNativeReleaseClosureTest.php` (input blob `ecdbdabf594444c5963ea54a628f6cff4d443d18`).

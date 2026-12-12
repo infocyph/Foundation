@@ -44,7 +44,10 @@ final class BenchmarkSupport
         } while ($repeat < $repetitions);
 
         sort($samples, SORT_NUMERIC);
-        $median = $samples[intdiv(count($samples), 2)];
+        $middle = intdiv(count($samples), 2);
+        $median = count($samples) % 2 === 0
+            ? ($samples[$middle - 1] + $samples[$middle]) / 2.0
+            : $samples[$middle];
         $minimum = $samples[0];
         $maximum = $samples[count($samples) - 1];
 
@@ -98,7 +101,7 @@ final class BenchmarkSupport
         foreach ($files as $file) {
             /** @var \SplFileInfo $file */
             $path = $file->getPathname();
-            if ($file->isDir()) {
+            if ($file->isDir() && !$file->isLink()) {
                 rmdir($path);
             } else {
                 unlink($path);
@@ -133,12 +136,15 @@ final class BenchmarkSupport
             for ($iteration = 0; $iteration < $operations; ++$iteration) {
                 $operation();
             }
-            $samples[] = (float) (hrtime(true) - $started) / (float) $operations;
+            $samples[] = (float) max(1, hrtime(true) - $started) / (float) $operations;
             ++$repeat;
         } while ($repeat < $repetitions);
 
         sort($samples, SORT_NUMERIC);
-        $median = $samples[intdiv(count($samples), 2)];
+        $middle = intdiv(count($samples), 2);
+        $median = count($samples) % 2 === 0
+            ? ($samples[$middle - 1] + $samples[$middle]) / 2.0
+            : $samples[$middle];
 
         return [
             'median_ns' => round($median, 2),

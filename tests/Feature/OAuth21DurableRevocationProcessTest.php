@@ -201,6 +201,7 @@ function oauth21CleanupDurableRevocationFiles(array $files, string $directory): 
 /**
  * @param list<string> $command
  * @throws \Symfony\Component\Process\Exception\RuntimeException
+ * @throws \Symfony\Component\Process\Exception\LogicException
  */
 function oauth21RunDurableRevocationProcess(array $command): int
 {

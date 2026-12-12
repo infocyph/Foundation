@@ -19,8 +19,10 @@ use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Throwable;
 
 it('serializes independent Epicrypt refresh family claims, rotation and revocation', function (string $scenario): void {
@@ -65,6 +67,7 @@ use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 
 [$database, $barrier, $result, $name, $currentId, $replacementId, $familyId, $now, $expiresAt, $operation] = array_slice($argv, 2);
@@ -100,10 +103,11 @@ $replacement = new RefreshTokenRecord(
     issuedAt: (int) $now,
     idleExpiresAt: (int) $expiresAt - 1,
 );
-while (!is_file($barrier)) {
-    usleep(1000);
-}
 try {
+    if (!touch($result . '.ready')) {
+        throw new RuntimeException('Unable to publish OAuth refresh contention readiness.');
+    }
+    AuthContentionFixture::waitFor($barrier);
     if ($operation === 'account-reset') {
         new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), new AuthTables())->updatePasswordHash('account-1', 'reset');
         $outcome = 'reset';
@@ -125,6 +129,8 @@ try {
 }
 PHP;
 
+    $processA = null;
+    $processB = null;
     try {
         $runner->run();
         $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
@@ -159,7 +165,9 @@ PHP;
             default => ['rotate', 'rotate'],
         };
         DB::purge();
-        file_put_contents($script, $child);
+        if (file_put_contents($script, $child) !== strlen($child)) {
+            throw new RuntimeException('Unable to write OAuth contention fixture script.');
+        }
 
         $processA = oauth21StartRefreshContentionProcess([
             PHP_BINARY, $script, $root, $database, $barrier, $resultA, 'refresh-a',
@@ -170,9 +178,13 @@ PHP;
             $currentId, str_repeat('C', 32), $familyId, (string) $now, (string) $expiresAt, $operationB,
         ]);
 
-        touch($barrier);
-        $exitA = proc_close($processA);
-        $exitB = proc_close($processB);
+        AuthContentionFixture::waitFor($resultA . '.ready');
+        AuthContentionFixture::waitFor($resultB . '.ready');
+        if (!touch($barrier)) {
+            throw new RuntimeException('Unable to release OAuth contention barrier.');
+        }
+        $exitA = $processA->wait();
+        $exitB = $processB->wait();
         $statuses = [
             oauth21ReadRefreshContentionResult($resultA),
             oauth21ReadRefreshContentionResult($resultB),
@@ -220,11 +232,15 @@ PHP;
                 ->and($replacement['rotated_at'] ?? null)->toBeNull();
         }
     } finally {
+        $processA?->stop();
+        $processB?->stop();
         DB::purge();
         oauth21CleanupRefreshContentionFiles([
             $barrier,
             $resultA,
             $resultB,
+            $resultA . '.ready',
+            $resultB . '.ready',
             $script,
             $database,
             $database . '-shm',
@@ -274,23 +290,13 @@ function oauth21CleanupRefreshContentionFiles(array $files, string $directory): 
 
 /**
  * @param list<string> $command
- * @return resource
- * @throws \RuntimeException
+ * @throws \Symfony\Component\Process\Exception\RuntimeException
+ * @throws \Symfony\Component\Process\Exception\LogicException
  */
-function oauth21StartRefreshContentionProcess(array $command)
+function oauth21StartRefreshContentionProcess(array $command): Process
 {
-    $pipes = [];
-    $process = proc_open($command, [
-        0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
-    ], $pipes);
-    if (!is_resource($process)) {
-        throw new RuntimeException('Unable to start OAuth refresh contention process.');
-    }
-    foreach ($pipes as $pipe) {
-        fclose($pipe);
-    }
+    $process = new Process($command, timeout: 30);
+    $process->start();
 
     return $process;
 }

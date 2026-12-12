@@ -21,6 +21,7 @@ use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Throwable;
 
 it('serializes authorization-code redemption and account invalidation across independent processes', function (bool $reset): void {
@@ -83,7 +84,9 @@ $factory->connection()->setQueryTimeoutMs(5000);
 $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
 $tables = new AuthTables();
 try {
-    touch($result . '.ready');
+    if (!touch($result . '.ready')) {
+        throw new RuntimeException('Unable to publish OAuth contention readiness.');
+    }
     AuthContentionFixture::waitFor($barrier);
     if ($name === 'reset') {
         new DBLayerAccountStore($services, $tables)->updatePasswordHash('code-owner', 'reset');
@@ -103,6 +106,8 @@ try {
 }
 PHP;
 
+    $processA = null;
+    $processB = null;
     try {
         $runner->run();
         $accounts = new DBLayerAccountStore($services, $tables);
@@ -114,7 +119,9 @@ PHP;
         $store = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
         expect($store->create(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash)))->toBeTrue();
         DB::purge();
-        file_put_contents($script, $child);
+        if (file_put_contents($script, $child) !== strlen($child)) {
+            throw new RuntimeException('Unable to write OAuth contention fixture script.');
+        }
 
         $processA = oauth21StartContentionProcess([
             PHP_BINARY, $script, $root, $database, $barrier, $resultA, 'contender-a',
@@ -127,9 +134,11 @@ PHP;
 
         AuthContentionFixture::waitFor($resultA . '.ready');
         AuthContentionFixture::waitFor($resultB . '.ready');
-        touch($barrier);
-        $exitA = proc_close($processA);
-        $exitB = proc_close($processB);
+        if (!touch($barrier)) {
+            throw new RuntimeException('Unable to release OAuth contention barrier.');
+        }
+        $exitA = $processA->wait();
+        $exitB = $processB->wait();
         $statuses = [
             oauth21ReadContentionResult($resultA),
             oauth21ReadContentionResult($resultB),
@@ -161,6 +170,8 @@ PHP;
                 ->and($codes->consume(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash), $now)->name)->toBe('INVALID');
         }
     } finally {
+        $processA?->stop();
+        $processB?->stop();
         DB::purge();
         oauth21CleanupContentionFiles([
             $barrier,
@@ -207,23 +218,13 @@ function oauth21CleanupContentionFiles(array $files, string $directory): void
 
 /**
  * @param list<string> $command
- * @return resource
- * @throws \RuntimeException
+ * @throws \Symfony\Component\Process\Exception\RuntimeException
+ * @throws \Symfony\Component\Process\Exception\LogicException
  */
-function oauth21StartContentionProcess(array $command)
+function oauth21StartContentionProcess(array $command): Process
 {
-    $pipes = [];
-    $process = proc_open($command, [
-        0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
-    ], $pipes);
-    if (!is_resource($process)) {
-        throw new RuntimeException('Unable to start OAuth contention process.');
-    }
-    foreach ($pipes as $pipe) {
-        fclose($pipe);
-    }
+    $process = new Process($command, timeout: 30);
+    $process->start();
 
     return $process;
 }
