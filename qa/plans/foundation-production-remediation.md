@@ -3640,3 +3640,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Architecture/LegacyRuntimePathBoundaryTest.php` (input blob `9a4a2d03f3ca2e65f9b52608ee00b3c0f70bc668`).
 - CORE-01 / FLOW-02 / STRUCT-05: retain full recursive PHP scan, explicit retired wrapper and cache API needles, diagnostics and fail-closed file reads. Textual needle detection is a deliberately limited regression guard rather than proof of all dynamic call edges. No scope change; review-only. 1 additional baseline file; total 575/1,115, 540 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS51a — Review native loopback gRPC peer fixture
+
+- Reviewed `tests/Fixtures/talkingbytes_grpc_server.py` (input blob `22ca31621247f14208c9da36ac88a1e57d75ed43`).
+- OPS-03/05 / COMPAT-02: preserve loopback-only ephemeral port, bounded two-thread executor, actual native unary wire echo and trailing metadata, atomic readiness-file publication. Insecure listener is isolated to the test peer, not a production transport policy. Parent process owns termination; native wire job remains deferred. Review-only. 1 additional baseline file; total 576/1,115, 539 remaining. Hosted verification pending. No dependency changes or gate relaxation.
