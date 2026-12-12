@@ -21,6 +21,7 @@ final class FoundationCliScopeFreeCommand implements CommandHandlerInterface
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -61,6 +62,7 @@ final class FoundationCliScopedCommand implements CommandHandlerInterface
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void

@@ -23,6 +23,7 @@ final class FoundationProductionCommandResolverProbe implements CommandHandlerIn
     public static int $runs = 0;
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
 
     #[\Override]

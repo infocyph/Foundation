@@ -3473,3 +3473,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40rb — Isolate OAuth CLI regression inputs from output
 
 - EXEC/TYPE/SEC: run 48995730955 at f6b65b5 had three failed analysis lanes; PHP 8.5 job 150700557142 passed PHPStan but Psalm reported 12 taint flows from generic captured CLI output back into dispatcher argv and one redundant array guard. Seed an independent literal confidential client for rotation, supply mandatory create audience/scope, assert structured one-time output via PHPUnit array checks and retain quiet rejection for both mutations. No taint suppression, production gate change or dependency update. This is fixture-only; hosted acceptance pending. Audit coverage remains 504/1,115, 611 remaining.
+
+### FS40ec — Restore command metadata exception contracts in fixtures
+
+- EXEC/TYPE: exact head 8b1898a run 48996517817 reports three failed analysis lanes. PHP 8.5 job 150703083797 passes PHPStan and reports 26 Psalm MissingThrowsDocblock findings in nine fixture define() methods after FS40eb. Declare LogicException alongside existing InvalidArgumentException on those definition builders; preserve freeze guards and all assertions. The previous OAuth CLI taint findings are absent from this sampled analysis. Four QA lanes passed, two running at inspection. No gate/dependency changes or additional baseline credit; 504/1,115, 611 remaining. Hosted acceptance pending.

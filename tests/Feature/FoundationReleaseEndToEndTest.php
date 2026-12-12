@@ -70,6 +70,7 @@ final readonly class FoundationPhase8ReleaseCliCommand implements CommandHandler
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -92,6 +93,7 @@ final readonly class FoundationPhase8ReleaseSchedulerCommand implements CommandH
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void

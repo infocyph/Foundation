@@ -215,6 +215,7 @@ final class FoundationCliExitCommand implements CommandHandlerInterface
 {
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -235,6 +236,7 @@ final class FoundationCliThrowCommand implements CommandHandlerInterface
 {
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -260,6 +262,7 @@ final readonly class FoundationCliOverlapCommand implements CommandHandlerInterf
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -293,6 +296,7 @@ final class FoundationCliHiddenCommand implements CommandHandlerInterface
 {
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
