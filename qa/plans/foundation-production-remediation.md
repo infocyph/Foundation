@@ -3461,3 +3461,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS43a — Review remaining selected generator templates
 
 - Full contents reviewed: resources/stubs/create/{controller,job-middleware,notification-channel,trait}.stub. STRUCT/COMPAT: keep minimal generated controller and trait; job middleware delegates to native Omnibus and includes an application-policy placeholder; notification stub returns null as a skeleton, not a working transport. Follow up generated stub native signature/Override parity in full generator acceptance. No new production feature. 4 additional baseline files; total 499/1,115, 616 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS42c — Review risk admission behavior and policy tests
+
+- Full contents reviewed: tests/Unit/Security/{RiskLoginTest,RiskPolicyTest}.php. SEC/REQUEST/OBS: retain boundary scores, missing telemetry neutrality, independent hard-deny, shadow non-consumption, clearance single-use, capacity release, lockout and optional observer failure isolation. The memory-cache bulkhead fixture is not distributed provider proof; preserve separately tracked backend qualification. Consider adding exceptional authentication cleanup and explicit failure-budget persistence scenarios in their owning tests after tracing existing coverage. 2 additional baseline files; total 501/1,115, 614 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
