@@ -1664,6 +1664,7 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
                 ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::REVOKED);
             $authorizationQuery->update(['security_epoch' => 1, 'scopes' => '{}']);
             expect($authorizations->findBound('authorization-1'))->toBeNull()
+                ->and($codes->consume($code, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::INVALID)
                 ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::REVOKED);
             $authorizationQuery->update(['scopes' => json_encode($authorization->scopes, JSON_THROW_ON_ERROR)]);
 

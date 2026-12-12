@@ -210,6 +210,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         int $usedAt,
         int $minimumIntervalSeconds,
     ): ?int {
+        if ($usedAt < 1 || $minimumIntervalSeconds < 0) {
+            return null;
+        }
+
         $result = $this->connection()->transaction(function (Connection $connection) use (
             $tokenId,
             $subject,
@@ -219,12 +223,12 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
                 ->where('subject_hash', '=', $this->subjectHash($subject));
             $row = $this->lockUsageToken($connection, $query, $tokenId, $subject);
-            if ($row === null || !$this->validTimeline($row)) {
+            if ($row === null || !$this->validTimeline($row) || !$this->activeAt($row, $usedAt)) {
                 return null;
             }
 
             $lastUsedAt = ValueNormalizer::unsignedInt($row['last_used_at'] ?? null);
-            if (($row['revoked_at'] ?? null) !== null || ($lastUsedAt !== null && ($usedAt <= $lastUsedAt || $lastUsedAt > $usedAt - $minimumIntervalSeconds))) {
+            if ($lastUsedAt !== null && ($usedAt <= $lastUsedAt || $lastUsedAt > $usedAt - $minimumIntervalSeconds)) {
                 return $lastUsedAt;
             }
 
@@ -232,6 +236,16 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         }, self::TRANSACTION_ATTEMPTS);
 
         return is_int($result) ? $result : null;
+    }
+
+    /** @param array<string, mixed> $row */
+    private function activeAt(array $row, int $now): bool
+    {
+        $created = ValueNormalizer::unsignedInt($row['created_at'] ?? null);
+        $expires = ValueNormalizer::unsignedInt($row['expires_at'] ?? null);
+
+        return $created !== null && $created > 0 && $now >= $created
+            && ($expires === null || $now < $expires) && ($row['revoked_at'] ?? null) === null;
     }
 
     /**

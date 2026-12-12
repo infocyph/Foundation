@@ -8,6 +8,7 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeConsumeStatus;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
 use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeStoreInterface;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
 
 final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore implements AuthorizationCodeStoreInterface
@@ -59,7 +60,7 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
     private function consumeTransaction(Connection $transaction, #[\SensitiveParameter] AuthorizationCodeRecord $record, int $now, ?array $expected): AuthorizationCodeConsumeStatus
     {
         $authorization = $this->lockOAuthAuthorization($transaction, $record->authorizationId, $expected);
-        if ($authorization === null || !$this->validUnsignedFields($authorization, ['expires_at'])) {
+        if ($authorization === null || !$this->validAuthorization($authorization)) {
             return AuthorizationCodeConsumeStatus::INVALID;
         }
 
@@ -101,5 +102,13 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         }
 
         return AuthorizationCodeConsumeStatus::CONSUMED;
+    }
+
+    /** @param array<string, mixed> $authorization */
+    private function validAuthorization(array $authorization): bool
+    {
+        return $this->validUnsignedFields($authorization, ['created_at', 'expires_at'])
+            && DBLayerJson::decodeStrictStringList($authorization['scopes'] ?? null) !== null
+            && DBLayerJson::decodeStrictStringList($authorization['audiences'] ?? null) !== null;
     }
 }
