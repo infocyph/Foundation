@@ -3630,3 +3630,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Architecture/FoundationOwnedSha256BoundaryTest.php` (input blob `02ff25126de0bee904103e6f419d9267540c0c69`).
 - SEC-04/06 / FLOW-02: preserve protocol and authenticated-release boundary allowlist, existing direct hash() pattern and all scanned PHP files; unreadable files must throw instead of passing as nonmatches. This is a narrow gate-integrity correction, not an exhaustive cryptographic digest inventory or general algorithm certification. 1 additional baseline files; total 573/1,115, 542 remaining. Hosted verification pending. No dependency changes.
+
+### FS50d — Review Deptrac native/application dependency negative control
+
+- Reviewed `tests/Architecture/FoundationDeptracPolicyTest.php` (input blob `db9fa2183ee7e15a1d15b20ff5e6fe016b382e33`).
+- CORE-01 / FLOW-02 / OPS-06: retain real Deptrac executable, injected application/native interfaces, 30-second supervised timeout, explicit unsuccessful result and forbidden AppContract evidence. Fixture setup currently does not independently check full writes; separate checked-write and positive native-only control remain follow-ups, not assumed evidence of a production defect. Review-only. 1 additional baseline files; total 574/1,115, 541 remaining. Hosted verification pending. No dependency changes.
