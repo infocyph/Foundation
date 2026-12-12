@@ -3565,3 +3565,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40rc — Align silent terminal output with quiet contract
 
 - SEC/TYPE: directly constructed silent TerminalIO suppresses JSON but previously returned false from quiet(), bypassing the one-time secret mutation guard. Align the predicate with actual output behavior and add direct-construction regression. Incoming head 850bf30 run 48998417537 completed successfully, 26 passed and eight skipped. No additional baseline credit; 547/1,115, 568 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS37h — Reject corrupt active pointer before clear
+
+- DATA/SEC: clear must not treat nonregular active.json as absence and then delete all generations. Reuse exists() regular-file validation before unlink and test that clear fails without deleting the older generation. Explicit clear of a regular malformed pointer remains intentional. No additional baseline credit; 547/1,115, 568 remaining. No dependency or gate changes. Hosted verification pending.

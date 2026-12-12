@@ -264,6 +264,8 @@ it('refuses pruning when the active generation pointer is invalid', function ():
         mkdir($root . '/active.json');
         expect(fn() => new FoundationReleaseCompiler()->prune($root, keep: 1))
             ->toThrow(RuntimeException::class, 'must be a regular file')
+            ->and(fn() => new FoundationReleaseCompiler()->clear($root))
+            ->toThrow(RuntimeException::class, 'must be a regular file')
             ->and(is_dir($root . '/generations/older'))->toBeTrue();
     } finally {
         foundationReleaseInfrastructureRemove($root);

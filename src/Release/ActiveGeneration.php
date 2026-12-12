@@ -65,7 +65,7 @@ final class ActiveGeneration
     public function clear(string $releaseRoot): bool
     {
         $pointerPath = ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
-        if (!is_file($pointerPath)) {
+        if (!$this->exists($releaseRoot)) {
             return false;
         }
         if (!unlink($pointerPath)) {
