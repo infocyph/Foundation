@@ -10,13 +10,13 @@ use Infocyph\Foundation\Auth\Mfa\RecoveryCodeVerificationResult;
 final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
 {
     /**
-     * @var array<string, array<string, true>>
+     * @var array<string, array{epoch:int,digests:array<string,true>}>
      */
     private array $codes = [];
 
     private ?string $key = null;
 
-    /** @throws \InvalidArgumentException */
+    /** @throws \InvalidArgumentException|\RuntimeException */
     #[\Override]
     public function generate(string $accountId, int $count = 0, int $securityEpoch = 0): array
     {
@@ -26,6 +26,10 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
         $count = $count > 0 ? $count : 10;
         if ($count > 100) {
             throw new \InvalidArgumentException('Recovery code count must not exceed 100.');
+        }
+
+        if (($this->codes[$accountId]['epoch'] ?? 0) > $securityEpoch) {
+            throw new \RuntimeException('Cannot replace recovery codes from an older account epoch.');
         }
 
         $plain = [];
@@ -42,7 +46,7 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
             $digests[$digest] = true;
         }
 
-        $this->codes[$accountId] = $digests;
+        $this->codes[$accountId] = ['epoch' => $securityEpoch, 'digests' => $digests];
 
         return $plain;
     }
@@ -55,14 +59,11 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
         }
 
         $digest = hash_hmac('sha3-256', $securityEpoch . "\0" . $code, $this->key);
-        if (!isset($this->codes[$accountId][$digest])) {
+        if (!isset($this->codes[$accountId]['digests'][$digest])) {
             return new RecoveryCodeVerificationResult(false, 'recovery_code_invalid');
         }
 
-        unset($this->codes[$accountId][$digest]);
-        if ($this->codes[$accountId] === []) {
-            unset($this->codes[$accountId]);
-        }
+        unset($this->codes[$accountId]['digests'][$digest]);
 
         return new RecoveryCodeVerificationResult(true);
     }

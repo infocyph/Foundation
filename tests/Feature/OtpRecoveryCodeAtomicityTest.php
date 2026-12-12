@@ -272,7 +272,9 @@ it('binds native recovery codes to an account epoch without creating extra facto
         ->and($service->verify('owner:one', $old, 0)->verified)->toBeFalse()
         ->and($service->verify('owner:one', $old, 1)->verified)->toBeTrue();
     $fresh = $service->generate('owner:one', 1, 2)[0];
-    expect($factors->findForAccount('owner:one'))->toHaveCount(1)
+    expect(fn() => $service->generate('owner:one', 1, 1))->toThrow(RuntimeException::class, 'older account epoch')
+        ->and(fn() => $service->generate('owner:one', 1, 0))->toThrow(RuntimeException::class, 'older account epoch')
+        ->and($factors->findForAccount('owner:one'))->toHaveCount(1)
         ->and($service->verify('owner:one', $fresh, 1)->verified)->toBeFalse()
         ->and($service->verify('owner:one', $fresh, 2)->verified)->toBeTrue();
 });

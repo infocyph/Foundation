@@ -42,3 +42,11 @@ it('does not accept a recovery code from a different account security epoch', fu
         ->and($service->verify('owner', $code, 0)->verified)->toBeFalse()
         ->and($service->verify('owner', $code, 1)->verified)->toBeTrue();
 });
+
+it('preserves the newest recovery generation after stale issuance even when exhausted', function (): void {
+    $service = new InMemoryRecoveryCodeService();
+    $fresh = $service->generate('owner', 1, 2)[0];
+    expect(fn() => $service->generate('owner', 1, 1))->toThrow(RuntimeException::class, 'older account epoch')
+        ->and($service->verify('owner', $fresh, 2)->verified)->toBeTrue()
+        ->and(fn() => $service->generate('owner', 1, 1))->toThrow(RuntimeException::class, 'older account epoch');
+});
