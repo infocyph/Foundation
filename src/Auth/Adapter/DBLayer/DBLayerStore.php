@@ -258,4 +258,25 @@ abstract readonly class DBLayerStore
             $query->update($updates);
         }, 3);
     }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param list<string> $required
+     * @param list<string> $nullable
+     */
+    protected function validUnsignedFields(array $row, array $required, array $nullable = []): bool
+    {
+        foreach ($required as $field) {
+            if (ValueNormalizer::unsignedInt($row[$field] ?? null) === null) {
+                return false;
+            }
+        }
+        foreach ($nullable as $field) {
+            if (($row[$field] ?? null) !== null && ValueNormalizer::unsignedInt($row[$field]) === null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

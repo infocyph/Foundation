@@ -95,6 +95,17 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
                 ->and($row['security_epoch'] ?? null)->toEqual(1)
                 ->and(json_encode($row, JSON_THROW_ON_ERROR))->not->toContain($first->token);
 
+            $query = $connection->table($tables->personalAccessTokens())->where('token_id', '=', $first->record->tokenId);
+            $query->update(['security_epoch' => 1.5]);
+            expect($store->find($first->record->tokenId))->toBeNull()
+                ->and($tokens->verify($first->token)->accepted())->toBeFalse()
+                ->and($store->touch($first->record->tokenId, 'account-1', time() + 120, 0))->toBeNull();
+            $query->update(['security_epoch' => 1, 'expires_at' => 'malformed']);
+            expect($store->find($first->record->tokenId))->toBeNull()
+                ->and($store->touch($first->record->tokenId, 'account-1', time() + 120, 0))->toBeNull();
+            $query->update(['expires_at' => $first->record->expiresAt]);
+            expect($tokens->verify($first->token)->accepted())->toBeTrue();
+
             $revoked = $tokens->revoke($first->record->tokenId, 'account-1');
             $again = $tokens->revoke($first->record->tokenId, 'account-1');
             expect($revoked?->revokedAt)->not->toBeNull()

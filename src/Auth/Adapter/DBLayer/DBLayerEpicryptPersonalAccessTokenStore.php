@@ -102,7 +102,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             ->where('subject_hash', '=', $this->subjectHash($subject))->first();
 
         return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
-            ? $this->intOrNull($row['last_used_at'] ?? null) : null;
+            ? ValueNormalizer::unsignedInt($row['last_used_at'] ?? null) : null;
     }
 
     /**
@@ -219,11 +219,11 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
                 ->where('subject_hash', '=', $this->subjectHash($subject));
             $row = $this->lockUsageToken($connection, $query, $tokenId, $subject);
-            if ($row === null) {
+            if ($row === null || !$this->validTimeline($row)) {
                 return null;
             }
 
-            $lastUsedAt = $this->intOrNull($row['last_used_at'] ?? null);
+            $lastUsedAt = ValueNormalizer::unsignedInt($row['last_used_at'] ?? null);
             if (($row['revoked_at'] ?? null) !== null || ($lastUsedAt !== null && ($usedAt <= $lastUsedAt || $lastUsedAt > $usedAt - $minimumIntervalSeconds))) {
                 return $lastUsedAt;
             }
@@ -257,7 +257,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         }
         $epoch = $this->epoch($row['security_epoch'] ?? null);
 
-        return $epoch > 0 && $epoch === $this->epoch($row['current_security_epoch'] ?? null) ? $this->map($row) : null;
+        return $epoch > 0 && $epoch === $this->epoch($row['current_security_epoch'] ?? null) && $this->validTimeline($row) ? $this->map($row) : null;
     }
 
     /**
@@ -283,14 +283,18 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      */
     private function map(array $row): PersonalAccessTokenRecord
     {
+        if (!$this->validTimeline($row)) {
+            throw new \RuntimeException('Stored PAT timeline is malformed.');
+        }
+
         return new PersonalAccessTokenRecord(
             tokenId: $this->string($row['token_id'] ?? ''),
             subject: $this->string($row['subject'] ?? ''),
             name: $this->string($row['name'] ?? ''),
             abilities: DBLayerJson::decodeStringList($row['abilities'] ?? null),
-            createdAt: $this->int($row['created_at'] ?? 0),
-            expiresAt: $this->intOrNull($row['expires_at'] ?? null),
-            revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
+            createdAt: ValueNormalizer::unsignedInt($row['created_at'] ?? null) ?? throw new \RuntimeException('Stored PAT creation time is malformed.'),
+            expiresAt: ValueNormalizer::unsignedInt($row['expires_at'] ?? null),
+            revokedAt: ValueNormalizer::unsignedInt($row['revoked_at'] ?? null),
         );
     }
 
@@ -320,5 +324,11 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     private function subjectHash(string $subject): string
     {
         return hash('sha3-256', "foundation.personal-access-token.subject\0" . $subject);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function validTimeline(array $row): bool
+    {
+        return $this->validUnsignedFields($row, ['created_at'], ['expires_at', 'revoked_at', 'last_used_at']);
     }
 }

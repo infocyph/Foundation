@@ -3040,3 +3040,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS22ca — Correct passkey exhaustion regression exception identity (implemented; hosted QA pending)
 
 - Exact 89fe652 run 48950246245 sampled PHP 8.6 analysis job 150555655174: PHPStan and Psalm both report two undefined Infocyph\\OverflowException references in the new passkey regression. Qualify the actual PHP global exception. No production or gate changes; hosted acceptance pending.
+
+### FS23a — Reject corrupt PAT epoch and timeline state (implemented; hosted QA pending)
+
+- Introduce shared canonical unsigned-field validation in the existing DBLayer base; PAT authentication and usage reject invalid persisted timestamps rather than coercing them to valid or absent values. Administrative mapping fails closed on malformed timeline, preserving explicit repair requirements. Add SQLite fractional epoch and malformed expiry rejection with canonical repair control. No new classes/dependencies/gates; exact-head hosted acceptance pending. Review count unchanged (250/1,115).
