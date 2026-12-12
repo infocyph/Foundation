@@ -12,6 +12,7 @@ use Infocyph\Foundation\Bootstrap\Bootstrapper;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\Foundation\Container\FoundationGraph;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ProductionContainer;
 
@@ -123,7 +124,7 @@ final readonly class GeneratedRuntime
 
         return self::finishBoot(
             $runtime,
-            self::loadArtifact($artifactPath, $trustedIntermixDigest),
+            new StaticRuntimeGenerator()->loadPrevalidated($artifactPath, $trustedIntermixDigest),
             self::providerRegistry($metadata),
             new Bootstrapper(),
             $metadata,
@@ -272,19 +273,6 @@ final readonly class GeneratedRuntime
     }
 
     /**
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     * @throws \InvalidArgumentException
-     * @throws \ReflectionException
-     */
-    private static function loadArtifact(string $artifactPath, string $trustedIntermixDigest): ProductionContainer
-    {
-        return new StaticRuntimeGenerator()->loadPrevalidated(
-            $artifactPath,
-            $trustedIntermixDigest,
-        );
-    }
-
-    /**
      * @param array<string,mixed> $metadata
      * @throws \UnexpectedValueException
      * @throws \LogicException
@@ -325,7 +313,7 @@ final readonly class GeneratedRuntime
         if ($path === '') {
             throw new \InvalidArgumentException('Generated runtime artifact path must not be empty.');
         }
-        if (preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
+        if (PathManager::isAbsolute($path)) {
             return $path;
         }
 

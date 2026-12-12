@@ -14,6 +14,8 @@ use JsonException;
 /** @internal Foundation identity sidecar for one generated non-web InterMix artifact. */
 final class GeneratedRuntimeMetadata
 {
+    private const int MAX_METADATA_BYTES = 4 * 1024 * 1024;
+
     private const int SCHEMA_VERSION = 2;
 
     /**
@@ -126,9 +128,15 @@ final class GeneratedRuntimeMetadata
             throw new \RuntimeException(sprintf('Foundation generated runtime metadata is not readable: "%s".', $path));
         }
 
-        $contents = file_get_contents($path);
+        $contents = file_get_contents($path, length: self::MAX_METADATA_BYTES + 1);
         if (!is_string($contents)) {
             throw new \RuntimeException(sprintf('Unable to read generated runtime metadata: "%s".', $path));
+        }
+        if (strlen($contents) > self::MAX_METADATA_BYTES) {
+            throw new \RuntimeException('Foundation generated runtime metadata exceeds 4 MiB.');
+        }
+        if (!str_starts_with(ltrim($contents), '{')) {
+            throw new \UnexpectedValueException('Foundation generated runtime metadata must decode to an object.');
         }
         if ($trustedSha256 !== null && !hash_equals($trustedSha256, hash('sha256', $contents))) {
             throw new \RuntimeException('Foundation generated-runtime metadata trust identity mismatch.');
@@ -190,6 +198,10 @@ final class GeneratedRuntimeMetadata
             ) . "\n";
         } catch (JsonException $exception) {
             throw new \RuntimeException('Unable to encode generated runtime metadata.', 0, $exception);
+        }
+
+        if (strlen($contents) > self::MAX_METADATA_BYTES) {
+            throw new \RuntimeException('Foundation generated runtime metadata exceeds 4 MiB.');
         }
 
         $temporary = tempnam($directory, '.foundation-runtime-');

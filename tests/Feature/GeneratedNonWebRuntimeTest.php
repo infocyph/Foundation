@@ -605,3 +605,28 @@ it('uses the same mixed capability precedence for compiled and trusted runtime i
         $digest,
     ))->toThrow(RuntimeException::class, 'identity does not match');
 });
+
+it('rejects non-object and oversized generated runtime metadata before loading artifacts', function (): void {
+    $artifact = sys_get_temp_dir() . '/foundation-metadata-boundary-' . bin2hex(random_bytes(8));
+    $path = GeneratedRuntimeMetadata::path($artifact);
+
+    try {
+        file_put_contents($path, '[]');
+        expect(fn() => GeneratedRuntimeMetadata::read($artifact))
+            ->toThrow(\UnexpectedValueException::class, 'must decode to an object');
+
+        GeneratedRuntimeMetadata::write($artifact, ['runtime' => 'cli']);
+        expect(GeneratedRuntimeMetadata::read($artifact))->toBe(['runtime' => 'cli'])
+            ->and(fn() => GeneratedRuntimeMetadata::write($artifact, ['oversized' => str_repeat('x', 4 * 1024 * 1024)]))
+            ->toThrow(\RuntimeException::class, 'exceeds 4 MiB')
+            ->and(GeneratedRuntimeMetadata::read($artifact))->toBe(['runtime' => 'cli']);
+
+        file_put_contents($path, str_repeat(' ', 4 * 1024 * 1024 + 1));
+        expect(fn() => GeneratedRuntimeMetadata::read($artifact))
+            ->toThrow(\RuntimeException::class, 'exceeds 4 MiB');
+    } finally {
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+});
