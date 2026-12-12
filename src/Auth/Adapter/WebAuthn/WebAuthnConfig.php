@@ -22,38 +22,22 @@ final readonly class WebAuthnConfig
      */
     public static function fromArray(array $config): self
     {
-        $challengeTtl = self::integer($config['challenge_ttl'] ?? null, 300);
-        if ($challengeTtl < 1 || $challengeTtl > 600) {
+        $challengeTtl = ValueNormalizer::unsignedInt(array_key_exists('challenge_ttl', $config) ? $config['challenge_ttl'] : 300);
+        if ($challengeTtl === null || $challengeTtl < 1 || $challengeTtl > 600) {
             throw new ConfigurationException('auth.webauthn.challenge_ttl must be between 1 and 600 seconds.');
+        }
+
+        $allowSubdomains = array_key_exists('allow_subdomains', $config) ? $config['allow_subdomains'] : false;
+        if (!is_bool($allowSubdomains)) {
+            throw new ConfigurationException('auth.webauthn.allow_subdomains must be a boolean.');
         }
 
         return new self(
             rpId: ValueNormalizer::nullableString($config['rp_id'] ?? null),
             origin: ValueNormalizer::nullableString($config['origin'] ?? null),
             challengeTtl: $challengeTtl,
-            allowSubdomains: self::boolean($config['allow_subdomains'] ?? false),
+            allowSubdomains: $allowSubdomains,
         );
     }
 
-    private static function boolean(mixed $value): bool
-    {
-        return match (true) {
-            is_bool($value) => $value,
-            is_int($value) => $value !== 0,
-            is_string($value) => in_array(strtolower(trim($value)), ['1', 'true', 'yes', 'on'], true),
-            default => false,
-        };
-    }
-
-    private static function integer(mixed $value, int $default): int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-        if (is_string($value) && preg_match('/^(?:0|[1-9]\d*)$/D', $value) === 1) {
-            return (int) $value;
-        }
-
-        return $default;
-    }
 }

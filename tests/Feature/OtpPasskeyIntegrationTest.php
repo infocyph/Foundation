@@ -513,3 +513,23 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
         }
     });
 });
+
+it('rejects malformed WebAuthn settings at readiness and runtime boundaries', function (string $key, mixed $value): void {
+    $config = new \Infocyph\Foundation\Config\ConfigRepository([
+        'auth' => [
+            'drivers' => ['passkey' => 'webauthn'],
+            'webauthn' => ['rp_id' => 'example.test', 'origin' => 'https://example.test', $key => $value],
+        ],
+    ]);
+    $issues = new \Infocyph\Foundation\Config\ConfigValidator($config)->validate()->toArray()['issues'];
+    expect(array_column($issues, 'key'))->toContain('auth.webauthn.' . $key)
+        ->and(fn() => new \Infocyph\Foundation\Auth\Adapter\WebAuthn\WebAuthnConfigResolver($config)->resolve())
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class);
+})->with([
+    ['challenge_ttl', false],
+    ['challenge_ttl', 'invalid'],
+    ['challenge_ttl', '01'],
+    ['challenge_ttl', 601],
+    ['allow_subdomains', 'true'],
+    ['allow_subdomains', 1],
+]);

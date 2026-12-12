@@ -37,17 +37,18 @@ final readonly class WebAuthnConfigResolver
 
     /**
      * @return array<string, mixed>
+     * @throws ConfigurationException
      */
     private function normalizeConfig(mixed $configured): array
     {
         if (!is_array($configured)) {
-            return [];
+            throw new ConfigurationException('auth.webauthn must be a string-keyed map.');
         }
 
         $normalized = [];
         foreach ($configured as $key => $value) {
             if (!is_string($key)) {
-                continue;
+                throw new ConfigurationException('auth.webauthn must be a string-keyed map.');
             }
 
             $normalized[$key] = $value;
