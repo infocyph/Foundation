@@ -3352,3 +3352,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37b — review release bootstrap and configuration snapshot
 
 - Full contents reviewed: src/Release/FoundationReleaseBootstrap.php, src/Release/FoundationReleaseConfig.php. SEC/CONFIG: retain operator-authorized release root, process-local environment and authenticated config bytes, private staging and complete-write checks. Confirm platform root normalization and constructor versus environment digest normalization; no digest algorithm changes. 2 additional baseline files; total 465/1,115, 650 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS37c — review release manifest and runtime attachment
+
+- Full contents reviewed: src/Release/FoundationReleaseManifest.php, src/Release/FoundationReleaseRuntime.php. SEC/OPS: preserve independent SHA-256 trust input, captured-byte verification, dependency fingerprint and shared generation lease attachment. Distinguish trusted deployment loader from administrative local loader. Follow up explicit lease release on downstream load failure, relative path canonicalization and capability metadata validation with native consumers. No speculative trust-policy changes. 2 additional baseline files; total 467/1,115, 648 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
