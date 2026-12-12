@@ -3429,3 +3429,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40eb — Freeze registered command metadata
 
 - TYPE/STRUCT/CONFIG: after successful collision validation the registry freezes the existing fluent definition before indexing it, preventing later name, alias, capability, runtime, option or execution-policy mutations from invalidating dispatch and compiled manifests. No per-lookup copy. Regression covers registry identity, alias and manifest stability. No additional baseline coverage; 480/1,115, 635 remaining. Hosted verification pending.
+
+### FS41a — Review application and container parity tests
+
+- Full contents reviewed: tests/Unit/Application/{ApplicationRuntimeBoundaryTest,FoundationBuildContextTest}.php and tests/Unit/Container/{FoundationGraphTest,ProductionRuntimeIdentityTest}.php. CORE/CONFIG/OPS: retain independent PSR container support, immutable build context, explicit empty capability graph, generated/dynamic parity, transient development identity removal and attach-once regression. Follow up cleanup failure masking in artifact fixture finally blocks; no production correction based on test review alone. 4 additional baseline files; total 484/1,115, 631 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
