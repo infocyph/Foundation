@@ -87,6 +87,9 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         if (!$verification->matched) {
             return $this->verificationFailure($credential, $verification);
         }
+        if (!$this->matchesVerifiedOwner($verification, $account->id(), $credentialId)) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_credential_owner_mismatch');
+        }
 
         return new PasskeyVerificationResult(
             true,
@@ -124,7 +127,9 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
             runwire: CacheRunwire::current(),
         );
 
-        if (!$verification->matched || $verification->credentialId === null || $verification->credentialRecordJson === null) {
+        if (!$verification->matched || $verification->credentialId === null || $verification->credentialRecordJson === null
+            || !$this->matchesVerifiedOwner($verification, $account->id(), $verification->credentialId)
+        ) {
             throw new \RuntimeException(sprintf(
                 'Passkey registration failed: %s.',
                 $verification->reason->value,
@@ -313,6 +318,14 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         }
 
         throw new \RuntimeException('Stored passkey credential is missing the authoritative OTP credential record.');
+    }
+
+    private function matchesVerifiedOwner(PasskeyResult $verification, string $accountId, string $credentialId): bool
+    {
+        $handle = rtrim(strtr(base64_encode($this->userHandle($accountId)), '+/', '-_'), '=');
+
+        return $verification->credentialId === $credentialId
+            && $verification->userHandle !== null && hash_equals($handle, $verification->userHandle);
     }
 
     private function registrationBinding(string $accountId, int $securityEpoch): string

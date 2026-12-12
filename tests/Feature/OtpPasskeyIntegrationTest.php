@@ -438,12 +438,12 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
 
         // A valid native assertion for a ceremony begun before reset must fail,
         // whereas a new ceremony for the same enrolled authenticator can succeed.
-        foreach (['stale', 'locked', 'fresh'] as $scenario) {
-            $next = foundationRequireEpochPasskeyChallenge($services->passkeys()->startAuthentication($account->id())->challenge);
+        foreach (['stale', 'locked', 'fresh', 'discoverable'] as $scenario) {
+            $next = foundationRequireEpochPasskeyChallenge($services->passkeys()->startAuthentication($scenario === 'discoverable' ? null : $account->id())->challenge);
             $nextClient = json_encode([
                 'type' => 'webauthn.get', 'challenge' => $next->challenge, 'origin' => 'https://foundation.test',
             ], JSON_THROW_ON_ERROR);
-            $nextData = hash('sha256', 'foundation.test', true) . "\x05" . pack('N', 2);
+            $nextData = hash('sha256', 'foundation.test', true) . "\x05" . pack('N', $scenario === 'discoverable' ? 3 : 2);
             $nextSignature = '';
             if (!openssl_sign($nextData . hash('sha256', $nextClient, true), $nextSignature, $key, OPENSSL_ALGO_SHA256)) {
                 throw new RuntimeException('Unable to sign epoch-bound authenticator assertion.');
@@ -465,11 +465,17 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             $nextResult = $services->passkeys()->finishAuthentication(new \Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult(
                 $next->id, $credentialId, '', '', '', metadata: ['credential_json' => $nextAssertion],
             ));
-            expect($nextResult->successful())->toBe($scenario === 'fresh')
-                ->and($store->findByCredentialId($credentialId)?->revision)->toBe($scenario === 'fresh' ? 2 : 1);
+            $accepted = in_array($scenario, ['fresh', 'discoverable'], true);
+            $revision = match ($scenario) {
+                'fresh' => 2,
+                'discoverable' => 3,
+                default => 1,
+            };
+            expect($nextResult->successful())->toBe($accepted)
+                ->and($store->findByCredentialId($credentialId)?->revision)->toBe($revision);
             if ($scenario === 'locked') {
                 $services->lockouts()->unlock($account->id());
-            } elseif ($scenario === 'fresh') {
+            } elseif ($accepted) {
                 expect($nextResult->verification?->securityEpoch)->toBe(3);
             }
         }
