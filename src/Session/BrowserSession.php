@@ -75,6 +75,7 @@ final class BrowserSession
      * @throws \LengthException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function commit(int $now): SessionCommit
     {
@@ -82,6 +83,11 @@ final class BrowserSession
 
         if (!$this->accessed) {
             return new SessionCommit(false, null);
+        }
+
+        $lifetime = $this->config->lifetimeSeconds;
+        if ($lifetime <= 0 || $now < 0 || $now > PHP_INT_MAX - $lifetime) {
+            throw new \InvalidArgumentException('Invalid browser session expiry.');
         }
 
         $this->load();
@@ -97,7 +103,7 @@ final class BrowserSession
         $payload = new SessionPayload(
             $this->data,
             array_keys($this->flashNext),
-            $now + $this->config->lifetimeSeconds,
+            $now + $lifetime,
         );
         if (strlen($payload->toJson()) > $this->config->maxPayloadBytes) {
             throw new \LengthException(sprintf(

@@ -1050,3 +1050,24 @@ it('finalizes every owned browser session when scopes are left out of order', fu
             ->and(fn() => $manager->current())->toThrow(LogicException::class, 'No browser session');
     });
 });
+
+it('rejects unrepresentable session expiry before mutating persisted or flash state', function (): void {
+    [, $manager, $store, , $container] = browserSessionStack();
+    browserSessionWithinScope($container, static function () use ($manager, $store): void {
+        $session = $manager->open(null);
+        $manager->enter($session);
+        try {
+            $session->flash('notice', 'preserve');
+            $id = $session->id();
+            expect(fn() => $session->commit(PHP_INT_MAX))->toThrow(InvalidArgumentException::class, 'Invalid browser session expiry')
+                ->and(fn() => $session->commit(-1))->toThrow(InvalidArgumentException::class, 'Invalid browser session expiry')
+                ->and($store->load($id, time()))->toBeNull()
+                ->and($session->get('notice'))->toBe('preserve');
+            $session->commit(time());
+            expect($store->load($id, time())?->flashKeys)->toBe(['notice']);
+        } finally {
+            $session->release();
+            $manager->leave($session);
+        }
+    });
+});

@@ -2842,3 +2842,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS19a — Enforce database session expiry consistency (implemented; hosted QA pending)
 
 - SEC-01, DATA-01, TYPE-01: normalize persisted expiry using existing ValueNormalizer::unsignedInt (canonical integers/decimal strings only), and reject payloads whose embedded expiry disagrees with the authoritative indexed expiry. Previously a future indexed expiry could allow an expired embedded session to load. Do not delete a mismatched record based on a potentially stale read; explicit cleanup/repair is separate. Preserve existing expiry/prune semantics and native DBLayer queries. SQLite integration regression injects a conflicting future indexed expiry over an expired payload. No schema or dependency changes; no additional full-file review credit (146/1,115). Hosted acceptance pending.
+
+### FS19b — Reject unrepresentable browser session expiry (implemented; hosted QA pending)
+
+- TYPE-01, SEC-01: check the actual accessed-session lifetime and supplied commit clock before flash mutation or persistence; reject nonpositive lifetime, negative clock, and integer addition overflow. Keep unused sessions lazy and retain normal lifetime and payload policy. Regression exercises negative and PHP_INT_MAX clocks, verifies no store write and retained flash state, then confirms normal commit. No dependency or gate changes; no additional full-file review credit (146/1,115, 969 remaining). Exact-head hosted verification pending.
