@@ -11,6 +11,7 @@ final readonly class RefreshTokenRotationResult
      */
     public function __construct(
         public bool $rotated,
+        #[\SensitiveParameter]
         public ?string $token = null,
         public ?RefreshTokenRecord $record = null,
         public ?string $code = null,

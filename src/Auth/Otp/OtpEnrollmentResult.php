@@ -14,7 +14,9 @@ final readonly class OtpEnrollmentResult
      */
     public function __construct(
         public MfaEnrollmentResult $enrollment,
+        #[\SensitiveParameter]
         public EnrollmentPayload $payload,
+        #[\SensitiveParameter]
         public array $factorMetadata,
     ) {}
 }

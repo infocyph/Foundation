@@ -12,6 +12,7 @@ final readonly class EmailVerificationResult
     public function __construct(
         public EmailVerificationStatus $status,
         public ?EmailVerificationRequest $request = null,
+        #[\SensitiveParameter]
         public ?string $token = null,
         public ?string $code = null,
         public array $context = [],
