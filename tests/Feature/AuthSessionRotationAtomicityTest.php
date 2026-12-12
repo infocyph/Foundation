@@ -414,3 +414,39 @@ it('rejects password changes after account eligibility or credential epoch chang
     $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::PASSWORD_CHANGE_REQUIRED);
     expect($accounts->compareAndSwapPasswordHash('owner', 'changed', 'new', 6))->toBeTrue();
 })->with(['memory', 'sqlite']);
+
+it('rejects malformed persisted remember and refresh token epochs at authoritative acceptance', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'auth-token-invalid-epoch',
+        'connections' => ['auth-token-invalid-epoch' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $connection = $factory->connection();
+    $tables = new AuthTables();
+    new MigrationRunner($connection, [new AuthSchema($tables)])->run();
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $accounts = new DBLayerAccountStore($state, $tables);
+    $accounts->save(new Account('owner', 'owner@example.test'));
+    $now = time();
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock($now);
+    $refresh = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRefreshTokenStore($state, $tables, $clock);
+    $remember = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRememberTokenStore($state, $tables, $clock);
+    $refreshRecord = new \Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord(
+        'token-hash', null, null, 'refresh', 'owner', 'refresh-family', $now, $now + 300, securityEpoch: 1,
+    );
+    $rememberRecord = new \Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord(
+        'device', 'selector', 'verifier-hash', 'remember', 'owner', 'remember-family', $now, $now + 300, securityEpoch: 1,
+    );
+    expect($refresh->saveForAccount($refreshRecord, $accounts))->toBeTrue()
+        ->and($remember->saveForAccount($rememberRecord, $accounts))->toBeTrue()
+        ->and($refresh->accept($refreshRecord, $accounts))->toBeTrue()
+        ->and($remember->markUsed($rememberRecord, $now + 1, $accounts)?->lastUsedAt)->toBe($now + 1);
+
+    $connection->table($tables->refreshTokens())->where('id', '=', 'refresh')->update(['security_epoch' => '1.5']);
+    $connection->table($tables->rememberTokens())->where('id', '=', 'remember')->update(['security_epoch' => '1.5']);
+    expect($refresh->find('refresh')?->securityEpoch)->toBe(0)
+        ->and($remember->find('remember')?->securityEpoch)->toBe(0)
+        ->and($refresh->accept($refreshRecord, $accounts))->toBeFalse()
+        ->and($remember->markUsed($rememberRecord, $now + 2, $accounts))->toBeNull()
+        ->and($remember->find('remember')?->lastUsedAt)->toBe($now + 1);
+});
