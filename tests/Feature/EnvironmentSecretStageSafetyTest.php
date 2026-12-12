@@ -110,3 +110,26 @@ it('keeps release configuration private throughout staging and preserves the old
         rmdir($root);
     }
 })->with(['default umask' => 0022, 'permissive umask' => 0000]);
+
+it('refuses secret rotation and installation through a linked environment file', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-secret-link-' . bin2hex(random_bytes(8));
+    mkdir($root, 0700);
+    $target = $root . '/external.env';
+    $path = $root . '/.env';
+    file_put_contents($target, "AUTH_TOKEN_SECRET=preserve-existing\n");
+    symlink($target, $path);
+
+    try {
+        $app = Foundation::cli(['app' => ['base_path' => $root, 'load_env' => false], '_config_cache' => false]);
+        $manager = new EnvironmentSecretManager($app, new ConfigCacheManager($app));
+        expect(fn() => $manager->generate(force: true))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(fn() => $manager->install())->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(is_link($path))->toBeTrue()
+            ->and(file_get_contents($target))->toBe("AUTH_TOKEN_SECRET=preserve-existing\n")
+            ->and(glob($root . '/.env.*.tmp'))->toBe([]);
+    } finally {
+        unlink($path);
+        unlink($target);
+        rmdir($root);
+    }
+});

@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 
 final readonly class EnvironmentFileProtector
 {
@@ -122,7 +123,7 @@ final readonly class EnvironmentFileProtector
             throw new \InvalidArgumentException('Environment file path must be non-empty and NUL-free.');
         }
 
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1
+        return PathManager::isAbsolute($path)
             ? $path
             : $this->application->basePath(trim($path, DIRECTORY_SEPARATOR));
     }

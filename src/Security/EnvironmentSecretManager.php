@@ -24,6 +24,10 @@ final readonly class EnvironmentSecretManager
     public function generate(bool $force = false): string
     {
         $path = $this->application->basePath('.env');
+        if (is_link($path)) {
+            throw new \RuntimeException(sprintf('Environment file "%s" must not be a symbolic link.', $path));
+        }
+
         $contents = $this->read($path, 'environment');
         $updated = $this->withGeneratedSecret($contents, $force, false);
         if (!is_string($updated)) {
