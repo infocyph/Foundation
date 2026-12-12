@@ -36,6 +36,7 @@ final readonly class PasskeyManager
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     public function finishAuthentication(PasskeyAuthenticationResult $result, array $context = []): PasskeyAuthenticationOutcome
     {
@@ -223,6 +224,7 @@ final readonly class PasskeyManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     private function persistVerifiedCredential(PasskeyVerificationResult $verification): ?PasskeyVerificationResult
     {

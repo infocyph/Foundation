@@ -158,11 +158,20 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             signCount: $this->unsignedField($row, 'sign_count'),
             transports: DBLayerJson::decodeStringList($row['transports'] ?? null),
             createdAt: $this->unsignedField($row, 'created_at'),
-            lastUsedAt: $this->intOrNull($row['last_used_at'] ?? null),
-            revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
+            lastUsedAt: $this->nullableUnsignedField($row, 'last_used_at'),
+            revokedAt: $this->nullableUnsignedField($row, 'revoked_at'),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
             revision: $this->unsignedField($row, 'revision'),
         );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
+    private function nullableUnsignedField(array $row, string $name): ?int
+    {
+        return ($row[$name] ?? null) === null ? null : $this->unsignedField($row, $name);
     }
 
     /** @return array<string, mixed> */
@@ -196,7 +205,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             return $connection->table($this->table('passkeyCredentials'))->insertIfAbsentAny($this->record($updated));
         }
 
-        if (!$updated->matchesIdentity($expected) || $updated->revision !== $expected->revision + 1 || $expected->isRevoked()) {
+        if (!$updated->isSuccessorOf($expected)) {
             return false;
         }
 

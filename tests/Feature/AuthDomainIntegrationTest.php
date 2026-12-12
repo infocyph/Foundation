@@ -1194,3 +1194,15 @@ it('regenerates recovery codes only for an active account at the expected securi
             ->and($mfa->verifyRecoveryCode($fresh->id(), $new->recoveryCodes[0])->successful())->toBeTrue();
     });
 });
+
+it('rejects exhausted passkey revisions without wrapping or mutating the stored credential', function (): void {
+    $store = new \Infocyph\Foundation\Auth\Support\InMemoryPasskeyCredentialStore();
+    $credential = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('exhausted', 'owner', 'opaque-exhausted', null, 'key', 0, [], 100, revision: PHP_INT_MAX);
+    $candidate = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('exhausted', 'owner', 'opaque-exhausted', null, 'key', 1, [], 100, revision: PHP_INT_MAX);
+    $store->save($credential);
+    expect($candidate->isSuccessorOf($credential))->toBeFalse()
+        ->and($store->compareAndSwap($credential, $candidate))->toBeFalse()
+        ->and(fn() => $credential->used(1, 101))->toThrow(OverflowException::class)
+        ->and(fn() => $store->revoke($credential->credentialId))->toThrow(OverflowException::class)
+        ->and($store->findByCredentialId($credential->credentialId))->toBe($credential);
+});

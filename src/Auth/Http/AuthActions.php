@@ -36,6 +36,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     public function finishPasskeyAuthentication(array $payload): PasskeyAuthenticationOutcome
     {

@@ -46,10 +46,9 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
 
         if (
             !$current instanceof PasskeyCredential
-            || !$updated->matchesIdentity($expected)
+            || !$updated->isSuccessorOf($expected)
             || !$current->matchesIdentity($expected)
             || $current->isRevoked()
-            || $updated->revision !== $expected->revision + 1
             || $current->revision !== $expected->revision
         ) {
             return false;
@@ -83,7 +82,7 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         $id = $this->credentialIds[$credentialId] ?? null;
         $credential = $id === null ? null : ($this->credentials[$id] ?? null);
 
-        return $credential !== null && !$credential->isRevoked() ? $credential : null;
+        return $credential !== null && $credential->credentialId === $credentialId && !$credential->isRevoked() ? $credential : null;
     }
 
     #[\Override]
@@ -95,6 +94,7 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         ));
     }
 
+    /** @throws \OverflowException */
     #[\Override]
     public function revoke(string $credentialId): void
     {

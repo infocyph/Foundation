@@ -31,6 +31,13 @@ final readonly class PasskeyCredential
         return $this->revokedAt !== null;
     }
 
+    public function isSuccessorOf(self $expected): bool
+    {
+        return !$expected->isRevoked() && $this->matchesIdentity($expected)
+            && $expected->revision >= 0 && $expected->revision < PHP_INT_MAX
+            && $this->revision === $expected->revision + 1;
+    }
+
     public function matchesIdentity(self $other): bool
     {
         return $this->id === $other->id
@@ -40,6 +47,7 @@ final readonly class PasskeyCredential
             && $this->createdAt === $other->createdAt;
     }
 
+    /** @throws \OverflowException */
     public function revokedAt(int $timestamp): self
     {
         return new self(
@@ -54,10 +62,11 @@ final readonly class PasskeyCredential
             lastUsedAt: $this->lastUsedAt,
             revokedAt: $timestamp,
             metadata: $this->metadata,
-            revision: $this->revision + 1,
+            revision: $this->nextRevision(),
         );
     }
 
+    /** @throws \OverflowException */
     public function used(int $signCount, int $timestamp): self
     {
         return new self(
@@ -72,12 +81,13 @@ final readonly class PasskeyCredential
             lastUsedAt: $timestamp,
             revokedAt: $this->revokedAt,
             metadata: $this->metadata,
-            revision: $this->revision + 1,
+            revision: $this->nextRevision(),
         );
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     public function withCredentialRecord(
         string $credentialRecordJson,
@@ -100,7 +110,17 @@ final readonly class PasskeyCredential
             lastUsedAt: $timestamp,
             revokedAt: $this->revokedAt,
             metadata: $this->metadata,
-            revision: $this->revision + 1,
+            revision: $this->nextRevision(),
         );
+    }
+
+    /** @throws \OverflowException */
+    private function nextRevision(): int
+    {
+        if ($this->revision < 0 || $this->revision === PHP_INT_MAX) {
+            throw new \OverflowException('Passkey credential revision cannot be advanced.');
+        }
+
+        return $this->revision + 1;
     }
 }
