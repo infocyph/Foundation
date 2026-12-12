@@ -3259,3 +3259,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39a — review feature selection and capability ownership
 
 - Full contents reviewed: src/Module/ModuleFeatureCapabilityPolicy.php, src/Module/ModuleFeatureCommandCatalog.php. SEC/CONFIG: explicit empty feature map remains deny-by-default for optional capabilities; dependency flags are validated. Group/all selector ordering is canonical. Direct public array shape versus CLI parser guarantees requires caller regression; no alias or selection behavior changes. 2 additional baseline files; total 425/1,115, 690 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS39b — review feature planning and package compatibility
+
+- Full contents reviewed: src/Module/ModuleFeatureResolver.php, src/Module/ModuleFeaturePlanner.php. CORE/COMPAT: pure feature resolution, deterministic plan and protected shared dependencies retained. Constraint comparison is deliberately limited; installed version parsing and root constraint validation differ from the internal package resolver. Trace catalog-supported constraint forms and real Composer apply before consolidation; plan removal blocks enabled features. 2 additional baseline files; total 427/1,115, 688 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
