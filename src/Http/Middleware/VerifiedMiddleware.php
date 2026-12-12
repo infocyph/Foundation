@@ -36,7 +36,7 @@ final readonly class VerifiedMiddleware
         }
 
         $account = $this->accounts->findById($accountId);
-        if ($account === null || $account->status() === AccountStatus::PENDING_VERIFICATION) {
+        if ($account === null || $account->id() !== $accountId || $account->status() === AccountStatus::PENDING_VERIFICATION) {
             return $this->responses->forbidden($request, 'A verified account is required.');
         }
 
