@@ -9,6 +9,7 @@ use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Psr\Container\ContainerInterface;
 
 final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFactorCompareAndSwapStoreInterface
@@ -60,8 +61,8 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
                 || ($row['id'] ?? null) !== $expected->id
                 || ($row['account_id'] ?? null) !== $expected->accountId
                 || ($row['type'] ?? null) !== $expected->type
-                || $this->int($row['created_at'] ?? null) !== $expected->createdAt
-                || $this->int($row['revision'] ?? null) !== $expected->revision
+                || ValueNormalizer::unsignedInt($row['created_at'] ?? null) !== $expected->createdAt
+                || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
             ) {
                 return false;
             }
@@ -123,8 +124,8 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
                 || ($row['id'] ?? null) !== $expected->id
                 || ($row['account_id'] ?? null) !== $expected->accountId
                 || ($row['type'] ?? null) !== $expected->type
-                || $this->int($row['created_at'] ?? null) !== $expected->createdAt
-                || $this->int($row['revision'] ?? null) !== $expected->revision
+                || ValueNormalizer::unsignedInt($row['created_at'] ?? null) !== $expected->createdAt
+                || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
             ) {
                 return false;
             }
@@ -155,18 +156,25 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     /**
      * @param array<string, mixed> $row
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private function mapFactor(array $row): MfaFactor
     {
+        $revision = ValueNormalizer::unsignedInt($row['revision'] ?? null);
+        $createdAt = ValueNormalizer::unsignedInt($row['created_at'] ?? null);
+        if ($revision === null || $createdAt === null) {
+            throw new \RuntimeException('Stored MFA factor revision or creation time is malformed.');
+        }
+
         $factor = new MfaFactor(
             id: $this->string($row['id'] ?? ''),
             accountId: $this->string($row['account_id'] ?? ''),
             type: $this->string($row['type'] ?? ''),
             label: $this->string($row['label'] ?? ''),
             enabled: $this->truthy($row['enabled'] ?? false),
-            createdAt: $this->int($row['created_at'] ?? 0),
+            createdAt: $createdAt,
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
-            revision: $this->int($row['revision'] ?? 0),
+            revision: $revision,
         );
 
         return $this->secretProtector?->unprotect($factor) ?? $factor;

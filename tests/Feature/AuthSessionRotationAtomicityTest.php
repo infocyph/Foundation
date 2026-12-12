@@ -450,3 +450,27 @@ it('rejects malformed persisted remember and refresh token epochs at authoritati
         ->and($remember->markUsed($rememberRecord, $now + 2, $accounts))->toBeNull()
         ->and($remember->find('remember')?->lastUsedAt)->toBe($now + 1);
 });
+
+it('rejects malformed persisted MFA revision without replacing or removing the factor', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'auth-mfa-invalid-revision',
+        'connections' => ['auth-mfa-invalid-revision' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $connection = $factory->connection();
+    $tables = new AuthTables();
+    new MigrationRunner($connection, [new AuthSchema($tables)])->run();
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore($state, $tables);
+    $factor = new \Infocyph\Foundation\Auth\Mfa\MfaFactor('factor', 'owner', 'totp', 'Primary', false, 100);
+    expect($store->compareAndSwap(null, $factor))->toBeTrue();
+    $connection->table($tables->mfaFactors())->where('id', '=', 'factor')->update(['revision' => '0.5']);
+
+    expect(fn() => $store->findFactor('owner', 'factor'))->toThrow(\RuntimeException::class, 'revision or creation time')
+        ->and($store->compareAndSwap($factor, $factor->activated()))->toBeFalse()
+        ->and($store->remove($factor))->toBeFalse();
+
+    $connection->table($tables->mfaFactors())->where('id', '=', 'factor')->update(['revision' => 0]);
+    expect($store->findFactor('owner', 'factor'))->toEqual($factor)
+        ->and($store->compareAndSwap($factor, $factor->activated()))->toBeTrue();
+});
