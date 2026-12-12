@@ -21,6 +21,9 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
      */
     private array $accounts = [];
 
+    /** @var array<string, string> */
+    private array $identifiers = [];
+
     /** @throws \LogicException|\OverflowException */
     #[\Override]
     public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, #[\SensitiveParameter] ?string $rehash = null): bool
@@ -62,7 +65,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         return true;
     }
 
-    /** @throws \OverflowException */
+    /** @throws \OverflowException|\RuntimeException */
     #[\Override]
     public function createIfAbsent(AccountInterface $account): bool
     {
@@ -84,13 +87,9 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
     #[\Override]
     public function findByIdentifier(string $identifier): ?AccountInterface
     {
-        foreach ($this->accounts as $account) {
-            if ($account->identifier() === $identifier) {
-                return $account;
-            }
-        }
+        $id = $this->identifiers[$identifier] ?? null;
 
-        return null;
+        return $id === null ? null : $this->findById($id);
     }
 
     /** @throws \Infocyph\Foundation\Auth\Exception\StorageException|\OverflowException */
@@ -131,11 +130,18 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         return true;
     }
 
-    /** @throws \OverflowException */
+    /** @throws \OverflowException|\RuntimeException */
     #[\Override]
     public function save(AccountInterface $account): void
     {
-        $actual = $this->accounts[$account->id()] ?? null;
+        $id = $account->id();
+        $identifier = $account->identifier();
+        $owner = $this->identifiers[$identifier] ?? null;
+        if ($owner !== null && $owner !== $id) {
+            throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
+        }
+
+        $actual = $this->accounts[$id] ?? null;
         $epoch = $actual?->securityEpoch() ?? 1;
         if ($actual !== null && (
             $actual->identifier() !== $account->identifier()
@@ -146,7 +152,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             $epoch = Account::nextSecurityEpoch($epoch);
         }
 
-        $this->accounts[$account->id()] = new Account(
+        $updated = new Account(
             $account->id(),
             $account->identifier(),
             $account->status(),
@@ -154,6 +160,11 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             $account->metadata(),
             $epoch,
         );
+        if ($actual !== null && $actual->identifier() !== $identifier) {
+            unset($this->identifiers[$actual->identifier()]);
+        }
+        $this->accounts[$id] = $updated;
+        $this->identifiers[$identifier] = $id;
     }
 
     /** @throws \Infocyph\Foundation\Auth\Exception\StorageException|\OverflowException */

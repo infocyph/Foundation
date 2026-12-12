@@ -351,3 +351,19 @@ it('rejects future negative and expired recent-authentication evidence without a
         ->and($manager->isRecentlyAuthenticated($session(100, 100), 10))->toBeFalse()
         ->and($manager->isRecentlyAuthenticated($session(null), 10))->toBeFalse();
 });
+
+it('maintains exact in-memory account identifier ownership across replacement and collision', function (): void {
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('1', 'owner'));
+    $accounts->save(new Account('01', 'other'));
+    expect($accounts->findByIdentifier('owner')?->id())->toBe('1')
+        ->and(fn() => $accounts->save(new Account('01', 'owner')))->toThrow(\RuntimeException::class, 'different exact identity')
+        ->and($accounts->findByIdentifier('other')?->id())->toBe('01')
+        ->and($accounts->createIfAbsent(new Account('new', 'owner')))->toBeFalse();
+
+    $accounts->save(new Account('1', 'renamed'));
+    expect($accounts->findByIdentifier('owner'))->toBeNull()
+        ->and($accounts->findByIdentifier('renamed')?->securityEpoch())->toBe(2)
+        ->and($accounts->createIfAbsent(new Account('new', 'owner')))->toBeTrue()
+        ->and($accounts->findByIdentifier('owner')?->id())->toBe('new');
+});
