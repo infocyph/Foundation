@@ -107,6 +107,26 @@ it('validates migration, messaging, logging, and JsonDispatch configuration befo
     );
 });
 
+it('rejects associative logging collections instead of silently discarding their keys', function (): void {
+    $invalid = new ConfigRepository([
+        'logging' => [
+            'redact' => ['named' => 'credential'],
+            'exceptions' => ['ignore' => ['named' => LogicException::class]],
+        ],
+    ]);
+    $valid = new ConfigRepository([
+        'logging' => [
+            'redact' => ['credential'],
+            'exceptions' => ['ignore' => [LogicException::class]],
+        ],
+    ]);
+
+    expect(array_column(new ConfigValidator($invalid)->validate()->toArray()['issues'], 'key'))
+        ->toContain('logging.redact', 'logging.exceptions.ignore')
+        ->and(array_column(new ConfigValidator($valid)->validate()->toArray()['issues'], 'key'))
+        ->not->toContain('logging.redact', 'logging.exceptions.ignore');
+});
+
 it('accepts the default configuration for new runtime capabilities', function (): void {
     $application = Foundation::cli();
     $issueKeys = array_column(

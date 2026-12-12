@@ -53,6 +53,7 @@ final readonly class RuntimeLoggingValidator
         $issues = [];
         $redact = $this->config->get('logging.redact', []);
         if (!is_array($redact)
+            || !array_is_list($redact)
             || array_any($redact, static fn(mixed $key): bool => !is_string($key) || trim($key) === '')
         ) {
             $issues[] = new ConfigIssue(
@@ -63,6 +64,7 @@ final readonly class RuntimeLoggingValidator
 
         $ignored = $this->config->get('logging.exceptions.ignore', []);
         if (!is_array($ignored)
+            || !array_is_list($ignored)
             || array_any(
                 $ignored,
                 static fn(mixed $class): bool => !is_string($class)
