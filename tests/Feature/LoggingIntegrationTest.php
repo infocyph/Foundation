@@ -226,6 +226,23 @@ it('supports exception exclusions, sampling, and bounded repeated reporting', fu
     expect($logger->records)->toHaveCount(1);
 });
 
+it('saturates exception throttle counts at the configured limit', function (): void {
+    $logger = new FoundationCollectingLogger();
+    $reporter = new ExceptionReporter(logger: $logger, throttleSeconds: 60, throttleLimit: 2);
+    $context = ['exception' => new RuntimeException('repeat'), 'status' => 500];
+    for ($index = 0; $index < 10; ++$index) {
+        $reporter->report('error', $context);
+    }
+
+    $windows = new ReflectionProperty(ExceptionReporter::class, 'throttleWindows')->getValue($reporter);
+    expect($logger->records)->toHaveCount(2)
+        ->and(is_array($windows))->toBeTrue();
+    \PHPUnit\Framework\Assert::assertIsArray($windows);
+    $window = array_values($windows)[0] ?? null;
+    \PHPUnit\Framework\Assert::assertIsArray($window);
+    expect($window['count'] ?? null)->toBe(2);
+});
+
 it('reopens a rotated log before relinquishing the original descriptor', function (): void {
     $directory = sys_get_temp_dir() . '/foundation-log-rotation-' . bin2hex(random_bytes(6));
     mkdir($directory, 0775, true);
