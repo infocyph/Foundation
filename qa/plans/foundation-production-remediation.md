@@ -3233,3 +3233,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37a — review release pointer and build ownership
 
 - Full contents reviewed: src/Release/{ActiveGeneration,ReleasePath,FoundationReleaseBuildLock}.php. OPS/SEC: retain atomic pointer publication, exact manifest identity, local path validation and nonblocking build lock. Confirm release-root parent trust and active-pointer read/clear coordination with compiler and generation lease. Existing point-in-time symlink checks are not race-proof; no claim of hostile-directory containment. 3 additional baseline files; total 420/1,115, 695 remaining. Review-only batch; no dependency or gate changes. Exact-head hosted acceptance pending.
+
+
+### FS38a — require complete generated artifact staging
+
+- Full contents reviewed: src/Generator/ArtifactGenerator.php. DATA/OPS: generator previously accepted a short file_put_contents result and left failed staged writes outside cleanup; require exact byte count inside existing try/finally before rename. Preserve existing overwrite policy and path containment; generator is an administrative trusted-directory operation. Concurrent no-force create, symlink-parent mkdir side effects, and reserved PHP identifiers remain follow-ups. No fault-injection test added; hosted acceptance required. 1 additional baseline files; total 421/1,115, 694 remaining. Production correction; no dependency or gate changes. Exact-head hosted acceptance pending.
