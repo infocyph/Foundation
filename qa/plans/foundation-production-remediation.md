@@ -3509,3 +3509,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS47a — Review native auth and core capability integration tests
 
 - Full contents reviewed: tests/Feature/{AuthEpicryptPolicyCompositionTest,AuthNativeRegistrarRecipeTest,CoreCapabilityDiagnosticsTest,CoreConsumerBoundaryTest}.php. CORE/SEC/CONFIG: retain native JWT algorithm/minimum-key policy and immutable recipe ownership, eight Core service identities versus three optional module groups, core-only install secret permission checks and observational schema commands. Installed-dev-package test is not a substitute for no-dev consumer resolution. 4 additional baseline files; total 535/1,115, 580 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS47b — Review documentation dispatch and process lifecycle tests
+
+- Full contents reviewed: tests/Feature/{DocumentationCommandContractTest,InteractiveProcessLifecycleTest}.php. OPS/COMPAT: preserve command-example catalog verification and hyphenated completion naming, subprocess termination on either heartbeat or cancellation callback failure, exact exception and POSIX child liveness check where supported. Follow up docs regex coverage and bounded subprocess execution; no host portability claim. 2 additional baseline files; total 537/1,115, 578 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
