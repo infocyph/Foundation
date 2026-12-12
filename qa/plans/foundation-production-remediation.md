@@ -3477,3 +3477,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40ec — Restore command metadata exception contracts in fixtures
 
 - EXEC/TYPE: exact head 8b1898a run 48996517817 reports three failed analysis lanes. PHP 8.5 job 150703083797 passes PHPStan and reports 26 Psalm MissingThrowsDocblock findings in nine fixture define() methods after FS40eb. Declare LogicException alongside existing InvalidArgumentException on those definition builders; preserve freeze guards and all assertions. The previous OAuth CLI taint findings are absent from this sampled analysis. Four QA lanes passed, two running at inspection. No gate/dependency changes or additional baseline credit; 504/1,115, 611 remaining. Hosted acceptance pending.
+
+### FS45a — Review routing and capability fixtures
+
+- Full contents reviewed: tests/Fixtures/{AttributeGreetingController,ExecutionFlag,ExplicitCapabilityProbe}.php. CORE/CONFIG/TYPE: retain native route attribute entrypoint, minimal mutable callback observation and explicit empty-capability autoload probe across all four runtime modes. Probe records attempts rather than claiming installed package isolation by itself; retain independent core-only install gate. 3 additional baseline files; total 507/1,115, 608 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
