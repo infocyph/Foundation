@@ -303,3 +303,15 @@ it('rolls back an unpublished in-memory primary factor if recovery generation fa
         ->and($factors->enrollForAccount($factor, 1, $accounts, $recovery, 1)->successful())->toBeTrue()
         ->and($factors->findForAccount('memory-enroll-owner'))->toHaveCount(2);
 });
+
+it('rejects exhausted and non-successor MFA revisions without arithmetic overflow', function (): void {
+    $store = new InMemoryMfaFactorStore();
+    $factor = new MfaFactor('exhausted', 'owner', 'totp', 'Primary', false, 100, revision: PHP_INT_MAX);
+    $candidate = new MfaFactor('exhausted', 'owner', 'totp', 'Primary', true, 100, revision: PHP_INT_MAX);
+    $store->save($factor);
+    expect($candidate->matchesRevision($factor))->toBeTrue()
+        ->and($candidate->isSuccessorOf($factor))->toBeFalse()
+        ->and($store->compareAndSwap($factor, $candidate))->toBeFalse()
+        ->and($store->findFactor('owner', 'exhausted'))->toBe($factor)
+        ->and(fn() => $factor->activated())->toThrow(OverflowException::class);
+});

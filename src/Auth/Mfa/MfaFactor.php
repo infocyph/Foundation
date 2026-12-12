@@ -43,6 +43,23 @@ final readonly class MfaFactor
         );
     }
 
+    public function isSuccessorOf(self $expected): bool
+    {
+        return $this->matchesIdentity($expected) && $expected->revision < PHP_INT_MAX
+            && $this->revision === $expected->revision + 1;
+    }
+
+    public function matchesIdentity(self $other): bool
+    {
+        return $this->id === $other->id && $this->accountId === $other->accountId
+            && $this->type === $other->type && $this->createdAt === $other->createdAt;
+    }
+
+    public function matchesRevision(self $other): bool
+    {
+        return $this->matchesIdentity($other) && $this->revision === $other->revision;
+    }
+
     /**
      * @param array<string, mixed> $metadata
      * @throws \InvalidArgumentException

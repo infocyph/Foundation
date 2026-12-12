@@ -50,17 +50,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
         }
 
         $current = $this->factors[$expected->id] ?? null;
-        if (!$current instanceof MfaFactor
-            || $updated->id !== $expected->id
-            || $current->accountId !== $expected->accountId
-            || $updated->accountId !== $expected->accountId
-            || $current->type !== $expected->type
-            || $updated->type !== $expected->type
-            || $current->createdAt !== $expected->createdAt
-            || $updated->createdAt !== $expected->createdAt
-            || $current->revision !== $expected->revision
-            || $updated->revision !== $expected->revision + 1
-        ) {
+        if ($current === null || !$current->matchesRevision($expected) || !$updated->isSuccessorOf($expected)) {
             return false;
         }
 
@@ -104,7 +94,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
     {
         $factor = $this->factors[$factorId] ?? null;
 
-        return $factor !== null && $factor->accountId === $accountId ? $factor : null;
+        return $factor !== null && $factor->id === $factorId && $factor->accountId === $accountId ? $factor : null;
     }
 
     #[\Override]
@@ -145,12 +135,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
     public function remove(MfaFactor $expected): bool
     {
         $current = $this->factors[$expected->id] ?? null;
-        if ($current === null
-            || $current->accountId !== $expected->accountId
-            || $current->type !== $expected->type
-            || $current->createdAt !== $expected->createdAt
-            || $current->revision !== $expected->revision
-        ) {
+        if ($current === null || !$current->matchesRevision($expected)) {
             return false;
         }
 

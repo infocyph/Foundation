@@ -64,12 +64,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
             return $this->query('mfaFactors')->insertIfAbsent($this->record($updated), ['id']);
         }
 
-        if ($updated->id !== $expected->id
-            || $updated->accountId !== $expected->accountId
-            || $updated->type !== $expected->type
-            || $updated->createdAt !== $expected->createdAt
-            || $updated->revision !== $expected->revision + 1
-        ) {
+        if (!$updated->isSuccessorOf($expected)) {
             return false;
         }
 
@@ -84,13 +79,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
                 ->where('removed', '=', false)
                 ->lockForUpdate()
                 ->first();
-            if ($row === null
-                || ($row['id'] ?? null) !== $expected->id
-                || ($row['account_id'] ?? null) !== $expected->accountId
-                || ($row['type'] ?? null) !== $expected->type
-                || ValueNormalizer::unsignedInt($row['created_at'] ?? null) !== $expected->createdAt
-                || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
-            ) {
+            if (!$this->matchesFactorRow($row, $expected)) {
                 return false;
             }
 
@@ -207,13 +196,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         return $this->connection()->transaction(function (Connection $connection) use ($expected): bool {
             $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $expected->id)->where('removed', '=', false);
             $row = $query->cloneBuilder()->select('id', 'account_id', 'type', 'created_at', 'revision')->lockForUpdate()->first();
-            if ($row === null
-                || ($row['id'] ?? null) !== $expected->id
-                || ($row['account_id'] ?? null) !== $expected->accountId
-                || ($row['type'] ?? null) !== $expected->type
-                || ValueNormalizer::unsignedInt($row['created_at'] ?? null) !== $expected->createdAt
-                || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
-            ) {
+            if (!$this->matchesFactorRow($row, $expected)) {
                 return false;
             }
 
@@ -249,12 +232,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         $row = $transaction->table($this->table('mfaFactors'))
             ->where('id', '=', $expected->id)->where('removed', '=', false)->lockForUpdate()->first();
 
-        return $row !== null && ($row['id'] ?? null) === $expected->id
-            && ($row['account_id'] ?? null) === $expected->accountId
-            && ($row['type'] ?? null) === $expected->type
-            && ValueNormalizer::unsignedInt($row['created_at'] ?? null) === $expected->createdAt
-            && ValueNormalizer::unsignedInt($row['revision'] ?? null) === $expected->revision
-            && $this->truthy($row['enabled'] ?? false);
+        return $this->matchesFactorRow($row, $expected) && $this->truthy($row['enabled'] ?? false);
     }
 
     /** @throws \Throwable */
@@ -293,6 +271,16 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         );
 
         return $this->secretProtector?->unprotect($factor) ?? $factor;
+    }
+
+    /** @param array<string, mixed>|null $row */
+    private function matchesFactorRow(?array $row, MfaFactor $expected): bool
+    {
+        return $row !== null && ($row['id'] ?? null) === $expected->id
+            && ($row['account_id'] ?? null) === $expected->accountId
+            && ($row['type'] ?? null) === $expected->type
+            && ValueNormalizer::unsignedInt($row['created_at'] ?? null) === $expected->createdAt
+            && ValueNormalizer::unsignedInt($row['revision'] ?? null) === $expected->revision;
     }
 
     /** @return array<string, mixed> */
