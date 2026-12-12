@@ -255,6 +255,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     /** @throws \Throwable */
     private function lockEnrollmentAccount(Connection $connection, string $accountId, int $securityEpoch, ?AccountStatus $requiredStatus = null): bool
     {
+        $this->lockAccountWrites($connection, $accountId);
         $row = $connection->table($this->table('accounts'))
             ->where('id', '=', $accountId)->lockForUpdate()->first();
 

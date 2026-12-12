@@ -108,6 +108,23 @@ abstract readonly class DBLayerStore
         return is_numeric($value) ? (int) $value : null;
     }
 
+    /**
+     * SQLite has no SELECT FOR UPDATE. Acquire the writer reservation before
+     * reading the account in a fresh mutation transaction, without advancing
+     * its credential epoch. Other engines retain their native row locks.
+     *
+     * @throws \Throwable
+     */
+    protected function lockAccountWrites(Connection $connection, string $accountId): void
+    {
+        if ($connection->getDriverName() === 'sqlite') {
+            $connection->execute(
+                sprintf('UPDATE %s SET security_epoch = security_epoch WHERE id = ?', AuthTables::physicalName($connection, $this->table('accounts'))),
+                [$accountId],
+            );
+        }
+    }
+
     /** @throws \Throwable */
     protected function lockEligibleAccount(Connection $connection, string $accountId, int $securityEpoch): bool
     {
