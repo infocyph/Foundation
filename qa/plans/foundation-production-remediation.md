@@ -3545,3 +3545,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS46ba — Reject missing benchmark message values
 
 - DATA/PERF: benchmark-only Omnibus codec rejects absent values rather than converting malformed persisted input into a successful empty message; explicit empty strings remain valid. No change to production serialization. No additional baseline credit; 540/1,115, 575 remaining. Hosted verification pending.
+
+### FS47d — Review module dependency and data graph parity
+
+- Full contents reviewed: tests/Feature/{ModuleExternalDependencyRoleTest,ModuleSpecialistDataGraphTest}.php. CORE/CONFIG: verify Runwire core requirement, optional WebAuthn/OTP/Opis role, extensions and independent data feature selection, schema ownership and native DBLayer/Pathwise constraints. Retain exact manifest assertions and independent minimal dependency verification. 2 additional baseline files; total 542/1,115, 573 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
