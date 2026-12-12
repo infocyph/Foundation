@@ -3577,3 +3577,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS48a — Review native OAuth request and assertion protocol tests
 
 - Full contents reviewed: tests/Feature/{Epicrypt3OAuthAuthorizationProtocolTest,EpicryptPrivateKeyJwtIntegrationTest}.php. SEC/COMPAT: retain native singleton parameter/audience validation, redirect safety distinction, asymmetric client assertion registration, no generated shared secret and exact replay rejection. Test harness is not live remote key transport qualification. 2 additional baseline files; total 549/1,115, 566 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS48b — Review OAuth audit security and resolver precedence tests
+
+- Full contents reviewed: tests/Feature/{OAuth21AuditSecurityTest,OAuth21BaselineCompatibilityTest}.php. SEC/TYPE: retain allowlisted audit metadata, sentinel non-disclosure, signing-key locator redaction, required application credential epoch claims and exact short-circuit resolver ordering. Baseline naming does not imply older Foundation compatibility. 2 additional baseline files; total 551/1,115, 564 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
