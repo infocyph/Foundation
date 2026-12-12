@@ -202,7 +202,7 @@ final readonly class MiddlewareConfigValidator
      */
     private function validateGlobalPhase(mixed $entries, string $phase, array $presets): void
     {
-        if (!is_array($entries)) {
+        if (!is_array($entries) || !array_is_list($entries)) {
             throw new ConfigurationException(sprintf(
                 'router.middleware.globals.%s must be a middleware list.',
                 $phase,

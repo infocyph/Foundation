@@ -49,3 +49,12 @@ it('composes standalone native response security policy without enabling CORS', 
     expect($response->getHeaderLine('Content-Security-Policy'))->toBe("default-src 'none'")
         ->and($response->hasHeader('Access-Control-Allow-Origin'))->toBeFalse();
 });
+
+it('rejects non-list global middleware configurations before registration', function (): void {
+    $config = new ConfigRepository(['router' => ['middleware' => [
+        'globals' => ['pre' => ['unexpected' => 'security_policy']],
+    ]]]);
+
+    expect(fn() => new MiddlewareConfigValidator($config)->validate())
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'must be a middleware list');
+});
