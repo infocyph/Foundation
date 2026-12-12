@@ -11,6 +11,7 @@ final readonly class LoginRequest
      */
     public function __construct(
         public string $identifier,
+        #[\SensitiveParameter]
         public string $password,
         public bool $rememberMe = false,
         public array $context = [],

@@ -3741,3 +3741,61 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Feature/ModuleNativeOwnershipGraphTest.php` (input blob `567c849196f1e7f50f076f24be416d761bcfb1ce`).
 - CORE-01 / CONFIG-04 / FLOW-02: the web topology test previously checked absence of database/filesystem providers only for the empty feature map; explicitly assert selected provider presence and unselected sibling absence for each existing map. Retain Core HTTP/routing, no messaging, non-web isolation and deterministic provider ordering. This strengthens the composition gate, not proof of live native services or all 256 masks. 1 additional baseline file; total 600/1,115, 515 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS59b — Review 51 authentication contracts and redact secret-bearing constructor parameters
+
+- Incoming head `596dde84c1e7ab55c57d4062b304ea807b55b761`; run [49001703098](https://github.com/infocyph/Foundation/actions/runs/49001703098) at inspection: 19 mandatory successes, six active, five deferred, no observed failures. This is not final acceptance. Adopt maintainer-requested 50+ file domain batches where coherent; do not multiply commits artificially or credit screened-only paths. The inherited count of 600/1,115 is provisional: basename exclusion after expanding grouped paths yielded 493 candidate current-tree paths rather than the expected 518 (515 baseline plus three additions); explicit path reconciliation remains necessary. No historical credit adjusted without proof.
+- Reviewed `src/Auth/OAuth/Exception/OAuthTokenException.php` (input blob `200decb0621e0440184dedcc6a47c0f1ad169086`).
+- Reviewed `src/Auth/Driver/AuthMfaDriver.php` (input blob `ae6405138b96728aac738dedfc0a319997aa8b5a`).
+- Reviewed `src/Auth/Exception/FoundationAuthException.php` (input blob `d6ff148a51daad9bfe23bcb2e4fa9d09cd30311e`).
+- Reviewed `src/Auth/Driver/AuthCacheDriver.php` (input blob `d8ad94bbdc139f271cdd508b0458f22584373967`).
+- Reviewed `src/Auth/Driver/AuthTokenDriver.php` (input blob `60d1c6140d7c92f6d94573c58b0e2ba2120f4ebd`).
+- Reviewed `src/Auth/Driver/AuthStorageDriver.php` (input blob `a98cc75995a493c38b042e88176c7e887f82c931`).
+- Reviewed `src/Auth/Driver/AuthPasswordDriver.php` (input blob `39f472820d7b55594a093394c551a68ecbefbbf6`).
+- Reviewed `src/Auth/Authentication/TokenAuth/TokenType.php` (input blob `f797811eb63905b32a87f1a7518b911b7e938722`).
+- Reviewed `src/Auth/OAuth/Value/OAuthClientType.php` (input blob `ea39bb43697b3a4cf5658b6076b10ebd2b1e677a`).
+- Reviewed `src/Auth/Driver/AuthNotificationDriver.php` (input blob `859fda7c0e5cce9652dbc808db2205d0519462b1`).
+- Reviewed `src/Auth/Exception/LockoutException.php` (input blob `668d4b8f89b176f42091bda1c40d54ef4a94e0d9`).
+- Reviewed `src/Auth/Exception/PasskeyException.php` (input blob `ab130b90ca8d250e6e8cfd75a9d18b434a0c68f2`).
+- Reviewed `src/Auth/Exception/TokenAuthException.php` (input blob `cd47e3d98e21f980323c96753e6199fbaaf34852`).
+- Reviewed `src/Auth/Exception/MfaException.php` (input blob `0b0898a0df39313173df2860a9e8cd655adec834`).
+- Reviewed `src/Auth/Driver/AuthPasskeyDriver.php` (input blob `e296e3abfd9a94aae468665d1f1166bdc504123d`).
+- Reviewed `src/Auth/Exception/AuthenticationException.php` (input blob `e9d8e75a8dc867a1ea7c9b25c8c0ba7c61aa09e3`).
+- Reviewed `src/Auth/Authentication/TokenAuth/TokenRevocationStatus.php` (input blob `984f57df29298d2698dc48fd803a6d1e5986f4bd`).
+- Reviewed `src/Auth/OAuth/Contract/JwkSetProviderInterface.php` (input blob `f1fa04071d4364a6bff16a60361537be42bb7c86`).
+- Reviewed `src/Auth/Contract/Storage/AuditEventStoreInterface.php` (input blob `96e07ea3f338f0e4667d75f9b4c2ec2407e357bb`).
+- Reviewed `src/Auth/Contract/Security/PasswordVerifierInterface.php` (input blob `a7d25e4945db7e1deb22f9ae4260396355f6d6bf`).
+- Reviewed `src/Auth/Audit/AuthEventSeverity.php` (input blob `3e4b08f1440f9c57ea54750d1b91ac8acc879e71`).
+- Reviewed `src/Auth/Authentication/EmailVerification/EmailDestinationChanged.php` (input blob `f07e0446163189f087f3a6b24efda1ac5e50b69f`).
+- Reviewed `src/Auth/Authentication/StepUp/StepUpMethod.php` (input blob `8da700767025d47363627718be5b0832b68adb82`).
+- Reviewed `src/Auth/Contract/Notification/AuthNotifierInterface.php` (input blob `c9366ab0c239bc96cc1d5a7ae5b643d5a49c9f34`).
+- Reviewed `src/Auth/OAuth/Value/OAuthGrantType.php` (input blob `614f8e3afe2d4e103ba1ea5b13b01b3eb3315e66`).
+- Reviewed `src/Auth/Authentication/Lockout/LockoutStatus.php` (input blob `dfbaa1e9a49e439f39ed9e90efd91b28f8fcd55b`).
+- Reviewed `src/Auth/Contract/Security/PasswordHasherInterface.php` (input blob `449c9ab12bf8e741fa6e901c78a36a760568ecfd`).
+- Reviewed `src/Auth/OAuth/Client/OAuthClientRegistration.php` (input blob `2da02eccb6fc5c288ef5dd3fd0dd7619d7a1323e`).
+- Reviewed `src/Auth/Support/SystemClock.php` (input blob `6404a52330985406b343626bd686be3f8128dc17`).
+- Reviewed `src/Auth/Contract/Security/PasswordPolicyInterface.php` (input blob `3cad1d96aa7a1d93ad1d1896e4b8d1b7d5ae4c49`).
+- Reviewed `src/Auth/Contract/Security/PasswordVerificationResult.php` (input blob `9626c6686007f8597e603464469481c5df1ee523`).
+- Reviewed `src/Auth/Authentication/EmailVerification/EmailVerificationStatus.php` (input blob `c57b5a1a523c6856518dc3e7b4e75bdfb746a4f8`).
+- Reviewed `src/Auth/Device/DeviceStatus.php` (input blob `edeeab933fd5cc560ecb2042ad52aedd19bc0386`).
+- Reviewed `src/Auth/OAuth/Value/OAuthClientAuthenticationMethod.php` (input blob `9949069af1803806e696cf15acf0ea98469e8480`).
+- Reviewed `src/Auth/Http/LogoutResult.php` (input blob `8b893d32198d98ddb9205b239a4052e7135219f9`).
+- Reviewed `src/Auth/Authentication/StepUp/StepUpRequirement.php` (input blob `6405c6e0ef2676a118a865cf44d8420e811b9fd0`).
+- Reviewed `src/Auth/OAuth/Authorization/OAuthAuthorizationCodeIssue.php` (input blob `a1f319f3a18d1ad817b5d3eb6831f2bd153aad8a`).
+- Reviewed `src/Auth/Contract/Security/AccessTokenServiceInterface.php` (input blob `56866f168eb194bd07b71444b4a6b77dd1605fb1`).
+- Reviewed `src/Auth/Contract/Security/PasswordPolicyResult.php` (input blob `3ff1da5a034249579fa2c8ebcac5ca8b7b764af2`).
+- Reviewed `src/Auth/Authentication/TokenAuth/IssuedRefreshToken.php` (input blob `dc345921468449a680e8fe91445a86000fdb83ca`).
+- Reviewed `src/Auth/Notification/AuthNotification.php` (input blob `70f85be9c59e39fc43bae39e45a8007b1a7e2397`).
+- Reviewed `src/Auth/Authentication/RememberMe/RememberTokenStatus.php` (input blob `0081844acf166b058f225e38e330e3a31b39ae19`).
+- Reviewed `src/Auth/Adapter/Epicrypt/MfaSecretProtectionResult.php` (input blob `dbbe9e61282d2ef454851471f161d596f03e5814`).
+- Reviewed `src/Auth/OAuth/Authorization/AuthorizationRedirectContext.php` (input blob `d1a3ae949a7bcbd4ed2ad2d12fbddd9d90fac0ba`).
+- Reviewed `src/Auth/Authentication/TokenAuth/RefreshTokenServiceInterface.php` (input blob `39e37177fdf0160470503ab19b4256e45c7b5299`).
+- Reviewed `src/Auth/Authentication/RememberMe/RememberTokenVerificationResult.php` (input blob `4d4d761c8096b89256b7473cccb82b4bb30f0741`).
+- Reviewed `src/Auth/Authentication/Login/LoginRequest.php` (input blob `7e9ca26e890b464f61ad44e08d2c5d52d2483fc9`).
+- Reviewed `src/Auth/Authentication/Login/AuthenticatorInterface.php` (input blob `811ae93f05e429bab9d1db20d63da29916f2248e`).
+- Reviewed `src/Auth/Contract/Storage/LockoutReason.php` (input blob `609712b2c13c782af8c225691f3094341691e4ec`).
+- Reviewed `src/Auth/OAuth/Scope/OAuthScopeSelection.php` (input blob `83b15d504b1ec8a822b7fcc2d3ebf4db76d52a36`).
+- Reviewed `src/Auth/Authentication/RememberMe/RememberTokenServiceInterface.php` (input blob `027a1a0b045f59eaef37bdb0ea68705d8abdaaba`).
+- CORE-01 / STRUCT-06/14/16 / COMPAT-02: retain independently catchable domain exceptions and typed driver/protocol/status enums; preserve backed wire/config/persisted values, separately substitutable password/token/notifier/store interfaces, and immutable result shapes. Do not consolidate distinct domain states based on size alone. SystemClock deliberately returns epoch seconds through the existing application clock boundary; native PSR clock adapter reviewed elsewhere. JWK provider shape is not evidence of public-key filtering; verify implementation. OAuth registration and code results already redact constructor secrets.
+- SEC-01 / COMPAT-03: apply PHP supported SensitiveParameter to LoginRequest password, IssuedRefreshToken raw token and hash, PasswordVerificationResult replacement hash, and AuthNotification payload (can carry verification/reset tokens). No property visibility/type/value changes; this protects direct constructor exception argument traces, not object dumps, serialization, logs, or calling frames. Trace interface implementations and sensitive callers separately: interface attributes alone do not redact implementation frames. MfaSecretProtectionResult legacyPlaintext and fallback flags require caller trace against clean-break and active key-rotation policy before removal. StepUpRequirement age/ability and scope/claim result constraints remain consumer-owned pending verification; do not introduce repeated validation absent evidence. No dependency, production algorithm or gate changes.
+- 51 additional baseline paths recorded; provisional total 651/1,115, 464 remaining. Exact-head hosted verification pending; semantic cross-boundary acceptance remains open. No merge, tag or publication.
