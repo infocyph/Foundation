@@ -258,11 +258,20 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         $query = $connection->table($this->table('oauthRefreshTokens'))
             ->as('t')
             ->joinAs($this->table('oauthRefreshFamilies'), 'f', 't.family_id', '=', 'f.id')
+            ->addSelectAs('f.id', 'registry_family_id')
+            ->addSelectAs('f.authorization_id', 'registry_authorization_id')
+            ->addSelectAs('f.expires_at', 'registry_expires_at')
             ->addSelectAs('f.revoked_at', 'family_revoked_at')
             ->addSelect('t.*')
             ->where('t.id', '=', $tokenId);
 
-        return ($forUpdate ? $query->lockForUpdate() : $query)->first();
+        $row = ($forUpdate ? $query->lockForUpdate() : $query)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $tokenId
+            && ($row['family_id'] ?? null) === ($row['registry_family_id'] ?? null)
+            && ($row['authorization_id'] ?? null) === ($row['registry_authorization_id'] ?? null)
+            && $this->validUnsignedFields($row, ['registry_expires_at', 'expires_at'])
+            && $this->int($row['registry_expires_at']) === $this->int($row['expires_at']) ? $row : null;
     }
 
     /**

@@ -97,7 +97,7 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     {
         if (!hash_equals($issuer, $this->string($row['issuer'] ?? ''))
             || !hash_equals($tokenId, $this->string($row['token_id'] ?? ''))) {
-            return null;
+            throw new \RuntimeException('Stored OAuth access-token status identity is malformed.');
         }
 
         if (!$this->validUnsignedFields($row, ['expires_at'], ['revoked_at'])) {

@@ -1642,6 +1642,21 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
         }
 
         if ($driver === 'sqlite') {
+            $replayQuery = $database->table($tables->oauthReplayStates())->where('id', '=', hash('sha256', "foundation.oauth.replay\0issuer\0first"));
+            $replayQuery->update(['expires_at' => 'malformed']);
+            expect($replay->isRevoked('issuer', 'first', $record->expiresAt))->toBeTrue();
+            $replayQuery->update(['expires_at' => $record->expiresAt]);
+            $statusQuery = $database->table($tables->oauthAccessStatuses())->where('id', '=', hash('sha256', "foundation.oauth.access-status\0issuer\0first"));
+            $statusQuery->update(['revoked_at' => 'malformed']);
+            expect(fn() => $status->find('issuer', 'first'))->toThrow(RuntimeException::class);
+            $statusQuery->update(['revoked_at' => null]);
+            expect($status->find('issuer', 'first')?->revokedAt)->toBeNull();
+
+            $familyQuery = $database->table($tables->oauthRefreshFamilies())->where('id', '=', $first->familyId);
+            $familyQuery->update(['expires_at' => $first->grant->expiresAt + 1]);
+            expect($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::INVALID);
+            $familyQuery->update(['expires_at' => $first->grant->expiresAt]);
+
             $authorizationQuery = $database->table($tables->oauthAuthorizations())->where('id', '=', 'authorization-1');
             $authorizationQuery->update(['security_epoch' => 1.5]);
             expect($authorizations->findBound('authorization-1'))->toBeNull()

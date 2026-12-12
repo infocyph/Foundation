@@ -39,7 +39,7 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
     public function isRevoked(string $namespace, string $tokenId, int $expiresAt): bool
     {
         $row = $this->query('oauthReplayStates')
-            ->select('expires_at')
+            ->select('namespace_hash', 'token_id', 'expires_at')
             ->where('id', '=', $this->id($namespace, $tokenId))
             ->first();
 
@@ -49,7 +49,8 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
         $stored = ValueNormalizer::unsignedInt($row['expires_at'] ?? null);
 
         // A corrupt existing revocation marker must never reopen a token.
-        return $stored === null || $stored === $expiresAt;
+        return ($row['namespace_hash'] ?? null) !== hash('sha256', $namespace)
+            || ($row['token_id'] ?? null) !== $tokenId || $stored === null || $stored === $expiresAt;
     }
 
     /** @throws \InvalidArgumentException */
