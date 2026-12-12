@@ -22,6 +22,8 @@ final class CommandDefinition
 
     private CommandExecutionPolicy $execution;
 
+    private bool $frozen = false;
+
     private string $group = 'Application';
 
     private bool $hidden = false;
@@ -38,6 +40,7 @@ final class CommandDefinition
     /**
      * @param list<string> $capabilities
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function __construct(
         string $name = '',
@@ -98,9 +101,11 @@ final class CommandDefinition
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function alias(string $alias): self
     {
+        $this->assertMutable();
         $this->assertCommandName($alias, 'alias');
         if ($alias === $this->name) {
             throw new \InvalidArgumentException('A command alias cannot equal its canonical name.');
@@ -128,6 +133,7 @@ final class CommandDefinition
         bool $required = false,
         bool $variadic = false,
     ): self {
+        $this->assertMutable();
         if (preg_match('/^[a-z][a-z0-9_-]*$/D', $name) !== 1) {
             throw new \InvalidArgumentException(sprintf('Invalid command argument name "%s".', $name));
         }
@@ -175,9 +181,11 @@ final class CommandDefinition
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function capability(string $capability): self
     {
+        $this->assertMutable();
         $capability = trim($capability);
         if ($capability === '' || preg_match('/^[a-z][a-z0-9_-]*$/D', $capability) !== 1) {
             throw new \InvalidArgumentException(sprintf('Invalid command capability "%s".', $capability));
@@ -209,15 +217,19 @@ final class CommandDefinition
         return $this->runtime;
     }
 
+    /** @throws \LogicException */
     public function description(string $description): self
     {
+        $this->assertMutable();
         $this->description = trim($description);
 
         return $this;
     }
 
+    /** @throws \LogicException */
     public function execution(CommandExecutionPolicy $policy): self
     {
+        $this->assertMutable();
         $this->execution = $policy;
 
         return $this;
@@ -228,11 +240,18 @@ final class CommandDefinition
         return $this->execution;
     }
 
+    public function freeze(): void
+    {
+        $this->frozen = true;
+    }
+
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function group(string $group): self
     {
+        $this->assertMutable();
         $group = trim($group);
         if ($group === '') {
             throw new \InvalidArgumentException('Command group cannot be empty.');
@@ -242,8 +261,10 @@ final class CommandDefinition
         return $this;
     }
 
+    /** @throws \LogicException */
     public function hidden(bool $hidden = true): self
     {
+        $this->assertMutable();
         $this->hidden = $hidden;
 
         return $this;
@@ -256,9 +277,11 @@ final class CommandDefinition
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function name(string $name): self
     {
+        $this->assertMutable();
         $this->assertCommandName($name, 'name');
         if (in_array($name, $this->aliases, true)) {
             throw new \InvalidArgumentException('A command alias cannot equal its canonical name.');
@@ -280,6 +303,7 @@ final class CommandDefinition
         bool $multiple = false,
         bool $negatable = false,
     ): self {
+        $this->assertMutable();
         if (preg_match('/^[a-z][a-z0-9_-]*$/D', $name) !== 1) {
             throw new \InvalidArgumentException(sprintf('Invalid command option name "%s".', $name));
         }
@@ -337,15 +361,19 @@ final class CommandDefinition
         return $this->scoped || in_array('db', $this->capabilities, true);
     }
 
+    /** @throws \LogicException */
     public function runtime(RuntimeMode $runtime): self
     {
+        $this->assertMutable();
         $this->runtime = $runtime;
 
         return $this;
     }
 
+    /** @throws \LogicException */
     public function scope(bool $scoped = true): self
     {
+        $this->assertMutable();
         $this->scoped = $scoped;
 
         return $this;
@@ -469,6 +497,7 @@ final class CommandDefinition
      * @param array<string, mixed> $manifest
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     private static function definitionFromScalars(array $manifest): self
     {
@@ -557,6 +586,14 @@ final class CommandDefinition
     {
         if ($name === '' || preg_match('/^[a-z][a-z0-9:_-]*$/D', $name) !== 1) {
             throw new \InvalidArgumentException(sprintf('Invalid command %s "%s".', $field, $name));
+        }
+    }
+
+    /** @throws \LogicException */
+    private function assertMutable(): void
+    {
+        if ($this->frozen) {
+            throw new \LogicException('Registered command metadata cannot be changed.');
         }
     }
 }

@@ -117,6 +117,7 @@ final class CommandRegistry
             }
         }
 
+        $descriptor->definition->freeze();
         $this->commands[$name] = $descriptor;
         foreach ($descriptor->definition->aliases() as $alias) {
             $this->aliases[$alias] = $descriptor;

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Infocyph\Foundation\Command\CommandDefinition;
+use Infocyph\Foundation\Command\CommandDescriptor;
+use Infocyph\Foundation\Command\CommandRegistry;
 
 it('rejects keyed command manifest lists', function (string $field, array $value): void {
     $manifest = new CommandDefinition('test:command')->toManifest();
@@ -23,4 +25,18 @@ it('rejects changing a command name to an existing alias', function (): void {
         ->toThrow(InvalidArgumentException::class, 'A command alias cannot equal its canonical name.');
     expect($definition->commandName())->toBe('test:command')
         ->and($definition->aliases())->toBe(['test:alias']);
+});
+
+it('freezes registered command metadata without changing its manifest', function (): void {
+    $definition = new CommandDefinition('test:command')->alias('test:alias');
+    $descriptor = new CommandDescriptor($definition);
+    $registry = new CommandRegistry(includeSystem: false);
+    $registry->register($descriptor);
+    $manifest = $registry->toManifest();
+
+    expect(fn() => $definition->name('test:other'))->toThrow(LogicException::class)
+        ->and(fn() => $definition->alias('test:other'))->toThrow(LogicException::class)
+        ->and(fn() => $definition->scope())->toThrow(LogicException::class)
+        ->and($registry->find('test:alias'))->toBe($descriptor)
+        ->and($registry->toManifest())->toBe($manifest);
 });

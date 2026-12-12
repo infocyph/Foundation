@@ -3425,3 +3425,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40ra — Preserve one-time OAuth CLI credential output
 
 - SEC/OBS: human-mode confidential client creation and rotation now emit their existing structured one-time credential payload rather than a message that omits the secret. Reject quiet/silent credential-producing operations before mutation; public client creation remains unchanged. Extend native CLI regression to exercise non-machine output and quiet rejection. No additional baseline coverage; 480/1,115, 635 remaining. No dependency/gate changes. Hosted acceptance pending.
+
+### FS40eb — Freeze registered command metadata
+
+- TYPE/STRUCT/CONFIG: after successful collision validation the registry freezes the existing fluent definition before indexing it, preventing later name, alias, capability, runtime, option or execution-policy mutations from invalidating dispatch and compiled manifests. No per-lookup copy. Regression covers registry identity, alias and manifest stability. No additional baseline coverage; 480/1,115, 635 remaining. Hosted verification pending.
