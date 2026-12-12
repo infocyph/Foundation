@@ -3585,3 +3585,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS48c — Review client credentials and endpoint throttle tests
 
 - Full contents reviewed: tests/Feature/{OAuth21ClientCredentialsTest,OAuth21HttpThrottleTest}.php. SEC/CONFIG: retain service subject/client identity, no refresh or authorization record for client credentials, exact numeric-looking scope/audience identities, bounded endpoint policies and disabled-feature inertness. Factory policy evidence is not distributed quota enforcement. 2 additional baseline files; total 553/1,115, 562 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS48d — Review OAuth persistent scope and authorization code success tests
+
+- Full contents reviewed: tests/Feature/{OAuth21PersistentWorkerSoakTest,OAuth21ProtocolSuccessTest}.php. SEC/MEM: retain 1,000 alternating OAuth/session principal reset pairs, exact absence of stale OAuth metadata, public PKCE S256 code exchange, consent, subject/client/scope/audience and authorization binding. No native persistent server throughput claim. 2 additional baseline files; total 555/1,115, 560 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
