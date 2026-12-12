@@ -1136,7 +1136,15 @@ it('rejects MFA enrollment for missing or ineligible accounts without persisting
             expect($mfa->enrollFactor($id, MfaFactorType::TOTP, 'Primary')->successful())->toBeFalse()
                 ->and($factors->findForAccount($id))->toBe([]);
         }
-        expect($mfa->enrollFactor('required-mfa', MfaFactorType::TOTP, 'Required', recoveryCodeCount: 1)->successful())->toBeTrue();
+        $required = $mfa->enrollFactor('required-mfa', MfaFactorType::TOTP, 'Required', recoveryCodeCount: 1);
+        expect($required->successful())->toBeTrue();
+        \PHPUnit\Framework\Assert::assertNotNull($required->factor);
+        expect($mfa->activateFactor('required-mfa', $required->factor->id)->successful())->toBeTrue();
+
+        $inactive = new MfaFactor('inactive-factor', 'disabled-mfa', MfaFactorType::TOTP->value, 'Primary', false, 100);
+        $factors->save($inactive);
+        expect($mfa->activateFactor('disabled-mfa', $inactive->id)->successful())->toBeFalse()
+            ->and($factors->findFactor('disabled-mfa', $inactive->id))->toEqual($inactive);
     });
 });
 

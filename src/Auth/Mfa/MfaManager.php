@@ -47,6 +47,9 @@ final readonly class MfaManager
      */
     public function activateFactor(string $accountId, string $factorId, array $context = [], ?int $expectedRevision = null): MfaEnrollmentResult
     {
+        if ($this->enrollmentEpoch($accountId) === null) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
+        }
         $factor = $this->ownedFactor($accountId, $factorId);
 
         if ($factor === null) {
