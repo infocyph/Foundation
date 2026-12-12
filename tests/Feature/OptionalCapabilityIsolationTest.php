@@ -31,9 +31,16 @@ it('boots with Foundation core dependencies while optional packages remain unava
         ->and($probe['base']['created_and_booted'] ?? false)->toBeTrue()
         ->and($probe['base']['base_path'] ?? null)->toBe($root)
         ->and($probe['warm_base_path'] ?? null)->toBe($root)
+        ->and(array_keys($probe['loaded_before_isolation']))->toBe([
+            'database', 'communication', 'filesystem', 'messaging', 'security', 'validation', 'otp', 'webauthn',
+        ])
         ->and(array_filter($probe['loaded_before_isolation']))->toBe([]);
 
     $services = $probe['services'];
+    expect(array_keys($services))->toBe([
+        'foundation.communication', 'foundation.db', 'foundation.filesystem',
+        'foundation.messaging', 'foundation.security', 'foundation.validator',
+    ]);
     foreach ($services as $service => $state) {
         if (!is_array($state)) {
             throw new \UnexpectedValueException('Optional capability service evidence must be structured.');

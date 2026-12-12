@@ -3687,3 +3687,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Fixtures/OAuth21AccessTokenHarness.php` (input blob `d3496b9cd13b9729a227fd5e00c0d669d5ce6a67`).
 - SEC-01 / TYPE-01 / COMPAT-02: preserve native validation before typed claim projection, exact issuer/subject/client/JTI and integer timestamps; empty audience list and malformed space-delimited scopes are potential fixture follow-ups, compare actual native validator contract before altering. Optional authorization ID intentionally projects absence. Fixture is not an independent JWT signature verifier. Review-only. 1 additional baseline files; total 586/1,115, 529 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS54a — Require complete optional capability isolation evidence
+
+- Reviewed `tests/Feature/OptionalCapabilityIsolationTest.php` (input blob `4ff972b49739110b11f560e2d71885ea41dc831b`).
+- Reviewed `tests/Feature/ModuleSpecialistExecutionGraphTest.php` (input blob `12218305ad2841b098ec89533e946bb65855b3dc`).
+- CORE-01 / CONFIG-04 / FLOW-02: independent subprocess returned an array of services but an empty map could vacuously satisfy the per-service assertions. Require exactly six expected service keys and eight unloaded specialist markers (from OptionalCapabilityProbe, inspected as caller only). Retain no-autoload assertions, actual negative messages, explicit DBLayer ownership for durable Omnibus and mandatory Runwire. This strengthens existing gate without changing production behavior. 2 additional baseline files; total 588/1,115, 527 remaining. Hosted verification pending. No dependency changes or gate relaxation.
