@@ -15,6 +15,7 @@ use Infocyph\Foundation\Http\Resolver\PrincipalResolverInterface;
 use Infocyph\Foundation\Http\Resolver\RequestPrincipalResolver;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use Infocyph\Webrick\Request\Request;
+use Infocyph\Webrick\Response\Response;
 use LogicException;
 use RuntimeException;
 
@@ -138,4 +139,30 @@ it('restores the prior principal when request attribute projection fails', funct
     $context->clear();
     expect(fn() => $middleware(Request::fake(), $next))->toThrow(RuntimeException::class, 'Principal attribute projection failed.')
         ->and($context->get())->toBeNull();
+});
+
+it('clears stale request identity projection when no credential resolves', function (): void {
+    $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
+    $previous = new Principal('previous', accountId: 'previous');
+    $context->set($previous);
+    $middleware = new ResolvePrincipalMiddleware($context, new RequestPrincipalResolver(new ConfigRepository(), []));
+    $request = Request::fake()->withAttributes([
+        'auth.account_id' => 'previous',
+        'auth.principal' => $previous,
+        'auth.principal_id' => 'previous',
+        'auth.principal_type' => 'account',
+    ]);
+
+    $response = $middleware($request, static function (Request $request) use ($context): Response {
+        expect($context->get())->toBeNull()
+            ->and($request->getAttribute('auth.account_id'))->toBeNull()
+            ->and($request->getAttribute('auth.principal'))->toBeNull()
+            ->and($request->getAttribute('auth.principal_id'))->toBeNull()
+            ->and($request->getAttribute('auth.principal_type'))->toBeNull();
+
+        return Response::plaintext('ok');
+    });
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($context->get())->toBe($previous);
 });

@@ -30,14 +30,12 @@ final readonly class ResolvePrincipalMiddleware
             $principal = $this->resolver->resolve($request);
             $this->principals->set($principal);
 
-            if ($principal !== null) {
-                $request = $request->withAttributes([
-                    'auth.account_id' => $principal->accountId(),
-                    'auth.principal' => $principal,
-                    'auth.principal_id' => $principal->id(),
-                    'auth.principal_type' => $principal->type()->value,
-                ]);
-            }
+            $request = $request->withAttributes([
+                'auth.account_id' => $principal?->accountId(),
+                'auth.principal' => $principal,
+                'auth.principal_id' => $principal?->id(),
+                'auth.principal_type' => $principal?->type()->value,
+            ]);
 
             return $next($request);
         } finally {
