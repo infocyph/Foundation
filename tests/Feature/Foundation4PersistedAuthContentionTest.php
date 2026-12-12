@@ -215,7 +215,7 @@ function runPersistedAuthEpochRace(string $directory, string $kind): bool
         finishPersistedAuthEpochWorkers($processes);
         $first = persistedAuthEpochResult($directory, 'first');
         $second = persistedAuthEpochResult($directory, 'second');
-        if (in_array($kind, ['reset-epoch', 'email-epoch', 'verification-reset-epoch'], true) ? $first === $second : !$second) {
+        if (in_array($kind, ['reset-epoch', 'email-epoch', 'verification-reset-epoch', 'mfa-enroll-claim'], true) ? $first === $second : !$second) {
             throw new \UnexpectedValueException('Auth epoch worker outcome violates the transition contract.');
         }
 
@@ -1715,7 +1715,9 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
     if (!mkdir($directory, 0700)) {
         throw new RuntimeException('Unable to allocate the factor claim fixture.');
     }
-    $fixture = new AuthContentionFixture(persistedAuthConnection($driver, $directory));
+    $configuration = persistedAuthConnection($driver, $directory);
+    file_put_contents($directory . '/connection.json', json_encode($configuration, JSON_THROW_ON_ERROR));
+    $fixture = new AuthContentionFixture($configuration);
     $database = $fixture->factory->connection();
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
@@ -1768,6 +1770,18 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($recovery->verify('mfa-enroll-owner', $result->recoveryCodes[1], 1)->verified)->toBeFalse()
             ->and($recovery->verify('mfa-enroll-owner', $regenerated->recoveryCodes[0], 2)->verified)->toBeTrue();
 
+
+        expect($accounts->createIfAbsent(new Account('mfa-enroll-claim', 'mfa-enroll-claim@example.test')))->toBeTrue();
+        $firstWon = runPersistedAuthEpochRace($directory, 'mfa-enroll-claim');
+        expect($factors->findFactor('mfa-enroll-claim', 'mfa-enroll-claim-primary')?->label)->toBe($firstWon ? 'first' : 'second')
+            ->and($factors->findForAccount('mfa-enroll-claim'))->toHaveCount(2)
+            ->and($owner->metadata('account-epoch:1:mfa-enroll-claim')['remaining'])->toBe(1);
+
+        expect($accounts->createIfAbsent(new Account('mfa-enroll-epoch', 'mfa-enroll-epoch@example.test')))->toBeTrue();
+        $enrollmentWon = runPersistedAuthEpochRace($directory, 'mfa-enroll-epoch');
+        expect($accounts->findById('mfa-enroll-epoch')?->securityEpoch())->toBe(2)
+            ->and($factors->findForAccount('mfa-enroll-epoch'))->toHaveCount($enrollmentWon ? 2 : 0)
+            ->and($owner->metadata('account-epoch:2:mfa-enroll-epoch')['remaining'])->toBe(0);
 
         $database->transaction(function () use ($factors, $passkeys, $factor, $credential, $updatedFactor, $updatedCredential): void {
             expect($factors->compareAndSwap(null, $updatedFactor))->toBeFalse()

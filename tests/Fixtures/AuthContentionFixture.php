@@ -14,6 +14,7 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEmailVerificationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerLockoutStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPermissionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasswordResetStore;
@@ -23,12 +24,15 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerRoleStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerSessionStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationRequest;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutReason;
+use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Config\ConfigRepository;
@@ -153,6 +157,10 @@ final readonly class AuthContentionFixture
 
         if (in_array($kind, ['login-reset-race', 'rotation-reset-race'], true)) {
             return $this->competeSessionEpoch($kind, $directory, $worker, $now);
+        }
+
+        if (in_array($kind, ['mfa-enroll-claim', 'mfa-enroll-epoch'], true)) {
+            return $this->competeMfaEnrollment($kind, $directory, $worker);
         }
 
         if ($kind === 'pat-epoch') {
@@ -364,6 +372,41 @@ final readonly class AuthContentionFixture
         }
 
         return $sessions->rotate($current, $replacement, $now, $accounts);
+    }
+
+    /** @throws \Throwable */
+    private function competeMfaEnrollment(string $kind, string $directory, string $worker): bool
+    {
+        $services = new RuntimeStateContainer([DBLayerFactory::class => $this->factory]);
+        $accounts = new DBLayerAccountStore($services, $this->tables);
+        $factors = new DBLayerMfaFactorStore($services, $this->tables);
+        $recovery = new OtpRecoveryCodeService(new OtpRecoveryCodeStore($factors), str_repeat('k', 32));
+        $expected = $accounts->findById($kind);
+        if ($expected === null) {
+            throw new RuntimeException('Missing MFA enrollment contention account.');
+        }
+
+        touch($directory . '/ready-' . $worker);
+        self::waitFor($directory . '/start');
+        if ($kind === 'mfa-enroll-epoch' && $worker === 'second') {
+            $accounts->updatePasswordHash($kind, 'reset');
+
+            return true;
+        }
+
+        $factor = new MfaFactor($kind . '-primary', $kind, 'totp', $worker, false, 100);
+        $result = $factors->enrollForAccount($factor, $expected->securityEpoch(), $accounts, $recovery, 2);
+        if ($kind === 'mfa-enroll-claim') {
+            touch($directory . '/done-' . $worker);
+            if ($result->successful()) {
+                self::waitFor($directory . '/done-' . ($worker === 'first' ? 'second' : 'first'));
+                if (!isset($result->recoveryCodes[0]) || !$recovery->verify($kind, $result->recoveryCodes[0], $expected->securityEpoch())->verified) {
+                    throw new RuntimeException('Winning enrollment recovery generation did not survive the competing claim.');
+                }
+            }
+        }
+
+        return $result->successful();
     }
 
     /** @throws \Throwable */
