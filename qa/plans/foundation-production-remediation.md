@@ -4228,3 +4228,63 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Screened (documentation contract only) `docs/tutorials/secure-browser-session.rst` (input blob `03f11f891c569afe05a019db85b2a0b97b83b69d`).
 - Screened (documentation contract only) `docs/tutorials/test-an-application.rst` (input blob `b580b1f27b2df5ba2e05a27e17a70dfeccb77e29`).
 - Reviewed `docs/tutorials/validate-an-api-request.rst` (input blob `bf7faeac6bde0e94b7f12042987a434f3df24702`).
+
+### FS64 — Close screened manual pages and native test contracts (51 full-file reviews)
+
+- Incoming head `d95d230bcd40a8b45c6e56a5804ba8f5c720bddb`; FS63 mandatory run [49009484775](https://github.com/infocyph/Foundation/actions/runs/49009484775) observed jobs {"success":25,"skipped":5}. FS61 and FS62 were superseded (24 success/1 cancelled and 16 success/9 cancelled respectively, five deferred each). No failures observed in those runs; do not treat cancelled jobs as passing. HTTP qualification skipped.
+- Full-content inspection of all 44 remaining FS63-screened task-oriented manual pages, and seven previously screened specialist integration tests. Exact input blobs below; these were not previously given full-file credits. Cross-checked current generator, native TestKit, JsonResource, BrowserSession, destructive DB command policy, Composer floors and existing provider graph contracts. Reviewed architecture/runtime ownership, CLI and scheduler metadata, HTTP request/response and middleware boundaries, production security, DB/cache/filesystem, optional feature activation, native queue/communication, retained release trust and isolated testing guidance. Source review does not execute every documentation example or certify live services.
+- DOC/COMPAT: use published Infbyte 4 installation rather than obsolete pre-release branch; prefer composer install when repairing a locked application. Correct generated command name behavior, worker namespace/path (App\\Worker), JsonResource::resolve() return type, old Infbyte 3 testing reference, Runwire 4.1.1 risk floor and prerequisite-first OTP/crypto activation. Clarify destructive command force policy and remove repeated tutorial references. No change to public runtime contract or required feature selection.
+- TEST/SEC: OAuth bearer profile separation fixture restores preexisting ENV value. Unknown signing-key regression now issues a fully valid token under independent key set and proves acceptance by that key set before rejecting under rotated trusted keys. Other five test bodies verify provider registration sealing, optional security graph separation, two-node CacheLayer history identity, transactional DDL rollback and OAuth EC curve/profile handling. Cache cluster fixture setup/teardown failure ordering and shared Redis key cleanup remain follow-up candidates; don't change cleanup without native owner verification. Time-based token tests and static test record lifetime remain targeted candidates. No new dependencies or test skips.
+- Ledger: 372 explicit, 156 unreferenced, 587 legacy references; conservative provisional 940/1,115 (372 explicit + 568 historical), 175 remaining including 19 historical reconciliation credits. No duplicate credit. Remaining historical path/name evidence, specialist test bodies, legacy technical docs, workflow/benchmark/qualification fixtures and outstanding defect candidates are not certified. Exact-head hosted QA pending. No merge or release.
+
+- Reviewed `docs/architecture/application-lifecycle.rst` (input blob `ce441ae4d9027e0b6aa5367b783492e613dc9f51`).
+- Reviewed `docs/architecture/request-lifecycle.rst` (input blob `37f8d75a7d94623028a0e22484bb6da6f4921d0c`).
+- Reviewed `docs/architecture/service-providers.rst` (input blob `648bf054d8bf86ff1539472db1d154296f69ff2b`).
+- Reviewed `docs/console/commands.rst` (input blob `e642549638d75b6bb0de1dec8a189e3e86fd0e06`).
+- Reviewed `docs/console/overview.rst` (input blob `32adeb1e177177c809142b039cbe228516b867bc`).
+- Reviewed `docs/console/scheduling.rst` (input blob `c574068b5e19e58b0aaebd6965aa7dfd20d9c22d`).
+- Reviewed `docs/console/workers.rst` (input blob `0834e2362c460f535a04b9a77bac0b0c5fffcc70`).
+- Reviewed `docs/data/cache.rst` (input blob `80696dd4ceb5aa0c7ef85fb3a5cad1f5b37e261f`).
+- Reviewed `docs/data/filesystem.rst` (input blob `b7365818d9dfdf7fb34dc7574dbbed717435f20b`).
+- Reviewed `docs/deployment/hosting.rst` (input blob `990f96acdea6f7eee6ae61d121f5664e50bc0fff`).
+- Reviewed `docs/deployment/releases.rst` (input blob `00a35b5ebe8bbd468e8ec3c28b532dd53ea1bbda`).
+- Reviewed `docs/http/controllers.rst` (input blob `d5928ccdc065dceb6df30dec3469c59b603a78fd`).
+- Reviewed `docs/http/middleware.rst` (input blob `afb309147bfbb87eb4db5b064685baae82b8dfd8`).
+- Reviewed `docs/http/requests-responses.rst` (input blob `15a7b4f05ba8108bfb810dd5d1510c2013e5ac99`).
+- Reviewed `docs/http/routing.rst` (input blob `d0d55993e9b0c10a2cf36ef2b8a1e4fb65dd0645`).
+- Reviewed `docs/http/validation.rst` (input blob `63eb5803f2d3f12c97df0706cd623bc54ea19e0c`).
+- Reviewed `docs/reference/application-api.rst` (input blob `501f5053a6d0eca110a6f5b767e1e155b54105cb`).
+- Reviewed `docs/reference/configuration.rst` (input blob `a389cf92049442ca684e670a9dfa2634b49ee516`).
+- Reviewed `docs/reference/console-testing-api.rst` (input blob `4486803a3272cea3a82e252b7cc5bfef3617b1fa`).
+- Reviewed `docs/reference/http-security-api.rst` (input blob `78aae30a5d8b8797d1fdf4e8d8cfa0321457622f`).
+- Reviewed `docs/security/advanced-authentication.rst` (input blob `3d5345d0a333943465e0227787dd941942fe6628`).
+- Reviewed `docs/security/authentication.rst` (input blob `91676d50abb726e34dfbdbaa6c7449e9d2cb24e1`).
+- Reviewed `docs/security/authorization.rst` (input blob `6ffd8f67826b42d39b1ec36b621373f580f58938`).
+- Reviewed `docs/security/production.rst` (input blob `a0f9507c51620c2876db2485a4e32a761ff3c4a6`).
+- Reviewed `docs/security/risk-admission.rst` (input blob `4591e5d49ae8401ba3b81b06e0f987b127d7323b`).
+- Reviewed `docs/security/sessions-csrf.rst` (input blob `80de56c74bbea2d4f60e0114bdbba91e0d0cf3e5`).
+- Reviewed `docs/services/communication.rst` (input blob `99c9599dd50dc88cab1553d4fddd54af56f4c0b4`).
+- Reviewed `docs/services/events-jobs.rst` (input blob `4af2bc31cb34dc722d96501aadf4203a8cf656ef`).
+- Reviewed `docs/services/notifications.rst` (input blob `831b6ae94beb6f0aea9a1834ebc537254bd5a7a2`).
+- Reviewed `docs/services/queues-workers.rst` (input blob `7407dfc0f10b207443e14193fbb7cf7e79ef3df0`).
+- Reviewed `docs/start/configuration.rst` (input blob `b384ff6bb05a0a9a9a0d8b89caa3906d4520fd31`).
+- Reviewed `docs/start/development-server.rst` (input blob `7a42f819d2c3d21c6d6e12fb9aa15a4d8002afc7`).
+- Reviewed `docs/start/directory-structure.rst` (input blob `0c3cade28cd749f01dcb2708521ccf01d3f744b6`).
+- Reviewed `docs/start/first-application.rst` (input blob `4971ca0e75bf3d424a3da347f486192ab77f479d`).
+- Reviewed `docs/start/installation.rst` (input blob `baeab5501689e4055c383dce92aa05ce4c80aeac`).
+- Reviewed `docs/testing/fakes.rst` (input blob `dd45c41f21f13dcf51e1d0bca0e459ee45ae6f07`).
+- Reviewed `docs/testing/http.rst` (input blob `e1024a59125a2a5368c892d79716f7331feba63f`).
+- Reviewed `docs/testing/overview.rst` (input blob `d648eaa93f39083d5f6b399bc4064a4146242aea`).
+- Reviewed `docs/testing/persistent-runtimes.rst` (input blob `4a9a1d8f45f9d55693c21539ebf27c72bfa6add1`).
+- Reviewed `docs/tutorials/database-migrations.rst` (input blob `50aac0e602dc3583e12dc924ba0d1389aca11514`).
+- Reviewed `docs/tutorials/json-api-responses.rst` (input blob `a8e4eb5ad68f03daa1389526f9cb44d27032c957`).
+- Reviewed `docs/tutorials/release-and-rollback.rst` (input blob `94b1cc5c008bb0d43e9e8918acdadcb8c7e8b680`).
+- Reviewed `docs/tutorials/secure-browser-session.rst` (input blob `03f11f891c569afe05a019db85b2a0b97b83b69d`).
+- Reviewed `docs/tutorials/test-an-application.rst` (input blob `b580b1f27b2df5ba2e05a27e17a70dfeccb77e29`).
+- Reviewed `tests/Feature/CacheLayer4ClusterHistoryIntegrationTest.php` (input blob `5f6ee743d32d7bca79d33256fd78edb19e498315`).
+- Reviewed `tests/Feature/ModuleProviderContributionSealingTest.php` (input blob `644e126c450c34d5420cac2f4f89455eb07bca68`).
+- Reviewed `tests/Feature/ModuleSpecialistSecurityGraphTest.php` (input blob `cad29bef34746ec56acdff4fa54ffdb321b443d9`).
+- Reviewed `tests/Feature/OAuth21AccessTokenTest.php` (input blob `aef4edefc62148bf62202be1d0c4a0395ba70150`).
+- Reviewed `tests/Feature/OAuth21BearerSeparationTest.php` (input blob `e91eb64201ebad6a24dacb64e83b21e6d8129831`).
+- Reviewed `tests/Feature/OAuth21MetadataAndKeyRotationTest.php` (input blob `92e96423964d24bf4853f342bc57bad656f416a5`).
+- Reviewed `tests/Feature/OAuth21SchemaRollbackTest.php` (input blob `838841c5f9417025158ca54c98c216e6690b42ba`).

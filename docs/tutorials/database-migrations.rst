@@ -152,7 +152,7 @@ a process-local lock is insufficient to serialize migrations across hosts.
 
 Do not run ``migrate:reset``, ``migrate:refresh`` or
 ``migrate:fresh`` as an ordinary deployment remedy. They are
-destructive and may require ``--force`` even when non-interactive.
+destructive and require ``--force`` in production or non-interactive mode.
 Use a rehearsed data migration and rollback plan instead.
 
 Step 6 — seed intentionally
@@ -258,8 +258,7 @@ Troubleshooting map
 Related documentation
 ---------------------
 
-Read :doc:`../data/database`, :doc:`../data/cache`,
-:doc:`../services/queues-workers` and the
-:doc:`../data/database` application integration guide.
+Read :doc:`../data/database`, :doc:`../data/cache` and
+:doc:`../services/queues-workers`.
 For queries, schema builders and transactions, use
 `DBLayer's own documentation <https://github.com/infocyph/DBLayer>`_.

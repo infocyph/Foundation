@@ -243,6 +243,5 @@ Related guides
 
 See :doc:`../services/resources-logging`,
 :doc:`../http/requests-responses`,
-:doc:`../http/controllers`,
-:doc:`../testing/http`, and the
-:doc:`../services/resources-logging` resource and logging guide.
+:doc:`../http/controllers` and
+:doc:`../testing/http`.

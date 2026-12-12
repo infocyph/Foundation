@@ -9,7 +9,7 @@ selected capabilities. This manual covers Infbyte applications using Foundation 
 Create an application
 ---------------------
 
-After the matching Infbyte 4 starter is published, create a project with:
+Create a project from the published Infbyte 4 starter:
 
 .. code-block:: bash
 
@@ -17,18 +17,9 @@ After the matching Infbyte 4 starter is published, create a project with:
    cd my-app
    php infbyte --version
 
-Before that publication, use the compatible development starter instead:
-
-.. code-block:: bash
-
-   git clone --branch feature/infbyte-4 --single-branch https://github.com/infocyph/Infbyte.git my-app
-   cd my-app
-   composer update --no-interaction --prefer-dist
-   php infbyte --version
-
-The development branch is not a stable release. Record its resolved Foundation
-source identity when reporting issues. Do not deploy an unresolved candidate as
-if it were a published stable package.
+For development candidates, use an explicitly selected source revision and record
+its resolved Foundation identity. Do not deploy an unresolved candidate as if it
+were a published stable package.
 
 The Foundation library is separately available as ``infocyph/foundation``;
 requiring it alone does not create the Infbyte application directory structure.
@@ -123,7 +114,7 @@ If something fails
      - Safe first check
    * - CLI cannot find autoload
      - Composer install incomplete
-     - Run ``composer update`` in the actual Infbyte root
+     - Run ``composer install`` in the actual Infbyte root when a lockfile exists
    * - Missing optional config file
      - Feature not installed/published
      - ``php infbyte module:plan <qualified-feature>``

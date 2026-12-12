@@ -25,6 +25,7 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
 
     $environment = 'FOUNDATION_TEST_BEARER_SEPARATION_TOKEN_SECRET';
     $secret = str_repeat('application-token-key-', 3);
+    $previousEnv = array_intersect_key($_ENV, [$environment => true]);
     $_ENV[$environment] = $secret;
 
     try {
@@ -80,6 +81,7 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
             ->and($oauthResolver->resolve($applicationRequest))->toBeNull();
     } finally {
         unset($_ENV[$environment]);
+        $_ENV = array_replace($_ENV, $previousEnv);
         $fixture->close();
     }
 });

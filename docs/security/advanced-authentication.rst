@@ -85,10 +85,10 @@ From your Infbyte application root:
 
    php infbyte module:plan security.mfa
    php infbyte module:plan security.crypto
-   php infbyte module:install security.mfa
    php infbyte module:install security.crypto
-   php infbyte module:enable security.mfa
    php infbyte module:enable security.crypto
+   php infbyte module:install security.mfa
+   php infbyte module:enable security.mfa
    php infbyte module:doctor security.mfa
 
 Review the planner's declared feature dependencies and

@@ -18,7 +18,7 @@ select the optional feature.
 Build a maintenance WorkerProvider
 ----------------------------------
 
-Create ``my-app/app/Workers/HeartbeatWorker.php``:
+Create ``my-app/app/Worker/HeartbeatWorker.php``:
 
 .. code-block:: php
 
@@ -26,7 +26,7 @@ Create ``my-app/app/Workers/HeartbeatWorker.php``:
 
    declare(strict_types=1);
 
-   namespace App\Workers;
+   namespace App\Worker;
 
    use Infocyph\Foundation\Worker\WorkerProvider;
    use Infocyph\Foundation\Worker\WorkerRuntime;
@@ -107,7 +107,7 @@ From the project root:
 
 ``reports`` must be an actual configured worker.
 Never assume a class is registered simply because it
-exists under ``app/Workers/``. Route/worker registration
+exists under ``app/Worker/``. Route/worker registration
 and selected runtime have to agree.
 
 The host must decide whether a worker is one-shot,

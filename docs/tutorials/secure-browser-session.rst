@@ -207,6 +207,5 @@ Related guides
 --------------
 
 Continue with :doc:`../security/sessions-csrf`,
-:doc:`../security/authentication`,
-:doc:`../testing/http` and the
-:doc:`../security/sessions-csrf` browser session and CSRF guide.
+:doc:`../security/authentication` and
+:doc:`../testing/http`.

@@ -53,8 +53,8 @@ A compatible CLI can scaffold a command:
    php infbyte create:command Reports/Daily
 
 The generator creates an application source starting point;
-it does **not** select a command name, register a handler or
-make a database connection for you. Inspect the generated file.
+it derives the command name from the supplied class path, but does not
+register the handler or make a database connection for you. Inspect the generated file.
 
 The complete example below represents
 ``my-app/app/Command/Reports/DailyCommand.php``.

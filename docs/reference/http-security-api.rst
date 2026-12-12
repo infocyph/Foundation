@@ -64,7 +64,7 @@ Avoid exposing exception traces or untrusted sensitive input in
 an issue message.
 
 ``Infocyph\Foundation\Http\Resource\JsonResource`` maps an
-application-owned object through ``resolve(): array``;
+application-owned object through ``resolve(): mixed``;
 it does not provide a database model or object repository.
 
 Authentication: AuthServices

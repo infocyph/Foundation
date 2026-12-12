@@ -172,8 +172,8 @@ A contextual HTTP example:
    $response->assertStatus(200);
 
 The route must exist in the selected application fixture. The
-current Infbyte 3 skeleton supplies a health route, but that does
-not prove Foundation 4 consumer integration.
+Infbyte 4 starter supplies a health route, but that does not prove
+integration with every Foundation candidate and resolved dependency graph.
 
 Source anchors
 --------------
