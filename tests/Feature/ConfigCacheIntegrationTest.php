@@ -387,6 +387,27 @@ it('compiles provider discovery into the configuration cache', function (): void
     }
 });
 
+it('rejects an unsupported provider group during cache publication without replacing a valid cache', function (string $type): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'original'];\n",
+    ]);
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+        expect($manager->write('bootstrap/cache/config', $type))->toBe($type);
+        file_put_contents($project . '/config/providers.php', "<?php\n\nreturn ['unexpected' => []];\n");
+
+        expect(fn() => $manager->write('bootstrap/cache/config', $type))
+            ->toThrow(RuntimeException::class, 'unsupported group "unexpected"');
+        $cached = new ConfigLoader()->load(['base_path' => $project]);
+        expect($cached->isCompiled())->toBeTrue()
+            ->and($cached->get('app.name'))->toBe('original');
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([ConfigLoader::TYPE_SINGLE, ConfigLoader::TYPE_SHARDED]);
+
 it('publishes a replacement configuration cache and removes the previous generation only after success', function (): void {
     $project = configCacheProject([
         'config/app.php' => "<?php\n\nreturn ['name' => 'first'];\n",

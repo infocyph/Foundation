@@ -70,8 +70,12 @@ final readonly class ConfigCacheManager
             '_config_cache' => false,
         ]);
         $compiled = $config->all();
+        $configuredProviders = $compiled['providers'] ?? [];
+        if (!is_array($configuredProviders)) {
+            throw new \RuntimeException('Configured providers must be a grouped provider array.');
+        }
         $compiled['providers'] = $this->compiledProviders(
-            is_array($compiled['providers'] ?? null) ? $compiled['providers'] : [],
+            $configuredProviders,
             new ProviderFileLoader($this->application->paths())->groups(),
         );
         $staging = $directory . '.building.' . bin2hex(random_bytes(6));
@@ -108,10 +112,16 @@ final readonly class ConfigCacheManager
      */
     private function compiledProviders(array $configured, array $fromFile): array
     {
+        foreach (array_keys($configured) as $group) {
+            if (!array_key_exists($group, $fromFile)) {
+                throw new \RuntimeException(sprintf('Configured providers contain unsupported group "%s".', (string) $group));
+            }
+        }
+
         $compiled = [];
         foreach (['common', 'web', 'cli', 'worker', 'scheduler'] as $group) {
             $groupProviders = [];
-            $providers = $configured[$group] ?? [];
+            $providers = array_key_exists($group, $configured) ? $configured[$group] : [];
             if (!is_array($providers)) {
                 throw new \RuntimeException(sprintf(
                     'Configuration value "providers.%s" must be an array of service-provider class strings.',
