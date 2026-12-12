@@ -230,13 +230,15 @@ final readonly class FoundationReleaseCompiler
         }
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     */
     private function activeGenerationOrNull(string $releaseRoot): ?string
     {
-        try {
-            return $this->active->current($releaseRoot)['generation'];
-        } catch (\Throwable) {
-            return null;
-        }
+        return $this->active->exists($releaseRoot)
+            ? $this->active->current($releaseRoot)['generation']
+            : null;
     }
 
     /**

@@ -3517,3 +3517,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS47c — Review application boot and provider finalization integration tests
 
 - Full contents reviewed: tests/Feature/{FoundationSmokeTest,ProviderBeforeRuntimeFinalizationTest,WebPrebuildProviderCompositionTest}.php. CORE/CONFIG: preserve preset/runtime separation, WebAuthn metadata, readiness path assertions, provider contribution before graph materialization and no partially resolved Application during web registration. Temporary directory cleanup error reporting remains a fixture follow-up. No production changes. 3 additional baseline files; total 540/1,115, 575 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS37e — Fail closed on corrupt active release during pruning
+
+- SEC/DATA: do not interpret arbitrary pointer/manifest failures as absence. A present invalid active pointer aborts pruning before mutation; test older active and newer generation both survive corrupt pointer. Exact incoming run 48997342150 passed all three analysis lanes at inspection. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.

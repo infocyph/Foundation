@@ -245,6 +245,26 @@ it('prunes old generations explicitly while preserving active and newest release
     }
 });
 
+it('refuses pruning when the active generation pointer is invalid', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+
+    try {
+        foundationReleaseInfrastructureGeneration($root, 'older');
+        foundationReleaseInfrastructureGeneration($root, 'newer');
+        touch($root . '/generations/older', 100);
+        touch($root . '/generations/newer', 200);
+        new ActiveGeneration()->activate($root, 'older');
+        file_put_contents($root . '/active.json', '{}');
+
+        expect(fn() => new FoundationReleaseCompiler()->prune($root, keep: 1))
+            ->toThrow(UnexpectedValueException::class)
+            ->and(is_dir($root . '/generations/older'))->toBeTrue()
+            ->and(is_dir($root . '/generations/newer'))->toBeTrue();
+    } finally {
+        foundationReleaseInfrastructureRemove($root);
+    }
+});
+
 it('preserves draining generations until their runtime lease is released', function (): void {
     $root = foundationReleaseInfrastructureRoot();
     $compiler = new FoundationReleaseCompiler();
