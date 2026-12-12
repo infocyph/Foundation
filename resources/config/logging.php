@@ -60,7 +60,7 @@ return [
      *
      * "include_message" and "include_trace" accept `true|false` and default to
      * false. "include_message" permits exception messages in operational logs.
-     * leave it false when a message may contain request or database values.
+     * Leave it false when a message may contain request or database values.
      * "include_trace" records a stack trace and should normally be enabled only
      * temporarily.
      *
