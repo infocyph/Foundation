@@ -187,9 +187,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     /** @param array<string, mixed> $authorization */
     private function containsGrantScopes(array $authorization, RefreshTokenGrant $grant): bool
     {
-        $scopes = DBLayerJson::decodeStringList($authorization['scopes'] ?? null);
+        $scopes = DBLayerJson::decodeStrictStringList($authorization['scopes'] ?? null);
 
-        return array_all($grant->scopes, static fn(string $scope): bool => in_array($scope, $scopes, true));
+        return $scopes !== null && array_all($grant->scopes, static fn(string $scope): bool => in_array($scope, $scopes, true));
     }
 
     /**
@@ -243,7 +243,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             && $this->int($authorization['created_at'] ?? null) <= $now
             && $this->int($authorization['expires_at'] ?? null) >= $grant->expiresAt
             && $grant->expiresAt > $now
-            && DBLayerJson::decodeStringList($authorization['audiences'] ?? null) === $grant->audiences
+            && DBLayerJson::decodeStrictStringList($authorization['audiences'] ?? null) === $grant->audiences
             && $this->containsGrantScopes($authorization, $grant);
     }
 
@@ -282,8 +282,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
                 authorizationId: $this->string($row['authorization_id'] ?? ''),
                 subject: $this->string($row['account_id'] ?? ''),
                 clientId: $this->string($row['client_id'] ?? ''),
-                audiences: DBLayerJson::decodeStringList($row['audiences'] ?? null),
-                scopes: DBLayerJson::decodeStringList($row['scopes'] ?? null),
+                audiences: DBLayerJson::requireStringList($row['audiences'] ?? null),
+                scopes: DBLayerJson::requireStringList($row['scopes'] ?? null),
                 expiresAt: $expiresAt,
                 dpopKeyThumbprint: $this->stringOrNull($row['dpop_jkt'] ?? null),
             ),
@@ -423,7 +423,9 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     /** @param array<string, mixed> $row */
     private function validTokenTimeline(array $row): bool
     {
-        return $this->validUnsignedFields($row, ['expires_at', 'issued_at', 'idle_expires_at'], ['family_revoked_at', 'revoked_at', 'rotated_at']);
+        return $this->validUnsignedFields($row, ['expires_at', 'issued_at', 'idle_expires_at'], ['family_revoked_at', 'revoked_at', 'rotated_at'])
+            && DBLayerJson::decodeStrictStringList($row['scopes'] ?? null) !== null
+            && DBLayerJson::decodeStrictStringList($row['audiences'] ?? null) !== null;
     }
 
     /**

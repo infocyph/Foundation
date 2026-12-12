@@ -291,7 +291,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             tokenId: $this->string($row['token_id'] ?? ''),
             subject: $this->string($row['subject'] ?? ''),
             name: $this->string($row['name'] ?? ''),
-            abilities: DBLayerJson::decodeStringList($row['abilities'] ?? null),
+            abilities: DBLayerJson::requireStringList($row['abilities'] ?? null),
             createdAt: ValueNormalizer::unsignedInt($row['created_at'] ?? null) ?? throw new \RuntimeException('Stored PAT creation time is malformed.'),
             expiresAt: ValueNormalizer::unsignedInt($row['expires_at'] ?? null),
             revokedAt: ValueNormalizer::unsignedInt($row['revoked_at'] ?? null),
@@ -329,6 +329,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     /** @param array<string, mixed> $row */
     private function validTimeline(array $row): bool
     {
-        return $this->validUnsignedFields($row, ['created_at'], ['expires_at', 'revoked_at', 'last_used_at']);
+        return $this->validUnsignedFields($row, ['created_at'], ['expires_at', 'revoked_at', 'last_used_at'])
+            && DBLayerJson::decodeStrictStringList($row['abilities'] ?? null) !== null;
     }
 }

@@ -174,12 +174,18 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             return null;
         }
 
+        $scopes = DBLayerJson::decodeStrictStringList($row['scopes'] ?? null);
+        $audiences = DBLayerJson::decodeStrictStringList($row['audiences'] ?? null);
+        if ($scopes === null || $audiences === null) {
+            return null;
+        }
+
         return new OAuthAuthorizationRecord(
             authorizationId: $authorizationId,
             subject: $subject,
             clientId: $this->string($row['client_id'] ?? ''),
-            scopes: DBLayerJson::decodeStringList($row['scopes'] ?? null),
-            audiences: DBLayerJson::decodeStringList($row['audiences'] ?? null),
+            scopes: $scopes,
+            audiences: $audiences,
             authorizedAt: $this->int($row['created_at'] ?? 0),
             expiresAt: $expiresAt,
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),

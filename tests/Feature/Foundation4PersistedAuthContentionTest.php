@@ -1647,7 +1647,10 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             expect($authorizations->findBound('authorization-1'))->toBeNull()
                 ->and($codes->consume($code, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::INVALID)
                 ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::REVOKED);
-            $authorizationQuery->update(['security_epoch' => 1]);
+            $authorizationQuery->update(['security_epoch' => 1, 'scopes' => '{}']);
+            expect($authorizations->findBound('authorization-1'))->toBeNull()
+                ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::REVOKED);
+            $authorizationQuery->update(['scopes' => json_encode($authorization->scopes, JSON_THROW_ON_ERROR)]);
 
             $codeQuery = $database->table($tables->oauthAuthorizationCodeStates())->where('id', '=', $code->codeId);
             $codeQuery->update(['consumed_at' => 'malformed']);
@@ -1657,7 +1660,9 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
             $refreshQuery = $database->table($tables->oauthRefreshTokens())->where('id', '=', $first->tokenId);
             $refreshQuery->update(['idle_expires_at' => 'malformed']);
             expect($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::INVALID);
-            $refreshQuery->update(['idle_expires_at' => $first->idleExpiresAt]);
+            $refreshQuery->update(['idle_expires_at' => $first->idleExpiresAt, 'audiences' => '{}']);
+            expect($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::INVALID);
+            $refreshQuery->update(['audiences' => json_encode($first->grant->audiences, JSON_THROW_ON_ERROR)]);
             expect($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         }
 

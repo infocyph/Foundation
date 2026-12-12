@@ -180,13 +180,17 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
     /** @param array<string, mixed> $row */
     private function mapConsent(array $row): OAuthConsent
     {
+        if (!$this->validUnsignedFields($row, ['granted_at'], ['revoked_at'])) {
+            throw new \RuntimeException('Stored OAuth consent timeline is malformed.');
+        }
+
         return new OAuthConsent(
             id: $this->string($row['id'] ?? ''),
             accountId: $this->string($row['account_id'] ?? ''),
             clientId: $this->string($row['client_id'] ?? ''),
             scopeFingerprint: $this->string($row['scope_fingerprint'] ?? ''),
-            scopes: DBLayerJson::decodeStringList($row['scopes'] ?? null),
-            audiences: DBLayerJson::decodeStringList($row['audiences'] ?? null),
+            scopes: DBLayerJson::requireStringList($row['scopes'] ?? null),
+            audiences: DBLayerJson::requireStringList($row['audiences'] ?? null),
             grantedAt: $this->int($row['granted_at'] ?? 0),
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),

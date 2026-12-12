@@ -103,7 +103,10 @@ it('uses Epicrypt PATs with authoritative serialized DB state and never persists
             $query->update(['security_epoch' => 1, 'expires_at' => 'malformed']);
             expect($store->find($first->record->tokenId))->toBeNull()
                 ->and($store->touch($first->record->tokenId, 'account-1', time() + 120, 0))->toBeNull();
-            $query->update(['expires_at' => $first->record->expiresAt]);
+            $query->update(['expires_at' => $first->record->expiresAt, 'abilities' => '["orders.read",1]']);
+            expect($store->find($first->record->tokenId))->toBeNull()
+                ->and($store->touch($first->record->tokenId, 'account-1', time() + 120, 0))->toBeNull();
+            $query->update(['abilities' => '["orders.read"]']);
             expect($tokens->verify($first->token)->accepted())->toBeTrue();
 
             $revoked = $tokens->revoke($first->record->tokenId, 'account-1');

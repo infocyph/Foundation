@@ -325,6 +325,9 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      */
     private function mapClient(array $row): OAuthClient
     {
+        if (!$this->validUnsignedFields($row, ['created_at', 'updated_at'], ['disabled_at'])) {
+            throw new \RuntimeException('Stored OAuth client timeline is malformed.');
+        }
         $type = OAuthClientType::tryFrom($this->string($row['client_type'] ?? ''));
         $method = OAuthClientAuthenticationMethod::tryFrom($this->string($row['auth_method'] ?? ''));
         if (!$type instanceof OAuthClientType || !$method instanceof OAuthClientAuthenticationMethod) {
@@ -332,7 +335,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
         }
 
         $grants = [];
-        foreach (DBLayerJson::decodeStringList($row['grants'] ?? null) as $value) {
+        foreach (DBLayerJson::requireStringList($row['grants'] ?? null) as $value) {
             $grant = OAuthGrantType::tryFrom($value);
             if (!$grant instanceof OAuthGrantType) {
                 throw new \RuntimeException('Stored OAuth client grant policy is invalid.');
@@ -347,7 +350,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
             authenticationMethod: $method,
             secretHash: $this->stringOrNull($row['secret_hash'] ?? null),
             grants: $grants,
-            audiences: DBLayerJson::decodeStringList($row['audiences'] ?? null),
+            audiences: DBLayerJson::requireStringList($row['audiences'] ?? null),
             enabled: $this->truthy($row['enabled'] ?? false),
             createdAt: $this->int($row['created_at'] ?? 0),
             updatedAt: $this->int($row['updated_at'] ?? 0),
