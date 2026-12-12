@@ -58,3 +58,17 @@ it('rejects non-list global middleware configurations before registration', func
     expect(fn() => new MiddlewareConfigValidator($config)->validate())
         ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'must be a middleware list');
 });
+
+it('does not silently omit enabled cookie encryption without a key', function (): void {
+    $config = new ConfigRepository(['router' => ['middleware' => [
+        'globals' => ['pre' => ['cookie_encryption']],
+    ]]]);
+    $factory = new WebrickMiddlewareFactory(new RuntimeStateContainer([]), $config, new NullLogger());
+
+    expect(fn() => $factory->preGlobal())->toThrow(\InvalidArgumentException::class, 'requires an encryption key');
+
+    $disabled = new ConfigRepository(['router' => ['middleware' => [
+        'globals' => ['pre' => [['driver' => 'cookie_encryption', 'enabled' => false]]],
+    ]]]);
+    expect(new WebrickMiddlewareFactory(new RuntimeStateContainer([]), $disabled, new NullLogger())->preGlobal())->toBe([]);
+});

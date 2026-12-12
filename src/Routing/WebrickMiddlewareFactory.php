@@ -159,7 +159,7 @@ final readonly class WebrickMiddlewareFactory
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
      */
-    private function cookieEncryption(array $definition): ?CookieEncryptionMiddleware
+    private function cookieEncryption(array $definition): CookieEncryptionMiddleware
     {
         $keys = ValueNormalizer::stringList($definition['keys'] ?? []);
         $key = ValueNormalizer::nullableString($definition['key'] ?? null);
@@ -169,7 +169,7 @@ final readonly class WebrickMiddlewareFactory
         }
 
         if ($keys === []) {
-            return null;
+            throw new \InvalidArgumentException('Enabled cookie encryption middleware requires an encryption key.');
         }
 
         return new CookieEncryptionMiddleware(
