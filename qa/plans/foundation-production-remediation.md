@@ -3238,3 +3238,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS38a — require complete generated artifact staging
 
 - Full contents reviewed: src/Generator/ArtifactGenerator.php. DATA/OPS: generator previously accepted a short file_put_contents result and left failed staged writes outside cleanup; require exact byte count inside existing try/finally before rename. Preserve existing overwrite policy and path containment; generator is an administrative trusted-directory operation. Concurrent no-force create, symlink-parent mkdir side effects, and reserved PHP identifiers remain follow-ups. No fault-injection test added; hosted acceptance required. 1 additional baseline files; total 421/1,115, 694 remaining. Production correction; no dependency or gate changes. Exact-head hosted acceptance pending.
+
+### FS33c — review native notification integration evidence
+
+- Full contents reviewed: tests/Feature/NativeNotificationOwnerTest.php. Existing fixture covers compiled native factory registration and per-execution cancellation/reset. It does not cover generic dispatcher invalid keys, fake notification routing or native recipient replacement; retain those follow-ups. No test behavior change. 1 additional baseline files; total 422/1,115, 693 remaining. Review-only batch; no dependency or gate changes. Exact-head hosted acceptance pending.
