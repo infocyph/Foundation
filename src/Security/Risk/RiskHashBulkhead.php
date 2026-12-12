@@ -91,17 +91,22 @@ final readonly class RiskHashBulkhead
      * Release only the matching owner, and only after work has actually ended.
      * A stale token cannot release a newer owner's slot.
      *
-     * @param array{slot:int,owner:string} $lease
+     * @param array<array-key,mixed> $lease
      */
     public function release(#[\SensitiveParameter] array $lease): bool
     {
-        $key = $this->slots[$lease['slot']] ?? null;
-        if ($key === null || preg_match('/\A[a-f0-9]{64}\z/D', $lease['owner']) !== 1) {
+        $slot = $lease['slot'] ?? null;
+        $owner = $lease['owner'] ?? null;
+        if (!is_int($slot) || !is_string($owner) || preg_match('/\A[a-f0-9]{64}\z/D', $owner) !== 1) {
+            return false;
+        }
+        $key = $this->slots[$slot] ?? null;
+        if ($key === null) {
             return false;
         }
 
         try {
-            return $this->authority->atomic->compareAndSet($key, $lease['owner'], self::FREE);
+            return $this->authority->atomic->compareAndSet($key, $owner, self::FREE);
         } catch (CacheException|PoolException) {
             return false;
         }
