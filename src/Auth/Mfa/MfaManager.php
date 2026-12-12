@@ -45,12 +45,15 @@ final readonly class MfaManager
      * @throws \InvalidArgumentException
      * @throws \OverflowException
      */
-    public function activateFactor(string $accountId, string $factorId, array $context = []): MfaEnrollmentResult
+    public function activateFactor(string $accountId, string $factorId, array $context = [], ?int $expectedRevision = null): MfaEnrollmentResult
     {
         $factor = $this->factors->findFactor($accountId, $factorId);
 
-        if ($factor === null) {
+        if ($factor === null || $factor->accountId !== $accountId || $factor->id !== $factorId) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found', context: $context);
+        }
+        if ($expectedRevision !== null && $factor->revision !== $expectedRevision) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_conflict', context: $context);
         }
         if (!$this->isPrimaryFactor($factor)) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_not_activatable', context: $context);

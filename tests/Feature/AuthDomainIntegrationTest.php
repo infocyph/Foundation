@@ -1086,3 +1086,21 @@ it('rejects ambiguous passkey revocation across internal and opaque credential i
             ->and($store->findByCredentialId('collision'))->not->toBeNull();
     });
 });
+
+it('does not activate a revised MFA factor using a stale enrollment snapshot', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('mfa-enrollment-cas@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $mfa = $services->mfa();
+        $factor = $mfa->enrollFactor($account->id(), MfaFactorType::TOTP, 'Primary')->factor;
+        \PHPUnit\Framework\Assert::assertNotNull($factor);
+        $store = $app->make(\Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface::class);
+        $updated = $factor->withMetadata(['changed' => true]);
+        expect($store->compareAndSwap($factor, $updated))->toBeTrue()
+            ->and($mfa->activateFactor($account->id(), $factor->id, expectedRevision: $factor->revision)->successful())->toBeFalse()
+            ->and($store->findFactor($account->id(), $factor->id)?->enabled)->toBeFalse()
+            ->and($mfa->activateFactor($account->id(), $factor->id, expectedRevision: $updated->revision)->successful())->toBeTrue();
+    });
+});

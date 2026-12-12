@@ -85,7 +85,7 @@ final readonly class OtpManager
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
         $factor = $this->factors->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
             return $this->missingFactorConfirmation($context);
         }
         if ($factor->type !== MfaFactorType::AOTP->value) {
@@ -115,7 +115,7 @@ final readonly class OtpManager
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
         $factor = $this->factors->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
             return $this->missingFactorConfirmation($context);
         }
         if (!in_array($factor->type, [MfaFactorType::MOBILE_OTP->value, MfaFactorType::TOTP->value], true)) {
@@ -146,7 +146,7 @@ final readonly class OtpManager
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
         $factor = $this->factors->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
             return $this->missingFactorConfirmation($context);
         }
         if ($factor->type !== MfaFactorType::GRID_OTP->value) {
@@ -373,7 +373,7 @@ final readonly class OtpManager
         MfaVerificationResult $verification,
         array $context,
     ): OtpEnrollmentConfirmationResult {
-        if (!$verification->verified) {
+        if (!$verification->verified || $verification->factorId !== $factor->id) {
             return new OtpEnrollmentConfirmationResult(
                 verified: false,
                 activated: false,
@@ -383,18 +383,7 @@ final readonly class OtpManager
                 context: $context,
             );
         }
-        if ($factor->enabled) {
-            return new OtpEnrollmentConfirmationResult(
-                verified: true,
-                activated: true,
-                factor: $factor,
-                verification: $verification,
-                code: 'mfa_factor_already_active',
-                context: $context,
-            );
-        }
-
-        $activation = $this->mfa->activateFactor($accountId, $factor->id, $context);
+        $activation = $this->mfa->activateFactor($accountId, $factor->id, $context, $factor->revision);
 
         return new OtpEnrollmentConfirmationResult(
             verified: true,
@@ -411,7 +400,8 @@ final readonly class OtpManager
     {
         $factor = $this->factors->findFactor($accountId, $factorId);
 
-        return $factor instanceof MfaFactor && $factor->type === $type->value && $factor->enabled
+        return $factor instanceof MfaFactor && $factor->accountId === $accountId && $factor->id === $factorId
+            && $factor->type === $type->value && $factor->enabled
             ? $factor
             : null;
     }
@@ -452,7 +442,7 @@ final readonly class OtpManager
     private function requireFactor(string $accountId, string $factorId, MfaFactorType $type): MfaFactor
     {
         $factor = $this->factors->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
             throw new \InvalidArgumentException('MFA factor was not found for the requested account.');
         }
         if ($factor->type !== $type->value) {
