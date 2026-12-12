@@ -1754,6 +1754,11 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
         expect($factors->findFactor('mfa-enroll-owner', $failed->id))->toBeNull()
             ->and($factors->findForAccount('mfa-enroll-owner'))->toHaveCount(2)
             ->and($recovery->verify('mfa-enroll-owner', $result->recoveryCodes[0], 1)->verified)->toBeTrue();
+        $accounts->updatePasswordHash('mfa-enroll-owner', 'reset');
+        expect($factors->activateForAccount($enrolled, 1, $accounts))->toBeFalse()
+            ->and($factors->findFactor('mfa-enroll-owner', $enrolled->id)?->enabled)->toBeFalse()
+            ->and($factors->activateForAccount($enrolled, 2, $accounts))->toBeTrue()
+            ->and($factors->findFactor('mfa-enroll-owner', $enrolled->id)?->enabled)->toBeTrue();
 
 
         $database->transaction(function () use ($factors, $passkeys, $factor, $credential, $updatedFactor, $updatedCredential): void {

@@ -1102,6 +1102,8 @@ it('does not activate a revised MFA factor using a stale enrollment snapshot', f
             ->and($mfa->activateFactor($account->id(), $factor->id, expectedRevision: $factor->revision)->successful())->toBeFalse()
             ->and($store->findFactor($account->id(), $factor->id)?->enabled)->toBeFalse()
             ->and($mfa->activateFactor($account->id(), $factor->id, expectedRevision: $updated->revision)->successful())->toBeTrue();
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->updatePasswordHash($account->id(), 'reset');
+        expect($mfa->activateFactor($account->id(), $factor->id, expectedEpoch: $account->securityEpoch())->successful())->toBeFalse();
     });
 });
 

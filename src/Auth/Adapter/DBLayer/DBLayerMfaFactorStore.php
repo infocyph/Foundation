@@ -28,6 +28,33 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
         parent::__construct($services, $tables, $connection);
     }
 
+    /** @throws \Throwable */
+    public function activateForAccount(MfaFactor $expected, int $securityEpoch, AccountProviderInterface $accounts): bool
+    {
+        $connection = $this->accountConnection($accounts);
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('MFA activation requires a fresh owning transaction.');
+        }
+
+        return $connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch): bool {
+            if (!$this->lockEnrollmentAccount($transaction, $expected->accountId, $securityEpoch)) {
+                return false;
+            }
+            if (!$expected->enabled) {
+                return $this->compareAndSwap($expected, $expected->activated());
+            }
+            $row = $transaction->table($this->table('mfaFactors'))
+                ->where('id', '=', $expected->id)->where('removed', '=', false)->lockForUpdate()->first();
+
+            return $row !== null && ($row['id'] ?? null) === $expected->id
+                && ($row['account_id'] ?? null) === $expected->accountId
+                && ($row['type'] ?? null) === $expected->type
+                && ValueNormalizer::unsignedInt($row['created_at'] ?? null) === $expected->createdAt
+                && ValueNormalizer::unsignedInt($row['revision'] ?? null) === $expected->revision
+                && $this->truthy($row['enabled'] ?? false);
+        }) === true;
+    }
+
     /**
      * @throws \Throwable
      */
@@ -94,12 +121,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
         }
 
         $result = $connection->transaction(function (Connection $transaction) use ($factor, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
-            $account = $transaction->table($this->table('accounts'))
-                ->where('id', '=', $factor->accountId)->lockForUpdate()->first();
-            if ($account === null || ($account['id'] ?? null) !== $factor->accountId
-                || $securityEpoch < 1 || $this->epoch($account['security_epoch'] ?? null) !== $securityEpoch
-                || !in_array($account['status'] ?? null, [AccountStatus::ACTIVE->value, AccountStatus::MFA_ENROLLMENT_REQUIRED->value], true)
-            ) {
+            if (!$this->lockEnrollmentAccount($transaction, $factor->accountId, $securityEpoch)) {
                 return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid');
             }
             if (!$this->compareAndSwap(null, $factor)) {
@@ -194,6 +216,17 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     public function save(MfaFactor $factor): void
     {
         $this->insertRecord('mfaFactors', $this->record($factor));
+    }
+
+    /** @throws \Throwable */
+    private function lockEnrollmentAccount(Connection $connection, string $accountId, int $securityEpoch): bool
+    {
+        $row = $connection->table($this->table('accounts'))
+            ->where('id', '=', $accountId)->lockForUpdate()->first();
+
+        return $row !== null && ($row['id'] ?? null) === $accountId && $securityEpoch > 0
+            && $this->epoch($row['security_epoch'] ?? null) === $securityEpoch
+            && in_array($row['status'] ?? null, [AccountStatus::ACTIVE->value, AccountStatus::MFA_ENROLLMENT_REQUIRED->value], true);
     }
 
     /**

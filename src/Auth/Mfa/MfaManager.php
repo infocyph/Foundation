@@ -44,12 +44,12 @@ final readonly class MfaManager
 
     /**
      * @param array<string, mixed> $context
-     * @throws \InvalidArgumentException
-     * @throws \OverflowException
+     * @throws \Throwable
      */
-    public function activateFactor(string $accountId, string $factorId, array $context = [], ?int $expectedRevision = null): MfaEnrollmentResult
+    public function activateFactor(string $accountId, string $factorId, array $context = [], ?int $expectedRevision = null, ?int $expectedEpoch = null): MfaEnrollmentResult
     {
-        if ($this->enrollmentEpoch($accountId) === null) {
+        $epoch = $this->enrollmentEpoch($accountId);
+        if ($epoch === null || ($expectedEpoch !== null && $epoch !== $expectedEpoch)) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
         }
         $factor = $this->ownedFactor($accountId, $factorId);
@@ -63,12 +63,8 @@ final readonly class MfaManager
         if (!$this->isPrimaryFactor($factor)) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_not_activatable', context: $context);
         }
-        if ($factor->enabled) {
-            return new MfaEnrollmentResult(MfaStatus::ACTIVATED, $factor, code: 'mfa_factor_already_active', context: $context);
-        }
-
-        $enabledFactor = $factor->activated();
-        if (!$this->factors->compareAndSwap($factor, $enabledFactor)) {
+        $enabledFactor = $factor->enabled ? $factor : $factor->activated();
+        if (!$this->activateForEpoch($factor, $enabledFactor, $epoch)) {
             return new MfaEnrollmentResult(
                 MfaStatus::INVALID,
                 $factor,
@@ -77,7 +73,12 @@ final readonly class MfaManager
             );
         }
 
-        return new MfaEnrollmentResult(MfaStatus::ACTIVATED, $enabledFactor, code: 'mfa_factor_activated', context: $context);
+        return new MfaEnrollmentResult(
+            MfaStatus::ACTIVATED,
+            $enabledFactor,
+            code: $factor->enabled ? 'mfa_factor_already_active' : 'mfa_factor_activated',
+            context: $context,
+        );
     }
 
     /**
@@ -144,6 +145,16 @@ final readonly class MfaManager
             'mfa_factor_enrolled',
             $safeContext,
         );
+    }
+
+    /** @internal Capture the eligible account epoch before native enrollment proof verification. */
+    public function enrollmentEpoch(string $accountId): ?int
+    {
+        $account = $this->accounts->findById($accountId);
+
+        return $account !== null && $account->id() === $accountId && $account->securityEpoch() > 0
+            && in_array($account->status(), [AccountStatus::ACTIVE, AccountStatus::MFA_ENROLLMENT_REQUIRED], true)
+            ? $account->securityEpoch() : null;
     }
 
     public function isSatisfied(AuthSession $session): bool
@@ -363,6 +374,21 @@ final readonly class MfaManager
         return $current !== null && $current->matchesCredential($session) ? $session->securityEpoch : null;
     }
 
+    /** @throws \Throwable */
+    private function activateForEpoch(MfaFactor $factor, MfaFactor $updated, int $securityEpoch): bool
+    {
+        if ($this->factors instanceof DBLayerMfaFactorStore) {
+            return $this->factors->activateForAccount($factor, $securityEpoch, $this->accounts);
+        }
+        if ($this->enrollmentEpoch($factor->accountId) !== $securityEpoch) {
+            return false;
+        }
+
+        return $factor->enabled
+            ? $this->ownedFactor($factor->accountId, $factor->id) == $factor
+            : $this->factors->compareAndSwap($factor, $updated);
+    }
+
     private function activeChallengeFactor(MfaChallenge $challenge): ?MfaFactor
     {
         if ($challenge->factorId === null) {
@@ -408,15 +434,6 @@ final readonly class MfaManager
 
         return $account !== null && $account->id() === $accountId && $account->status() === AccountStatus::ACTIVE
             && $account->securityEpoch() > 0 ? $account->securityEpoch() : null;
-    }
-
-    private function enrollmentEpoch(string $accountId): ?int
-    {
-        $account = $this->accounts->findById($accountId);
-
-        return $account !== null && $account->id() === $accountId && $account->securityEpoch() > 0
-            && in_array($account->status(), [AccountStatus::ACTIVE, AccountStatus::MFA_ENROLLMENT_REQUIRED], true)
-            ? $account->securityEpoch() : null;
     }
 
     /**
