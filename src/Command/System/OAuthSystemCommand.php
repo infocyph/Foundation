@@ -162,6 +162,10 @@ final class OAuthSystemCommand extends SystemCommand
             throw new \InvalidArgumentException('--type must be public or confidential.');
         }
 
+        if ($type === OAuthClientType::Confidential && $this->io()->quiet()) {
+            throw new \InvalidArgumentException('Confidential client creation requires output for its one-time secret.');
+        }
+
         $grants = array_map($this->grant(...), $this->values('grant'));
         if ($grants === []) {
             throw new \InvalidArgumentException('At least one --grant option is required.');
@@ -188,7 +192,7 @@ final class OAuthSystemCommand extends SystemCommand
             $data,
             $registration->secret === null
                 ? sprintf('OAuth public client created: %s', $registration->client->clientId)
-                : sprintf('OAuth confidential client created: %s. The returned client secret is shown once.', $registration->client->clientId),
+                : null,
         );
     }
 
@@ -231,13 +235,14 @@ final class OAuthSystemCommand extends SystemCommand
      */
     private function clientRotateSecret(): int
     {
+        if ($this->io()->quiet()) {
+            throw new \InvalidArgumentException('Client secret rotation requires output for its one-time secret.');
+        }
+
         $clientId = $this->requiredArgument();
         $secret = $this->clients()->rotateSecret($clientId);
 
-        return $this->emit(
-            ['client_id' => $clientId, 'client_secret' => $secret, 'secret_display' => 'one-time'],
-            sprintf('OAuth client secret rotated for %s. The returned secret is shown once.', $clientId),
-        );
+        return $this->emit(['client_id' => $clientId, 'client_secret' => $secret, 'secret_display' => 'one-time']);
     }
 
     /**

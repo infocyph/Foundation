@@ -3421,3 +3421,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40ea — Preserve command canonical-name and alias invariant
 
 - TYPE/STRUCT: alias() rejected the canonical name, but name() could later set a previously registered alias as the canonical name, creating a contradictory descriptor and a manifest that fails round-trip. Reject that mutation before assignment and test preservation of the prior definition. Broader post-registration definition ownership remains open. No additional baseline coverage; 480/1,115, 635 remaining. No dependencies/gate changes; hosted acceptance pending.
+
+### FS40ra — Preserve one-time OAuth CLI credential output
+
+- SEC/OBS: human-mode confidential client creation and rotation now emit their existing structured one-time credential payload rather than a message that omits the secret. Reject quiet/silent credential-producing operations before mutation; public client creation remains unchanged. Extend native CLI regression to exercise non-machine output and quiet rejection. No additional baseline coverage; 480/1,115, 635 remaining. No dependency/gate changes. Hosted acceptance pending.
