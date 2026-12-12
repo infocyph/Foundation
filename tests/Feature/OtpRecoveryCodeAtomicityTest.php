@@ -249,3 +249,15 @@ it('rejects invalid recovery timestamps and reserved factor identity without mut
         ->and(fn() => $codes->consume('account:owner', $digest, $issued))->toThrow(RuntimeException::class, 'factor identity')
         ->and($factors->findFactor('owner', $id))->toBe($wrong);
 });
+
+it('rejects oversized recovery generations without replacing valid recovery state', function (): void {
+    $factors = new InMemoryMfaFactorStore();
+    $codes = new OtpRecoveryCodeStore($factors);
+    $issued = new DateTimeImmutable('@1700000000');
+    $digest = hash('sha256', 'valid-recovery');
+    $codes->replace('account:owner', [$digest], $issued);
+    $oversized = array_map(static fn(int $index): string => hash('sha256', (string) $index), range(1, 101));
+    expect(fn() => $codes->replace('account:owner', $oversized, $issued))->toThrow(RuntimeException::class, 'supported code count')
+        ->and($codes->metadata('account:owner'))->toMatchArray(['total' => 1, 'remaining' => 1])
+        ->and($codes->consume('account:owner', $digest, $issued)['consumed'])->toBeTrue();
+});

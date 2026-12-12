@@ -13,5 +13,5 @@ interface RecoveryCodeServiceInterface
      */
     public function generate(string $accountId, int $count = 0): array;
 
-    public function verify(string $accountId, string $code): RecoveryCodeVerificationResult;
+    public function verify(string $accountId, #[\SensitiveParameter] string $code): RecoveryCodeVerificationResult;
 }

@@ -22,6 +22,8 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
 {
     private const int MAX_CAS_ATTEMPTS = 5;
 
+    private const int MAX_CODE_COUNT = 100;
+
     private const string METADATA_KEY = 'otp_recovery';
 
     public function __construct(private MfaFactorCompareAndSwapStoreInterface $factors) {}
@@ -32,7 +34,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
      * @throws \LogicException
      */
     #[\Override]
-    public function consume(string $binding, string $hashedCode, DateTimeImmutable $usedAt): array
+    public function consume(string $binding, #[\SensitiveParameter] string $hashedCode, DateTimeImmutable $usedAt): array
     {
         $accountId = $this->accountId($binding);
         if ($usedAt->getTimestamp() < 0) {
@@ -104,7 +106,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
      * @throws \LogicException
      */
     #[\Override]
-    public function replace(string $binding, array $hashedCodes, DateTimeImmutable $issuedAt): array
+    public function replace(string $binding, #[\SensitiveParameter] array $hashedCodes, DateTimeImmutable $issuedAt): array
     {
         $accountId = $this->accountId($binding);
         if ($issuedAt->getTimestamp() < 0) {
@@ -166,7 +168,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     }
 
     /** @param list<string> $hashes */
-    private function digestIndex(array $hashes, string $candidate): ?int
+    private function digestIndex(array $hashes, #[\SensitiveParameter] string $candidate): ?int
     {
         foreach ($hashes as $index => $hash) {
             if (hash_equals($hash, $candidate)) {
@@ -205,6 +207,10 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
      */
     private function hashes(array $hashes): array
     {
+        if (count($hashes) > self::MAX_CODE_COUNT) {
+            throw new RuntimeException('OTP recovery state exceeds the supported code count.');
+        }
+
         $validated = [];
         foreach ($hashes as $hash) {
             if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
@@ -244,7 +250,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         $total = $stored['total'] ?? null;
         $issuedAt = $stored['issued_at'] ?? null;
         $lastUsedAt = $stored['last_used_at'] ?? null;
-        if (!is_int($total) || $total < count($hashes) || !is_int($issuedAt) || $issuedAt < 0) {
+        if (!is_int($total) || $total < count($hashes) || $total > self::MAX_CODE_COUNT || !is_int($issuedAt) || $issuedAt < 0) {
             throw new RuntimeException('Stored OTP recovery metadata is malformed.');
         }
         if ($lastUsedAt !== null && (!is_int($lastUsedAt) || $lastUsedAt < 0)) {

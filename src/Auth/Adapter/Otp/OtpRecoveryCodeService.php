@@ -45,7 +45,7 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
      * @throws \RuntimeException
      */
     #[\Override]
-    public function verify(string $accountId, string $code): RecoveryCodeVerificationResult
+    public function verify(string $accountId, #[\SensitiveParameter] string $code): RecoveryCodeVerificationResult
     {
         RunwireState::checkpoint(CacheRunwire::current());
 
