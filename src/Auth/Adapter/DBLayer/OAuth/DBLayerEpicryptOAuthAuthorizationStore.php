@@ -170,7 +170,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
 
         $subject = $this->stringOrNull($row['account_id'] ?? null);
         $expiresAt = $this->intOrNull($row['expires_at'] ?? null);
-        if ($subject === null || $expiresAt === null) {
+        if ($subject === null || $expiresAt === null || !$this->validUnsignedFields($row, ['created_at', 'expires_at'], ['revoked_at'])) {
             return null;
         }
 

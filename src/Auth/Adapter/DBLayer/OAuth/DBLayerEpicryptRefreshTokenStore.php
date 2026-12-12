@@ -42,7 +42,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
     public function inspect(#[\SensitiveParameter] RefreshTokenRecord $record, int $now): RefreshTokenInspectionStatus
     {
         $row = $this->findRow($this->connection(), $record->tokenId);
-        if ($row === null) {
+        if ($row === null || !$this->validTokenTimeline($row)) {
             return RefreshTokenInspectionStatus::INVALID;
         }
         $stored = $this->mapRecord($row);
@@ -239,6 +239,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             && ($authorization['account_id'] ?? null) === $grant->subject
             && ($authorization['client_id'] ?? null) === $grant->clientId
             && ($authorization['revoked_at'] ?? null) === null
+            && $this->validUnsignedFields($authorization, ['created_at', 'expires_at'])
             && $this->int($authorization['created_at'] ?? null) <= $now
             && $this->int($authorization['expires_at'] ?? null) >= $grant->expiresAt
             && $grant->expiresAt > $now
@@ -374,7 +375,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         }
 
         $row = $this->findRow($transaction, $current->tokenId, true);
-        if ($row === null) {
+        if ($row === null || !$this->validTokenTimeline($row)) {
             return RefreshTokenRotationStatus::INVALID;
         }
 
@@ -417,6 +418,12 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         }
 
         return RefreshTokenRotationStatus::ROTATED;
+    }
+
+    /** @param array<string, mixed> $row */
+    private function validTokenTimeline(array $row): bool
+    {
+        return $this->validUnsignedFields($row, ['expires_at', 'issued_at', 'idle_expires_at'], ['family_revoked_at', 'revoked_at', 'rotated_at']);
     }
 
     /**

@@ -3044,3 +3044,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS23a — Reject corrupt PAT epoch and timeline state (implemented; hosted QA pending)
 
 - Introduce shared canonical unsigned-field validation in the existing DBLayer base; PAT authentication and usage reject invalid persisted timestamps rather than coercing them to valid or absent values. Administrative mapping fails closed on malformed timeline, preserving explicit repair requirements. Add SQLite fractional epoch and malformed expiry rejection with canonical repair control. No new classes/dependencies/gates; exact-head hosted acceptance pending. Review count unchanged (250/1,115).
+
+### FS23b — Fail closed on malformed persisted OAuth lifecycle state (implemented; hosted QA pending)
+
+- Reuse canonical unsigned validation at authorization-code consume, authorization mapping, refresh inspection/rotation/grant eligibility and access-status mapping. Missing/corrupt refresh idle expiry is rejected rather than defaulting to overall expiry. An existing malformed JWT revocation marker remains revoked, never silently reopened. Preserve existing native result status precedence for canonical records and existing persisted digest formats. Add SQLite corruption and repair controls for authorization epoch, consumed-code marker and refresh idle expiry in existing cross-engine fixture. Access-status and replay corruption controls and strict grant JSON integrity remain open. No new classes, dependencies or gates. Hosted QA pending; baseline review count unchanged (250/1,115).

@@ -1641,6 +1641,26 @@ it('keeps native OAuth replay, status and multi-key refresh claims inside the ow
                 ->and($refresh->inspect($second, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE);
         }
 
+        if ($driver === 'sqlite') {
+            $authorizationQuery = $database->table($tables->oauthAuthorizations())->where('id', '=', 'authorization-1');
+            $authorizationQuery->update(['security_epoch' => 1.5]);
+            expect($authorizations->findBound('authorization-1'))->toBeNull()
+                ->and($codes->consume($code, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::INVALID)
+                ->and($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::REVOKED);
+            $authorizationQuery->update(['security_epoch' => 1]);
+
+            $codeQuery = $database->table($tables->oauthAuthorizationCodeStates())->where('id', '=', $code->codeId);
+            $codeQuery->update(['consumed_at' => 'malformed']);
+            expect($codes->consume($code, 1_700_000_003))->toBe(AuthorizationCodeConsumeStatus::INVALID);
+            $codeQuery->update(['consumed_at' => null]);
+
+            $refreshQuery = $database->table($tables->oauthRefreshTokens())->where('id', '=', $first->tokenId);
+            $refreshQuery->update(['idle_expires_at' => 'malformed']);
+            expect($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::INVALID);
+            $refreshQuery->update(['idle_expires_at' => $first->idleExpiresAt]);
+            expect($refresh->inspect($first, 1_700_000_003))->toBe(RefreshTokenInspectionStatus::ACTIVE);
+        }
+
         $successor = new RefreshTokenRecord(str_repeat('E', 32), $first->familyId, $grant, 1_700_000_003, 1_700_000_099);
         expect($refresh->rotate($first, $successor, 'client', null, 1_700_000_003))->toBe(RefreshTokenRotationStatus::ROTATED)
             ->and($refresh->inspect($first, 1_700_000_004))->toBe(RefreshTokenInspectionStatus::CONSUMED)

@@ -59,13 +59,13 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
     private function consumeTransaction(Connection $transaction, #[\SensitiveParameter] AuthorizationCodeRecord $record, int $now, ?array $expected): AuthorizationCodeConsumeStatus
     {
         $authorization = $this->lockOAuthAuthorization($transaction, $record->authorizationId, $expected);
-        if ($authorization === null) {
+        if ($authorization === null || !$this->validUnsignedFields($authorization, ['expires_at'])) {
             return AuthorizationCodeConsumeStatus::INVALID;
         }
 
         $table = $this->table('oauthAuthorizationCodeStates');
         $row = $transaction->table($table)->where('id', '=', $record->codeId)->lockForUpdate()->first();
-        if ($row === null) {
+        if ($row === null || !$this->validUnsignedFields($row, ['expires_at'], ['consumed_at'])) {
             return AuthorizationCodeConsumeStatus::INVALID;
         }
 

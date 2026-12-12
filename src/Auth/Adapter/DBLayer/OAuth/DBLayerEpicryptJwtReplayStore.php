@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth;
 
 use Infocyph\Epicrypt\Token\Jwt\JwtReplayStoreInterface;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implements JwtReplayStoreInterface
 {
@@ -42,7 +43,13 @@ final readonly class DBLayerEpicryptJwtReplayStore extends DBLayerStore implemen
             ->where('id', '=', $this->id($namespace, $tokenId))
             ->first();
 
-        return $row !== null && $this->int($row['expires_at'] ?? 0) === $expiresAt;
+        if ($row === null) {
+            return false;
+        }
+        $stored = ValueNormalizer::unsignedInt($row['expires_at'] ?? null);
+
+        // A corrupt existing revocation marker must never reopen a token.
+        return $stored === null || $stored === $expiresAt;
     }
 
     /** @throws \InvalidArgumentException */

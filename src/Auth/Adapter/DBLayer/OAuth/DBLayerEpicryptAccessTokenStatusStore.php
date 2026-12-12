@@ -100,6 +100,10 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
             return null;
         }
 
+        if (!$this->validUnsignedFields($row, ['expires_at'], ['revoked_at'])) {
+            throw new \RuntimeException('Stored OAuth access-token status timeline is malformed.');
+        }
+
         return new OAuthAccessTokenStatusRecord(
             issuer: $issuer,
             tokenId: $tokenId,
