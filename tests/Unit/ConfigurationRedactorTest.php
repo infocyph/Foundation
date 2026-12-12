@@ -61,3 +61,16 @@ it('redacts directly selected nested credentials and credential-bearing resource
             'ordinary' => ['value' => 'visible'],
         ]);
 });
+
+it('projects non-serializable diagnostic values without exposing resource handles', function (): void {
+    $resource = fopen('php://memory', 'w+');
+    \PHPUnit\Framework\Assert::assertIsResource($resource);
+
+    try {
+        $redactor = new ConfigurationRedactor();
+        expect($redactor->redact(['handle' => $resource, 'object' => new \stdClass(), 'ordinary' => 12]))
+            ->toBe(['handle' => '[RESOURCE]', 'object' => ['class' => \stdClass::class], 'ordinary' => 12]);
+    } finally {
+        fclose($resource);
+    }
+});

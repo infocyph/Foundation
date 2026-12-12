@@ -12,13 +12,18 @@ final readonly class ConfigurationRedactor
         'password', 'passwords', 'private', 'secret', 'secrets', 'token', 'tokens',
     ];
 
-    public function redact(mixed $value, ?string $key = null): mixed
+    /** @return array<array-key,mixed>|bool|float|int|string|null */
+    public function redact(mixed $value, ?string $key = null): array|bool|float|int|string|null
     {
         if ($key !== null && $this->sensitive($key)) {
             return '[REDACTED]';
         }
         if (!is_array($value)) {
-            return is_object($value) ? ['class' => $value::class] : $value;
+            return match (true) {
+                is_object($value) => ['class' => $value::class],
+                is_scalar($value), $value === null => $value,
+                default => '[RESOURCE]',
+            };
         }
 
         $redacted = [];
