@@ -3650,3 +3650,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Fixtures/risk_provider_qualification.sh` (input blob `1beb629b407e760674a868d3a991eb806aa3ad82`).
 - SEC-01 / DATA-03 / OPS-05: retain namespace preconditions, exact peer request counts, negative redirect assertion, certificate and deadline/cancellation controls, bounded readiness loop and EXIT cleanup. Verify externally that workflow creates fresh network namespace; successful shell fixture is not general production network certification. Review-only. 1 additional baseline file; total 577/1,115, 538 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS51c — Bound risk host fixture accumulation before copying chunks
+
+- Reviewed `tests/Fixtures/risk_host_protocols.py` (input blob `4a151ef67cfb9168f1d802b41c50d68b6fe218c8`).
+- MEM-05 / DATA-05 / COMPAT-02: check remaining allowed bytes before extending body buffer, preserving 8 KiB limit, exact TLS H1/H2 negotiation, protected FPM status/cache policy, native ordinary-route PID and request identity, five-second client timeout. Avoid an unnecessary oversize copy; transport still owns allocation of each yielded chunk. No production change or throughput claim. 1 additional baseline file; total 578/1,115, 537 remaining. Hosted verification pending. No dependency changes or gate relaxation.

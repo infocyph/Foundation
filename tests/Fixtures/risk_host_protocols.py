@@ -39,9 +39,9 @@ def main():
                         raise RuntimeError(f"Expected {protocol}; negotiated {response.http_version}")
                     body = bytearray()
                     for chunk in response.iter_bytes():
-                        body.extend(chunk)
-                        if len(body) > MAX_BODY:
+                        if len(chunk) > MAX_BODY - len(body):
                             raise RuntimeError("Response exceeds fixture bound")
+                        body.extend(chunk)
                     results.append(verify(protocol, path, expected, response.status_code,
                                           response.headers, bytes(body)))
     Path(evidence).write_text(json.dumps(results, indent=2) + "\n")
