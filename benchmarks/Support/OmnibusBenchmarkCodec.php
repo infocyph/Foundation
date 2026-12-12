@@ -20,7 +20,7 @@ final readonly class OmnibusBenchmarkCodec implements MessageCodec
     #[\Override]
     public function decode(array $payload): object
     {
-        $value = $payload['value'] ?? '';
+        $value = $payload['value'] ?? null;
         if (!is_string($value)) {
             throw new \InvalidArgumentException('Benchmark message value must be a string.');
         }

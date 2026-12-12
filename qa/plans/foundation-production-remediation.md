@@ -3541,3 +3541,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS46ca — Validate representative benchmark inputs
 
 - PERF/CONFIG: preserve explicitly requested zero warmup, reject malformed, overflowing and below-minimum integer settings before benchmark setup, and treat only absent/empty output as default. No benchmark run or performance claim. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS46ba — Reject missing benchmark message values
+
+- DATA/PERF: benchmark-only Omnibus codec rejects absent values rather than converting malformed persisted input into a successful empty message; explicit empty strings remain valid. No change to production serialization. No additional baseline credit; 540/1,115, 575 remaining. Hosted verification pending.
