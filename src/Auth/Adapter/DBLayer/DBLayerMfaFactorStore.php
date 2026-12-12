@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
+use Infocyph\Foundation\Auth\Mfa\MfaStatus;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Psr\Container\ContainerInterface;
@@ -73,6 +78,44 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
                 ->where('removed', '=', false)
                 ->update($record) === 1;
         }, 3) === true;
+    }
+
+    /** @throws \Throwable */
+    public function enrollForAccount(
+        MfaFactor $factor,
+        int $securityEpoch,
+        AccountProviderInterface $accounts,
+        OtpRecoveryCodeService $recovery,
+        int $count,
+    ): MfaEnrollmentResult {
+        $connection = $this->accountConnection($accounts);
+        if (!$recovery->usesFactorStore($this) || $connection->transactionLevel() !== 0) {
+            throw new \LogicException('MFA enrollment requires a fresh transaction with its own recovery storage.');
+        }
+
+        $result = $connection->transaction(function (Connection $transaction) use ($factor, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
+            $account = $transaction->table($this->table('accounts'))
+                ->where('id', '=', $factor->accountId)->lockForUpdate()->first();
+            if ($account === null || ($account['id'] ?? null) !== $factor->accountId
+                || $securityEpoch < 1 || $this->epoch($account['security_epoch'] ?? null) !== $securityEpoch
+                || !in_array($account['status'] ?? null, [AccountStatus::ACTIVE->value, AccountStatus::MFA_ENROLLMENT_REQUIRED->value], true)
+            ) {
+                return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid');
+            }
+            if (!$this->compareAndSwap(null, $factor)) {
+                return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_conflict');
+            }
+
+            return new MfaEnrollmentResult(
+                MfaStatus::ENROLLED,
+                $factor,
+                $recovery->generate($factor->accountId, $count, $securityEpoch),
+                'mfa_factor_enrolled',
+            );
+        });
+
+        return $result instanceof MfaEnrollmentResult
+            ? $result : throw new \LogicException('Invalid MFA enrollment transaction result.');
     }
 
     /**

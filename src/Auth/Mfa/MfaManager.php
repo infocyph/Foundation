@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Mfa;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager;
@@ -80,7 +82,7 @@ final readonly class MfaManager
 
     /**
      * @param array<string, mixed> $metadata
-     * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     public function enrollFactor(
         string $accountId,
@@ -118,16 +120,16 @@ final readonly class MfaManager
             metadata: $metadata,
         );
 
-        if (!$this->factors->compareAndSwap(null, $factor)) {
+        $enrollment = $this->persistEnrollment($factor, $securityEpoch, $recoveryCodeCount);
+        if (!$enrollment->successful()) {
             return new MfaEnrollmentResult(
-                MfaStatus::INVALID,
-                $factor,
-                code: 'mfa_factor_conflict',
+                $enrollment->status,
+                $enrollment->factor,
+                code: $enrollment->code,
                 context: $safeContext,
             );
         }
 
-        $recoveryCodes = $this->recoveryCodes->generate($accountId, $recoveryCodeCount, $securityEpoch);
         $this->record(
             AuthEventType::MFA_ENROLLED,
             $accountId,
@@ -138,7 +140,7 @@ final readonly class MfaManager
         return new MfaEnrollmentResult(
             MfaStatus::ENROLLED,
             $factor,
-            $recoveryCodes,
+            $enrollment->recoveryCodes,
             'mfa_factor_enrolled',
             $safeContext,
         );
@@ -461,6 +463,28 @@ final readonly class MfaManager
         $factor = $this->factors->findFactor($accountId, $factorId);
 
         return $factor !== null && $factor->accountId === $accountId && $factor->id === $factorId ? $factor : null;
+    }
+
+    /** @throws \Throwable */
+    private function persistEnrollment(MfaFactor $factor, int $securityEpoch, int $count): MfaEnrollmentResult
+    {
+        if ($this->factors instanceof DBLayerMfaFactorStore) {
+            if (!$this->recoveryCodes instanceof OtpRecoveryCodeService) {
+                throw new \LogicException('Persisted MFA enrollment requires native recovery storage.');
+            }
+
+            return $this->factors->enrollForAccount($factor, $securityEpoch, $this->accounts, $this->recoveryCodes, $count);
+        }
+        if (!$this->factors->compareAndSwap(null, $factor)) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_conflict');
+        }
+
+        return new MfaEnrollmentResult(
+            MfaStatus::ENROLLED,
+            $factor,
+            $this->recoveryCodes->generate($factor->accountId, $count, $securityEpoch),
+            'mfa_factor_enrolled',
+        );
     }
 
     /** @param array<string, mixed> $metadata */

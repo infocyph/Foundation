@@ -1735,6 +1735,27 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
         $updatedFactor = $factor->activated();
         $updatedCredential = $credential->used(1, 101);
 
+        $accounts = new DBLayerAccountStore($services, $tables);
+        $accounts->createIfAbsent(new Account('mfa-enroll-owner', 'mfa-enroll-owner@example.test'));
+        $owner = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeStore($factors);
+        $recovery = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService($owner, str_repeat('k', 32));
+        $enrolled = new MfaFactor('enrollment-primary', 'mfa-enroll-owner', 'totp', 'Primary', false, 100);
+        expect($factors->enrollForAccount($enrolled, 2, $accounts, $recovery, 2)->successful())->toBeFalse()
+            ->and($factors->findForAccount('mfa-enroll-owner'))->toBe([]);
+        $result = $factors->enrollForAccount($enrolled, 1, $accounts, $recovery, 2);
+        expect($result->successful())->toBeTrue()
+            ->and($result->recoveryCodes)->toHaveCount(2)
+            ->and($factors->findForAccount('mfa-enroll-owner'))->toHaveCount(2);
+
+        $failed = new MfaFactor('enrollment-failed', 'mfa-enroll-owner', 'totp', 'Failed', false, 101);
+        $invalid = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService($owner, str_repeat('k', 32), codeLength: 5);
+        expect(fn() => $factors->enrollForAccount($failed, 1, $accounts, $invalid, 2))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class);
+        expect($factors->findFactor('mfa-enroll-owner', $failed->id))->toBeNull()
+            ->and($factors->findForAccount('mfa-enroll-owner'))->toHaveCount(2)
+            ->and($recovery->verify('mfa-enroll-owner', $result->recoveryCodes[0], 1)->verified)->toBeTrue();
+
+
         $database->transaction(function () use ($factors, $passkeys, $factor, $credential, $updatedFactor, $updatedCredential): void {
             expect($factors->compareAndSwap(null, $updatedFactor))->toBeFalse()
                 ->and($factors->compareAndSwap(null, $factor))->toBeTrue()
