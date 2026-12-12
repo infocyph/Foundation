@@ -3605,3 +3605,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS49b — Review native host and managed worker fixtures
 
 - Full contents reviewed: tests/Fixtures/{FoundationGrpcFixtureStub,HostLoadProbe,ManagedWorkerPoolProbe}.php. COMPAT/OPS: preserve optional extension isolation via reflection, native deadline conversion and status validation, restoration of fixture-owned gRPC roots, host load evidence and managed queue child restart/stop setup. Probe seen-peer map is intentionally fixture-local; bounded measurement environment required. No native gRPC wire run performed. 3 additional baseline files; total 565/1,115, 550 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS49c — Review independent-process contention fixtures
+
+- Full contents reviewed: tests/Fixtures/{auth_contention_worker,module_activation_race_worker,passwordless_worker}.php. DATA/SEC: preserve independent worker barriers, stale module snapshot and real package mutation/activation path, explicit request scope for passwordless acceptance. Follow up checked full result writes, malformed clock input and explicit phase validation; no new contention qualification claim. 3 additional baseline files; total 568/1,115, 547 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
