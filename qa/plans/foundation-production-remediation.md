@@ -3645,3 +3645,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Fixtures/talkingbytes_grpc_server.py` (input blob `22ca31621247f14208c9da36ac88a1e57d75ed43`).
 - OPS-03/05 / COMPAT-02: preserve loopback-only ephemeral port, bounded two-thread executor, actual native unary wire echo and trailing metadata, atomic readiness-file publication. Insecure listener is isolated to the test peer, not a production transport policy. Parent process owns termination; native wire job remains deferred. Review-only. 1 additional baseline file; total 576/1,115, 539 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS51b — Review isolated TLS risk-provider orchestration
+
+- Reviewed `tests/Fixtures/risk_provider_qualification.sh` (input blob `1beb629b407e760674a868d3a991eb806aa3ad82`).
+- SEC-01 / DATA-03 / OPS-05: retain namespace preconditions, exact peer request counts, negative redirect assertion, certificate and deadline/cancellation controls, bounded readiness loop and EXIT cleanup. Verify externally that workflow creates fresh network namespace; successful shell fixture is not general production network certification. Review-only. 1 additional baseline file; total 577/1,115, 538 remaining. Hosted verification pending. No dependency changes or gate relaxation.
