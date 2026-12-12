@@ -139,9 +139,9 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
             return $web->handle($request);
         };
 
-        $stale = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now - 7_200]);
-        $unknown = new Principal('account-1', accountId: 'account-1');
-        $fresh = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now - 30]);
+        $stale = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now - 7_200]);
+        $unknown = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
+        $fresh = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now - 30]);
 
         foreach ([
             [$stale, ['prompt' => 'none', 'max_age' => '60']],
@@ -159,7 +159,7 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
             expect($fixture->consents->hasConsent($principal, $fixture->requests->validate($params)))->toBeFalse();
         }
 
-        $sameSecond = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now]);
+        $sameSecond = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now]);
         foreach (['none', 'consent'] as $prompt) {
             $zeroParams = $base + ['prompt' => $prompt, 'max_age' => '0'];
             $zeroRequest = $fixture->requests->validate($zeroParams);
@@ -184,7 +184,23 @@ it('rechecks OIDC interaction on a valid-CSRF approval POST before issuing a cod
         expect($approved->getStatusCode())->toBe(302)
             ->and($approved->getHeaderLine('Location'))->toContain('code=')
             ->not->toContain('error=');
-        expect($fixture->consents->hasConsent($fresh, $fixture->requests->validate($successParams)))->toBeTrue();
+        $approvedRequest = $fixture->requests->validate($successParams);
+        expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeTrue();
+        $approvedConsent = $fixture->consents->grant($fresh, $approvedRequest);
+        $fixture->factory->connection()->table($fixture->tables->oauthConsents())
+            ->where('id', '=', $approvedConsent->id)
+            ->update(['scopes' => json_encode(['openid'], JSON_THROW_ON_ERROR)]);
+
+        expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeFalse()
+            ->and(fn() => $fixture->consents->grant($fresh, $approvedRequest))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class, 'Stored OAuth consent does not match');
+        expect($fixture->factory->connection()->table($fixture->tables->oauthConsents())
+            ->where('id', '=', $approvedConsent->id)->value('revoked_at'))->toBeNull()
+            ->and($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeFalse();
+        $fixture->factory->connection()->table($fixture->tables->oauthConsents())
+            ->where('id', '=', $approvedConsent->id)
+            ->update(['scopes' => json_encode($approvedConsent->scopes, JSON_THROW_ON_ERROR)]);
+        expect($fixture->consents->hasConsent($fresh, $approvedRequest))->toBeTrue();
 
         $principals->set($stale);
         $invalidCsrf = Request::fake(

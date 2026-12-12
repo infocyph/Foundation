@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Infocyph\Foundation\Config\EnvironmentLoader;
 use Infocyph\Foundation\Foundation;
 
 it('loads env files before project config files are evaluated', function (): void {
@@ -98,6 +99,35 @@ PHP,
     }
 });
 
+it('preserves original process authority across all configured environment layers', function (): void {
+    $project = foundationTestProject([
+        '.env' => "FOUNDATION_LAYER_PROTECTED=first\nFOUNDATION_LAYER_MUTABLE=first\n",
+        '.env.local' => "FOUNDATION_LAYER_PROTECTED=second\nFOUNDATION_LAYER_MUTABLE=second\n",
+        '.env.extra' => "FOUNDATION_LAYER_PROTECTED=third\nFOUNDATION_LAYER_MUTABLE=third\n",
+    ]);
+    $snapshot = foundationSnapshotEnvironment(['FOUNDATION_LAYER_PROTECTED', 'FOUNDATION_LAYER_MUTABLE']);
+
+    try {
+        foundationSetEnvironmentValue('FOUNDATION_LAYER_PROTECTED', 'external');
+        unset($_ENV['FOUNDATION_LAYER_MUTABLE'], $_SERVER['FOUNDATION_LAYER_MUTABLE']);
+        putenv('FOUNDATION_LAYER_MUTABLE');
+
+        new EnvironmentLoader()->load($project, [
+            'app' => ['env_files' => ['.env', '.env.local', '.env.extra']],
+        ]);
+
+        expect($_ENV['FOUNDATION_LAYER_PROTECTED'] ?? null)->toBe('external')
+            ->and($_SERVER['FOUNDATION_LAYER_PROTECTED'] ?? null)->toBe('external')
+            ->and(getenv('FOUNDATION_LAYER_PROTECTED'))->toBe('external')
+            ->and($_ENV['FOUNDATION_LAYER_MUTABLE'] ?? null)->toBe('third')
+            ->and($_SERVER['FOUNDATION_LAYER_MUTABLE'] ?? null)->toBe('third')
+            ->and(getenv('FOUNDATION_LAYER_MUTABLE'))->toBe('third');
+    } finally {
+        foundationRestoreEnvironment($snapshot);
+        foundationRemoveDirectory($project);
+    }
+});
+
 it('can disable env loading for a project root', function (): void {
     $project = foundationTestProject([
         '.env' => "APP_NAME=File Name\n",
@@ -126,6 +156,36 @@ PHP,
     } finally {
         foundationRestoreEnvironment($snapshot);
         foundationRemoveDirectory($project);
+    }
+});
+
+it('rejects JSON objects as authentication environment key lists', function (string $encoded): void {
+    $key = 'AUTH_OTP_SECRET_PROTECTION_KEYS';
+    $snapshot = foundationSnapshotEnvironment([$key]);
+
+    try {
+        foundationSetEnvironmentValue($key, $encoded);
+        expect(fn() => \Infocyph\Foundation\Config\AuthDefaults::all())
+            ->toThrow(UnexpectedValueException::class, $key . ' must be a valid JSON list.');
+    } finally {
+        foundationRestoreEnvironment($snapshot);
+    }
+})->with(['{}', '{"0":{"id":"key"}}']);
+
+it('accepts genuine JSON arrays for authentication environment key lists', function (): void {
+    $key = 'AUTH_OTP_SECRET_PROTECTION_KEYS';
+    $snapshot = foundationSnapshotEnvironment([$key]);
+
+    try {
+        foundationSetEnvironmentValue($key, '[{"id":"key"}]');
+        $config = new \Infocyph\Foundation\Config\ConfigRepository(\Infocyph\Foundation\Config\AuthDefaults::all());
+        expect($config->get('auth.otp.secret_protection.keys'))->toBe([['id' => 'key']]);
+
+        foundationSetEnvironmentValue($key, '[]');
+        $config = new \Infocyph\Foundation\Config\ConfigRepository(\Infocyph\Foundation\Config\AuthDefaults::all());
+        expect($config->get('auth.otp.secret_protection.keys'))->toBe([]);
+    } finally {
+        foundationRestoreEnvironment($snapshot);
     }
 });
 

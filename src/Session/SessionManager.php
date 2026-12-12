@@ -60,16 +60,17 @@ final readonly class SessionManager
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function leave(BrowserSession $session): void
     {
         $state = $this->state();
-        $active = array_pop($state->active);
-        if ($active !== $session) {
-            $state->active = [];
+        if (($state->active[count($state->active) - 1] ?? null) !== $session) {
+            $state->reset(false);
 
             throw new \LogicException('Browser session request scopes were left out of order.');
         }
+        array_pop($state->active);
     }
 
     public function open(mixed $candidateId): BrowserSession

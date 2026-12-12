@@ -13,6 +13,11 @@ use Infocyph\InterMix\DI\Support\ServiceReference;
 
 final class Phase9DiProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public static function definitions(ContainerBuilder $builder): void
     {
         $builder->factory(
@@ -32,6 +37,11 @@ final class Phase9DiProvider extends ServiceProvider
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {

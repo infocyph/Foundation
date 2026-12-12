@@ -42,6 +42,10 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[\Override]
     public function resolve(Request $request): ?PrincipalInterface
@@ -50,7 +54,7 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
             return null;
         }
 
-        $token = $this->bearerToken($request);
+        $token = $this->credentialFromPrefix($request, $this->header, $this->prefix, 8192);
         if ($token === null) {
             return null;
         }
@@ -84,33 +88,20 @@ final class OAuthBearerTokenPrincipalResolver extends AbstractPrincipalResolver
     }
 
     /**
-     * @throws \InvalidArgumentException
-     */
-    private function bearerToken(Request $request): ?string
-    {
-        $header = $request->header($this->header);
-        if (!is_string($header) || $header === '') {
-            return null;
-        }
-        if ($this->prefix !== '' && strncasecmp($header, $this->prefix, strlen($this->prefix)) === 0) {
-            $token = trim(substr($header, strlen($this->prefix)));
-
-            return $token !== '' && strlen($token) <= 8192 ? $token : null;
-        }
-
-        return null;
-    }
-
-    /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     private function verifyForAnyAudience(#[\SensitiveParameter] string $token): ?OAuthVerifiedAccessToken
     {
+        $validator = $this->service(OAuthAccessTokenValidator::class);
         foreach ($this->audiences as $audience) {
             try {
-                return $this->service(OAuthAccessTokenValidator::class)->verify($token, $audience);
+                return $validator->verify($token, $audience);
             } catch (OAuthTokenException) {
                 continue;
             }

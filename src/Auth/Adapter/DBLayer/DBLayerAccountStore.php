@@ -4,29 +4,96 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\DBLayer\Query\QueryBuilder;
 use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 
 final readonly class DBLayerAccountStore extends DBLayerStore implements AccountProviderInterface, AccountStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, #[\SensitiveParameter] ?string $rehash = null): bool
+    {
+        if (!$sessions instanceof DBLayerSessionStore || !$locks instanceof DBLayerLockoutStore) {
+            throw new \LogicException('Account, session and lockout persistence must share the login transaction.');
+        }
+        $connection = $this->loginConnection($sessions, $locks);
+        if (!$session->matchesAccount($expected) || $expected->passwordHash() === null) {
+            return false;
+        }
+
+        return $connection->transaction(function (Connection $connection) use ($expected, $session, $sessions, $locks, $rehash): bool {
+            $this->lockAccountWrites($connection, $expected->id());
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $expected->id());
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $expected->id()) {
+                return false;
+            }
+            $actual = $this->mapAccount($row);
+            $hash = $actual->passwordHash();
+            if (!$this->matchesLoginSnapshot($actual, $expected) || $locks->isLocked($expected->id(), true)) {
+                return false;
+            }
+
+            if (!$this->applyLoginRehash($query, $hash, $rehash)) {
+                return false;
+            }
+            $sessions->create($session);
+
+            return true;
+        }, 3) === true;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash, int $expectedEpoch): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($accountId, $expectedHash, $passwordHash, $expectedEpoch): bool {
+            $this->lockAccountWrites($connection, $accountId);
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $stored = $row['password_hash'] ?? null;
+            if ($row === null || ($row['id'] ?? null) !== $accountId || !is_string($stored) || !hash_equals($stored, $expectedHash)
+                || $expectedEpoch < 1 || $this->epoch($row['security_epoch'] ?? null) !== $expectedEpoch
+                || AccountStatus::tryFrom($this->string($row['status'] ?? null))?->allowsPasswordChange() !== true
+            ) {
+                return false;
+            }
+
+            return $query->update([
+                'password_hash' => $passwordHash,
+                'security_epoch' => Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null)),
+            ]) === 1;
+        }, 3) === true;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function createIfAbsent(AccountInterface $account): bool
+    {
+        return $this->query('accounts')->insertIfAbsentAny($this->accountRecord($account));
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findById(string $id): ?AccountInterface
     {
-        $row = $this->first(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('accounts')),
-            [$id],
-        );
+        $row = $this->query('accounts')->where('id', '=', $id)->first();
 
-        return $row === null ? null : $this->mapAccount($row);
+        return $row !== null && ($row['id'] ?? null) === $id ? $this->mapAccount($row) : null;
     }
 
     /**
@@ -34,16 +101,14 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findByIdentifier(string $identifier): ?AccountInterface
     {
-        $row = $this->first(
-            sprintf('SELECT * FROM %s WHERE identifier = ?', $this->table('accounts')),
-            [$identifier],
-        );
+        $row = $this->query('accounts')->where('identifier', '=', $identifier)->first();
 
-        return $row === null ? null : $this->mapAccount($row);
+        return $row !== null && ($row['identifier'] ?? null) === $identifier ? $this->mapAccount($row) : null;
     }
 
     /**
@@ -51,87 +116,27 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function markVerified(string $accountId, int $verifiedAt): void
     {
-        $account = $this->findById($accountId);
-        if ($account === null) {
-            return;
-        }
-
-        $metadata = $account->metadata();
-        $metadata['verified_at'] = $verifiedAt;
-        $status = $account->status() === AccountStatus::PENDING_VERIFICATION
-            ? AccountStatus::ACTIVE
-            : $account->status();
-
-        $this->execute(
-            sprintf('UPDATE %s SET status = ?, metadata = ? WHERE id = ?', $this->table('accounts')),
-            [$status->value, DBLayerJson::encode($metadata), $accountId],
-        );
+        $this->verifyExact($accountId, $verifiedAt);
     }
 
     /**
-     * Compare the original database row at the update boundary. The email may
-     * live in a username account's JSON metadata, so a separate email-column
-     * comparison is insufficient.
+     * Validate the authoritative destination while holding the account row lock.
      *
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function markVerifiedForEmail(string $accountId, string $email, int $verifiedAt): bool
     {
-        $row = $this->first(
-            sprintf('SELECT identifier, status, metadata FROM %s WHERE id = ?', $this->table('accounts')),
-            [$accountId],
-        );
-        if ($row === null) {
-            return false;
-        }
-
-        $identifier = $this->string($row['identifier'] ?? null);
-        $originalMetadata = $row['metadata'] ?? null;
-        $metadata = DBLayerJson::decode($originalMetadata);
-        $storedEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false
-            ? $identifier
-            : ($metadata['email'] ?? null);
-        if (!is_string($storedEmail)
-            || filter_var($storedEmail, FILTER_VALIDATE_EMAIL) === false
-            || strcasecmp($storedEmail, $email) !== 0
-        ) {
-            return false;
-        }
-
-        $status = AccountStatus::from($this->string($row['status'] ?? null));
-        $metadata['verified_at'] = $verifiedAt;
-        $where = 'id = ? AND identifier = ? AND status = ?';
-        $bindings = [$accountId, $identifier, $status->value];
-        if ($originalMetadata === null) {
-            $where .= ' AND metadata IS NULL';
-        } elseif (is_string($originalMetadata)) {
-            $condition = match ($this->connection()->getDriverName()) {
-                'pgsql' => 'CAST(metadata AS TEXT) = ?',
-                'mysql', 'mariadb' => 'CAST(metadata AS BINARY) = CAST(? AS BINARY)',
-                'mssql' => 'CONVERT(VARBINARY(MAX), metadata) = CONVERT(VARBINARY(MAX), CONVERT(NVARCHAR(MAX), ?))',
-                'sqlite' => 'metadata = ?',
-                default => throw new \LogicException('Atomic account email verification requires a supported database driver.'),
-            };
-            $where .= ' AND ' . $condition;
-            $bindings[] = $originalMetadata;
-        } else {
-            return false;
-        }
-
-        return $this->query('accounts')->whereRaw($where, $bindings)->update([
-            'status' => $status === AccountStatus::PENDING_VERIFICATION
-                ? AccountStatus::ACTIVE->value
-                : $status->value,
-            'metadata' => DBLayerJson::encode($metadata),
-        ]) === 1;
+        return $this->verifyExact($accountId, $verifiedAt, $email);
     }
 
     /**
@@ -139,35 +144,36 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(AccountInterface $account): void
     {
-        if ($this->findById($account->id()) !== null) {
-            $this->execute(
-                sprintf('UPDATE %s SET identifier = ?, status = ?, password_hash = ?, metadata = ? WHERE id = ?', $this->table('accounts')),
-                [
-                    $account->identifier(),
-                    $account->status()->value,
-                    $account->passwordHash(),
-                    DBLayerJson::encode($account->metadata()),
-                    $account->id(),
-                ],
-            );
+        $record = $this->accountRecord($account);
+        $this->connection()->transaction(function (Connection $connection) use ($record, $account): void {
+            $table = $this->table('accounts');
+            if ($connection->table($table)->insertIfAbsentAny($record)) {
+                return;
+            }
 
-            return;
-        }
+            $query = $connection->table($table)->where('id', '=', $account->id());
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $account->id()) {
+                throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
+            }
 
-        $this->execute(
-            sprintf('INSERT INTO %s (id, identifier, status, password_hash, metadata) VALUES (?, ?, ?, ?, ?)', $this->table('accounts')),
-            [
-                $account->id(),
-                $account->identifier(),
-                $account->status()->value,
-                $account->passwordHash(),
-                DBLayerJson::encode($account->metadata()),
-            ],
-        );
+            $actual = $this->mapAccount($row);
+            $epoch = $actual->securityEpoch();
+            if ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash()
+                || Account::emailDestination($actual->identifier(), $actual->metadata()) !== Account::emailDestination($account->identifier(), $account->metadata())
+            ) {
+                $epoch = Account::nextSecurityEpoch($epoch);
+            }
+            $updates = $record;
+            unset($updates['id']);
+            $updates['security_epoch'] = $epoch;
+            $query->update($updates);
+        }, 3);
     }
 
     /**
@@ -175,14 +181,12 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function updateMetadata(string $accountId, array $metadata): void
     {
-        $this->execute(
-            sprintf('UPDATE %s SET metadata = ? WHERE id = ?', $this->table('accounts')),
-            [DBLayerJson::encode($metadata), $accountId],
-        );
+        $this->updateExact($accountId, ['metadata' => DBLayerJson::encode($metadata)]);
     }
 
     /**
@@ -190,14 +194,12 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function updatePasswordHash(string $accountId, string $passwordHash): void
     {
-        $this->execute(
-            sprintf('UPDATE %s SET password_hash = ? WHERE id = ?', $this->table('accounts')),
-            [$passwordHash, $accountId],
-        );
+        $this->updateExact($accountId, ['password_hash' => $passwordHash], true);
     }
 
     /**
@@ -205,14 +207,58 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function updateStatus(string $accountId, AccountStatus $status): void
     {
-        $this->execute(
-            sprintf('UPDATE %s SET status = ? WHERE id = ?', $this->table('accounts')),
-            [$status->value, $accountId],
-        );
+        $this->updateExact($accountId, ['status' => $status->value], true);
+    }
+
+    /** @return array<string, mixed> */
+    private function accountRecord(AccountInterface $account): array
+    {
+        return [
+            'id' => $account->id(),
+            'identifier' => $account->identifier(),
+            'status' => $account->status()->value,
+            'password_hash' => $account->passwordHash(),
+            'metadata' => DBLayerJson::encode($account->metadata()),
+            'security_epoch' => 1,
+        ];
+    }
+
+    /** @throws \Throwable */
+    private function applyLoginRehash(QueryBuilder $query, #[\SensitiveParameter] ?string $current, #[\SensitiveParameter] ?string $rehash): bool
+    {
+        return $rehash === null || $rehash === $current || $query->update(['password_hash' => $rehash]) === 1;
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $values
+     */
+    private function changesRecoveryDestination(array $row, array $values): bool
+    {
+        if (!array_key_exists('metadata', $values)) {
+            return false;
+        }
+        $identifier = $this->string($row['identifier'] ?? null);
+
+        return Account::emailDestination($identifier, DBLayerJson::decode($row['metadata'] ?? null))
+            !== Account::emailDestination($identifier, DBLayerJson::decode($values['metadata']));
+    }
+
+    /** @throws \Throwable */
+    private function loginConnection(DBLayerSessionStore $sessions, DBLayerLockoutStore $locks): Connection
+    {
+        $connection = $sessions->accountConnection($this);
+        $locks->accountConnection($this);
+        if ($connection->transactionLevel() !== 0) {
+            throw new \LogicException('Login requires a fresh owning transaction, not an existing database snapshot.');
+        }
+
+        return $connection;
     }
 
     /**
@@ -223,9 +269,81 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         return new Account(
             id: $this->string($row['id'] ?? ''),
             identifier: $this->string($row['identifier'] ?? ''),
-            status: AccountStatus::from($this->string($row['status'] ?? AccountStatus::ACTIVE->value, AccountStatus::ACTIVE->value)),
+            status: AccountStatus::from($this->string($row['status'] ?? null)),
             passwordHash: $this->stringOrNull($row['password_hash'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
+            securityEpoch: $this->epoch($row['security_epoch'] ?? null),
         );
+    }
+
+    private function matchesEmail(Account $account, string $email): bool
+    {
+        $storedEmail = Account::emailDestination($account->identifier(), $account->metadata());
+
+        return $storedEmail !== null && strcasecmp($storedEmail, $email) === 0;
+    }
+
+    private function matchesLoginSnapshot(AccountInterface $actual, AccountInterface $expected): bool
+    {
+        return $actual->status() === AccountStatus::ACTIVE
+            && $actual->securityEpoch() > 0
+            && $actual->securityEpoch() === $expected->securityEpoch()
+            && $actual->identifier() === $expected->identifier()
+            && $actual->passwordHash() === $expected->passwordHash()
+            && $actual->metadata() === $expected->metadata();
+    }
+
+    /**
+     * @param array<string,mixed> $values
+     * @throws \Throwable
+     */
+    private function updateExact(string $accountId, array $values, bool $invalidate = false): void
+    {
+        $this->connection()->transaction(function (Connection $connection) use ($accountId, $values, $invalidate): void {
+            $this->lockAccountWrites($connection, $accountId);
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $accountId) {
+                return;
+            }
+
+            if (($invalidate && ($values['status'] ?? null) !== ($row['status'] ?? null)) || $this->changesRecoveryDestination($row, $values)) {
+                $values['security_epoch'] = Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null));
+            }
+            $query->update($values);
+        }, 3);
+    }
+
+    /** @throws \Throwable */
+    private function verifyExact(string $accountId, int $verifiedAt, ?string $email = null): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($accountId, $verifiedAt, $email): bool {
+            $this->lockAccountWrites($connection, $accountId);
+            $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $accountId) {
+                return false;
+            }
+
+            $account = $this->mapAccount($row);
+            $metadata = $account->metadata();
+            if ($email !== null && !$this->matchesEmail($account, $email)) {
+                return false;
+            }
+
+            $verified = $account->withStatus(AccountStatus::PENDING_VERIFICATION === $account->status() ? AccountStatus::ACTIVE : $account->status());
+            $status = $verified->status();
+            if ($status === $account->status() && ($metadata['verified_at'] ?? null) === $verifiedAt) {
+                return true;
+            }
+
+            $metadata['verified_at'] = $verifiedAt;
+
+            return $query->update([
+                'status' => $status->value,
+                'metadata' => DBLayerJson::encode($metadata),
+                'security_epoch' => $verified->securityEpoch(),
+            ]) === 1;
+        }, 3) === true;
     }
 }

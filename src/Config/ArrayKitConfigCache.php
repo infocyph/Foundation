@@ -38,6 +38,7 @@ final class ArrayKitConfigCache
      * @param array<string,mixed> $config
      * @return list<string>
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function writeSharded(array $config, string $directory): array
     {
@@ -45,19 +46,41 @@ final class ArrayKitConfigCache
         $this->assertNativeGenerationsSafe($directory);
         $namespaces = [];
         foreach ($config as $namespace => $value) {
-            if (is_array($value) && preg_match('/^[A-Za-z0-9_-]+$/', $namespace) === 1) {
+            if (preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
+                throw new \InvalidArgumentException(sprintf('Configuration namespace "%s" is not supported by the sharded cache; use single mode.', $namespace));
+            }
+            if (is_array($value)) {
                 $namespaces[] = $namespace;
             }
         }
         sort($namespaces);
 
-        new LazyFileConfig(
+        $native = new LazyFileConfig(
             directory: $directory,
             items: array_intersect_key($config, array_fill_keys($namespaces, true)),
             namespaceCacheDirectory: $directory,
-        )->warmNamespaceCache($namespaces);
+        );
+        $native->warmNamespaceCache($namespaces);
 
         $active = $this->activeCacheDirectory($directory);
+        $files = glob($active . DIRECTORY_SEPARATOR . '*.php');
+        if ($files === false) {
+            throw new \RuntimeException('Unable to enumerate the compiled configuration generation.');
+        }
+        $stale = [];
+        foreach ($files as $file) {
+            $namespace = pathinfo($file, PATHINFO_FILENAME);
+            if (!in_array($namespace, $namespaces, true)) {
+                $stale[] = $namespace;
+            }
+        }
+        if ($stale !== []) {
+            // Native warming is incremental; a complete Foundation cache must
+            // not retain namespaces removed from its new manifest.
+            $native->flushNamespaceCache($stale);
+            $active = $this->activeCacheDirectory($directory);
+        }
+
         foreach ($namespaces as $namespace) {
             $this->validateNamespace($active, $namespace);
         }
@@ -99,7 +122,7 @@ final class ArrayKitConfigCache
         ConfigExportValidator::assertExportable($materialized);
 
         // Once the single cache is valid, remove only verified native artifacts.
-        $this->removeStaleFiles($directory, [pathinfo(self::SINGLE_FILE, PATHINFO_FILENAME)], keepFlat: false);
+        $this->removeStaleFiles($directory, [pathinfo(self::SINGLE_FILE, PATHINFO_FILENAME)]);
         $this->retireNativeGenerationPointer($directory);
     }
 
@@ -162,7 +185,10 @@ final class ArrayKitConfigCache
         if (is_link($pointer)) {
             throw new \RuntimeException('ArrayKit generation pointer cannot be a symbolic link.');
         }
-        if (is_file($pointer)) {
+        if (file_exists($pointer)) {
+            if (!is_file($pointer)) {
+                throw new \RuntimeException('ArrayKit generation pointer must be a regular file.');
+            }
             $this->activeCacheDirectory($root);
         }
     }
@@ -174,7 +200,11 @@ final class ArrayKitConfigCache
         $this->assertNativeGenerationPointer($root);
 
         $generations = glob($root . DIRECTORY_SEPARATOR . '.arraykit-gen-*');
-        foreach ($generations === false ? [] : $generations as $generation) {
+        if ($generations === false) {
+            throw new \RuntimeException('Unable to enumerate ArrayKit cache generations.');
+        }
+
+        foreach ($generations as $generation) {
             $this->assertNativeGenerationDirectory($generation);
         }
     }
@@ -193,16 +223,19 @@ final class ArrayKitConfigCache
      * @param list<string> $namespaces
      * @throws \RuntimeException
      */
-    private function removeStaleFiles(string $directory, array $namespaces, bool $keepFlat = true): void
+    private function removeStaleFiles(string $directory, array $namespaces): void
     {
         $keep = array_fill_keys([
             ...$namespaces,
-            ...($keepFlat ? ['__flat'] : []),
             '__manifest',
         ], true);
 
         $files = glob(rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '*.php');
-        foreach ($files === false ? [] : $files as $file) {
+        if ($files === false) {
+            throw new \RuntimeException('Unable to enumerate stale configuration cache artifacts.');
+        }
+
+        foreach ($files as $file) {
             if (!isset($keep[pathinfo($file, PATHINFO_FILENAME)]) && !unlink($file)) {
                 throw new \RuntimeException(sprintf(
                     'Unable to remove stale config cache artifact "%s".',

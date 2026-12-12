@@ -7,8 +7,12 @@ use Infocyph\Epicrypt\Password\PasswordHashOptions;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Driver\AuthPasswordDriver;
 use Infocyph\Foundation\Auth\Driver\AuthTokenDriver;
+use Infocyph\Foundation\Auth\Internal\EpicryptTokenPolicyResolver;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Config\ConfigValidator;
+use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Security\SecurityServiceProvider;
 
 it('normalizes crypto-owned Epicrypt authentication configuration', function (): void {
     $application = Foundation::cli([
@@ -47,4 +51,41 @@ it('selects the installed security capability without exposing its package name'
 
     expect($resolver->passwords())->toBe(AuthPasswordDriver::SECURITY)
         ->and($resolver->tokens())->toBe(AuthTokenDriver::SECURITY);
+});
+
+it('rejects overflowing JWT policy integers consistently at readiness and runtime', function (): void {
+    $config = new ConfigRepository([
+        'auth' => ['drivers' => ['tokens' => 'security']],
+        'security' => ['jwt' => [
+            'issuer' => 'foundation.test',
+            'audience' => 'foundation-clients',
+            'maximum_lifetime_seconds' => (string) PHP_INT_MAX . '0',
+            'leeway_seconds' => (string) PHP_INT_MAX . '0',
+        ]],
+    ]);
+    $resolver = new EpicryptTokenPolicyResolver($config);
+    $keys = array_column(new ConfigValidator($config)->validate()->toArray()['issues'], 'key');
+
+    expect($keys)->toContain('security.jwt.maximum_lifetime_seconds', 'security.jwt.leeway_seconds')
+        ->and(fn() => $resolver->maximumLifetimeSeconds())->toThrow(ConfigurationException::class)
+        ->and(fn() => $resolver->leewaySeconds())->toThrow(ConfigurationException::class);
+});
+
+it('preserves canonical decimal and integer JWT policy values', function (): void {
+    $resolver = new EpicryptTokenPolicyResolver(new ConfigRepository([
+        'security' => ['jwt' => ['maximum_lifetime_seconds' => '3600', 'leeway_seconds' => 0]],
+    ]));
+
+    expect($resolver->maximumLifetimeSeconds())->toBe(3600)
+        ->and($resolver->leewaySeconds())->toBe(0);
+});
+
+it('rejects overflowing password hash policy integers before native option construction', function (string $key): void {
+    expect(fn() => SecurityServiceProvider::passwordOptions([$key => (string) PHP_INT_MAX . '0']))
+        ->toThrow(InvalidArgumentException::class, 'security.password.' . $key . ' must be a positive integer.');
+})->with(['memory_cost', 'time_cost', 'threads', 'cost']);
+
+it('accepts canonical decimal password hash policy options', function (): void {
+    $options = SecurityServiceProvider::passwordOptions(['algorithm' => 'bcrypt', 'cost' => '13']);
+    expect($options->bcryptCost)->toBe(13);
 });

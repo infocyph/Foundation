@@ -23,20 +23,20 @@ it('installs selected feature packages only, with explicit OTP passkey co-owners
     $catalog = new ModuleArchitectureCatalog();
 
     expect($catalog->packages('data', []))->toBe([])
-        ->and($catalog->packages('data', ['filesystem']))->toBe(['infocyph/pathwise' => '^4.2.1'])
-        ->and($catalog->packages('security', ['crypto']))->toBe(['infocyph/epicrypt' => '^3.3'])
+        ->and($catalog->packages('data', ['filesystem']))->toBe(['infocyph/pathwise' => '^4.3'])
+        ->and($catalog->packages('security', ['crypto']))->toBe(['infocyph/epicrypt' => '^3.4'])
         ->and($catalog->packages('security', ['passkey']))->toBe([
-            'infocyph/otp' => '^7.0.1',
-            'web-auth/webauthn-lib' => '^5.3.12',
+            'infocyph/otp' => '^7.1',
+            'web-auth/webauthn-lib' => '^5.3.18',
         ])
-        ->and($catalog->packages('security', ['mfa']))->toBe(['infocyph/otp' => '^7.0.1'])
+        ->and($catalog->packages('security', ['mfa']))->toBe(['infocyph/otp' => '^7.1'])
         ->and($catalog->packages('security', ['mfa', 'passkey']))->toBe([
-            'infocyph/otp' => '^7.0.1',
-            'web-auth/webauthn-lib' => '^5.3.12',
+            'infocyph/otp' => '^7.1',
+            'web-auth/webauthn-lib' => '^5.3.18',
         ])
-        ->and($catalog->packages('execution', ['messaging']))->toBe(['infocyph/omnibus' => '^3.0.3'])
+        ->and($catalog->packages('execution', ['messaging']))->toBe(['infocyph/omnibus' => '^4.1'])
         ->and(fn() => $catalog->packages('execution', ['runtime']))->toThrow(InvalidArgumentException::class)
-        ->and($catalog->packages('execution', ['communication']))->toBe(['infocyph/talkingbytes' => '^2.3.1']);
+        ->and($catalog->packages('execution', ['communication']))->toBe(['infocyph/talkingbytes' => '^2.4']);
 });
 
 it('does not make core, PHPForge, or external developer packages installable modules', function (): void {
@@ -100,7 +100,7 @@ it('rejects foreign modules, package ownership collisions, undeclared dependenci
     if (!isset($shared['execution']['features']['messaging'])) {
         throw new LogicException('Catalog fixture is missing messaging.');
     }
-    $shared['execution']['features']['messaging']['packages']['infocyph/pathwise'] = '^4.2.1';
+    $shared['execution']['features']['messaging']['packages']['infocyph/pathwise'] = '^4.3';
     expect(fn() => $catalog->validate($shared))->toThrow(LogicException::class, 'multiple unrelated feature owners');
 
     $unknown = $modules;

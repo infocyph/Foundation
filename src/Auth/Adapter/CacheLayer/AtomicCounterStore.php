@@ -23,17 +23,24 @@ final readonly class AtomicCounterStore implements CounterStoreInterface
     #[\Override]
     public function increment(string $key, int $by = 1, ?int $ttlSeconds = null): int
     {
+        if ($by < 1 || ($ttlSeconds !== null && $ttlSeconds < 1)) {
+            throw new \InvalidArgumentException('Authentication counter increment and TTL must be positive.');
+        }
+
         return $this->counters->increment($this->key($key), $by, $ttlSeconds)->value;
     }
 
     /**
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     #[\Override]
     public function reset(string $key): void
     {
-        $this->counters->delete($this->key($key));
+        if (!$this->counters->delete($this->key($key))) {
+            throw new \RuntimeException('Authentication counter could not be reset.');
+        }
     }
 
     /**

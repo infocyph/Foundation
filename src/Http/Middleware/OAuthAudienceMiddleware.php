@@ -16,7 +16,7 @@ use Infocyph\Webrick\Response\Response;
 final readonly class OAuthAudienceMiddleware
 {
     /**
-     * @param list<string> $requiredAudiences
+     * @param array<array-key, mixed> $requiredAudiences
      * @throws \InvalidArgumentException
      */
     public function __construct(
@@ -26,10 +26,9 @@ final readonly class OAuthAudienceMiddleware
         if ($this->requiredAudiences === []) {
             throw new \InvalidArgumentException('OAuth audience middleware requires at least one audience.');
         }
-        foreach ($this->requiredAudiences as $audience) {
-            if ($audience === '') {
-                throw new \InvalidArgumentException('OAuth audience middleware received an invalid audience.');
-            }
+        if (!array_is_list($this->requiredAudiences)
+            || !array_all($this->requiredAudiences, static fn(mixed $audience): bool => is_string($audience) && $audience !== '')) {
+            throw new \InvalidArgumentException('OAuth audience middleware received an invalid audience.');
         }
     }
 
@@ -48,7 +47,11 @@ final readonly class OAuthAudienceMiddleware
             return $this->invalidToken('An OAuth bearer token is required.');
         }
 
-        $granted = $this->stringList($metadata['oauth_audiences'] ?? null);
+        if (!is_array($metadata['oauth_audiences'] ?? null)) {
+            return $this->invalidToken('The bearer token is not valid for this resource audience.');
+        }
+
+        $granted = $metadata['oauth_audiences'];
         foreach ($this->requiredAudiences as $required) {
             if (in_array($required, $granted, true)) {
                 return $next($request);
@@ -73,15 +76,5 @@ final readonly class OAuthAudienceMiddleware
                 'WWW-Authenticate' => 'Bearer error="invalid_token"',
             ],
         );
-    }
-
-    /** @return list<string> */
-    private function stringList(mixed $value): array
-    {
-        if (!is_array($value)) {
-            return [];
-        }
-
-        return array_values(array_filter($value, static fn(mixed $item): bool => is_string($item) && $item !== ''));
     }
 }

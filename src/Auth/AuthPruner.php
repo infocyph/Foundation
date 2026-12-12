@@ -24,11 +24,12 @@ final readonly class AuthPruner
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function prune(?string $connection = null, int $retentionHours = 24): array
     {
-        if ($retentionHours < 0) {
-            throw new \InvalidArgumentException('Auth prune retention hours cannot be negative.');
+        if ($retentionHours < 0 || $retentionHours > intdiv(PHP_INT_MAX, 3600)) {
+            throw new \InvalidArgumentException('Auth prune retention hours must be non-negative and representable in seconds.');
         }
         $readiness = $this->schema->readiness($connection);
         if (!$readiness['installed']) {
@@ -40,7 +41,7 @@ final readonly class AuthPruner
         $db = $this->database->connection($connection);
         $now = time();
         $retainedBefore = $now - ($retentionHours * 3600);
-        $table = fn(string $name): string => $this->table($db, $name);
+        $table = static fn(string $name): string => AuthTables::physicalName($db, $name);
 
         $counts = [
             'sessions' => $db->delete(
@@ -82,6 +83,10 @@ final readonly class AuthPruner
                 . ' WHERE revoked_at IS NOT NULL AND revoked_at < ?',
                 [$retainedBefore],
             ),
+            'lockout_budgets' => $db->delete(
+                'DELETE FROM ' . $table($this->tables->lockoutBudgets()) . ' WHERE expires_at <= ?',
+                [$now],
+            ),
             'lockouts' => $db->delete(
                 'DELETE FROM ' . $table($this->tables->lockouts()) . ' WHERE until_at IS NOT NULL AND until_at < ?',
                 [$now],
@@ -89,8 +94,8 @@ final readonly class AuthPruner
         ];
 
         if ($this->oauthEnabled) {
-            $counts['oauth_authorization_codes'] = $db->delete(
-                'DELETE FROM ' . $table($this->tables->oauthAuthorizationCodes()) . ' WHERE expires_at < ?',
+            $counts['oauth_authorization_code_states'] = $db->delete(
+                'DELETE FROM ' . $table($this->tables->oauthAuthorizationCodeStates()) . ' WHERE expires_at < ?',
                 [$now],
             );
             // Rotated/revoked refresh rows are deliberately retained until expiry so replay detection remains authoritative.
@@ -98,26 +103,22 @@ final readonly class AuthPruner
                 'DELETE FROM ' . $table($this->tables->oauthRefreshTokens()) . ' WHERE expires_at < ?',
                 [$now],
             );
-            $counts['oauth_access_revocations'] = $db->delete(
-                'DELETE FROM ' . $table($this->tables->oauthAccessRevocations()) . ' WHERE expires_at < ?',
+            $families = $table($this->tables->oauthRefreshFamilies());
+            $tokens = $table($this->tables->oauthRefreshTokens());
+            $counts['oauth_refresh_families'] = $db->delete(
+                'DELETE FROM ' . $families . ' WHERE expires_at < ? AND NOT EXISTS (SELECT 1 FROM ' . $tokens . ' t WHERE t.family_id = ' . $families . '.id)',
+                [$now],
+            );
+            $counts['oauth_access_statuses'] = $db->delete(
+                'DELETE FROM ' . $table($this->tables->oauthAccessStatuses()) . ' WHERE expires_at < ?',
+                [$now],
+            );
+            $counts['oauth_replay_states'] = $db->delete(
+                'DELETE FROM ' . $table($this->tables->oauthReplayStates()) . ' WHERE expires_at < ?',
                 [$now],
             );
         }
 
         return $counts;
-    }
-
-    /**
-     * @throws \RuntimeException
-     */
-    private function table(\Infocyph\DBLayer\Connection\Connection $connection, string $table): string
-    {
-        $prefix = $connection->getTablePrefix();
-        $physical = $prefix !== '' && !str_starts_with($table, $prefix) ? $prefix . $table : $table;
-        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $physical) !== 1) {
-            throw new \RuntimeException(sprintf('Unsafe authentication table identifier "%s".', $physical));
-        }
-
-        return $physical;
     }
 }

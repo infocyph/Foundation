@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicryptTimedTokenService implements EmailVerificationTokenServiceInterface
 {
@@ -13,6 +14,9 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(string $accountId, string $email, array $context = []): string
@@ -28,6 +32,8 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult
@@ -42,7 +48,7 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
         return $this->verifiedResult(
             $claims,
             is_string($claims['sub'] ?? null) ? $claims['sub'] : null,
-            $this->normalizeClaims([
+            ValueNormalizer::associativeArray([
                 'request_id' => $context['request_id'] ?? null,
                 'email' => $claims['email'] ?? null,
             ] + $context),

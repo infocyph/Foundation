@@ -101,7 +101,13 @@ final readonly class CommandDispatcher
      */
     public function run(array $argv, ?CommandIO $io = null): int
     {
-        $coarse = ParsedInput::fromArgv($argv);
+        try {
+            $coarse = ParsedInput::fromArgv($argv);
+        } catch (\InvalidArgumentException $exception) {
+            ($io ?? new TerminalIO(interactive: false))->error($exception->getMessage());
+
+            return ExitCode::INVALID_USAGE;
+        }
         $profile = $coarse->flag('profile')
             && !$coarse->flag('silent')
             && getenv(self::SUPERVISED_ENV) !== '1';

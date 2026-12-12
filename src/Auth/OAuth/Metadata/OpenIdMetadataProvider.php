@@ -22,6 +22,7 @@ final readonly class OpenIdMetadataProvider
      * @return array<string, mixed>
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function toArray(): array
     {

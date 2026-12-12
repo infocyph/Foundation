@@ -61,7 +61,7 @@ it('regrants revoked consent and rolls back partial client registration atomical
     try {
         $runner->run();
         $clients->register($client, ['https://client.example.test/callback'], $scopes);
-        $consents->save(new OAuthConsent(
+        $consents->grant(new OAuthConsent(
             id: 'consent-existing-id',
             accountId: 'account-1',
             clientId: $client->clientId,
@@ -69,9 +69,10 @@ it('regrants revoked consent and rolls back partial client registration atomical
             scopes: $scopes,
             audiences: $audiences,
             grantedAt: $now - 50,
-            revokedAt: $now - 10,
             metadata: ['source' => 'existing'],
         ));
+
+        expect($consents->revoke('account-1', $client->clientId, $now - 10))->toBe(1);
 
         $clock = new readonly class($now) implements ClockInterface {
             public function __construct(private int $now) {}
@@ -108,6 +109,20 @@ it('regrants revoked consent and rolls back partial client registration atomical
             ->and($regranted->grantedAt)->toBe($now)
             ->and($regranted->metadata)->toBe(['source' => 'existing'])
             ->and($consents->findActive('account-1', $client->clientId, $fingerprint)?->id)->toBe('consent-existing-id');
+
+        $principal = new Principal('account-1', accountId: 'account-1');
+        foreach ([['profile.read', ''], ["profile.read\0extra"]] as $invalidScopes) {
+            $invalid = new AuthorizationRequest(
+                client: $client,
+                redirectUri: 'https://client.example.test/callback',
+                codeChallenge: str_repeat('A', 43),
+                scopes: $invalidScopes,
+                audiences: $audiences,
+            );
+            expect(fn() => $manager->grant($principal, $invalid))->toThrow(\InvalidArgumentException::class)
+                ->and(fn() => $manager->hasConsent($principal, $invalid))->toThrow(\InvalidArgumentException::class);
+        }
+        expect($manager->hasConsent($principal, $request))->toBeTrue();
 
         $atomicClient = new OAuthClient(
             id: 'client-atomic-id',

@@ -28,6 +28,9 @@ use Psr\Container\ContainerInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
+/**
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ */
 function foundationEpicrypt3MfaRing(string $activeId, string $activeKey, ?string $fallbackId = null, ?string $fallbackKey = null): KeyRing
 {
     $entries = [

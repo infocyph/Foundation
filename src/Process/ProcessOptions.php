@@ -8,12 +8,16 @@ use Closure;
 
 final readonly class ProcessOptions
 {
+    /** @var (Closure():bool)|null */
     public ?Closure $cancelled;
 
+    /** @var (Closure():bool)|null */
     public ?Closure $heartbeat;
 
+    /** @var (Closure(string):void)|null */
     public ?Closure $onStderr;
 
+    /** @var (Closure(string):void)|null */
     public ?Closure $onStdout;
 
     /**
@@ -40,7 +44,7 @@ final readonly class ProcessOptions
         ?callable $onStdout = null,
         ?callable $onStderr = null,
         public float $terminationGraceSeconds = 2.0,
-        public bool $handleSignals = true,
+        public ?bool $handleSignals = null,
     ) {
         $this->validateDurations();
         $this->validateOutputLimit();

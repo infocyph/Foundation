@@ -70,6 +70,7 @@ it('completes OIDC authorization code issuance with Epicrypt ID token validation
             'account-1',
             accountId: 'account-1',
             metadata: [
+                'security_epoch' => 1,
                 'auth_time' => $now - 30,
                 'acr' => 'urn:foundation:loa:2',
                 'amr' => ['pwd', 'otp'],
@@ -169,7 +170,7 @@ it('requires verified OIDC auth time rather than fabricating issuance-time authe
         );
 
         foreach ([[], ['auth_time' => 0], ['auth_time' => 'unknown'], ['auth_time' => $now + 60], ['auth_time' => $now - 7200]] as $metadata) {
-            $principal = new Principal('account-1', accountId: 'account-1', metadata: $metadata);
+            $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1] + $metadata);
 
             try {
                 $manager->openIdInteraction($request, $principal);
@@ -182,7 +183,7 @@ it('requires verified OIDC auth time rather than fabricating issuance-time authe
                 ->toThrow(OAuthProtocolException::class);
         }
 
-        $fresh = new Principal('account-1', accountId: 'account-1', metadata: ['auth_time' => $now - 30]);
+        $fresh = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1, 'auth_time' => $now - 30]);
         $fixture->consents->grant($fresh, $request);
         expect($manager->openIdInteraction($request, $fresh))->toBe(OpenIdInteractionRequirement::READY);
         expect($fixture->codes->issue($request, $fresh)->code)->not->toBe('');

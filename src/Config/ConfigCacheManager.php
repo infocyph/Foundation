@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Config;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\ProviderFileLoader;
 use Infocyph\Foundation\Application\ServiceProviderInterface;
+use Infocyph\Foundation\Filesystem\PathManager;
 
 /**
  * Application-owned configuration cache publication and cleanup.
@@ -25,16 +26,27 @@ final readonly class ConfigCacheManager
             return false;
         }
 
-        $this->removeDirectory($directory);
+        $lock = $this->lock($directory);
 
-        return true;
+        try {
+            clearstatcache(true, $directory);
+            if (!is_dir($directory) && !is_link($directory)) {
+                return false;
+            }
+
+            $this->removeDirectory($directory);
+
+            return true;
+        } finally {
+            fclose($lock);
+        }
     }
 
     public function path(string $path = 'bootstrap/cache/config'): string
     {
         $path = $path !== '' ? $path : 'bootstrap/cache/config';
 
-        return $this->absolute($path)
+        return PathManager::isAbsolute($path)
             ? rtrim($path, DIRECTORY_SEPARATOR)
             : $this->application->basePath(trim($path, DIRECTORY_SEPARATOR));
     }
@@ -48,14 +60,22 @@ final readonly class ConfigCacheManager
     public function write(string $path = 'bootstrap/cache/config', ?string $type = null): string
     {
         $directory = $this->path($path);
+        if (is_link($directory)) {
+            throw new \RuntimeException('Configuration cache publication root cannot be a symbolic link.');
+        }
+
         $loader = new ConfigLoader();
         $config = $loader->load([
             'base_path' => $this->application->basePath(),
             '_config_cache' => false,
         ]);
         $compiled = $config->all();
+        $configuredProviders = $compiled['providers'] ?? [];
+        if (!is_array($configuredProviders)) {
+            throw new \RuntimeException('Configured providers must be a grouped provider array.');
+        }
         $compiled['providers'] = $this->compiledProviders(
-            is_array($compiled['providers'] ?? null) ? $compiled['providers'] : [],
+            $configuredProviders,
             new ProviderFileLoader($this->application->paths())->groups(),
         );
         $staging = $directory . '.building.' . bin2hex(random_bytes(6));
@@ -68,18 +88,20 @@ final readonly class ConfigCacheManager
                 $type,
                 $this->application->basePath(),
             );
-            $this->publish($directory, $staging, $backup);
+            $lock = $this->lock($directory);
+
+            try {
+                clearstatcache(true, $directory);
+                $this->publish($directory, $staging, $backup);
+                $this->removeDirectory($backup);
+            } finally {
+                fclose($lock);
+            }
 
             return $cacheType;
         } finally {
             $this->removeDirectory($staging);
-            $this->removeDirectory($backup);
         }
-    }
-
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     /**
@@ -90,10 +112,16 @@ final readonly class ConfigCacheManager
      */
     private function compiledProviders(array $configured, array $fromFile): array
     {
+        foreach (array_keys($configured) as $group) {
+            if (!array_key_exists($group, $fromFile)) {
+                throw new \RuntimeException(sprintf('Configured providers contain unsupported group "%s".', (string) $group));
+            }
+        }
+
         $compiled = [];
         foreach (['common', 'web', 'cli', 'worker', 'scheduler'] as $group) {
             $groupProviders = [];
-            $providers = $configured[$group] ?? [];
+            $providers = array_key_exists($group, $configured) ? $configured[$group] : [];
             if (!is_array($providers)) {
                 throw new \RuntimeException(sprintf(
                     'Configuration value "providers.%s" must be an array of service-provider class strings.',
@@ -109,6 +137,40 @@ final readonly class ConfigCacheManager
         }
 
         return $compiled;
+    }
+
+    /**
+     * Serialize cooperating cache writers and clear operations using a stable sibling inode.
+     *
+     * @return resource
+     * @throws \RuntimeException
+     */
+    private function lock(string $directory)
+    {
+        $path = $directory . '.lock';
+        if (is_link($path)) {
+            throw new \RuntimeException('Configuration cache lock cannot be a symbolic link.');
+        }
+
+        $handle = fopen($path, 'c+');
+        if (!is_resource($handle)) {
+            throw new \RuntimeException('Unable to open the configuration cache lock.');
+        }
+
+        $locked = false;
+
+        try {
+            $locked = flock($handle, LOCK_EX | LOCK_NB);
+            if (!$locked) {
+                throw new \RuntimeException('Another configuration cache operation is in progress.');
+            }
+
+            return $handle;
+        } finally {
+            if (!$locked) {
+                fclose($handle);
+            }
+        }
     }
 
     /**
@@ -147,18 +209,45 @@ final readonly class ConfigCacheManager
             throw new \RuntimeException(sprintf('Unable to create config cache parent "%s".', $parent));
         }
 
+        if (is_link($directory)) {
+            throw new \RuntimeException('Configuration cache publication root cannot be a symbolic link.');
+        }
+
         $hadCurrent = is_dir($directory);
         if ($hadCurrent && !rename($directory, $backup)) {
             throw new \RuntimeException(sprintf('Unable to stage current config cache "%s".', $directory));
         }
-        if (rename($staging, $directory)) {
-            return;
-        }
-        if ($hadCurrent) {
-            rename($backup, $directory);
+        $failure = null;
+
+        try {
+            if (rename($staging, $directory)) {
+                return;
+            }
+        } catch (\Throwable $exception) {
+            // A host error handler may promote a filesystem warning to an exception.
+            $failure = $exception;
         }
 
-        throw new \RuntimeException(sprintf('Unable to publish config cache "%s".', $directory));
+        if ($hadCurrent) {
+            try {
+                $restored = rename($backup, $directory);
+            } catch (\Throwable $exception) {
+                $restored = false;
+                $failure ??= $exception;
+            }
+            if (!$restored) {
+                throw new \RuntimeException(
+                    sprintf(
+                        'Unable to publish or restore config cache "%s"; previous cache retained at "%s".',
+                        $directory,
+                        $backup,
+                    ),
+                    previous: $failure,
+                );
+            }
+        }
+
+        throw new \RuntimeException(sprintf('Unable to publish config cache "%s".', $directory), previous: $failure);
     }
 
     /**

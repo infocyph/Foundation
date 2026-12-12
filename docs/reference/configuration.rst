@@ -118,6 +118,9 @@ configure trusted proxies at the Webrick host boundary.
 
 ``"config_cache.type"`` chooses an ArrayKit development
 cache layout (supported values: ``sharded`` or ``single``).
+Sharded caches preserve root scalar and deferred values in the compiled manifest.
+Use single mode for root names that cannot be represented as safe namespace files.
+Rebuild existing compiled caches after upgrading the manifest format.
 It does **not** select how the immutable Foundation release
 generation is stored.
 

@@ -25,6 +25,10 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueAotp(MfaFactor $factor, string $context, int $ttlSeconds = 120): AotpChallenge
     {
@@ -44,10 +48,13 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
-    public function issueGrid(MfaFactor $factor): GridChallenge
+    public function issueGrid(MfaFactor $factor, ?string $binding = null): GridChallenge
     {
-        return $this->grid($factor)->issue($factor->id, runwire: CacheRunwire::current());
+        return $this->grid($factor)->issue($binding ?? $factor->id, runwire: CacheRunwire::current());
     }
 
     public function stateCache(): AuthenticationStateCacheInterface
@@ -57,34 +64,44 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
-    public function verifyAotp(MfaFactor $factor, MfaChallenge $challenge, string $responseJson): MfaVerificationResult
+    public function verifyAotp(MfaFactor $factor, MfaChallenge $challenge, #[\SensitiveParameter] string $responseJson): MfaVerificationResult
     {
         $payload = ValueNormalizer::associativeArray($challenge->metadata['aotp_challenge'] ?? null);
         if ($payload === []) {
             return $this->invalid($factor, 'mfa_factor_invalid_configuration');
         }
 
-        $response = ValueNormalizer::associativeArray(
-            json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR),
-        );
-        if ($response === []) {
+        if (strlen($responseJson) > 1024) {
             return $this->invalid($factor, 'mfa_code_invalid');
         }
 
-        return $this->verifyAotpResponse(
-            $factor,
-            AotpChallenge::fromArray($payload),
-            AotpResponse::fromArray($response),
-        );
+        try {
+            $response = AotpResponse::fromArray(ValueNormalizer::associativeArray(
+                json_decode($responseJson, true, 4, JSON_THROW_ON_ERROR),
+            ));
+        } catch (\JsonException|\InvalidArgumentException) {
+            return $this->invalid($factor, 'mfa_code_invalid');
+        }
+
+        return $this->verifyAotpResponse($factor, AotpChallenge::fromArray($payload), $response);
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyAotpResponse(
         MfaFactor $factor,
         AotpChallenge $challenge,
+        #[\SensitiveParameter]
         AotpResponse $response,
     ): MfaVerificationResult {
         $config = $this->otpMetadata($factor);
@@ -104,8 +121,11 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
-    public function verifyGrid(MfaFactor $factor, MfaChallenge $challenge, string $response): MfaVerificationResult
+    public function verifyGrid(MfaFactor $factor, MfaChallenge $challenge, #[\SensitiveParameter] string $response): MfaVerificationResult
     {
         $payload = ValueNormalizer::associativeArray($challenge->metadata['grid_challenge'] ?? null);
         if ($payload === []) {
@@ -117,22 +137,30 @@ final readonly class OtpChallengeFactorService
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function verifyGridResponse(
         MfaFactor $factor,
         GridChallenge $challenge,
+        #[\SensitiveParameter]
         string $response,
+        ?string $binding = null,
     ): MfaVerificationResult {
         return $this->verification(
             $factor,
-            $this->grid($factor)->verifyWithResult($factor->id, $challenge, $response, runwire: CacheRunwire::current()),
+            $this->grid($factor)->verifyWithResult($binding ?? $factor->id, $challenge, $response, runwire: CacheRunwire::current()),
         );
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
-    public function verifyLegacyMobile(MfaFactor $factor, string $code): MfaVerificationResult
+    public function verifyLegacyMobile(MfaFactor $factor, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         $config = $this->otpMetadata($factor);
         if (($config['legacy'] ?? null) !== true) {
@@ -183,11 +211,17 @@ final readonly class OtpChallengeFactorService
     private function integer(array $config, string $key, int $default): int
     {
         $value = $config[$key] ?? $default;
-        if (!is_int($value) && !(is_string($value) && preg_match('/^-?(?:0|[1-9]\d*)$/D', $value) === 1)) {
-            throw new \InvalidArgumentException(sprintf('OTP factor option "%s" must be an integer.', $key));
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^-?(?:0|[1-9]\d*)$/D', $value) === 1) {
+            $validated = filter_var($value, FILTER_VALIDATE_INT);
+            if (is_int($validated)) {
+                return $validated;
+            }
         }
 
-        return (int) $value;
+        throw new \InvalidArgumentException(sprintf('OTP factor option "%s" must be an integer.', $key));
     }
 
     private function invalid(MfaFactor $factor, string $reason): MfaVerificationResult

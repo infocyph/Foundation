@@ -25,12 +25,10 @@ final readonly class AccountManager
      */
     public function create(string $identifier, ?string $passwordHash = null, array $metadata = [], AccountStatus $status = AccountStatus::ACTIVE): AccountResult
     {
-        if ($this->accounts->findByIdentifier($identifier) !== null) {
+        $account = new Account($this->ids->accountId(), $identifier, $status, $passwordHash, $metadata);
+        if (!$this->store->createIfAbsent($account)) {
             return new AccountResult(AccountActionStatus::ALREADY_EXISTS, code: 'account_already_exists', context: $metadata);
         }
-
-        $account = new Account($this->ids->accountId(), $identifier, $status, $passwordHash, $metadata);
-        $this->store->save($account);
 
         return new AccountResult(AccountActionStatus::CREATED, $account, 'account_created', $metadata);
     }

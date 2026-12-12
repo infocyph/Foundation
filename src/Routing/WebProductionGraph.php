@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Routing;
 
-use Infocyph\Foundation\Application\Application;
-use Infocyph\Foundation\Http\HttpKernel;
-use Infocyph\InterMix\DI\Container;
+use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\Webrick\Router\Definition\Registrar;
 use Infocyph\Webrick\Router\Kernel\ErrorHandler;
@@ -18,8 +16,6 @@ final class WebProductionGraph
 {
     /** @var list<string> */
     private const array DEVELOPMENT_ONLY = [
-        Application::class,
-        Container::class,
         WebrickMiddlewareFactory::class,
         RouteMiddlewareRegistrar::class,
         WebrickRouterFactory::class,
@@ -30,22 +26,21 @@ final class WebProductionGraph
         OAuthRouteRegistrar::class,
         ErrorHandler::class,
         RouterKernel::class,
-        HttpKernel::class,
         'foundation.router',
         'foundation.http',
     ];
 
-    /** @param array<string, bool> $capabilities */
+    /**
+     * @param array<string, bool> $capabilities
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     public function prepare(ContainerBuilder $builder, array $capabilities = []): void
     {
-        $this->removeDevelopmentDefinitions($builder);
-        $builder->value('foundation.web.capabilities', $capabilities);
-    }
-
-    private function removeDevelopmentDefinitions(ContainerBuilder $builder): void
-    {
+        DevelopmentRuntimeBindings::remove($builder);
         foreach (self::DEVELOPMENT_ONLY as $id) {
             $builder->unbind($id);
         }
+        $builder->value('foundation.web.capabilities', $capabilities);
     }
 }

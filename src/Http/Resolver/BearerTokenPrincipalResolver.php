@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Http\Resolver;
 
+use Infocyph\Foundation\Auth\Authentication\TokenAuth\AccessTokenClaims;
 use Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
@@ -38,17 +39,17 @@ final class BearerTokenPrincipalResolver extends AbstractPrincipalResolver
     #[\Override]
     public function resolve(Request $request): ?PrincipalInterface
     {
-        $token = $this->bearerToken($request);
+        $token = $this->credentialFromPrefix($request, $this->header, $this->prefix);
         if ($token === null) {
             return null;
         }
 
         $verified = $this->service(AccessTokenServiceInterface::class)->verify($token);
-        if (!$verified->verified || $verified->subjectId === null || $verified->subjectId === '') {
+        if (!$verified->verified) {
             return null;
         }
 
-        $account = $this->service(AccountProviderInterface::class)->findById($verified->subjectId);
+        $account = AccessTokenClaims::resolveVerifiedAccount($verified, $this->service(AccountProviderInterface::class));
         if ($account === null) {
             return null;
         }
@@ -58,26 +59,5 @@ final class BearerTokenPrincipalResolver extends AbstractPrincipalResolver
             'claims' => $verified->claims,
             'token_id' => $verified->tokenId,
         ]);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function bearerToken(Request $request): ?string
-    {
-        $header = $request->header($this->header);
-        $header = is_string($header) && $header !== '' ? $header : null;
-        if ($header === null) {
-            return null;
-        }
-
-        $prefix = $this->prefix;
-        if ($prefix !== '' && strncasecmp($header, $prefix, strlen($prefix)) === 0) {
-            $token = trim(substr($header, strlen($prefix)));
-
-            return $token !== '' ? $token : null;
-        }
-
-        return null;
     }
 }

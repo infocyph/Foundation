@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Authorization\Grant;
 
 use Infocyph\Foundation\Auth\Authorization\Gate\Ability;
-use Infocyph\Foundation\Auth\Authorization\Gate\AbilityMatcher;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 
@@ -13,7 +12,6 @@ final readonly class GrantResolver
 {
     public function __construct(
         private GrantStoreInterface $grants,
-        private AbilityMatcher $matcher = new AbilityMatcher(),
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
@@ -26,7 +24,7 @@ final readonly class GrantResolver
         $matches = [];
 
         foreach ($this->grants->grantsForPrincipal($principalId) as $grant) {
-            if (!$this->eligible($grant, $ability, $now)) {
+            if ($grant->principalId !== $principalId || !$this->eligible($grant, $ability, $now)) {
                 continue;
             }
 
@@ -41,7 +39,7 @@ final readonly class GrantResolver
         if ($grant->isRevoked() || $grant->isExpiredAt($now)) {
             return false;
         }
-        if (!$this->matcher->matches($grant->permission, $ability->name)) {
+        if (!$ability->accepts($grant->permission)) {
             return false;
         }
 

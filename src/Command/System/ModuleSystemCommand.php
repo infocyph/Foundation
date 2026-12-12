@@ -26,6 +26,7 @@ use Infocyph\Foundation\Release\FoundationReleaseCompiler;
  * pure planner + safe lifecycle. No legacy-module fallback or aliases.
  *
  * @phpstan-import-type Context from \Infocyph\Foundation\Module\ModuleFeatureResolver
+ * @phpstan-import-type Outcome from ModuleFeatureLifecycleExecutor
  */
 final class ModuleSystemCommand extends SystemCommand
 {
@@ -47,22 +48,6 @@ final class ModuleSystemCommand extends SystemCommand
         };
     }
 
-    /**
-     * @param list<string> $features
-     * @param list<string> $enabled
-     */
-    private function activationChanged(string $operation, array $features, array $enabled): bool
-    {
-        if ($operation === 'enable') {
-            return array_any($features, static fn(string $feature): bool => !in_array($feature, $enabled, true));
-        }
-        if ($operation === 'disable') {
-            return array_any($features, static fn(string $feature): bool => in_array($feature, $enabled, true));
-        }
-
-        return true;
-    }
-
     private function catalog(): ModuleFeatureCommandCatalog
     {
         return new ModuleFeatureCommandCatalog();
@@ -75,28 +60,15 @@ final class ModuleSystemCommand extends SystemCommand
      */
     private function inspect(): int
     {
-        $catalog = $this->catalog();
-        $inventory = $catalog->inventory();
-        $requested = $this->argument(0) ?? throw new \LogicException('Expected a module argument.');
-        $group = explode('.', $requested, 2)[0];
-        $definition = array_find(
-            $inventory['modules'],
-            static fn(array $entry): bool => $entry['name'] === $group,
-        );
-        if ($definition === null) {
-            throw new \InvalidArgumentException(sprintf('Unknown Foundation 4 module "%s".', $requested));
-        }
-
-        // A group is a read-only view of siblings, not an implicit selection.
-        $selected = str_contains($requested, '.') || $this->values('feature') !== []
-            ? $catalog->selection($requested, $this->values('feature'))
-            : $definition['features'];
+        $selected = $this->selection();
+        $groups = array_unique(array_map(static fn(string $id): string => explode('.', $id, 2)[0], $selected));
         $state = new ModuleFeatureResolver()->resolve($selected, $this->snapshot());
         $payload = [
             'schema_version' => 2,
-            'module' => $group,
-            'requested' => $requested,
-            'features' => $definition['features'],
+            'module' => count($groups) === 1 ? reset($groups) : null,
+            'requested' => implode(' ', $this->arguments()),
+            'selectors' => $this->arguments(),
+            'features' => $selected,
             'states' => $state['states'],
             'blockers' => $state['blockers'],
             'root_known' => $state['root_known'],
@@ -124,6 +96,36 @@ final class ModuleSystemCommand extends SystemCommand
         }
 
         return ExitCode::SUCCESS;
+    }
+
+    /**
+     * @phpstan-param Context $context
+     * @phpstan-param Outcome $result
+     * @phpstan-return Outcome
+     */
+    private function invalidateChangedRelease(ModuleFeatureCommandSnapshot $snapshot, array $context, array $result): array
+    {
+        if ($result['status'] === 'planned') {
+            return $result;
+        }
+
+        try {
+            $snapshot->assertCurrent($context);
+
+            return $result;
+        } catch (\Throwable) {
+            // Changed or unreadable project state cannot certify a compiled release.
+            try {
+                $this->invalidateRelease();
+                $result['phases'][] = ['name' => 'release', 'status' => 'complete', 'detail' => 'Changed project state invalidated compiled release.'];
+            } catch (\Throwable $failure) {
+                $result['phases'][] = ['name' => 'release', 'status' => 'failed', 'detail' => $failure->getMessage()];
+                $result['status'] = 'partial';
+                $result['recovery'] = trim(($result['recovery'] ?? '') . ' Clear stale release artifacts before compiling or deploying again.');
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -180,14 +182,10 @@ final class ModuleSystemCommand extends SystemCommand
             in_array($operation, ['install', 'repair'], true) ? $snapshot->capture(...) : null,
             in_array($operation, ['install', 'remove'], true) && $this->flag('dry-run'),
             $this->option('connection'),
+            $operation === 'install' && $this->flag('enable'),
         );
 
-        if ($result['status'] === 'complete'
-            && !in_array($operation, ['install', 'repair'], true)
-            && $this->activationChanged($operation, $features, $context['enabled'])
-        ) {
-            $this->invalidateRelease();
-        }
+        $result = $this->invalidateChangedRelease($snapshot, $context, $result);
 
         if ($this->io()->machineReadable()) {
             $this->io()->json(['schema_version' => 2, ...$result]);
@@ -260,6 +258,9 @@ final class ModuleSystemCommand extends SystemCommand
     private function schemas(): int
     {
         $name = $this->canonicalName();
+        if ($name !== 'module:schema:sync' && !str_contains($this->argument(0) ?? '', '.') && $this->values('feature') === []) {
+            throw new \InvalidArgumentException('Schema operations require an explicit qualified feature or group filter.');
+        }
         $snapshot = $this->snapshot();
         $features = $name === 'module:schema:sync'
             ? $snapshot['enabled']
@@ -305,7 +306,7 @@ final class ModuleSystemCommand extends SystemCommand
     private function selection(): array
     {
         return $this->catalog()->selection(
-            $this->argument(0) ?? throw new \LogicException('Expected a validated module or feature argument.'),
+            $this->arguments(),
             $this->values('feature'),
         );
     }

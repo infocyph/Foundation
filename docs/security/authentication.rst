@@ -197,6 +197,9 @@ with an appropriate shared durable store.
 A process-local array marker can be lost
 when PHP workers restart or requests
 land on different hosts.
+Passwordless links also require an active account at issue and redemption,
+with matching identity, security epoch and delivery destination. The HTTP
+request acknowledgement does not disclose whether an account exists.
 
 Email verification must target the
 authoritative account email, not an
@@ -294,3 +297,80 @@ the :doc:`advanced-authentication` and
 For explicitly selected credential-stuffing protection, see
 :doc:`risk-admission`. It is optional and does not replace ordinary
 login, lockout, MFA or CSRF.
+
+Password-reset requests are bound to the account's security epoch at issuance.
+A successful password replacement advances the epoch, invalidating every
+other outstanding reset request from the earlier epoch. Disabling or
+suspending an account prevents new resets, and a status change invalidates
+prior requests. Historical reset tokens lacking this binding must be reissued.
+Custom password-reset stores must implement the atomic ``consumeAtEpoch()``
+contract with the owning account persistence provider.
+
+Changing an account's authoritative recovery email also advances its security
+epoch. Unrelated profile changes do not. Custom reset notifiers must check the
+original ``security_epoch`` and ``destination`` in the notification against the
+current account before sending; delayed notifications from an earlier epoch
+must not be delivered, even if the former address is restored.
+
+Email verification also binds the exact issued account epoch and destination.
+The account mutation and one-time request consumption share the owning
+transaction. Changing and restoring an email does not restore an old link.
+Custom verification stores must implement the atomic ``consumeAtEpoch()``
+contract. Custom notifiers must recheck account identity, the original
+``security_epoch`` and destination before sending. Unbound historical links
+and queued notifications must be replaced, not upgraded to the current epoch.
+
+Password login rechecks authoritative lockout state at account-owned session
+commit. Native DBLayer account, session and lockout stores must share the
+connection and account table; lockout changes acquire the account row before
+the failure-budget and lockout rows. Native lockout mutation requires its own transaction, not
+a nested application transaction that may later roll back a reported result.
+Password verification remains outside the transaction.
+A native login must own a fresh transaction, not an application-started
+database snapshot. Custom account stores must implement the same atomic
+admission guarantee with their selected session and lockout stores.
+Temporary login lockouts do not themselves revoke already accepted sessions.
+Failure budgets count all failures in the original fixed window, not consecutive
+failures: successful password or passkey authentication does not delete counters
+(including other authentication purposes). This prevents successful requests
+from erasing concurrent failures. The lockout store owns the failure budgets:
+recording a failure and escalating its restriction are one native DBLayer
+transaction, and explicit operator unlock removes all budgets and the restriction
+in one transaction. Expired budgets are reclaimed by auth pruning. A concurrent
+failure is ordered before or after unlock; it is cleared in the former case and
+retained in the latter. Audit delivery follows the committed mutation and is not
+part of its transaction. CacheLayer continues to own temporary challenge state
+and independent coordination, not account failure budgets.
+
+Repeated lock requests cannot shorten the existing deadline or replace an
+indefinite restriction with a temporary one. Explicit unlock is required to
+remove the stronger restriction. Custom lockout stores must return the
+effective reason and deadline from ``lock()`` as a ``LockoutResult`` (null
+means indefinite at the store boundary), atomically implement ``recordFailure()``
+and clear the restriction and all failure budgets in ``unlock()``. The manager's null deadline requests
+the configured temporary duration; its result reports the persisted reason
+and deadline. Audit metadata records the requested reason separately from
+``effective_reason``. Failure thresholds and durations must be positive;
+the manager rejects expired explicit deadlines and overflowing default
+deadlines before mutating the lockout store.
+
+Passkey authentication checks the same authoritative lockout owner while
+accepting the credential revision at the verified account epoch. A locked
+account cannot accept an assertion or advance its credential usage. Native
+account, lockout and passkey stores must share their owning connection; an
+existing caller transaction is not accepted for this authentication operation.
+Registration remains a distinct authenticated account operation, not a new
+login. Custom passkey managers require a lockout manager, and custom credential
+stores must honor the lockout owner supplied to account-bound assertion CAS.
+
+Passwordless authentication rejects issuance to an actively locked account.
+Redemption first consumes the one-time cache state, then verifies the original
+identity and destination and accepts only at an active account epoch with no
+active lockout. Native admission uses an account-owned transaction with a
+locking read of lockout state. A rejected presentation remains consumed;
+unused links may still be presented after a temporary lockout expires or is
+explicitly removed, provided the original epoch and destination remain valid.
+The cache consumption and database admission are not a distributed transaction;
+a database/provider failure after consumption requires a fresh link. Custom
+lockout stores must implement the authoritative ``allowsAuthentication()``
+contract. This admission does not itself create a session.

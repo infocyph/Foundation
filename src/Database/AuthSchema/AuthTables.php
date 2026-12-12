@@ -4,8 +4,22 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
+use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\DBLayer\Driver\Support\TablePrefixMapper;
+
 final class AuthTables
 {
+    /** @throws \RuntimeException */
+    public static function physicalName(Connection $connection, string $table): string
+    {
+        $physical = TablePrefixMapper::physicalTable($table, $connection->getTablePrefix());
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $physical) !== 1) {
+            throw new \RuntimeException(sprintf('Unsafe authentication table identifier "%s".', $physical));
+        }
+
+        return $physical;
+    }
+
     public function accountPermissions(): string
     {
         return 'auth_account_permissions';
@@ -29,6 +43,7 @@ final class AuthTables
             $this->sessions(),
             $this->passwordResets(),
             $this->emailVerifications(),
+            $this->tokenFamilies(),
             $this->rememberTokens(),
             $this->refreshTokens(),
             $this->mfaFactors(),
@@ -65,6 +80,11 @@ final class AuthTables
         return 'auth_grants';
     }
 
+    public function lockoutBudgets(): string
+    {
+        return 'auth_lockout_budgets';
+    }
+
     public function lockouts(): string
     {
         return 'auth_lockouts';
@@ -82,30 +102,19 @@ final class AuthTables
             $this->oauthClients(),
             $this->oauthRedirectUris(),
             $this->oauthClientScopes(),
-            $this->oauthAuthorizationCodes(),
             $this->oauthAuthorizationCodeStates(),
             $this->oauthConsents(),
             $this->oauthAuthorizations(),
             $this->oauthRefreshTokens(),
-            $this->oauthAccessRevocations(),
+            $this->oauthRefreshFamilies(),
             $this->oauthAccessStatuses(),
             $this->oauthReplayStates(),
         ];
     }
 
-    public function oauthAccessRevocations(): string
-    {
-        return 'auth_oauth_access_revocations';
-    }
-
     public function oauthAccessStatuses(): string
     {
         return 'auth_oauth_access_statuses';
-    }
-
-    public function oauthAuthorizationCodes(): string
-    {
-        return 'auth_oauth_authorization_codes';
     }
 
     public function oauthAuthorizationCodeStates(): string
@@ -136,6 +145,11 @@ final class AuthTables
     public function oauthRedirectUris(): string
     {
         return 'auth_oauth_redirect_uris';
+    }
+
+    public function oauthRefreshFamilies(): string
+    {
+        return 'auth_oauth_refresh_families';
     }
 
     public function oauthRefreshTokens(): string
@@ -205,5 +219,10 @@ final class AuthTables
     public function sessions(): string
     {
         return 'auth_sessions';
+    }
+
+    public function tokenFamilies(): string
+    {
+        return 'auth_token_families';
     }
 }

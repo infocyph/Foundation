@@ -4,16 +4,39 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 
 final readonly class DBLayerSessionStore extends DBLayerStore implements SessionStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession
+    {
+        $connection = $this->accountConnection($accounts);
+
+        $expected = $this->find($sessionId);
+        if ($expected === null || $expected->securityEpoch < 1 || $expected->isExpiredAt($now)) {
+            return null;
+        }
+
+        return $this->recordResult($connection->transaction(function (Connection $connection) use ($expected, $now): ?AuthSession {
+            if (!$this->lockEligibleAccount($connection, $expected->accountId, $expected->securityEpoch)) {
+                return null;
+            }
+
+            return $this->touchLocked($connection, $expected->id, $now, $expected);
+        }, 3), AuthSession::class);
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function create(AuthSession $session): void
@@ -27,7 +50,23 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             'expires_at' => $session->expiresAt,
             'recent_auth_at' => $session->recentAuthAt,
             'metadata' => DBLayerJson::encode($session->metadata),
+            'security_epoch' => $session->securityEpoch,
         ]);
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool
+    {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($session): bool {
+            if (!$this->lockEligibleAccount($connection, $session->accountId, $session->securityEpoch)) {
+                return false;
+            }
+
+            $this->create($session);
+
+            return true;
+        }, 3) === true;
     }
 
     /**
@@ -35,15 +74,14 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $sessionId): ?AuthSession
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('sessions')),
-            $this->mapSession(...),
-            [$sessionId],
-        );
+        $row = $this->query('sessions')->where('id', '=', $sessionId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $sessionId ? $this->mapSession($row) : null;
     }
 
     /**
@@ -51,11 +89,18 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $sessionId): void
     {
-        $this->deleteWhere('sessions', 'id = ?', [$sessionId]);
+        $this->connection()->transaction(function (Connection $connection) use ($sessionId): void {
+            $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row !== null && ($row['id'] ?? null) === $sessionId) {
+                $query->delete();
+            }
+        }, 3);
     }
 
     /**
@@ -63,17 +108,28 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeAllForAccount(string $accountId, ?string $exceptSessionId = null): void
     {
-        if ($exceptSessionId !== null && $exceptSessionId !== '') {
-            $this->deleteWhere('sessions', 'account_id = ? AND id <> ?', [$accountId, $exceptSessionId]);
+        $this->connection()->transaction(function (Connection $connection) use ($accountId, $exceptSessionId): void {
+            $table = $this->table('sessions');
+            $rows = $connection->table($table)
+                ->addSelectAs('id', 'id')
+                ->addSelectAs('account_id', 'account_id')
+                ->where('account_id', '=', $accountId)
+                ->orderBy('id', 'asc')
+                ->lockForUpdate()
+                ->get();
 
-            return;
-        }
-
-        $this->deleteWhere('sessions', 'account_id = ?', [$accountId]);
+            foreach ($rows as $row) {
+                $id = $this->string($row['id'] ?? '');
+                if (($row['account_id'] ?? null) === $accountId && $id !== '' && $id !== $exceptSessionId) {
+                    $connection->table($table)->where('id', '=', $id)->delete();
+                }
+            }
+        }, 3);
     }
 
     /**
@@ -81,27 +137,31 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
-    public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool
+    public function rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool
     {
-        if ($replacement->id === $current->id || $replacement->accountId !== $current->accountId) {
+        if (!$current->canRotateTo($replacement, $now)) {
             return false;
         }
 
-        return $this->connection()->transaction(function () use ($current, $replacement, $now): bool {
-            $query = $this->query('sessions')
-                ->where('id', '=', $current->id)
-                ->where('account_id', '=', $current->accountId)
-                ->where('created_at', '=', $current->createdAt)
-                ->where('last_seen_at', '=', $current->lastSeenAt)
-                ->where('expires_at', '=', $current->expiresAt)
-                ->where('expires_at', '>', $now);
-            foreach (['device_id' => $current->deviceId, 'recent_auth_at' => $current->recentAuthAt] as $column => $value) {
-                $value === null ? $query->whereNull($column) : $query->where($column, '=', $value);
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($current, $replacement): bool {
+            if (!$this->lockEligibleAccount($connection, $current->accountId, $current->securityEpoch)) {
+                return false;
             }
-            $deleted = $query->delete();
-            if ($deleted !== 1) {
+
+            $query = $connection->table($this->table('sessions'))->where('id', '=', $current->id);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null) {
+                return false;
+            }
+
+            $actual = $this->mapSession($row);
+            if (!$actual->matchesCredential($current) || $actual->lastSeenAt !== $current->lastSeenAt || $query->delete() !== 1) {
                 return false;
             }
 
@@ -116,11 +176,15 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
-    public function touch(string $sessionId, int $lastSeenAt): void
+    public function touch(string $sessionId, int $lastSeenAt): ?AuthSession
     {
-        $this->updateWhere('sessions', ['last_seen_at' => $lastSeenAt], 'id = ?', [$sessionId]);
+        return $this->recordResult($this->connection()->transaction(
+            fn(Connection $connection): ?AuthSession => $this->touchLocked($connection, $sessionId, $lastSeenAt),
+            3,
+        ), AuthSession::class);
     }
 
     /**
@@ -137,6 +201,28 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             expiresAt: $this->int($row['expires_at'] ?? 0),
             recentAuthAt: $this->intOrNull($row['recent_auth_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
+            securityEpoch: $this->epoch($row['security_epoch'] ?? null),
         );
+    }
+
+    /** @throws \Throwable */
+    private function touchLocked(Connection $connection, string $sessionId, int $lastSeenAt, ?AuthSession $expected = null): ?AuthSession
+    {
+        $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
+        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        if ($row === null || ($row['id'] ?? null) !== $sessionId) {
+            return null;
+        }
+
+        $session = $this->mapSession($row);
+        if ($session->isExpiredAt($lastSeenAt) || ($expected !== null && !$session->matchesCredential($expected))) {
+            return null;
+        }
+
+        if ($lastSeenAt <= $session->lastSeenAt) {
+            return $session;
+        }
+
+        return $query->update(['last_seen_at' => $lastSeenAt]) === 1 ? $session->seenAt($lastSeenAt) : null;
     }
 }

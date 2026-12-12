@@ -36,20 +36,6 @@ use Infocyph\Webrick\Router\Definition\Registrar;
 
 final class Bootstrapper
 {
-    /** @var list<class-string<ServiceProviderInterface>> */
-    private const array OPTIONAL_BUILT_INS = [
-        AuthServiceProvider::class,
-        DatabaseServiceProvider::class,
-        CacheServiceProvider::class,
-        SecurityServiceProvider::class,
-        FilesystemServiceProvider::class,
-        ValidationServiceProvider::class,
-        CommunicationServiceProvider::class,
-        NotificationServiceProvider::class,
-        SessionServiceProvider::class,
-        MessagingServiceProvider::class,
-    ];
-
     /** @var array<class-string<ServiceProviderInterface>, string> */
     private const array OPTIONAL_CAPABILITIES = [
         AuthServiceProvider::class => 'auth',
@@ -93,6 +79,7 @@ final class Bootstrapper
     /**
      * @throws \Infocyph\Foundation\Exception\BootstrapException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function compose(
         ContainerBuilder $builder,
@@ -271,6 +258,7 @@ final class Bootstrapper
     /**
      * @return list<ServiceProviderInterface>
      * @throws \Infocyph\Foundation\Exception\BootstrapException
+     * @throws \RuntimeException
      */
     private function providerFileProviders(FoundationBuildContext $context): array
     {
@@ -314,8 +302,7 @@ final class Bootstrapper
      */
     private function registerOptionalProviders(FoundationBuildContext $context, ServiceRegistry $registry): void
     {
-        foreach (self::OPTIONAL_BUILT_INS as $provider) {
-            $capability = self::OPTIONAL_CAPABILITIES[$provider];
+        foreach (self::OPTIONAL_CAPABILITIES as $provider => $capability) {
             if (!$context->permitsCapability($capability)) {
                 continue;
             }

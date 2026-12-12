@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Infocyph\Foundation\Cache\CacheManager;
+use Infocyph\Foundation\Cache\FoundationCacheKey;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Operations\MaintenanceManager;
+use Infocyph\Foundation\Operations\MaintenanceRuntimeState;
 use Infocyph\Webrick\Request\Request;
 
 it('keeps maintenance state out of the mutable development router path', function (): void {
@@ -45,6 +48,59 @@ it('keeps maintenance state out of the mutable development router path', functio
         expect($activeAfterMaintenance->getStatusCode())->toBe(200)
             ->and($afterPayload)->toBe(['ok' => true])
             ->and(file_get_contents($marker))->toBe('hit');
+    } finally {
+        webMaintenanceRemoveDirectory($project);
+    }
+});
+
+it('uses safe native cache keys for maintenance while preserving valid explicit keys', function (): void {
+    $project = webMaintenanceProject();
+
+    try {
+        $app = Foundation::cli([
+            'app' => ['base_path' => $project, 'env' => 'testing'],
+            'cache' => [
+                'default' => 'maintenance',
+                'stores' => ['maintenance' => ['driver' => 'file', 'path' => 'storage/cache/maintenance']],
+            ],
+            'operations' => ['maintenance' => ['driver' => 'cache', 'store' => 'maintenance']],
+        ]);
+        $manager = $app->make(MaintenanceManager::class);
+        $cache = $app->make(CacheManager::class)->store('maintenance');
+        $key = FoundationCacheKey::security('maintenance', 'foundation.maintenance.v1', 'foundation:maintenance');
+
+        expect($manager->enable(37, 'Cache maintenance')['enabled'])->toBeTrue()
+            ->and($cache->get($key))->toBeArray()
+            ->and($manager->status()['retry_after'])->toBe(37)
+            ->and($manager->disable())->toBeTrue()
+            ->and($manager->status()['enabled'])->toBeFalse();
+
+        $app->config()->set('operations.maintenance.key', 'maintenance-valid');
+        expect($manager->enable()['enabled'])->toBeTrue()
+            ->and($cache->get('maintenance-valid'))->toBeArray()
+            ->and($manager->disable())->toBeTrue();
+    } finally {
+        webMaintenanceRemoveDirectory($project);
+    }
+});
+
+it('does not extend a stale maintenance snapshot after a failed refresh', function (): void {
+    $project = webMaintenanceProject();
+    $path = $project . '/maintenance.json';
+
+    try {
+        $app = Foundation::cli([
+            'app' => ['base_path' => $project, 'env' => 'testing'],
+            'operations' => ['maintenance' => ['driver' => 'file', 'path' => $path]],
+        ]);
+        $manager = $app->make(MaintenanceManager::class);
+        $runtime = new MaintenanceRuntimeState($manager, 1);
+        expect($runtime->status()['enabled'])->toBeFalse();
+        usleep(5_000);
+        file_put_contents($path, '');
+
+        expect(fn() => $runtime->status())->toThrow(RuntimeException::class, 'Unable to read maintenance state')
+            ->and(fn() => $runtime->status())->toThrow(RuntimeException::class, 'Unable to read maintenance state');
     } finally {
         webMaintenanceRemoveDirectory($project);
     }

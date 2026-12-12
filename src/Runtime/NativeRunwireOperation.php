@@ -24,6 +24,10 @@ final readonly class NativeRunwireOperation
             return null;
         }
 
+        if ($context->runtime->pid !== getmypid()) {
+            throw new \LogicException('Native Runwire operation belongs to a different process.');
+        }
+
         $request = $context->request;
         if ($request !== null) {
             if ($request->completed() || $request->runtime() !== $context->runtime) {

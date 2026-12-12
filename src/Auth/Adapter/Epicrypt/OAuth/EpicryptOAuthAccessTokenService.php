@@ -25,6 +25,7 @@ final readonly class EpicryptOAuthAccessTokenService implements OAuthAccessToken
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function __construct(
         private OAuthSigningKeySet $keys,
@@ -45,6 +46,10 @@ final readonly class EpicryptOAuthAccessTokenService implements OAuthAccessToken
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthTokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\SignatureEncodingException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[\Override]
     public function issue(OAuthAccessTokenClaims $claims): string
@@ -81,6 +86,8 @@ final readonly class EpicryptOAuthAccessTokenService implements OAuthAccessToken
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthTokenException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[\Override]
     public function verify(string $token, string $expectedAudience): OAuthAccessTokenClaims

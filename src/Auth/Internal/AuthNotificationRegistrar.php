@@ -13,6 +13,7 @@ use Infocyph\Foundation\Auth\Driver\AuthNotificationDriver;
 use Infocyph\Foundation\Auth\Support\CollectingAuthNotifier;
 use Infocyph\Foundation\Notifications\EmailProfiles;
 use Infocyph\Foundation\Notifications\NotificationTemplateRegistry;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\TalkingBytes\Email\Emailer;
 
@@ -23,6 +24,7 @@ final readonly class AuthNotificationRegistrar extends AbstractAuthRegistrar
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public static function talkingBytes(
         EmailProfiles $profiles,
@@ -42,7 +44,11 @@ final readonly class AuthNotificationRegistrar extends AbstractAuthRegistrar
         );
     }
 
-    /** @throws \LogicException */
+    /**
+     * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     public function register(AuthDriverResolver $drivers): void
     {
         if ($drivers->notifications() === AuthNotificationDriver::TALKINGBYTES) {
@@ -78,12 +84,12 @@ final readonly class AuthNotificationRegistrar extends AbstractAuthRegistrar
     /** @return list<string> */
     private function criticalTypes(): array
     {
-        return $this->stringList($this->config->get('notifications.auth.critical_types', []));
+        return ValueNormalizer::stringList($this->config->get('notifications.auth.critical_types', []));
     }
 
     private function notificationFrom(): ?string
     {
-        return $this->nullableString($this->config->get('notifications.auth.from'))
-            ?? $this->nullableString($this->config->get('notifications.email.default_from'));
+        return ValueNormalizer::nullableString($this->config->get('notifications.auth.from'))
+            ?? ValueNormalizer::nullableString($this->config->get('notifications.email.default_from'));
     }
 }

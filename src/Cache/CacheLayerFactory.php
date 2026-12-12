@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Cache;
 
 use Closure;
+use Infocyph\CacheLayer\Cache\Adapter\PdoCacheAdapter;
 use Infocyph\CacheLayer\Cache\AuthenticationStateCacheInterface;
 use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\CacheLayer\Cache\CacheInterface;
@@ -100,7 +101,7 @@ final readonly class CacheLayerFactory
         }
 
         $driver = strtolower($this->requiredString($counter, 'driver', 'cache.counters.' . $name));
-        $connection = $this->redisConnection($counter, $driver);
+        $connection = CacheTierDescriptorResolver::redisConnection($this->config, $counter, $driver);
         $namespace = ValueNormalizer::string($counter['namespace'] ?? null, $name);
 
         return match ($driver) {
@@ -122,13 +123,17 @@ final readonly class CacheLayerFactory
         ?string $storeName = null,
         CacheInterface|Closure|null $resolvedStore = null,
     ): LockProviderInterface {
-        $lock = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
         $storeName = $this->lockStoreName($storeName);
         $store = $this->stores()[$storeName] ?? ['driver' => $storeName];
         $driver = $this->driver($storeName, $store);
+        $global = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
+        $local = ValueNormalizer::associativeArray($store['lock'] ?? []);
+        $lock = array_replace($global, $local);
 
-        if ($this->stringOrNull($lock['driver'] ?? null) !== null) {
-            return $this->lockProvider($store, $lock, $driver);
+        if (ValueNormalizer::nullableString($lock['driver'] ?? null) !== null) {
+            [$lockStore, $lockDriver] = $this->resolveLockStore($store, $driver, $global, $local);
+
+            return $this->lockProvider($lockStore, $lock, $lockDriver);
         }
 
         $cache = $resolvedStore instanceof Closure
@@ -155,7 +160,7 @@ final readonly class CacheLayerFactory
 
         $lock = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
 
-        return $this->stringOrNull($lock['store'] ?? null)
+        return ValueNormalizer::nullableString($lock['store'] ?? null)
             ?? $this->storeName();
     }
 
@@ -223,7 +228,7 @@ final readonly class CacheLayerFactory
 
     public function storeName(?string $name = null): string
     {
-        return $name ?? $this->stringConfig('cache.default', 'memory');
+        return $name ?? ($this->config->getString('cache.default', 'memory') ?? 'memory');
     }
 
     /**
@@ -238,7 +243,7 @@ final readonly class CacheLayerFactory
         $local = ValueNormalizer::associativeArray($store['lock'] ?? []);
         $lock = array_replace($global, $local);
 
-        if ($this->stringOrNull($lock['driver'] ?? null) === null) {
+        if (ValueNormalizer::nullableString($lock['driver'] ?? null) === null) {
             return $cache;
         }
 
@@ -248,23 +253,32 @@ final readonly class CacheLayerFactory
     }
 
     /**
+     * @param array{namespace:string,explicit:bool,label:string}|null $existing
+     * @param array{namespace:string,explicit:bool,label:string} $candidate
+     * @throws ConfigurationException
+     */
+    private function assertNamespaceClaim(?array $existing, array $candidate): void
+    {
+        if ($existing !== null && (!$existing['explicit'] || !$candidate['explicit'])) {
+            throw new ConfigurationException(sprintf(
+                'Cache stores or tiers "%s" and "%s" resolve to the same namespace; configure explicit namespaces.',
+                $existing['label'],
+                $candidate['label'],
+            ));
+        }
+    }
+
+    /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
     private function assertNodePath(string $file, string $name): void
     {
-        $directory = rtrim(str_replace('\\', '/', $this->paths->cache()), '/');
-        $candidate = str_replace('\\', '/', $file);
-        if ($candidate !== $directory && !str_starts_with($candidate, $directory . '/')) {
+        if (!PathManager::containsLocalFile($this->paths->cache(), $file)) {
             throw new ConfigurationException(sprintf(
                 'Node cache store "%s" must keep its SQLite file inside the configured cache directory.',
                 $name,
             ));
         }
-    }
-
-    private function basePath(): string
-    {
-        return $this->stringConfig('app.base_path', getcwd() ?: '.');
     }
 
     /**
@@ -290,7 +304,7 @@ final readonly class CacheLayerFactory
         $maxPayload = $security['max_payload_bytes'] ?? null;
 
         return new CacheOptions(
-            integrityKey: $this->stringOrNull($security['integrity_key'] ?? null),
+            integrityKey: ValueNormalizer::nullableString($security['integrity_key'] ?? null),
             maxPayloadBytes: is_numeric($maxPayload) ? max(1, (int) $maxPayload) : 8_388_608,
             compressionThreshold: is_numeric($threshold) && (int) $threshold > 0 ? (int) $threshold : null,
             compressionLevel: max(1, min(9, ValueNormalizer::int($compression['level'] ?? null, 6))),
@@ -360,7 +374,12 @@ final readonly class CacheLayerFactory
                 ValueNormalizer::int($store['segment_size'] ?? null, 16_777_216),
                 $options,
             ),
-            CacheDriver::SQLITE => Cache::sqlite($namespace, $this->sqliteFile($store), $options),
+            CacheDriver::SQLITE => Cache::pdo(
+                namespace: $namespace,
+                dsn: 'sqlite:' . (CacheTierDescriptorResolver::sqliteFile($this->config, $store) ?? PdoCacheAdapter::defaultSqliteFileForNamespace($namespace)),
+                table: ValueNormalizer::string($store['table'] ?? null, 'cachelayer_entries'),
+                options: $options,
+            ),
             CacheDriver::TIERED => Cache::tiered(
                 tiers: new CacheTierDescriptorResolver($this->config, $this->database)->resolve($name, $store),
                 writeToL1: ValueNormalizer::bool($store['write_to_l1'] ?? null, true),
@@ -382,9 +401,9 @@ final readonly class CacheLayerFactory
     private function directoryFrom(array $config, string ...$keys): ?string
     {
         foreach ($keys as $key) {
-            $path = $this->stringOrNull($config[$key] ?? null);
+            $path = ValueNormalizer::nullableString($config[$key] ?? null);
             if ($path !== null) {
-                return $this->resolvePath($path);
+                return CacheTierDescriptorResolver::resolvePath($this->config, $path);
             }
         }
 
@@ -463,26 +482,34 @@ final readonly class CacheLayerFactory
     /** @return array<string,array<string,mixed>> */
     private function named(string $key): array
     {
-        $configured = $this->config->get($key, []);
-        if (!is_array($configured)) {
-            return [];
+        return ValueNormalizer::namedArrays($this->config->get($key, []));
+    }
+
+    /**
+     * @param array<string,mixed> $store
+     * @throws ConfigurationException
+     */
+    private function namespace(string $name, array $store): string
+    {
+        $prefix = $this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:';
+        $explicit = ValueNormalizer::nullableString($store['namespace'] ?? null);
+        $namespace = $explicit ?? CacheNamespace::derive($prefix, $name);
+
+        $claims = [];
+        foreach (CacheNamespace::claims($prefix, $name, $store) as $claim) {
+            $this->assertNamespaceClaim($claims[$claim['namespace']] ?? null, $claim);
+            $claims[$claim['namespace']] = $claim;
         }
 
-        $resolved = [];
-        foreach ($configured as $name => $definition) {
-            if (is_string($name) && is_array($definition)) {
-                $resolved[$name] = ValueNormalizer::associativeArray($definition);
+        foreach ($this->stores() as $otherName => $otherStore) {
+            if ($otherName !== $name) {
+                foreach (CacheNamespace::claims($prefix, $otherName, $otherStore) as $claim) {
+                    $this->assertNamespaceClaim($claims[$claim['namespace']] ?? null, $claim);
+                }
             }
         }
 
-        return $resolved;
-    }
-
-    /** @param array<string,mixed> $store */
-    private function namespace(string $name, array $store): string
-    {
-        return $this->stringOrNull($store['namespace'] ?? null)
-            ?? CacheNamespace::derive($this->stringConfig('cache.prefix', 'foundation:'), $name);
+        return $namespace;
     }
 
     /**
@@ -495,7 +522,7 @@ final readonly class CacheLayerFactory
      */
     private function nodeConfig(string $name, array $store): NodeCacheConfig
     {
-        $file = $this->sqliteFile($store);
+        $file = CacheTierDescriptorResolver::sqliteFile($this->config, $store);
         if ($file === null) {
             throw new ConfigurationException(sprintf('Node cache store "%s" requires sqlite_file.', $name));
         }
@@ -524,7 +551,7 @@ final readonly class CacheLayerFactory
         $global = ValueNormalizer::associativeArray($this->config->get('cache.lock', []));
         $local = ValueNormalizer::associativeArray($store['lock'] ?? []);
         $lock = array_replace($global, $local);
-        if ($this->stringOrNull($lock['driver'] ?? null) === null) {
+        if (ValueNormalizer::nullableString($lock['driver'] ?? null) === null) {
             return null;
         }
 
@@ -563,6 +590,8 @@ final readonly class CacheLayerFactory
     /**
      * @param array<string,mixed> $store
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     private function pdoClient(array $store, CacheDriver $driver): \PDO
     {
@@ -589,6 +618,8 @@ final readonly class CacheLayerFactory
     /**
      * @param array<string,mixed> $store
      * @return array{dsn:?string,username:?string,password:?string,client:?\PDO}
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     private function pdoRuntime(array $store): array
     {
@@ -596,7 +627,7 @@ final readonly class CacheLayerFactory
             return ['dsn' => null, 'username' => null, 'password' => null, 'client' => $store['client']];
         }
 
-        $connection = $this->stringOrNull($store['connection'] ?? null);
+        $connection = ValueNormalizer::nullableString($store['connection'] ?? null);
         if ($connection !== null) {
             return [
                 'dsn' => null,
@@ -607,17 +638,20 @@ final readonly class CacheLayerFactory
         }
 
         return [
-            'dsn' => $this->stringOrNull($store['dsn'] ?? null),
-            'username' => $this->stringOrNull($store['username'] ?? null),
-            'password' => $this->stringOrNull($store['password'] ?? null),
+            'dsn' => ValueNormalizer::nullableString($store['dsn'] ?? null),
+            'username' => ValueNormalizer::nullableString($store['username'] ?? null),
+            'password' => ValueNormalizer::nullableString($store['password'] ?? null),
             'client' => null,
         ];
     }
 
-    /** @param array<string,mixed> $store */
+    /**
+     * @param array<string,mixed> $store
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     */
     private function redisCache(string $namespace, array $store, string $driver, CacheOptions $options): CacheInterface
     {
-        $connection = $this->redisConnection($store, $driver);
+        $connection = CacheTierDescriptorResolver::redisConnection($this->config, $store, $driver);
 
         return $driver === 'valkey'
             ? Cache::valkey($namespace, $connection['dsn'], $connection['client'], $options)
@@ -632,7 +666,7 @@ final readonly class CacheLayerFactory
      */
     private function redisClient(array $definition, string $driver): \Redis
     {
-        $connection = $this->redisConnection($definition, $driver);
+        $connection = CacheTierDescriptorResolver::redisConnection($this->config, $definition, $driver);
         if ($connection['client'] instanceof \Redis) {
             return $connection['client'];
         }
@@ -643,33 +677,10 @@ final readonly class CacheLayerFactory
         return RedisConnection::connect($connection['dsn']);
     }
 
-    /**
-     * @param array<string,mixed> $definition
-     * @return array{client:?\Redis,dsn:string}
-     */
-    private function redisConnection(array $definition, string $driver): array
-    {
-        $name = $this->stringOrNull($definition['connection'] ?? null);
-        $configured = $name === null
-            ? []
-            : ValueNormalizer::associativeArray($this->config->get('cache.connections.' . $name, []));
-        $resolved = array_replace($configured, $definition);
-        $client = $resolved['client'] ?? null;
-        $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
-
-        return [
-            'client' => $client instanceof \Redis ? $client : null,
-            'dsn' => ValueNormalizer::string(
-                $resolved['dsn'] ?? null,
-                $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',
-            ),
-        ];
-    }
-
     /** @param array<string,mixed> $definition */
     private function requiredString(array $definition, string $key, string $context): string
     {
-        return $this->stringOrNull($definition[$key] ?? null)
+        return ValueNormalizer::nullableString($definition[$key] ?? null)
             ?? throw new ConfigurationException(sprintf('%s.%s must be configured.', $context, $key));
     }
 
@@ -686,9 +697,9 @@ final readonly class CacheLayerFactory
         array $global,
         array $local,
     ): array {
-        $name = $this->stringOrNull($local['store'] ?? null);
+        $name = ValueNormalizer::nullableString($local['store'] ?? null);
         if ($name === null && $local === []) {
-            $name = $this->stringOrNull($global['store'] ?? null);
+            $name = ValueNormalizer::nullableString($global['store'] ?? null);
         }
         if ($name === null) {
             return [$fallbackStore, $fallbackDriver];
@@ -702,15 +713,6 @@ final readonly class CacheLayerFactory
         return [$store, $this->driver($name, $store)];
     }
 
-    private function resolvePath(string $path): string
-    {
-        if ($path === '' || preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
-            return $path;
-        }
-
-        return $this->basePath() . DIRECTORY_SEPARATOR . ltrim($path, DIRECTORY_SEPARATOR);
-    }
-
     /** @return list<string> */
     private function seeds(mixed $value): array
     {
@@ -719,32 +721,10 @@ final readonly class CacheLayerFactory
             : ['127.0.0.1:6379'];
     }
 
-    /** @param array<string,mixed> $store */
-    private function sqliteFile(array $store): ?string
-    {
-        $path = $this->stringOrNull(
-            $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null,
-        );
-
-        return $path === null ? null : $this->resolvePath($path);
-    }
-
     /** @return array<string,array<string,mixed>> */
     private function stores(): array
     {
         return $this->named('cache.stores');
-    }
-
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
-    }
-
-    private function stringOrNull(mixed $value): ?string
-    {
-        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**

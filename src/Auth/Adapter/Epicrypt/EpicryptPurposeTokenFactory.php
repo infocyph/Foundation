@@ -32,6 +32,7 @@ final readonly class EpicryptPurposeTokenFactory
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function forPurpose(string $purpose, int $ttlSeconds): PurposeToken
     {

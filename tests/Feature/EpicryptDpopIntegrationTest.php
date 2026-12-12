@@ -50,7 +50,7 @@ it('binds DPoP access tokens to the proof key and rejects replay or wrong-key re
             'scope' => 'orders.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $code = $fixture->codes->issue($request, $principal);
         $authentication = new OAuthClientAuthentication(

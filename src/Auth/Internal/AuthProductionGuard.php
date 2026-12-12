@@ -23,6 +23,7 @@ final readonly class AuthProductionGuard
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function guard(AuthDriverResolver $drivers): void
     {

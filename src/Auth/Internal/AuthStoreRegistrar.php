@@ -43,7 +43,7 @@ use Infocyph\Foundation\Auth\Device\DeviceStoreInterface;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
 use Infocyph\Foundation\Auth\Driver\AuthStorageDriver;
-use Infocyph\Foundation\Auth\Mfa\{MfaFactorCompareAndSwapStoreInterface, MfaFactorStoreInterface};
+use Infocyph\Foundation\Auth\Mfa\{MfaEnrollmentStoreInterface, MfaFactorCompareAndSwapStoreInterface, MfaFactorStoreInterface};
 use Infocyph\Foundation\Auth\Passkey\{
     PasskeyCredentialCompareAndSwapStoreInterface,
     PasskeyCredentialStoreInterface
@@ -88,6 +88,9 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {
@@ -107,7 +110,12 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         return is_string($default) && $default !== '' ? $default : null;
     }
 
-    /** @param class-string $storeClass */
+    /**
+     * @param class-string $storeClass
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function bindClockedDbStore(string $id, string $storeClass, ?string $connection): void
     {
         $this->recipe($id, $storeClass, [
@@ -120,6 +128,8 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function bindMfaDbStore(?string $connection, bool $protectSecrets): void
     {
@@ -133,7 +143,7 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
             $this->requirePackage(StringProtector::class, 'infocyph/epicrypt', 'security.crypto');
             $this->staticRecipe(
                 MfaSecretProtector::class,
-                AuthMfaGraphFactory::class,
+                AuthMfaRegistrar::class,
                 'secretProtector',
                 [$this->ref(ConfigRepository::class)],
             );
@@ -141,13 +151,18 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         }
 
         $this->recipe(
-            MfaFactorCompareAndSwapStoreInterface::class,
+            MfaEnrollmentStoreInterface::class,
             DBLayerMfaFactorStore::class,
             $arguments,
         );
     }
 
-    /** @param class-string $storeClass */
+    /**
+     * @param class-string $storeClass
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function bindPlainDbStore(string $id, string $storeClass, ?string $connection): void
     {
         $this->recipe($id, $storeClass, [
@@ -203,7 +218,7 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
             EmailVerificationStoreInterface::class => InMemoryEmailVerificationStore::class,
             RememberTokenStoreInterface::class => InMemoryRememberTokenStore::class,
             RefreshTokenStoreInterface::class => InMemoryRefreshTokenStore::class,
-            MfaFactorCompareAndSwapStoreInterface::class => InMemoryMfaFactorStore::class,
+            MfaEnrollmentStoreInterface::class => InMemoryMfaFactorStore::class,
             PasskeyCredentialCompareAndSwapStoreInterface::class => InMemoryPasskeyCredentialStore::class,
             RoleStoreInterface::class => InMemoryRoleStore::class,
             PermissionStoreInterface::class => InMemoryPermissionStore::class,
@@ -214,6 +229,9 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function registerDBLayerStores(bool $protectMfaSecrets): void
     {
@@ -230,6 +248,11 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         $this->registerStoreAliases();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerMemoryStores(): void
     {
         foreach ($this->plainMemoryStores() as $id => $storeClass) {
@@ -242,6 +265,11 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         $this->registerStoreAliases();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerStoreAliases(): void
     {
         if ($this->boolConfig('messaging.forward_auth_events', false)) {
@@ -259,7 +287,8 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         }
 
         $this->alias(AccountProviderInterface::class, AccountStoreInterface::class);
-        $this->alias(MfaFactorStoreInterface::class, MfaFactorCompareAndSwapStoreInterface::class);
+        $this->alias(MfaFactorCompareAndSwapStoreInterface::class, MfaEnrollmentStoreInterface::class);
+        $this->alias(MfaFactorStoreInterface::class, MfaEnrollmentStoreInterface::class);
         $this->alias(PasskeyCredentialStoreInterface::class, PasskeyCredentialCompareAndSwapStoreInterface::class);
         $this->alias(RoleAssignmentStoreInterface::class, RoleStoreInterface::class);
         $this->alias(PermissionAssignmentStoreInterface::class, PermissionStoreInterface::class);

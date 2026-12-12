@@ -19,8 +19,15 @@ final readonly class FileSessionStore implements SessionStoreInterface
     public function delete(string $id): void
     {
         $path = $this->path($id);
-        if (is_file($path) && !self::filesystem(static fn(): bool => unlink($path))) {
-            throw new \RuntimeException(sprintf('Unable to delete session file "%s".', $path));
+        if (!is_dir($this->directory)) {
+            return;
+        }
+        $lock = $this->lock($path);
+
+        try {
+            $this->deletePath($path);
+        } finally {
+            fclose($lock);
         }
     }
 
@@ -31,38 +38,33 @@ final readonly class FileSessionStore implements SessionStoreInterface
     public function load(string $id, int $now): ?SessionPayload
     {
         $path = $this->path($id);
-        $contents = is_file($path)
-            ? self::filesystem(static fn(): string|false => file_get_contents($path))
-            : false;
-        if (!is_string($contents)) {
+        if (!is_dir($this->directory)) {
             return null;
         }
+        $lock = $this->lock($path);
 
-        $payload = SessionPayload::fromJson($contents);
-        if ($payload === null || $payload->expiresAt <= $now) {
-            $this->delete($id);
-
-            return null;
+        try {
+            return $this->loadPath($path, $now);
+        } finally {
+            fclose($lock);
         }
-
-        return $payload;
     }
 
     #[\Override]
     public function prune(int $now, int $limit = 1_000): int
     {
-        if (!is_dir($this->directory)) {
+        if ($limit <= 0 || !is_dir($this->directory)) {
             return 0;
         }
 
         $iterator = new \FilesystemIterator($this->directory, \FilesystemIterator::SKIP_DOTS);
         $pruned = 0;
         foreach ($iterator as $file) {
-            if (!$file instanceof \SplFileInfo || !$this->isPrunable($file, $now)) {
+            if (!$file instanceof \SplFileInfo || !preg_match('/^[a-f0-9]{64}\.json$/D', $file->getFilename())) {
                 continue;
             }
 
-            if (self::filesystem(static fn(): bool => unlink($file->getPathname())) && ++$pruned >= $limit) {
+            if ($this->prunePath($file->getPathname(), $now) && ++$pruned >= $limit) {
                 break;
             }
         }
@@ -78,27 +80,12 @@ final readonly class FileSessionStore implements SessionStoreInterface
     {
         $this->ensureDirectory();
         $path = $this->path($id);
-        $temporary = self::filesystem(fn(): string|false => tempnam($this->directory, '.session-'));
-        if (!is_string($temporary)) {
-            throw new \RuntimeException(sprintf('Unable to create a temporary session file in "%s".', $this->directory));
-        }
+        $lock = $this->lock($path);
 
         try {
-            $written = self::filesystem(static fn(): int|false => file_put_contents(
-                $temporary,
-                $payload->toJson(),
-                LOCK_EX,
-            ));
-            $renamed = $written !== false
-                && self::filesystem(static fn(): bool => rename($temporary, $path));
-            if (!$renamed) {
-                throw new \RuntimeException(sprintf('Unable to write session file "%s".', $path));
-            }
-            self::filesystem(static fn(): bool => chmod($path, 0600));
+            $this->savePath($path, $payload);
         } finally {
-            if (is_file($temporary)) {
-                self::filesystem(static fn(): bool => unlink($temporary));
-            }
+            fclose($lock);
         }
     }
 
@@ -122,6 +109,18 @@ final readonly class FileSessionStore implements SessionStoreInterface
         }
     }
 
+    /** @throws \RuntimeException */
+    private function deletePath(string $path): void
+    {
+        clearstatcache(true, $path);
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw new \RuntimeException('Invalid browser session file.');
+        }
+        if (is_file($path) && !self::filesystem(static fn(): bool => unlink($path))) {
+            throw new \RuntimeException(sprintf('Unable to delete session file "%s".', $path));
+        }
+    }
+
     /**
      * @throws \RuntimeException
      */
@@ -139,17 +138,57 @@ final readonly class FileSessionStore implements SessionStoreInterface
         throw new \RuntimeException(sprintf('Unable to create session directory "%s".', $this->directory));
     }
 
-    private function isPrunable(\SplFileInfo $file, int $now): bool
+    /** @throws \RuntimeException */
+    private function loadPath(string $path, int $now): ?SessionPayload
     {
-        if (!$file->isFile() || !str_ends_with($file->getFilename(), '.json')) {
-            return false;
+        clearstatcache(true, $path);
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw new \RuntimeException('Invalid browser session file.');
+        }
+        if (!is_file($path)) {
+            return null;
         }
 
-        $contents = self::filesystem(static fn(): string|false => file_get_contents($file->getPathname()));
-        $decoded = is_string($contents) ? json_decode($contents, true) : null;
-        $expiresAt = is_array($decoded) ? ($decoded['expires_at'] ?? null) : null;
+        $contents = self::filesystem(static fn(): string|false => file_get_contents($path));
+        if (!is_string($contents)) {
+            throw new \RuntimeException('Unable to read the browser session file.');
+        }
 
-        return !is_int($expiresAt) || $expiresAt <= $now;
+        $payload = SessionPayload::fromJson($contents);
+        if ($payload === null || $payload->expiresAt <= $now) {
+            $this->deletePath($path);
+
+            return null;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * A bounded set of stable, local lock inodes prevents stale read/delete
+     * races with cooperating writers. Never remove these while serving traffic.
+     *
+     * @return resource
+     * @throws \RuntimeException
+     */
+    private function lock(string $path)
+    {
+        $lockPath = $this->directory . DIRECTORY_SEPARATOR . '.session-lock-' . substr(basename($path), 0, 2);
+        if (is_link($lockPath) || (file_exists($lockPath) && !is_file($lockPath))) {
+            throw new \RuntimeException('Invalid browser session file lock.');
+        }
+
+        $handle = self::filesystem(static fn() => fopen($lockPath, 'c'));
+        if (!is_resource($handle)) {
+            throw new \RuntimeException('Unable to open browser session file lock.');
+        }
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+
+            throw new \RuntimeException('Browser session file lock is busy.');
+        }
+
+        return $handle;
     }
 
     private function path(string $id): string
@@ -158,5 +197,63 @@ final readonly class FileSessionStore implements SessionStoreInterface
             . DIRECTORY_SEPARATOR
             . hash('sha3-256', "foundation.session.file\0" . $id)
             . '.json';
+    }
+
+    private function prunePath(string $path, int $now): bool
+    {
+        try {
+            $lock = $this->lock($path);
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        try {
+            clearstatcache(true, $path);
+            if (is_link($path) || !is_file($path)) {
+                return false;
+            }
+            $contents = self::filesystem(static fn(): string|false => file_get_contents($path));
+            if (!is_string($contents)) {
+                return false;
+            }
+            $payload = SessionPayload::fromJson($contents);
+
+            return ($payload === null || $payload->expiresAt <= $now)
+                && self::filesystem(static fn(): bool => unlink($path));
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private function savePath(string $path, SessionPayload $payload): void
+    {
+        $temporary = self::filesystem(fn(): string|false => tempnam($this->directory, '.session-'));
+        if (!is_string($temporary)) {
+            throw new \RuntimeException(sprintf('Unable to create a temporary session file in "%s".', $this->directory));
+        }
+
+        try {
+            if (realpath(dirname($temporary)) !== realpath($this->directory) || !self::filesystem(static fn(): bool => chmod($temporary, 0600))) {
+                throw new \RuntimeException('Unable to secure browser session staging file.');
+            }
+            $contents = $payload->toJson();
+            $written = self::filesystem(static fn(): int|false => file_put_contents(
+                $temporary,
+                $contents,
+                LOCK_EX,
+            ));
+            $renamed = $written === strlen($contents)
+                && self::filesystem(static fn(): bool => rename($temporary, $path));
+            if (!$renamed) {
+                throw new \RuntimeException(sprintf('Unable to write session file "%s".', $path));
+            }
+        } finally {
+            if (is_file($temporary)) {
+                self::filesystem(static fn(): bool => unlink($temporary));
+            }
+        }
     }
 }

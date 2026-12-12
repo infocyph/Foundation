@@ -102,3 +102,29 @@ it('rejects multiple active MFA protection keys before runtime traffic', functio
         unset($_ENV[$firstEnvironment], $_ENV[$secondEnvironment]);
     }
 });
+
+it('rejects explicitly configured development OTP keys in production', function (): void {
+    $mfaEnvironment = 'FOUNDATION_TEST_DEVELOPMENT_MFA_KEY';
+    $recoveryEnvironment = 'FOUNDATION_TEST_DEVELOPMENT_RECOVERY_KEY';
+    $_ENV[$mfaEnvironment] = 'Zm91bmRhdGlvbi1tZmEtZGV2ZWxvcG1lbnQtcm9vdCE';
+    $_ENV[$recoveryEnvironment] = 'foundation-recovery-development!';
+
+    try {
+        $resolver = new AuthMfaKeyResolver(new ConfigRepository([
+            'app' => ['env' => 'production'],
+            'auth' => ['otp' => [
+                'recovery_codes' => ['hmac_key_environment' => $recoveryEnvironment],
+                'secret_protection' => ['keys' => [[
+                    'id' => 'explicit',
+                    'environment' => $mfaEnvironment,
+                    'status' => 'active',
+                ]]],
+            ]],
+        ]));
+
+        expect(fn() => $resolver->recoveryHmacKey())->toThrow(ConfigurationException::class, 'development master key')
+            ->and(fn() => $resolver->mfaSecretKeyRing())->toThrow(ConfigurationException::class, 'development key');
+    } finally {
+        unset($_ENV[$mfaEnvironment], $_ENV[$recoveryEnvironment]);
+    }
+});

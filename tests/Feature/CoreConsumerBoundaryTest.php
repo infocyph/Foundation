@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use FilesystemIterator;
 use Infocyph\Foundation\Command\CommandCatalog;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 it('keeps core application installation independent of optional Epicrypt', function (): void {
-    expect(class_exists(Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator::class))->toBeTrue();
+    expect(class_exists(\Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator::class))->toBeTrue();
 
     $project = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
         . '/foundation-core-install-' . bin2hex(random_bytes(6));
@@ -23,12 +29,12 @@ it('keeps core application installation independent of optional Epicrypt', funct
             'app' => ['capabilities' => []],
         ])->boot();
 
-        $manager = new Infocyph\Foundation\Security\EnvironmentSecretManager(
+        $manager = new \Infocyph\Foundation\Security\EnvironmentSecretManager(
             $app,
-            new Infocyph\Foundation\Config\ConfigCacheManager($app),
+            new \Infocyph\Foundation\Config\ConfigCacheManager($app),
         );
         $path = $manager->install();
-        $contents = (string) file_get_contents($path);
+        $contents = (string) file_get_contents(ProbeInput::path($path));
 
         $permissions = fileperms($path);
         if ($permissions === false) {

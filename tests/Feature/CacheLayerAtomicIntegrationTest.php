@@ -8,12 +8,14 @@ use Infocyph\CacheLayer\Counter\AtomicCounters;
 use Infocyph\Foundation\Auth\Adapter\CacheLayer\AtomicCounterStore;
 use Infocyph\Foundation\Auth\Adapter\CacheLayer\CacheLayerTtlStore;
 use Infocyph\Foundation\Auth\Support\ArrayTtlStore;
+use Infocyph\Foundation\Auth\Support\InMemoryCounterStore;
 use Infocyph\Foundation\Communication\CacheLayerWebhookReplayStore;
 use Infocyph\Foundation\Security\Risk\RiskAuthority;
 use Infocyph\Foundation\Security\Risk\RiskContext;
 use Infocyph\Foundation\Security\Risk\RiskHashBulkhead;
 use Infocyph\Foundation\Security\Risk\RiskProofStore;
 use Infocyph\Foundation\Security\Risk\RiskTelemetry;
+use Infocyph\Foundation\Testing\FrozenClock;
 
 it('aligns nullable string pull defaults across memory and atomic TTL stores', function (): void {
     $stores = [
@@ -41,6 +43,29 @@ it('aligns nullable string pull defaults across memory and atomic TTL stores', f
             expect($store->get('absent', $default))->toBe($default);
         }
     }
+});
+
+it('expires local auth state at its exact deadline and rejects invalid TTLs', function (): void {
+    $clock = new FrozenClock(100);
+    $local = new ArrayTtlStore($clock);
+    $native = new CacheLayerTtlStore(Cache::memory(
+        namespace: 'foundation-ttl-validation-' . bin2hex(random_bytes(6)),
+        options: new CacheOptions(failOpen: false),
+    ));
+
+    foreach ([$local, $native] as $store) {
+        expect(fn() => $store->put('zero', 'value', 0))->toThrow(InvalidArgumentException::class)
+            ->and(fn() => $store->put('negative', 'value', -1))->toThrow(InvalidArgumentException::class);
+    }
+
+    $local->put('challenge', 'payload', 2);
+    $local->put('read', 'payload', 2);
+    $clock->advance(1);
+    expect($local->get('challenge'))->toBe('payload');
+    $clock->advance(1);
+    expect($local->get('read', '__expired__'))->toBe('__expired__')
+        ->and($local->pull('challenge', '__expired__'))->toBe('__expired__')
+        ->and($local->pull('challenge'))->toBeNull();
 });
 
 it('uses CacheLayer native claim consume CAS and TTL semantics', function (): void {
@@ -107,6 +132,36 @@ it('defers replay storage until a claim and preserves atomic failure behavior', 
     expect(fn() => $unavailable->claim('payments', 'two', 30))->toThrow(LogicException::class, 'atomic cache capability');
 });
 
+it('preserves initial counter deadlines across local and native Redis auth stores', function (): void {
+    $clock = new FrozenClock(100);
+    $local = new InMemoryCounterStore($clock);
+    $native = new AtomicCounterStore(AtomicCounters::redis(
+        'foundation-counter-window-' . bin2hex(random_bytes(8)),
+        foundationCacheLayerAtomicRedisDsn(),
+    ));
+
+    try {
+        foreach ([$local, $native] as $store) {
+            expect($store->increment('window', ttlSeconds: 3))->toBe(1)
+                ->and($store->increment('window', ttlSeconds: 300))->toBe(2)
+                ->and($store->increment('permanent'))->toBe(1)
+                ->and($store->increment('permanent', ttlSeconds: 1))->toBe(2);
+        }
+
+        $clock->advance(4);
+        usleep(4_000_000);
+        foreach ([$local, $native] as $store) {
+            expect($store->increment('window', ttlSeconds: 30))->toBe(1)
+                ->and($store->increment('permanent'))->toBe(3);
+            $store->reset('window');
+            expect($store->increment('window'))->toBe(1);
+        }
+    } finally {
+        $native->reset('window');
+        $native->reset('permanent');
+    }
+});
+
 it('preserves replay consume CAS and auth lockout atomicity under process contention', function (): void {
     $dsn = foundationCacheLayerAtomicRedisDsn();
     $namespace = 'foundation-atomic-' . bin2hex(random_bytes(8));
@@ -140,7 +195,11 @@ it('preserves replay consume CAS and auth lockout atomicity under process conten
         expect($increments)->toBe(['1', '2', '3', '4', '5', '6', '7', '8']);
         $counter->reset('login:shared-account');
 
-        $telemetry = new RiskTelemetry($cache, str_repeat('k', 32), shared: true, concentrationAt: 8);
+        $telemetry = new RiskTelemetry(Cache::redis(
+            namespace: $namespace,
+            dsn: $dsn,
+            options: new CacheOptions(integrityKey: str_repeat('i', 32), failOpen: false),
+        ), str_repeat('k', 32), shared: true, concentrationAt: 8);
         $context = RiskContext::fromTransport('concurrency', 'login', '192.0.2.1');
         $updates = foundationCacheLayerAtomicWorkers('risk-failure', $namespace, $dsn, 'same-account', 8);
         expect($updates)->toBe(array_fill(0, 8, '1'))
@@ -199,10 +258,7 @@ it('keeps capacity closed when a real isolated owner process is killed', functio
 
     try {
         expect($bulkhead->provisionDrainedPool())->toBeTrue();
-        $worker = foundationCacheLayerStartWorker([
-            PHP_BINARY, dirname(__DIR__) . '/Fixtures/cachelayer_atomic_worker.php',
-            'risk-hash-hold', $namespace, $dsn, 'abort-pool',
-        ]);
+        $worker = foundationCacheLayerStartWorker('risk-hash-hold', $namespace, $dsn, 'abort-pool');
         try {
             foundationCacheLayerReleaseWorkers([$worker]);
             $read = [$worker[2]];
@@ -261,12 +317,11 @@ function foundationCacheLayerAtomicWorkers(
         throw new InvalidArgumentException('Invalid concurrency worker count.');
     }
     $processes = [];
-    $command = [PHP_BINARY, dirname(__DIR__) . '/Fixtures/cachelayer_atomic_worker.php', $mode, $namespace, $dsn, $argument];
     $results = [];
 
     try {
         for ($i = 0; $i < $count; ++$i) {
-            $processes[] = foundationCacheLayerStartWorker($command);
+            $processes[] = foundationCacheLayerStartWorker($mode, $namespace, $dsn, $argument);
         }
         foundationCacheLayerReleaseWorkers($processes);
 
@@ -295,18 +350,21 @@ function foundationCacheLayerAtomicWorkers(
 }
 
 /**
- * @param list<string> $command
  * @return array{resource,resource,resource,resource}
  * @throws \RuntimeException
  */
-function foundationCacheLayerStartWorker(array $command): array
+function foundationCacheLayerStartWorker(string $mode, string $namespace, string $dsn, string $argument): array
 {
     $pipes = [];
-    $process = proc_open($command, [
+    $environment = array_replace(getenv(), ['FOUNDATION_TEST_ATOMIC_WORKER_DSN' => $dsn]);
+    $process = proc_open([
+        PHP_BINARY, dirname(__DIR__) . '/Fixtures/cachelayer_atomic_worker.php',
+        $mode, $namespace, $argument,
+    ], [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
         2 => ['pipe', 'w'],
-    ], $pipes);
+    ], $pipes, null, $environment);
     if (!is_resource($process)) {
         throw new RuntimeException('Unable to start CacheLayer concurrency worker.');
     }

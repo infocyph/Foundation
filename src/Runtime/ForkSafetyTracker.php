@@ -10,16 +10,15 @@ namespace Infocyph\Foundation\Runtime;
  */
 final class ForkSafetyTracker
 {
-    /** @var array<string, true> */
-    private array $resolved = [];
+    private ?string $firstResolved = null;
 
     public function firstResolvedService(): ?string
     {
-        return array_key_first($this->resolved);
+        return $this->firstResolved;
     }
 
     public function mark(string $id): void
     {
-        $this->resolved[$id] = true;
+        $this->firstResolved ??= $id;
     }
 }

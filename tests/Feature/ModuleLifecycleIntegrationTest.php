@@ -28,7 +28,7 @@ final class FoundationModuleLifecycleIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -88,7 +88,7 @@ final class FoundationModuleLifecycleIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -105,7 +105,7 @@ final class FoundationModuleLifecycleIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -182,16 +182,17 @@ it('publishes the three-group eight-feature public command inventory in version 
     }
 });
 
-it('requires explicit qualified optional features for every planning or lifecycle mutation', function (): void {
+it('rejects invalid optional selectors before every planning or lifecycle mutation', function (): void {
     $path = moduleLifecycleBasePath('qualified-only');
     moduleLifecycleWriteComposer($path, []);
 
     try {
         $dispatcher = moduleLifecycleDispatcher($path);
         foreach ([
-            ['module:install', 'data'],
-            ['module:enable', 'security'],
-            ['module:plan', 'execution'],
+            ['module:install', 'unknown'],
+            ['module:enable', 'security.unknown'],
+            ['module:plan', 'execution.unknown'],
+            ['module:schema:install', 'all'],
             ['module:remove', 'core.auth'],
             ['module:config:publish', 'qa.phpforge'],
             ['module:schema:install', 'session'],
@@ -227,8 +228,8 @@ it('plans optional specialist packages and conditional dependencies without acti
             ->and($plan['requested'])->toBe(['execution.messaging'])
             ->and($plan['required'])->toBe(['data.database', 'execution.messaging'])
             ->and($plan['effects']['require'])->toBe([
-                'infocyph/dblayer' => '^6.1.4',
-                'infocyph/omnibus' => '^3.0.3',
+                'infocyph/dblayer' => '^6.4',
+                'infocyph/omnibus' => '^4.1',
             ])
             ->and($plan['effects']['activate'])->toBe([]);
     } finally {
@@ -251,6 +252,34 @@ it('executes v2 installation dry runs and preserves Composer and activation stat
             ->and($payload['schema_version'])->toBe(2)
             ->and($payload['status'])->toBe('planned')
             ->and($payload['features'])->toBe(['data.filesystem'])
+            ->and($path . '/config/modules.php')->not->toBeFile()
+            ->and($path . '/commands.jsonl')->not->toBeFile();
+    } finally {
+        moduleLifecycleRemoveDirectory($path);
+    }
+});
+
+it('expands mixed CLI bulk selectors and rejects conflicts without mutation', function (): void {
+    $path = moduleLifecycleBasePath('bulk-v2');
+    moduleLifecycleWriteComposer($path, []);
+    try {
+        $dispatcher = moduleLifecycleDispatcher($path);
+        $io = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', 'data.filesystem', '--dry-run', '--enable'], $io))->toBe(ExitCode::SUCCESS)
+            ->and(foundationStringMap($io->lastPayload())['features'])->toBe(['data.database', 'data.filesystem']);
+        $show = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:show', 'all'], $show))->toBe(ExitCode::SUCCESS);
+        $payload = foundationStringMap($show->lastPayload());
+        expect($payload['module'])->toBeNull()
+            ->and($payload['selectors'])->toBe(['all'])
+            ->and($payload['features'])->toHaveCount(8);
+        $doctor = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:doctor', 'execution', 'data.database'], $doctor))->toBe(ExitCode::SUCCESS)
+            ->and(foundationStringMap($doctor->lastPayload())['features'])->toBe(['data.database', 'execution.messaging', 'execution.communication']);
+        $invalid = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'all', 'unknown', '--dry-run'], $invalid))->toBe(ExitCode::FAILURE);
+        $conflict = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:plan', 'data', 'security', '--feature=database'], $conflict))->toBe(ExitCode::FAILURE)
             ->and($path . '/config/modules.php')->not->toBeFile()
             ->and($path . '/commands.jsonl')->not->toBeFile();
     } finally {
@@ -480,6 +509,40 @@ it('preserves a compiled release generation when disabling an already disabled f
         expect(moduleLifecycleRun($dispatcher, ['infbyte', 'module:disable', 'data.database'], $again))
             ->toBe(ExitCode::SUCCESS)
             ->and($generation . '/marker.txt')->toBeFile();
+    } finally {
+        moduleLifecycleRemoveDirectory($path);
+    }
+});
+
+it('activates installed bulk features once and invalidates only a changed release', function (): void {
+    $path = moduleLifecycleBasePath('bulk-enable-release');
+    moduleLifecycleWriteComposer($path, ['infocyph/dblayer' => '^6.4', 'infocyph/pathwise' => '^4.3']);
+    mkdir($path . '/vendor/composer', 0775, true);
+    file_put_contents($path . '/vendor/composer/installed.json', '{"packages":[{"name":"infocyph/dblayer","version":"6.4"},{"name":"infocyph/pathwise","version":"4.3"}]}');
+    $generation = $path . '/storage/releases/generations/unchanged';
+    mkdir($generation, 0775, true);
+    \Infocyph\Foundation\Runtime\ReleaseGenerationLease::initialize($generation);
+    file_put_contents($generation . '/marker.txt', 'old');
+    try {
+        $dispatcher = moduleLifecycleDispatcher($path);
+        $io = new FoundationModuleLifecycleIO();
+        $status = moduleLifecycleRun($dispatcher, ['infbyte', 'module:install', 'data', '--enable'], $io);
+        \PHPUnit\Framework\Assert::assertSame(ExitCode::SUCCESS, $status, json_encode([$io->errors, $io->lastPayload()], JSON_THROW_ON_ERROR));
+        expect(foundationStringMap($io->lastPayload())['status'])->toBe('complete')
+            ->and($path . '/config/modules.php')->toBeFile()
+            ->and($generation . '/marker.txt')->not->toBeFile();
+        $config = new \Infocyph\Foundation\Config\ConfigLoader()->load([
+            'app' => ['base_path' => $path, 'load_env' => false],
+            '_config_cache' => false,
+        ]);
+        expect($config->get('modules.features'))->toBe(['data.database' => true, 'data.filesystem' => true])
+            ->and($path . '/commands.jsonl')->not->toBeFile();
+        mkdir($generation, 0775, true);
+        \Infocyph\Foundation\Runtime\ReleaseGenerationLease::initialize($generation);
+        file_put_contents($generation . '/marker.txt', 'retain');
+        $again = new FoundationModuleLifecycleIO();
+        expect(moduleLifecycleRun(moduleLifecycleDispatcher($path), ['infbyte', 'module:install', 'data', '--enable'], $again))->toBe(ExitCode::SUCCESS)
+            ->and(file_get_contents($generation . '/marker.txt'))->toBe('retain');
     } finally {
         moduleLifecycleRemoveDirectory($path);
     }

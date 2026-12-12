@@ -5,11 +5,18 @@ declare(strict_types=1);
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessStatus;
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessManager;
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\AuthServices;
 use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
 use Infocyph\Foundation\Auth\Http\AuthActions;
 use Infocyph\Foundation\Auth\Support\CollectingAuthNotifier;
 use Infocyph\Foundation\Auth\Support\ArrayTtlStore;
+use Infocyph\Foundation\Auth\Support\InMemoryAccountStore;
+use Infocyph\Foundation\Database\AuthSchema\AuthLockoutBudgetSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthTables;
+use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\Foundation\Foundation;
 
 it('redeems a passwordless link once without consuming other or invalid credentials', function (string $driver): void {
@@ -18,7 +25,10 @@ it('redeems a passwordless link once without consuming other or invalid credenti
         'security' => ['jwt' => ['issuer' => 'passwordless.test', 'audience' => 'passwordless.test', 'leeway_seconds' => 0]],
     ]);
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
-        $manager = $app->make(AuthServices::class)->passwordless();
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('one@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $manager = $services->passwordless();
         $first = $manager->issue('one@example.test')->token ?? '';
         $second = $manager->issue('one@example.test')->token ?? '';
 
@@ -72,6 +82,7 @@ it('fails passwordless issuance and redemption when atomic state is unavailable'
 
         /**
          * @throws \RuntimeException
+         * @throws \InvalidArgumentException
          */
         #[\Override]
         public function put(string $key, mixed $value, int $ttlSeconds): void
@@ -83,7 +94,9 @@ it('fails passwordless issuance and redemption when atomic state is unavailable'
             $this->store->put($key, $value, $ttlSeconds);
         }
     };
-    $manager = new PasswordlessManager($tokens, $notifier, $unavailable, 900);
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('owner', 'owner@example.test'));
+    $manager = new PasswordlessManager($tokens, $notifier, $unavailable, 900, $accounts, new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore());
     expect(fn() => $manager->issue('owner@example.test'))->toThrow(RuntimeException::class, 'state unavailable')
         ->and($notifier->notifications())->toBe([]);
     $unavailable->unavailable = false;
@@ -105,9 +118,12 @@ it('expires a passwordless link using the native token clock', function (string 
         : new \Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordlessTokenService(
             new \Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptTokenFactory($secrets, $clock, 'passwordless.test', 'passwordless.test'), 30,
         );
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('expired', 'expired@example.test'));
     $manager = new \Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessManager(
         $tokens, new \Infocyph\Foundation\Auth\Support\CollectingAuthNotifier(),
-        new \Infocyph\Foundation\Auth\Support\ArrayTtlStore($clock), 30,
+        new \Infocyph\Foundation\Auth\Support\ArrayTtlStore($clock), 30, $accounts,
+        new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore($clock),
     );
     $token = $manager->issue('expired@example.test')->token ?? '';
     $clock->advance(31);
@@ -120,7 +136,8 @@ it('redeems one shared passwordless link across independent application processe
     mkdir($directory, 0700);
     $configuration = [
         'app' => ['base_path' => $directory, 'env' => 'local'],
-        'auth' => ['drivers' => ['tokens' => $driver, 'cache' => 'cache']],
+        'auth' => ['drivers' => ['tokens' => $driver, 'cache' => 'cache', 'storage' => 'database']],
+        'database' => ['default' => 'auth', 'connections' => ['auth' => ['driver' => 'sqlite', 'database' => $directory . '/accounts.sqlite']]],
         'cache' => [
             'default' => 'sqlite',
             'default_counter' => 'unused-redis',
@@ -136,7 +153,18 @@ it('redeems one shared passwordless link across independent application processe
     try {
         $app = Foundation::web($configuration);
         $app->container()->withinScope('webrick.request', static function () use ($app, $directory, $configuration, &$processes): void {
-            $issuer = $app->make(AuthServices::class)->passwordless();
+            new MigrationRunner($app->make(DBLayerFactory::class)->connection(), [new AuthSchema(new AuthTables()), new AuthLockoutBudgetSchema(new AuthTables())])->run();
+            $services = $app->make(AuthServices::class);
+            $account = $services->accounts()->create('owner@example.test')->account;
+            \PHPUnit\Framework\Assert::assertNotNull($account);
+            $issuer = $services->passwordless();
+            $locked = $issuer->issue('owner@example.test')->token ?? '';
+            $locks = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface::class);
+            $locks->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
+            expect($issuer->issue('owner@example.test')->status)->toBe(PasswordlessStatus::INVALID)
+                ->and($issuer->verify($locked)->status)->toBe(PasswordlessStatus::INVALID);
+            $locks->unlock($account->id());
+            expect($issuer->verify($locked)->status)->toBe(PasswordlessStatus::INVALID);
             $sequential = $issuer->issue('owner@example.test')->token ?? '';
             $other = Foundation::web($configuration);
             $other->container()->withinScope('webrick.request', static function () use ($other, $sequential): void {
@@ -191,3 +219,70 @@ it('redeems one shared passwordless link across independent application processe
         rmdir($directory);
     }
 })->with(['simple', 'security']);
+
+it('binds single-use passwordless redemption to the original account epoch and destination', function (string $driver): void {
+    $app = Foundation::web([
+        'auth' => ['drivers' => ['tokens' => $driver]],
+        'security' => ['jwt' => ['issuer' => 'passwordless.test', 'audience' => 'passwordless.test']],
+    ]);
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('passwordless-owner', metadata: ['email' => 'old@example.test'])->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $manager = $services->passwordless();
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $first = $manager->issue($account->identifier())->token ?? '';
+        $owner->updatePasswordHash($account->id(), 'reset');
+        expect($first)->not->toBe('')
+            ->and($manager->verify($first)->status)->toBe(PasswordlessStatus::INVALID);
+        $second = $manager->issue($account->identifier())->token ?? '';
+        $owner->updateMetadata($account->id(), ['email' => 'new@example.test']);
+        expect($second)->not->toBe('')
+            ->and($manager->verify($second)->status)->toBe(PasswordlessStatus::INVALID);
+        $third = $manager->issue($account->identifier())->token ?? '';
+        $owner->updateStatus($account->id(), \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+        expect($manager->issue($account->identifier())->status)->toBe(PasswordlessStatus::INVALID);
+        $owner->updateStatus($account->id(), \Infocyph\Foundation\Auth\Account\AccountStatus::ACTIVE);
+        expect($third)->not->toBe('')
+            ->and($manager->verify($third)->status)->toBe(PasswordlessStatus::INVALID)
+            ->and($manager->issue('missing@example.test')->status)->toBe(PasswordlessStatus::INVALID);
+        $locked = $manager->issue($account->identifier())->token ?? '';
+        $services->lockouts()->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
+        expect($locked)->not->toBe('')
+            ->and($manager->issue($account->identifier())->status)->toBe(PasswordlessStatus::INVALID)
+            ->and($manager->verify($locked)->status)->toBe(PasswordlessStatus::INVALID);
+        $services->lockouts()->unlock($account->id());
+        expect($manager->verify($locked)->status)->toBe(PasswordlessStatus::INVALID);
+        $fresh = $manager->issue($account->identifier())->token ?? '';
+        $verified = $manager->verify($fresh);
+        expect($verified->status)->toBe(PasswordlessStatus::VERIFIED)
+            ->and($verified->accountId)->toBe($account->id())
+            ->and($verified->securityEpoch)->toBe($services->accountProvider()->findById($account->id())?->securityEpoch())
+            ->and($manager->verify($fresh)->status)->toBe(PasswordlessStatus::INVALID);
+    });
+})->with(['simple', 'security']);
+
+it('refuses passwordless issuance when an account provider returns a different exact identifier', function (): void {
+    $tokens = Foundation::web()->make(PasswordlessTokenServiceInterface::class);
+    $accounts = new class implements \Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface {
+        #[\Override]
+        public function findById(string $id): ?\Infocyph\Foundation\Auth\Account\AccountInterface
+        {
+            return $id === 'owner' ? new Account($id, 'owner@example.test') : null;
+        }
+
+        #[\Override]
+        public function findByIdentifier(string $identifier): \Infocyph\Foundation\Auth\Account\AccountInterface
+        {
+            return new Account('owner', strtolower($identifier));
+        }
+    };
+    $notifier = new CollectingAuthNotifier();
+    $manager = new PasswordlessManager(
+        $tokens, $notifier, new ArrayTtlStore(), 60, $accounts,
+        new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore(),
+    );
+
+    expect($manager->issue('OWNER@example.test')->status)->toBe(PasswordlessStatus::INVALID)
+        ->and($notifier->notifications())->toBe([]);
+});

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredentialCompareAndSwapStoreInterface;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore implements PasskeyCredentialCompareAndSwapStoreInterface
 {
@@ -15,35 +19,27 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function compareAndSwap(?PasskeyCredential $expected, PasskeyCredential $updated): bool
     {
-        if ($expected === null) {
-            if ($updated->revision !== 0) {
-                return false;
+        return $this->connection()->transaction(fn(Connection $connection): bool => $this->swapLocked($connection, $expected, $updated), 3) === true;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function compareAndSwapForAccount(?PasskeyCredential $expected, PasskeyCredential $updated, int $securityEpoch, AccountProviderInterface $accounts, ?LockoutStoreInterface $locks = null): bool
+    {
+        $connection = $this->accountConnection($accounts);
+        if ($locks !== null) {
+            if (!$locks instanceof DBLayerLockoutStore) {
+                throw new \LogicException('Passkey authentication requires the native lockout owner.');
             }
-
-            try {
-                $this->insertRecord('passkeyCredentials', $this->record($updated));
-
-                return true;
-            } catch (\Throwable $failure) {
-                if ($this->query('passkeyCredentials')->where('id', '=', $updated->id)->exists()) {
-                    return false;
-                }
-
-                throw $failure;
+            $locks->accountConnection($accounts);
+            if ($connection->transactionLevel() !== 0) {
+                throw new \LogicException('Passkey authentication requires a fresh owning transaction.');
             }
         }
 
-        if ($updated->id !== $expected->id || $updated->revision !== $expected->revision + 1) {
-            return false;
-        }
-
-        $record = $this->record($updated);
-        unset($record['id']);
-
-        return $this->query('passkeyCredentials')
-            ->where('id', '=', $expected->id)
-            ->where('revision', '=', $expected->revision)
-            ->update($record) === 1;
+        return $connection->transaction(fn(Connection $connection): bool => $this->lockEligibleAccount($connection, $updated->accountId, $securityEpoch)
+            && ($locks === null || !$locks->isLocked($updated->accountId, true))
+            && $this->swapLocked($connection, $expected, $updated), 3) === true;
     }
 
     /**
@@ -51,17 +47,15 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function findByCredentialId(string $credentialId): ?PasskeyCredential
     {
-        $credential = $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE credential_id_hash = ? AND revoked_at IS NULL', $this->table('passkeyCredentials')),
-            $this->mapCredential(...),
-            [hash('sha3-256', $credentialId)],
-        );
+        $row = $this->query('passkeyCredentials')->where('credential_id_hash', '=', hash('sha3-256', $credentialId))
+            ->whereNull('revoked_at')->first();
 
-        return $credential?->credentialId === $credentialId ? $credential : null;
+        return $row !== null && ($row['credential_id'] ?? null) === $credentialId ? $this->mapCredential($row) : null;
     }
 
     /**
@@ -69,15 +63,19 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function findForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT * FROM %s WHERE account_id = ? AND revoked_at IS NULL', $this->table('passkeyCredentials')),
-            $this->mapCredential(...),
-            [$accountId],
-        );
+        $credentials = [];
+        foreach ($this->query('passkeyCredentials')->where('account_id', '=', $accountId)->whereNull('revoked_at')->get() as $row) {
+            if (($row['account_id'] ?? null) === $accountId) {
+                $credentials[] = $this->mapCredential($row);
+            }
+        }
+
+        return $credentials;
     }
 
     /**
@@ -85,16 +83,33 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $credentialId): void
     {
-        $this->updateWhere(
-            'passkeyCredentials',
-            ['revoked_at' => $this->now()],
-            '(credential_id_hash = ? OR id = ?) AND revoked_at IS NULL',
-            [hash('sha3-256', $credentialId), $credentialId],
-        );
+        $this->connection()->transaction(function (Connection $connection) use ($credentialId): void {
+            $table = $this->table('passkeyCredentials');
+            $rows = $connection->table($table)
+                ->addSelectAs('id', 'id')->addSelectAs('credential_id', 'credential_id')->addSelectAs('revision', 'revision')
+                ->where('credential_id_hash', '=', hash('sha3-256', $credentialId))
+                ->whereNull('revoked_at')->orderBy('id', 'asc')->lockForUpdate()->get();
+            $now = $this->now();
+            foreach ($rows as $row) {
+                $id = $this->string($row['id'] ?? null);
+                if (($row['credential_id'] ?? null) !== $credentialId) {
+                    continue;
+                }
+
+                $revision = $this->unsignedField($row, 'revision');
+                if ($revision === PHP_INT_MAX) {
+                    throw new \RuntimeException('Passkey credential revision is exhausted.');
+                }
+
+                $connection->table($table)->where('id', '=', $id)->whereNull('revoked_at')
+                    ->update(['revoked_at' => $now, 'revision' => $revision + 1]);
+            }
+        }, 3);
     }
 
     /**
@@ -103,11 +118,15 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(PasskeyCredential $credential): void
     {
-        $this->upsertRecord('passkeyCredentials', 'id', $this->record($credential));
+        if (!$credential->hasValidState()) {
+            throw new \LogicException('Invalid passkey credential state.');
+        }
+        $this->insertRecord('passkeyCredentials', $this->record($credential));
     }
 
     /**
@@ -127,7 +146,10 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
         }
     }
 
-    /** @param array<string, mixed> $row */
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
     private function mapCredential(array $row): PasskeyCredential
     {
         return new PasskeyCredential(
@@ -136,14 +158,23 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             credentialId: $this->string($row['credential_id'] ?? ''),
             credentialRecordJson: $this->stringOrNull($row['credential_record'] ?? null),
             publicKey: $this->string($row['public_key'] ?? ''),
-            signCount: $this->int($row['sign_count'] ?? 0),
+            signCount: $this->unsignedField($row, 'sign_count'),
             transports: DBLayerJson::decodeStringList($row['transports'] ?? null),
-            createdAt: $this->int($row['created_at'] ?? 0),
-            lastUsedAt: $this->intOrNull($row['last_used_at'] ?? null),
-            revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
+            createdAt: $this->unsignedField($row, 'created_at'),
+            lastUsedAt: $this->nullableUnsignedField($row, 'last_used_at'),
+            revokedAt: $this->nullableUnsignedField($row, 'revoked_at'),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
-            revision: $this->int($row['revision'] ?? 0),
+            revision: $this->unsignedField($row, 'revision'),
         );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
+    private function nullableUnsignedField(array $row, string $name): ?int
+    {
+        return ($row[$name] ?? null) === null ? null : $this->unsignedField($row, $name);
     }
 
     /** @return array<string, mixed> */
@@ -164,5 +195,49 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             'metadata' => DBLayerJson::encode($credential->metadata),
             'revision' => $credential->revision,
         ];
+    }
+
+    /** @throws \Throwable */
+    private function swapLocked(Connection $connection, ?PasskeyCredential $expected, PasskeyCredential $updated): bool
+    {
+        if ($expected === null) {
+            if (!$updated->hasValidState() || $updated->revision !== 0) {
+                return false;
+            }
+
+            return $connection->table($this->table('passkeyCredentials'))->insertIfAbsentAny($this->record($updated));
+        }
+
+        if (!$updated->isSuccessorOf($expected)) {
+            return false;
+        }
+
+        $record = $this->record($updated);
+        unset($record['id'], $record['account_id'], $record['credential_id'], $record['credential_id_hash'], $record['public_key'], $record['created_at']);
+
+        $query = $connection->table($this->table('passkeyCredentials'))
+            ->where('id', '=', $expected->id)->where('revision', '=', $expected->revision)->whereNull('revoked_at');
+        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        if ($row === null || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
+            || !$this->mapCredential($row)->matchesIdentity($expected)
+        ) {
+            return false;
+        }
+
+        return $query->update($record) === 1;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
+    private function unsignedField(array $row, string $name): int
+    {
+        $value = ValueNormalizer::unsignedInt($row[$name] ?? null);
+        if ($value === null) {
+            throw new \RuntimeException(sprintf('Stored passkey credential %s is malformed.', $name));
+        }
+
+        return $value;
     }
 }

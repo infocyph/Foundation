@@ -60,6 +60,8 @@ final readonly class OAuthManager
     /**
      * @throws \LogicException
      * @throws OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Throwable
      */
     public function approve(AuthorizationRequest $request, PrincipalInterface $principal): OAuthAuthorizationCodeIssue
     {
@@ -75,6 +77,7 @@ final readonly class OAuthManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function authorizationProtocolResult(array $parameters): AuthorizationProtocolResult
     {
@@ -90,6 +93,7 @@ final readonly class OAuthManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function authorizationRedirectContext(array $parameters): AuthorizationRedirectContext
     {
@@ -136,6 +140,10 @@ final readonly class OAuthManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function exchange(
         array $parameters,
@@ -197,6 +205,7 @@ final readonly class OAuthManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function introspect(
         #[\SensitiveParameter]
@@ -222,6 +231,7 @@ final readonly class OAuthManager
     /**
      * @return array<string, mixed>
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function metadata(): array
     {
@@ -231,6 +241,7 @@ final readonly class OAuthManager
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function openIdInteraction(
         AuthorizationRequest $request,
@@ -262,6 +273,7 @@ final readonly class OAuthManager
      * @return array<string, mixed>
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function openIdMetadata(): array
     {
@@ -274,6 +286,7 @@ final readonly class OAuthManager
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function revoke(
         #[\SensitiveParameter]
@@ -304,6 +317,10 @@ final readonly class OAuthManager
      * @return array<string, mixed>
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     public function userInfo(
         #[\SensitiveParameter]
@@ -354,6 +371,7 @@ final readonly class OAuthManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function validateAuthorizationRequest(array $parameters): AuthorizationRequest
     {
@@ -382,6 +400,9 @@ final readonly class OAuthManager
         }
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private function openIdInteractionState(
         AuthorizationRequest $request,
         ?PrincipalInterface $principal,

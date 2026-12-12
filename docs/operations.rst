@@ -226,7 +226,7 @@ The registry is observational metadata, not process-supervision authority:
 - stale heartbeats are reported as not running; Foundation does not use PID
   probing as cross-platform supervision truth.
 
-Omnibus 3.0.3 single messaging workers use native ``WorkerLifecycle`` callbacks for
+Omnibus 4.1 single messaging workers use native ``WorkerLifecycle`` callbacks for
 heartbeat and graceful generation checks, so Foundation does not require
 ``pcntl`` simply to observe restart requests. Omnibus ``WorkerPool`` remains a
 Unix/pcntl process-pool feature and retains the corresponding Unix watchdog.
@@ -243,6 +243,11 @@ Scheduler operations
    php infbyte schedule:work --sleep=60
    php infbyte schedule:interrupt
 
+
+Each schedule entry must have a unique identity within the loaded schedule.
+Duplicate explicit keys or derived identities fail validation before a command
+runs or a manifest is published. Assign distinct keys to intentional repeated
+commands. Existing unique identities and lock-key formats are preserved.
 
 Commands that prevent overlap or run on one server use CacheLayer ownership.
 During a long child execution Foundation refreshes the lease through
@@ -429,3 +434,9 @@ commands are quiesced. For example, from the application root:
 Uncoordinated external edits are detected at publication checkpoints; they cannot
 be serialized by a lock that the external writer does not acquire. Keep deployment
 activation and manual dependency maintenance within this coordinated boundary.
+
+Cache-backed maintenance accepts existing valid physical keys unchanged.
+The default logical key and other keys outside CacheLayer's public grammar
+are encoded into a domain-separated SHA3-256 physical key. Use distinct
+operator-owned cache namespaces for unrelated applications and reserve
+Foundation's maintenance key space for this control plane.

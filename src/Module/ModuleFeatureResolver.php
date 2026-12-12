@@ -166,11 +166,7 @@ final readonly class ModuleFeatureResolver
             $value = $value[$key];
         }
 
-        if ($when['operator'] === 'equals') {
-            return $value === ($when['value'] ?? null);
-        }
-
-        return is_string($value) ? trim($value) !== '' : $value !== null && $value !== false && $value !== [];
+        return ModuleFeatureCapabilityPolicy::condition($value, $when);
     }
 
     /** @return array{string,string}|null */

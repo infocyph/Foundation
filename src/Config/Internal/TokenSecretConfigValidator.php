@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Config\Internal;
 
 use Infocyph\ArrayKit\Config\Support\Environment;
+use Infocyph\Foundation\Auth\Internal\AuthSecretResolver;
 use Infocyph\Foundation\Config\ConfigIssue;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Exception\ConfigurationException;
 
 final readonly class TokenSecretConfigValidator
 {
@@ -26,10 +28,11 @@ final readonly class TokenSecretConfigValidator
             );
         }
 
-        $environment = $this->environmentName();
-        if ($environment === null) {
+        try {
+            $environment = new AuthSecretResolver($this->config)->environmentName();
+        } catch (ConfigurationException $exception) {
             $issues[] = new ConfigIssue(
-                'auth.token_secret_environment must use uppercase shell-variable syntax.',
+                $exception->getMessage(),
                 'auth.token_secret_environment',
             );
 
@@ -51,7 +54,7 @@ final readonly class TokenSecretConfigValidator
             return $issues;
         }
 
-        if ($this->developmentPlaceholder($secret)) {
+        if (AuthSecretResolver::isDevelopmentPlaceholder($secret)) {
             $issues[] = new ConfigIssue(
                 'The authentication token secret must not use a development placeholder.',
                 'auth.token_secret_environment',
@@ -71,27 +74,5 @@ final readonly class TokenSecretConfigValidator
         }
 
         return $issues;
-    }
-
-    private function developmentPlaceholder(string $secret): bool
-    {
-        return in_array($secret, [
-            'foundation-dev-secret',
-            'foundation-development-token-secret-change-me',
-            'foundation-development-token-secret-change-me-000000000000000000000000',
-        ], true);
-    }
-
-    private function environmentName(): ?string
-    {
-        $configured = $this->config->get('auth.token_secret_environment', 'AUTH_TOKEN_SECRET');
-        if (
-            !is_string($configured)
-            || preg_match('/\A[A-Z][A-Z0-9_]{1,127}\z/D', $configured) !== 1
-        ) {
-            return null;
-        }
-
-        return $configured;
     }
 }

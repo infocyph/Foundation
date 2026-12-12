@@ -10,14 +10,17 @@ use Infocyph\Foundation\Messaging\ConsumerFactory;
 use Infocyph\Foundation\Messaging\MessagingGraphFactory;
 use Infocyph\Foundation\Messaging\OmnibusWorkerFactory;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\Omnibus\Consumer\NativeWorkerPoolBackend;
+use Infocyph\Omnibus\Consumer\RunwireWorkerPoolBackend;
 use Infocyph\Omnibus\Consumer\WorkerLifecycle;
+use Infocyph\Omnibus\Consumer\WorkerPoolBackend;
 use Infocyph\Omnibus\Consumer\WorkerPool;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
 
-it('passes Foundation lifecycle callbacks through to Omnibus 3 workers', function (): void {
+it('passes Foundation lifecycle callbacks through to native Omnibus workers', function (): void {
     $app = Foundation::worker([
         'messaging' => [
             'workers' => [
@@ -67,6 +70,7 @@ it('keeps Omnibus worker configuration reads cold until a worker is constructed'
     $observer = new class extends ServiceProvider {
         public bool $resolved = false;
 
+        /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -99,7 +103,7 @@ it('keeps Omnibus worker configuration reads cold until a worker is constructed'
     expect($observer->resolved)->toBeTrue();
 });
 
-it('passes parent lifecycle directly to Omnibus 3 WorkerPool before child spawn', function (): void {
+it('passes parent lifecycle directly to both Omnibus worker backends before child spawn', function (WorkerPoolBackend $backend): void {
     $lifecycle = new class implements WorkerLifecycle {
         public int $heartbeats = 0;
 
@@ -120,6 +124,7 @@ it('passes parent lifecycle directly to Omnibus 3 WorkerPool before child spawn'
         workerFactory: static fn(int $slot): never => throw new RuntimeException(
             'worker factory must not run when lifecycle requests stop before spawn: ' . $slot,
         ),
+        backend: $backend,
         lifecycle: $lifecycle,
         lifecycleIntervalSeconds: 0.01,
     );
@@ -127,7 +132,10 @@ it('passes parent lifecycle directly to Omnibus 3 WorkerPool before child spawn'
     $pool->run();
 
     expect($lifecycle->heartbeats)->toBeGreaterThanOrEqual(1);
-});
+})->with([
+    'standalone native' => fn(): WorkerPoolBackend => new NativeWorkerPoolBackend(),
+    'Runwire managed' => fn(): WorkerPoolBackend => new RunwireWorkerPoolBackend(),
+]);
 
 it('resolves Omnibus Runwire host ownership at operation time without retaining prior requests', function (): void {
     $binding = MessagingGraphFactory::runwireBinding();

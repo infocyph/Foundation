@@ -13,10 +13,19 @@ final readonly class AuthOAuthRevisionSchema implements Migration
 {
     public function __construct(private AuthTables $tables) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
-        foreach (array_reverse($this->legacyTables()) as $table) {
+        foreach (array_reverse($this->tables->oauth()) as $table) {
             $schema->dropIfExists($table);
             $context->checkpoint();
         }
@@ -25,70 +34,62 @@ final readonly class AuthOAuthRevisionSchema implements Migration
     #[\Override]
     public function id(): string
     {
-        return '20260826000000_foundation_auth_oauth';
+        return '20261210010000_foundation_auth_oauth_current';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
         $this->createClients($schema);
         $this->createRedirectsAndScopes($schema);
         $this->createAuthorizations($schema);
-        $this->createAuthorizationCodes($schema);
         $this->createConsents($schema);
         $this->createRefreshTokens($schema);
-        $this->createAccessRevocations($schema);
+        $this->createProtocolState($schema);
         $context->checkpoint();
     }
 
-    private function createAccessRevocations(SchemaManager $schema): void
-    {
-        $schema->create($this->tables->oauthAccessRevocations(), static function (Blueprint $table): void {
-            $table->string('token_id', 128)->primary();
-            $table->string('client_id', 64)->index();
-            $table->string('authorization_id', 64)->nullable()->index();
-            $table->bigInteger('expires_at')->index();
-            $table->bigInteger('revoked_at')->index();
-            $table->string('reason', 128)->nullable();
-            $table->json('metadata')->nullable();
-        });
-    }
-
-    private function createAuthorizationCodes(SchemaManager $schema): void
-    {
-        $schema->create($this->tables->oauthAuthorizationCodes(), static function (Blueprint $table): void {
-            $table->string('id', 64)->primary();
-            $table->string('code_hash', 64)->unique();
-            $table->string('client_id', 64)->index();
-            $table->string('account_id', 64)->index();
-            $table->string('authorization_id', 64)->index();
-            $table->string('redirect_uri_hash', 64);
-            $table->string('pkce_challenge', 128);
-            $table->string('pkce_method', 16);
-            $table->json('scopes');
-            $table->json('audiences');
-            $table->bigInteger('issued_at');
-            $table->bigInteger('expires_at')->index();
-            $table->bigInteger('consumed_at')->nullable();
-            $table->json('metadata')->nullable();
-        });
-    }
-
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createAuthorizations(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthAuthorizations(), static function (Blueprint $table): void {
             $table->string('id', 64)->primary();
             $table->string('client_id', 64)->index();
-            $table->string('account_id', 64)->nullable()->index();
+            $table->string('account_id', 64)->index();
+            $table->bigInteger('security_epoch')->default(0);
             $table->json('scopes');
             $table->json('audiences');
             $table->bigInteger('created_at');
-            $table->bigInteger('expires_at')->nullable()->index();
+            $table->bigInteger('expires_at')->index();
             $table->bigInteger('revoked_at')->nullable()->index();
             $table->json('metadata')->nullable();
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createClients(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthClients(), static function (Blueprint $table): void {
@@ -107,6 +108,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createConsents(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthConsents(), static function (Blueprint $table): void {
@@ -123,6 +132,42 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /** @throws \Throwable */
+    private function createProtocolState(SchemaManager $schema): void
+    {
+        $schema->create($this->tables->oauthAuthorizationCodeStates(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('authorization_id', 64)->index();
+            $table->bigInteger('expires_at')->index();
+            $table->string('state_digest', 64);
+            $table->bigInteger('consumed_at')->nullable()->index();
+        });
+        $schema->create($this->tables->oauthAccessStatuses(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->text('issuer');
+            $table->string('token_id', 128)->index();
+            $table->string('subject', 255)->index();
+            $table->string('client_id', 128)->index();
+            $table->string('authorization_id', 255)->nullable()->index();
+            $table->bigInteger('expires_at')->index();
+            $table->bigInteger('revoked_at')->nullable()->index();
+        });
+        $schema->create($this->tables->oauthReplayStates(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('namespace_hash', 64)->index();
+            $table->string('token_id', 128);
+            $table->bigInteger('expires_at')->index();
+        });
+    }
+
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createRedirectsAndScopes(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthRedirectUris(), static function (Blueprint $table): void {
@@ -141,6 +186,14 @@ final readonly class AuthOAuthRevisionSchema implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     private function createRefreshTokens(SchemaManager $schema): void
     {
         $schema->create($this->tables->oauthRefreshTokens(), static function (Blueprint $table): void {
@@ -157,22 +210,16 @@ final readonly class AuthOAuthRevisionSchema implements Migration
             $table->bigInteger('expires_at')->index();
             $table->bigInteger('rotated_at')->nullable();
             $table->bigInteger('revoked_at')->nullable()->index();
+            $table->bigInteger('idle_expires_at')->nullable()->index();
+            $table->string('dpop_jkt', 64)->nullable()->index();
             $table->json('metadata')->nullable();
         });
-    }
-
-    /** @return list<string> */
-    private function legacyTables(): array
-    {
-        return [
-            $this->tables->oauthClients(),
-            $this->tables->oauthRedirectUris(),
-            $this->tables->oauthClientScopes(),
-            $this->tables->oauthAuthorizationCodes(),
-            $this->tables->oauthConsents(),
-            $this->tables->oauthAuthorizations(),
-            $this->tables->oauthRefreshTokens(),
-            $this->tables->oauthAccessRevocations(),
-        ];
+        $schema->create($this->tables->oauthRefreshFamilies(), static function (Blueprint $table): void {
+            $table->string('id', 64)->primary();
+            $table->string('authorization_id', 64)->index();
+            $table->bigInteger('expires_at')->index();
+            $table->bigInteger('revision')->default(0);
+            $table->bigInteger('revoked_at')->nullable();
+        });
     }
 }

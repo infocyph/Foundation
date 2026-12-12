@@ -51,16 +51,16 @@ use Infocyph\Foundation\Module\Internal\ModuleArchitectureValidator;
 final class ModuleArchitectureCatalog
 {
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_COMMUNICATION_PACKAGES = ['infocyph/talkingbytes' => '^2.3.1'];
+    private const array FEATURE_COMMUNICATION_PACKAGES = ['infocyph/talkingbytes' => '^2.4'];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_CRYPTO_PACKAGES = ['infocyph/epicrypt' => '^3.3'];
+    private const array FEATURE_CRYPTO_PACKAGES = ['infocyph/epicrypt' => '^3.4'];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_DATABASE_PACKAGES = ['infocyph/dblayer' => '^6.1.4'];
+    private const array FEATURE_DATABASE_PACKAGES = ['infocyph/dblayer' => '^6.4'];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_FILESYSTEM_PACKAGES = ['infocyph/pathwise' => '^4.2.1'];
+    private const array FEATURE_FILESYSTEM_PACKAGES = ['infocyph/pathwise' => '^4.3'];
 
     private const array FEATURE_IDS = [
         'data' => ['database', 'filesystem'],
@@ -69,19 +69,19 @@ final class ModuleArchitectureCatalog
     ];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_MESSAGING_PACKAGES = ['infocyph/omnibus' => '^3.0.3'];
+    private const array FEATURE_MESSAGING_PACKAGES = ['infocyph/omnibus' => '^4.1'];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_MFA_PACKAGES = ['infocyph/otp' => '^7.0.1'];
+    private const array FEATURE_MFA_PACKAGES = ['infocyph/otp' => '^7.1'];
 
     /** @var non-empty-array<string,string> */
     private const array FEATURE_PASSKEY_PACKAGES = [
-        'infocyph/otp' => '^7.0.1',
-        'web-auth/webauthn-lib' => '^5.3.12',
+        'infocyph/otp' => '^7.1',
+        'web-auth/webauthn-lib' => '^5.3.18',
     ];
 
     /** @var non-empty-array<string,string> */
-    private const array FEATURE_VALIDATION_PACKAGES = ['infocyph/reqshield' => '^3.3.1'];
+    private const array FEATURE_VALIDATION_PACKAGES = ['infocyph/reqshield' => '^3.4'];
 
     private const array MODULES = [
         'data' => [

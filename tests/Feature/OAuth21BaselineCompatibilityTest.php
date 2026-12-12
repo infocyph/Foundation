@@ -10,12 +10,14 @@ use Infocyph\Foundation\Http\Resolver\PrincipalResolverInterface;
 use Infocyph\Foundation\Http\Resolver\RequestPrincipalResolver;
 use Infocyph\Webrick\Request\Request;
 
-it('preserves the released application access token claim contract', function (): void {
+it('requires the current application access token epoch claim contract', function (): void {
     $claims = new AccessTokenClaims(
         subjectId: 'account-1',
         actorId: 'actor-1',
         issuedAt: 100,
         expiresAt: 200,
+        securityEpoch: 2,
+        actorSecurityEpoch: 3,
         scopes: ['profile.read'],
         metadata: ['tenant' => 'alpha'],
     );
@@ -25,9 +27,11 @@ it('preserves the released application access token claim contract', function ()
         'actorId',
         'issuedAt',
         'expiresAt',
+        'securityEpoch',
         'scopes',
         'metadata',
-    ]);
+        'actorSecurityEpoch',
+    ])->and($claims->securityEpoch)->toBe(2)->and($claims->actorSecurityEpoch)->toBe(3);
 });
 
 it('accepts an additive oauth principal resolver without changing configured precedence', function (): void {

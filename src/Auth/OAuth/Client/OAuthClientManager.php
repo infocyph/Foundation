@@ -60,7 +60,7 @@ final readonly class OAuthClientManager
     {
         $client = $this->clients->find($clientId);
 
-        return $client instanceof OAuthClient && $client->enabled && $client->disabledAt === null
+        return $client instanceof OAuthClient && $client->clientId === $clientId && $client->enabled && $client->disabledAt === null
             ? $client
             : null;
     }
@@ -83,6 +83,7 @@ final readonly class OAuthClientManager
      * @param list<string> $audiences
      * @param array<string, mixed> $metadata
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function register(
         OAuthClientType $type,
@@ -136,19 +137,24 @@ final readonly class OAuthClientManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
     public function rotateSecret(string $clientId): string
     {
         $client = $this->enabled($clientId);
-        if (!$client instanceof OAuthClient || !$client->confidential()) {
+        if (!$client instanceof OAuthClient || !$client->confidential() || $client->secretHash === null) {
             throw new \InvalidArgumentException('OAuth client does not support a client secret.');
         }
 
         $secret = $this->tokens->issue(64);
-        $this->clients->save($this->withSecretHash(
+        if (!$this->clients->replaceSecretHash(
             $client,
             $this->hasher->hash($secret, ['purpose' => 'oauth_client_secret']),
-        ));
+            $this->clock->now(),
+        )) {
+            throw new \RuntimeException('OAuth client state changed during secret rotation; retry the operation.');
+        }
 
         return $secret;
     }
@@ -161,28 +167,7 @@ final readonly class OAuthClientManager
 
     public function setEnabled(string $clientId, bool $enabled): bool
     {
-        $client = $this->clients->find($clientId);
-        if (!$client instanceof OAuthClient) {
-            return false;
-        }
-
-        $now = $this->clock->now();
-        $this->clients->save(new OAuthClient(
-            id: $client->id,
-            clientId: $client->clientId,
-            type: $client->type,
-            authenticationMethod: $client->authenticationMethod,
-            secretHash: $client->secretHash,
-            grants: $client->grants,
-            audiences: $client->audiences,
-            enabled: $enabled,
-            createdAt: $client->createdAt,
-            updatedAt: $now,
-            disabledAt: $enabled ? null : $now,
-            metadata: $client->metadata,
-        ));
-
-        return true;
+        return $this->clients->setEnabled($clientId, $enabled, $this->clock->now());
     }
 
     /**
@@ -201,10 +186,10 @@ final readonly class OAuthClientManager
             if ($audience === '' || strlen($audience) > 2048 || isset($normalized[$audience])) {
                 throw new \InvalidArgumentException('OAuth client audience policy is invalid.');
             }
-            $normalized[$audience] = true;
+            $normalized[$audience] = $audience;
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 
     /**
@@ -297,10 +282,10 @@ final readonly class OAuthClientManager
             if (!is_string($uri) || !$this->validRedirectUri($uri, $metadata) || isset($normalized[$uri])) {
                 throw new \InvalidArgumentException('OAuth redirect URI policy is invalid.');
             }
-            $normalized[$uri] = true;
+            $normalized[$uri] = $uri;
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 
     /**
@@ -319,10 +304,10 @@ final readonly class OAuthClientManager
             if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9:._-]{0,190}\z/D', $scope) !== 1 || isset($normalized[$scope])) {
                 throw new \InvalidArgumentException('OAuth scope policy is invalid.');
             }
-            $normalized[$scope] = true;
+            $normalized[$scope] = $scope;
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 
     /**
@@ -330,11 +315,11 @@ final readonly class OAuthClientManager
      */
     private function validRedirectUri(string $uri, array $metadata): bool
     {
-        if ($uri === '' || strlen($uri) > 2048 || str_contains($uri, '*')) {
+        if ($uri === '' || strlen($uri) > 2048 || str_contains($uri, '*') || preg_match('/[\\x00-\\x20\\x7f]/', $uri) === 1) {
             return false;
         }
         $parts = parse_url($uri);
-        if (!is_array($parts) || isset($parts['fragment'], $parts['user'], $parts['pass'])) {
+        if (!is_array($parts) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
             return false;
         }
 
@@ -377,28 +362,12 @@ final readonly class OAuthClientManager
         if (!$result->verified) {
             return null;
         }
-        if ($result->needsRehash && is_string($result->rehash) && $result->rehash !== '') {
-            $this->clients->save($this->withSecretHash($client, $result->rehash));
+        if ($result->needsRehash && is_string($result->rehash) && $result->rehash !== ''
+            && !$this->clients->replaceSecretHash($client, $result->rehash, $this->clock->now())
+        ) {
+            return null;
         }
 
         return $client;
-    }
-
-    private function withSecretHash(OAuthClient $client, string $hash): OAuthClient
-    {
-        return new OAuthClient(
-            id: $client->id,
-            clientId: $client->clientId,
-            type: $client->type,
-            authenticationMethod: $client->authenticationMethod,
-            secretHash: $hash,
-            grants: $client->grants,
-            audiences: $client->audiences,
-            enabled: $client->enabled,
-            createdAt: $client->createdAt,
-            updatedAt: $this->clock->now(),
-            disabledAt: $client->disabledAt,
-            metadata: $client->metadata,
-        );
     }
 }

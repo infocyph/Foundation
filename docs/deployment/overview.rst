@@ -91,11 +91,13 @@ Step 4 — activate the trusted identity
 --------------------------------------
 
 The deployment system must supply the genuine external SHA-256 of
-the generated ``foundation.php`` manifest. Both
-``INFOCYPH_FOUNDATION_RELEASE_ROOT`` and
-``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` must reach the
-**actual process environment** of the web/CLI/worker/scheduler
-process, not merely a request superglobal.
+the generated ``foundation.php`` manifest through
+``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` in the **actual process
+environment** of the web/CLI/worker/scheduler process, not merely a request
+superglobal. Authorize a custom release root in trusted bootstrap
+``app.release_root`` configuration. If supplied,
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` must match that root; the default is
+``storage/releases`` relative to the application base.
 
 Never derive the trust digest at runtime from the same writable
 directory being checked. A missing or mismatched digest must

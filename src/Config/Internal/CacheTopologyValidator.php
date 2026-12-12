@@ -6,6 +6,8 @@ namespace Infocyph\Foundation\Config\Internal;
 
 use Infocyph\Foundation\Config\ConfigIssue;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class CacheTopologyValidator
 {
@@ -29,19 +31,7 @@ final readonly class CacheTopologyValidator
     /** @return array<string,mixed> */
     private function definitions(string $key): array
     {
-        $definitions = $this->config->get($key, []);
-        if (!is_array($definitions)) {
-            return [];
-        }
-
-        $named = [];
-        foreach ($definitions as $name => $definition) {
-            if (is_string($name)) {
-                $named[$name] = $definition;
-            }
-        }
-
-        return $named;
+        return ValueNormalizer::associativeArray($this->config->get($key, []));
     }
 
     /** @param array<mixed> $cluster */
@@ -58,31 +48,27 @@ final readonly class CacheTopologyValidator
         return is_string($identity) && preg_match('/^[A-Za-z0-9_.-]{1,128}$/D', $identity) === 1;
     }
 
-    private function isAbsolutePath(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     private function isNodeCachePath(string $path): bool
     {
-        $base = $this->stringConfig('app.base_path', getcwd() ?: '.');
+        $base = $this->config->getString('app.base_path', getcwd() ?: '.') ?? '.';
         $cache = $this->config->get('paths.cache', 'storage/cache');
         $cache = is_string($cache) && $cache !== '' ? $cache : 'storage/cache';
-        $directory = $this->isAbsolutePath($cache) ? $cache : $base . DIRECTORY_SEPARATOR . $cache;
-        $file = $this->isAbsolutePath($path) ? $path : $base . DIRECTORY_SEPARATOR . $path;
-        $directory = rtrim(str_replace('\\', '/', $directory), '/');
-        $file = str_replace('\\', '/', $file);
+        $directory = PathManager::isAbsolute($cache) ? $cache : $base . DIRECTORY_SEPARATOR . $cache;
+        $file = PathManager::isAbsolute($path) ? $path : $base . DIRECTORY_SEPARATOR . $path;
 
-        return str_starts_with($file, $directory . '/');
+        return PathManager::containsLocalFile($directory, $file);
     }
 
     /** @param array<string,mixed> $stores */
     private function referencesNodeStore(mixed $name, array $stores): bool
     {
-        return is_string($name)
-            && isset($stores[$name])
-            && is_array($stores[$name])
-            && ($stores[$name]['driver'] ?? null) === 'node';
+        if (!is_string($name) || !is_array($stores[$name] ?? null)) {
+            return false;
+        }
+
+        $driver = is_string($stores[$name]['driver'] ?? null) ? $stores[$name]['driver'] : $name;
+
+        return strtolower($driver) === 'node';
     }
 
     /** @param array<string,mixed> $transports */
@@ -95,13 +81,6 @@ final readonly class CacheTopologyValidator
     {
         return is_string($value)
             && in_array(strtolower($value), ['auth', 'session', 'security', 'idempotency'], true);
-    }
-
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
     }
 
     /**
@@ -164,7 +143,7 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($counters as $name => $counter) {
-            if (!is_array($counter) || !in_array($counter['driver'] ?? null, ['redis', 'valkey'], true)) {
+            if (!is_array($counter) || !in_array(strtolower(ValueNormalizer::string($counter['driver'] ?? null)), ['redis', 'valkey'], true)) {
                 $issues[] = new ConfigIssue(
                     sprintf('cache.counters.%s must use Redis or Valkey for atomic increments.', $name),
                     'cache.counters.' . $name,
@@ -183,12 +162,12 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($stores as $name => $store) {
-            if (!is_array($store) || ($store['driver'] ?? null) !== 'node') {
+            if (!is_array($store) || !$this->referencesNodeStore($name, $stores)) {
                 continue;
             }
 
-            $file = $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? null;
-            if (!is_string($file) || $file === '' || !$this->isNodeCachePath($file)) {
+            $file = ValueNormalizer::nullableString($store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null);
+            if ($file === null || !$this->isNodeCachePath($file)) {
                 $issues[] = new ConfigIssue(
                     sprintf('cache.stores.%s node SQLite files must be inside the configured cache directory.', $name),
                     'cache.stores.' . $name,
@@ -207,7 +186,7 @@ final readonly class CacheTopologyValidator
     {
         $issues = [];
         foreach ($transports as $name => $transport) {
-            if (!is_array($transport) || ($transport['driver'] ?? null) !== 'pdo') {
+            if (!is_array($transport) || strtolower(ValueNormalizer::string($transport['driver'] ?? null)) !== 'pdo') {
                 continue;
             }
 

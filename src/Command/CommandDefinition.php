@@ -260,6 +260,9 @@ final class CommandDefinition
     public function name(string $name): self
     {
         $this->assertCommandName($name, 'name');
+        if (in_array($name, $this->aliases, true)) {
+            throw new \InvalidArgumentException('A command alias cannot equal its canonical name.');
+        }
         $this->name = $name;
 
         return $this;
@@ -378,7 +381,7 @@ final class CommandDefinition
      */
     private static function applyArguments(self $definition, mixed $arguments): void
     {
-        if (!is_array($arguments)) {
+        if (!is_array($arguments) || !array_is_list($arguments)) {
             throw new \UnexpectedValueException('Compiled command arguments metadata must be a list.');
         }
 
@@ -400,7 +403,7 @@ final class CommandDefinition
      */
     private static function applyOptions(self $definition, mixed $options): void
     {
-        if (!is_array($options)) {
+        if (!is_array($options) || !array_is_list($options)) {
             throw new \UnexpectedValueException('Compiled command options metadata must be a list.');
         }
 
@@ -529,7 +532,7 @@ final class CommandDefinition
      */
     private static function stringList(mixed $value, string $field): array
     {
-        if (!is_array($value)) {
+        if (!is_array($value) || !array_is_list($value)) {
             throw new \UnexpectedValueException(sprintf('Compiled command %s metadata must be a string list.', $field));
         }
 

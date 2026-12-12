@@ -45,6 +45,7 @@ final readonly class FoundationBuildContext
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public static function fromConfig(
         ConfigRepository $config,
@@ -60,7 +61,7 @@ final readonly class FoundationBuildContext
                 ?? ValueNormalizer::nullableString($config->get('app.env')),
             config: self::normalizedSourceConfig($config, $features),
             compiledConfig: $config->isCompiled(),
-            capabilities: self::normalizeCapabilities($capabilities ?? []),
+            capabilities: ModuleFeatureCapabilityPolicy::normalizeCapabilities($capabilities ?? []),
             capabilityOverrides: self::moduleCapabilityOverrides($config),
             lazyLoading: ValueNormalizer::bool($config->get('app.container.lazy_loading'), true),
             debugTracing: ValueNormalizer::bool(
@@ -149,38 +150,14 @@ final readonly class FoundationBuildContext
     }
 
     /**
-     * @param array<int|string, mixed> $capabilities
-     * @return array<string, bool>
-     */
-    private static function normalizeCapabilities(array $capabilities): array
-    {
-        $normalized = [];
-        foreach ($capabilities as $name => $enabled) {
-            if (is_int($name)) {
-                if (is_string($enabled) && $enabled !== '') {
-                    $normalized[$enabled] = true;
-                }
-
-                continue;
-            }
-
-            if ($name !== '') {
-                $normalized[$name] = ValueNormalizer::bool($enabled, false);
-            }
-        }
-
-        ksort($normalized);
-
-        return $normalized;
-    }
-
-    /**
      * Canonicalize the selected-feature map before the InterMix graph is
      * frozen; logically identical selections must keep the same graph digest.
      *
      * @param array<string,bool>|null $features
      * @return array<string,mixed>
      * @throws \UnexpectedValueException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private static function normalizedSourceConfig(ConfigRepository $config, ?array $features): array
     {

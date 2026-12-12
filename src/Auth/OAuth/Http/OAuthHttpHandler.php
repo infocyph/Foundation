@@ -72,6 +72,7 @@ final readonly class OAuthHttpHandler
      * @throws \LogicException
      * @throws OAuthProtocolException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function authorizationApproved(AuthorizationRequest $request, PrincipalInterface $principal): Response
     {
@@ -152,6 +153,7 @@ final readonly class OAuthHttpHandler
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function openIdInteraction(
         AuthorizationRequest $request,
@@ -194,6 +196,7 @@ final readonly class OAuthHttpHandler
     /**
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \JsonException
      */
     public function token(Request $request): Response
     {
@@ -214,6 +217,7 @@ final readonly class OAuthHttpHandler
     /**
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \JsonException
      */
     public function userInfo(Request $request): Response
     {
@@ -257,6 +261,7 @@ final readonly class OAuthHttpHandler
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function issuer(): string
     {
@@ -277,6 +282,7 @@ final readonly class OAuthHttpHandler
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function openIdUserInfoUri(): string
     {

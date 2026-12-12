@@ -48,7 +48,7 @@ final class ScheduledCommand
     public static function fromManifest(array $data): self
     {
         $command = new self(self::stringValue($data['command'] ?? null, ''));
-        $command->arguments(self::stringList($data['arguments'] ?? null));
+        $command->arguments(self::stringList($data['arguments'] ?? []));
         $command->cron(self::stringValue($data['cron'] ?? null, '* * * * *'));
         $command->timezone(self::stringValue($data['timezone'] ?? null, date_default_timezone_get()));
 
@@ -79,15 +79,22 @@ final class ScheduledCommand
     }
 
     /**
-     * @param list<string> $arguments
+     * @param array<array-key,mixed> $arguments
      * @throws \InvalidArgumentException
      */
     public function arguments(array $arguments): self
     {
-        if (array_any($arguments, static fn(string $argument): bool => $argument === '')) {
-            throw new \InvalidArgumentException('Scheduled command arguments must be non-empty strings.');
+        if (!array_is_list($arguments)) {
+            throw new \InvalidArgumentException('Scheduled command arguments must be a list of non-empty strings.');
         }
-        $this->arguments = $arguments;
+        $validated = [];
+        foreach ($arguments as $argument) {
+            if (!is_string($argument) || $argument === '') {
+                throw new \InvalidArgumentException('Scheduled command arguments must be a list of non-empty strings.');
+            }
+            $validated[] = $argument;
+        }
+        $this->arguments = $validated;
 
         return $this;
     }
@@ -325,8 +332,8 @@ final class ScheduledCommand
      */
     private static function stringList(mixed $value): array
     {
-        if (!is_array($value)) {
-            return [];
+        if (!is_array($value) || !array_is_list($value)) {
+            throw new \UnexpectedValueException('Schedule manifest arguments must be a list.');
         }
         $list = [];
         foreach ($value as $entry) {

@@ -24,8 +24,22 @@ final readonly class RememberTokenRecord extends AbstractFamilyTokenRecord
         ?int $rotatedAt = null,
         ?int $revokedAt = null,
         array $metadata = [],
+        int $securityEpoch = 0,
     ) {
-        parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata);
+        parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata, $securityEpoch);
+    }
+
+    public function matchesCredential(self $other): bool
+    {
+        return $this->id === $other->id
+            && $this->accountId === $other->accountId
+            && $this->familyId === $other->familyId
+            && $this->securityEpoch === $other->securityEpoch
+            && $this->deviceId === $other->deviceId
+            && $this->selector === $other->selector
+            && hash_equals($this->verifierHash, $other->verifierHash)
+            && $this->issuedAt === $other->issuedAt
+            && $this->expiresAt === $other->expiresAt;
     }
 
     public function withLastUsedAt(int $lastUsedAt): self
@@ -43,6 +57,7 @@ final readonly class RememberTokenRecord extends AbstractFamilyTokenRecord
             rotatedAt: $this->rotatedAt,
             revokedAt: $this->revokedAt,
             metadata: $this->metadata,
+            securityEpoch: $this->securityEpoch,
         );
     }
 
@@ -62,6 +77,7 @@ final readonly class RememberTokenRecord extends AbstractFamilyTokenRecord
             rotatedAt: $rotatedAt,
             revokedAt: $revokedAt,
             metadata: $this->metadata,
+            securityEpoch: $this->securityEpoch,
         );
     }
 }

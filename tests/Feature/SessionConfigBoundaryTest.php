@@ -23,3 +23,29 @@ it('allows finite fractional durations and a nonblocking wait but rejects a zero
             'session' => ['lock' => ['lease' => 0]],
         ]), sys_get_temp_dir()))->toThrow(InvalidArgumentException::class, 'session.lock.lease');
 });
+
+it('preserves session path and nullable string configuration semantics with shared normalizers', function (): void {
+    $base = sys_get_temp_dir() . '/foundation-session-config';
+    $config = SessionConfig::fromRepository(new ConfigRepository([
+        'app' => ['base_path' => $base],
+        'session' => [
+            'stores' => [
+                'file' => ['path' => 'custom/sessions'],
+                'cache' => ['store' => ''],
+                'database' => ['connection' => 'primary'],
+            ],
+            'cookie' => ['domain' => false],
+        ],
+    ]), $base . '/default');
+
+    expect($config->filePath)->toBe($base . DIRECTORY_SEPARATOR . 'custom/sessions')
+        ->and($config->cacheStore)->toBeNull()
+        ->and($config->databaseConnection)->toBe('primary')
+        ->and($config->cookieDomain)->toBeNull();
+
+    $absolute = SessionConfig::fromRepository(new ConfigRepository([
+        'app' => ['base_path' => $base],
+        'session' => ['stores' => ['file' => ['path' => $base . '/absolute/']]],
+    ]), $base . '/default');
+    expect($absolute->filePath)->toBe($base . '/absolute');
+});

@@ -19,26 +19,18 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     {
         $id = $this->id($record->issuer, $record->tokenId);
 
-        try {
-            $this->insertRecord('oauthAccessStatuses', [
-                'id' => $id,
-                'issuer' => $record->issuer,
-                'token_id' => $record->tokenId,
-                'subject' => $record->subject,
-                'client_id' => $record->clientId,
-                'authorization_id' => $record->authorizationId,
-                'expires_at' => $record->expiresAt,
-                'revoked_at' => $record->revokedAt,
-            ]);
+        $values = [
+            'id' => $id,
+            'issuer' => $record->issuer,
+            'token_id' => $record->tokenId,
+            'subject' => $record->subject,
+            'client_id' => $record->clientId,
+            'authorization_id' => $record->authorizationId,
+            'expires_at' => $record->expiresAt,
+            'revoked_at' => $record->revokedAt,
+        ];
 
-            return true;
-        } catch (\Throwable $exception) {
-            if ($this->find($record->issuer, $record->tokenId) instanceof OAuthAccessTokenStatusRecord) {
-                return false;
-            }
-
-            throw $exception;
-        }
+        return $this->query('oauthAccessStatuses')->insertIfAbsent($values, ['id']);
     }
 
     /**
@@ -46,16 +38,16 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
     {
-        $row = $this->first(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('oauthAccessStatuses')),
-            [$this->id($issuer, $tokenId)],
-        );
+        $row = $this->query('oauthAccessStatuses')->where('id', '=', $this->id($issuer, $tokenId))->first();
 
-        return is_array($row) ? $this->map($row, $issuer, $tokenId) : null;
+        return $row !== null ? $this->map($row, $issuer, $tokenId) : null;
     }
 
     /**
@@ -63,41 +55,54 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $issuer, string $tokenId, int $revokedAt): ?OAuthAccessTokenStatusRecord
     {
-        $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt): ?OAuthAccessTokenStatusRecord {
-            $id = $this->id($issuer, $tokenId);
-            $transaction->execute(
-                sprintf(
-                    'UPDATE %s SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',
-                    $this->table('oauthAccessStatuses'),
-                ),
-                [$revokedAt, $id],
-            );
-            $row = $transaction->select(
-                sprintf('SELECT * FROM %s WHERE id = ?', $this->table('oauthAccessStatuses')),
-                [$id],
-            )[0] ?? null;
+        $id = $this->id($issuer, $tokenId);
+        $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt, $id): ?OAuthAccessTokenStatusRecord {
+            $table = $this->table('oauthAccessStatuses');
+            $affected = $transaction->table($table)->where('id', '=', $id)->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]);
+            $row = $transaction->table($table)->where('id', '=', $id)->lockForUpdate()->first();
+            $record = $row !== null ? $this->map($row, $issuer, $tokenId) : null;
+            if ($affected > 0 && $record === null) {
+                throw new \RuntimeException('Updated OAuth access-token status has no matching identity.');
+            }
 
-            return is_array($row) ? $this->map($row, $issuer, $tokenId) : null;
+            return $record;
         });
 
         return $result instanceof OAuthAccessTokenStatusRecord ? $result : null;
     }
 
+    /** @throws \InvalidArgumentException */
     private function id(string $issuer, string $tokenId): string
     {
+        if (str_contains($issuer, "\0") || str_contains($tokenId, "\0")) {
+            throw new \InvalidArgumentException('OAuth identity components must not contain NUL bytes.');
+        }
+
         return hash('sha256', "foundation.oauth.access-status\0" . $issuer . "\0" . $tokenId);
     }
 
-    /** @param array<string,mixed> $row */
-    private function map(array $row, string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
+    /**
+     * @param array<string,mixed> $row
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
+     */
+    private function map(array $row, string $issuer, string $tokenId): OAuthAccessTokenStatusRecord
     {
         if (!hash_equals($issuer, $this->string($row['issuer'] ?? ''))
             || !hash_equals($tokenId, $this->string($row['token_id'] ?? ''))) {
-            return null;
+            throw new \RuntimeException('Stored OAuth access-token status identity is malformed.');
+        }
+
+        if (!$this->validUnsignedFields($row, ['expires_at'], ['revoked_at'])) {
+            throw new \RuntimeException('Stored OAuth access-token status timeline is malformed.');
         }
 
         return new OAuthAccessTokenStatusRecord(

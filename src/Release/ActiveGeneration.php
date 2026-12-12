@@ -20,9 +20,9 @@ final class ActiveGeneration
             throw new \InvalidArgumentException('Foundation generation identifier is invalid.');
         }
 
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $relativeManifest = 'generations/' . $generation . '/foundation.php';
-        $manifestPath = $releaseRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeManifest);
+        $manifestPath = $this->manifestPath($releaseRoot, $generation);
         $manifest = FoundationReleaseManifest::load($manifestPath);
         if (($manifest['generation'] ?? null) !== $generation) {
             throw new \RuntimeException('Foundation generation manifest identity does not match activation target.');
@@ -31,7 +31,7 @@ final class ActiveGeneration
         if (!is_dir($releaseRoot) && !mkdir($releaseRoot, 0775, true) && !is_dir($releaseRoot)) {
             throw new \RuntimeException(sprintf('Unable to create Foundation release root "%s".', $releaseRoot));
         }
-        $pointerPath = $releaseRoot . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::rejectLink($releaseRoot . DIRECTORY_SEPARATOR . self::POINTER);
         $contents = json_encode([
             'format' => self::FORMAT,
             'generation' => $generation,
@@ -64,7 +64,7 @@ final class ActiveGeneration
      */
     public function clear(string $releaseRoot): bool
     {
-        $pointerPath = $this->root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
         if (!is_file($pointerPath)) {
             return false;
         }
@@ -101,21 +101,22 @@ final class ActiveGeneration
      */
     public function currentPointer(string $releaseRoot): array
     {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $pointer = $this->pointer($releaseRoot);
 
         return [
             'generation' => $pointer['generation'],
-            'manifest' => $releaseRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $pointer['manifest']),
+            'manifest' => $this->manifestPath($releaseRoot, $pointer['generation']),
         ];
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public function exists(string $releaseRoot): bool
     {
-        return is_file($this->root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
+        return is_file(ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER));
     }
 
     /**
@@ -125,9 +126,19 @@ final class ActiveGeneration
      */
     public function replacementRequired(string $releaseRoot, string $loadedGeneration): bool
     {
-        $pointer = $this->pointer($this->root($releaseRoot));
+        $pointer = $this->pointer(ReleasePath::root($releaseRoot));
 
         return !hash_equals($loadedGeneration, $pointer['generation']);
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private function manifestPath(string $releaseRoot, string $generation): string
+    {
+        $directory = ReleasePath::rejectLink(ReleasePath::generationsDirectory($releaseRoot) . DIRECTORY_SEPARATOR . $generation);
+
+        return ReleasePath::rejectLink($directory . DIRECTORY_SEPARATOR . 'foundation.php');
     }
 
     /**
@@ -137,7 +148,7 @@ final class ActiveGeneration
      */
     private function pointer(string $releaseRoot): array
     {
-        $pointerPath = $releaseRoot . DIRECTORY_SEPARATOR . self::POINTER;
+        $pointerPath = ReleasePath::rejectLink($releaseRoot . DIRECTORY_SEPARATOR . self::POINTER);
         if (!is_file($pointerPath) || !is_readable($pointerPath)) {
             throw new \RuntimeException('Foundation active-generation pointer is unavailable.');
         }
@@ -161,18 +172,5 @@ final class ActiveGeneration
         }
 
         return ['generation' => $generation, 'manifest' => $manifest];
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function root(string $releaseRoot): string
-    {
-        $releaseRoot = rtrim($releaseRoot, DIRECTORY_SEPARATOR);
-        if ($releaseRoot === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
-
-        return $releaseRoot;
     }
 }

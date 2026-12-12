@@ -19,7 +19,6 @@ use Infocyph\OTP\AOTP;
 use Infocyph\OTP\GridOTP;
 use Infocyph\OTP\HOTP;
 use Infocyph\OTP\MobileOTP;
-use Infocyph\OTP\RecoveryCodes;
 use Infocyph\OTP\ValueObjects\AotpChallenge;
 use Infocyph\OTP\ValueObjects\GridChallenge;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -34,6 +33,7 @@ use Infocyph\Runwire\RuntimeContext;
  * @throws \InvalidArgumentException
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationOtpApp(): \Infocyph\Foundation\Application\Application
 {
@@ -74,6 +74,7 @@ it('keeps AOTP private keys device-owned and composes native challenges', functi
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-aotp-1', 'aotp@example.test'));
         $keys = AOTP::generateKeyPair();
         $enrollment = $otp->enrollAotp(
             accountId: 'acct-aotp-1',
@@ -100,11 +101,15 @@ it('keeps AOTP private keys device-owned and composes native challenges', functi
             $enrollmentChallenge->audience,
             $enrollmentChallenge->context,
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->updatePasswordHash('acct-aotp-1', 'reset');
+        expect($otp->completeAotpEnrollment('acct-aotp-1', $factor->id, $enrollmentChallenge, $enrollmentResponse)->successful())->toBeFalse();
+        $freshChallenge = $otp->issueAotpEnrollmentChallenge('acct-aotp-1', $factor->id);
+        $freshResponse = AOTP::respond($keys->privateKey, $freshChallenge, $freshChallenge->audience, $freshChallenge->context);
         $confirmed = $otp->completeAotpEnrollment(
             'acct-aotp-1',
             $factor->id,
-            $enrollmentChallenge,
-            $enrollmentResponse,
+            $freshChallenge,
+            $freshResponse,
         );
 
         expect($confirmed->successful())->toBeTrue();
@@ -119,6 +124,12 @@ it('keeps AOTP private keys device-owned and composes native challenges', functi
             throw new RuntimeException('AOTP challenge metadata was not emitted.');
         }
         $nativeChallenge = foundationFixtureObject($challenge->challenge, MfaChallenge::class);
+        $service = $app->make(OtpChallengeFactorService::class);
+        foreach (['{', '[]', '{"v":1,"challengeId":"bad","signature":"bad"}', str_repeat(' ', 1025)] as $invalid) {
+            $failure = $service->verifyAotp($factor, $nativeChallenge, $invalid);
+            expect($failure->verified)->toBeFalse()
+                ->and($failure->reason)->toBe('mfa_code_invalid');
+        }
         $native = AotpChallenge::fromArray(foundationStringMap($payload));
         $response = AOTP::respond($keys->privateKey, $native, $native->audience, $native->context);
         $verified = $app->make(\Infocyph\Foundation\Auth\AuthServices::class)
@@ -136,8 +147,9 @@ it('enrolls GridOTP without exposing its secret through generic enrollment conte
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-grid-1', 'grid@example.test'));
         $enrollment = $otp->enrollGridOtp('acct-grid-1');
-        $factor = $enrollment->factor();
+        $factor = $enrollment->enrollment->factor;
 
         \PHPUnit\Framework\Assert::assertInstanceOf(MfaFactor::class, $factor);
         \PHPUnit\Framework\Assert::assertIsArray(($enrollment->enrollment->context['otp'] ?? null));
@@ -146,11 +158,14 @@ it('enrolls GridOTP without exposing its secret through generic enrollment conte
             ->and($enrollment->enrollment->context['otp']['secret'] ?? null)->toBe('[redacted]');
 
         $enrollmentChallenge = $otp->issueGridEnrollmentChallenge('acct-grid-1', $factor->id);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->updatePasswordHash('acct-grid-1', 'reset');
+        expect($otp->completeGridEnrollment('acct-grid-1', $factor->id, $enrollmentChallenge, GridOTP::respond($enrollmentChallenge, $enrollment->secret))->successful())->toBeFalse();
+        $freshChallenge = $otp->issueGridEnrollmentChallenge('acct-grid-1', $factor->id);
         $confirmed = $otp->completeGridEnrollment(
             'acct-grid-1',
             $factor->id,
-            $enrollmentChallenge,
-            GridOTP::respond($enrollmentChallenge, $enrollment->secret),
+            $freshChallenge,
+            GridOTP::respond($freshChallenge, $enrollment->secret),
         );
         expect($confirmed->successful())->toBeTrue();
 
@@ -176,6 +191,7 @@ it('imports MobileOTP only through the explicit legacy workflow', function (): v
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-mobile-1', 'mobile@example.test'));
         $secret = MobileOTP::generateSecret();
         $pin = '1234';
         $enrollment = $otp->importLegacyMobileOtp(
@@ -202,8 +218,9 @@ it('preserves GridOTP state after cancellation of a borrowed Runwire operation',
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-grid-cancelled', 'grid-cancelled@example.test'));
         $enrollment = $otp->enrollGridOtp('acct-grid-cancelled');
-        $factor = $enrollment->factor();
+        $factor = $enrollment->enrollment->factor;
         \PHPUnit\Framework\Assert::assertInstanceOf(MfaFactor::class, $factor);
 
         $challenge = $otp->issueGridEnrollmentChallenge('acct-grid-cancelled', $factor->id);
@@ -302,7 +319,8 @@ it('keeps recovery-code issuance and consumption atomic across cancelled borrowe
     $accountId = 'acct-recovery-cancel-' . bin2hex(random_bytes(6));
     $factors = new InMemoryMfaFactorStore();
     $recovery = new OtpRecoveryCodeService(
-        new RecoveryCodes(new OtpRecoveryCodeStore($factors), str_repeat('k', 32)),
+        new OtpRecoveryCodeStore($factors),
+        str_repeat('k', 32),
         defaultCount: 3,
     );
 
@@ -370,9 +388,9 @@ it('rejects recovery consumption when cancellation arrives after state read but 
         }
 
         #[\Override]
-        public function findForAccount(string $accountId): array
+        public function findFactor(string $accountId, string $factorId): ?MfaFactor
         {
-            $found = $this->backing->findForAccount($accountId);
+            $found = $this->backing->findFactor($accountId, $factorId);
             if ($this->cancelOnFind) {
                 $this->cancelOnFind = false;
                 $this->request->cancel(CancellationReason::HOST_CANCELLED);
@@ -382,21 +400,28 @@ it('rejects recovery consumption when cancellation arrives after state read but 
         }
 
         #[\Override]
-        public function remove(string $factorId): void
+        public function findForAccount(string $accountId): array
         {
-            $this->backing->remove($factorId);
+            return $this->backing->findForAccount($accountId);
         }
 
+        #[\Override]
+        public function remove(MfaFactor $expected): bool
+        {
+            return $this->backing->remove($expected);
+        }
+
+        /** @throws \LogicException */
         #[\Override]
         public function save(MfaFactor $factor): void
         {
             $this->backing->save($factor);
         }
     };
-    $recovery = new OtpRecoveryCodeService(new RecoveryCodes(
+    $recovery = new OtpRecoveryCodeService(
         new OtpRecoveryCodeStore($store),
         str_repeat('k', 32),
-    ));
+    );
     $code = $recovery->generate($accountId)[0];
     $initial = foundationStringMap($backing->findForAccount($accountId)[0]->metadata['otp_recovery'])['hashes'];
     expect($store->writes)->toBe(1);
@@ -417,4 +442,19 @@ it('rejects recovery consumption when cancellation arrives after state read but 
         ->and(foundationStringMap($backing->findForAccount($accountId)[0]->metadata['otp_recovery'])['hashes'])->toBe($initial)
         ->and($recovery->verify($accountId, $code)->verified)->toBeTrue()
         ->and($store->writes)->toBe(2);
+});
+
+it('rejects overflowing OTP challenge options before native grid construction', function (): void {
+    $service = new OtpChallengeFactorService(Cache::memory('foundation-grid-overflow-' . bin2hex(random_bytes(8))));
+    $factor = new MfaFactor(
+        'grid-overflow',
+        'owner',
+        MfaFactorType::GRID_OTP->value,
+        'grid',
+        false,
+        100,
+        ['otp' => ['secret' => str_repeat('a', 32), 'ttl' => (string) PHP_INT_MAX . '0']],
+    );
+
+    expect(fn() => $service->issueGrid($factor))->toThrow(InvalidArgumentException::class, 'OTP factor option "ttl" must be an integer.');
 });

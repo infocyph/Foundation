@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
-use Infocyph\Epicrypt\Token\Jwt\JwtFailureReason;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\AccessTokenClaims;
 use Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
@@ -20,6 +19,8 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(AccessTokenClaims $claims): string
@@ -34,6 +35,8 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
             jwtId: bin2hex(random_bytes(24)),
             custom: [
                 'act' => $claims->actorId,
+                'actor_security_epoch' => $claims->actorSecurityEpoch,
+                'security_epoch' => $claims->securityEpoch,
                 'metadata' => $claims->metadata,
                 'pur' => 'access',
                 'scopes' => $claims->scopes,
@@ -43,31 +46,11 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult
     {
-        $result = $this->factory->jwtVerifier(self::TYPE)->verifyResult($token);
-        if (!$result->valid) {
-            return new TokenVerificationResult(
-                false,
-                failureReason: $result->failureReason === JwtFailureReason::EXPIRED
-                    ? 'expired_token'
-                    : 'invalid_token',
-            );
-        }
-
-        $claims = $result->claims;
-        if (($claims['pur'] ?? null) !== 'access') {
-            return new TokenVerificationResult(false, failureReason: 'invalid_token');
-        }
-
-        return new TokenVerificationResult(
-            verified: true,
-            subjectId: is_string($claims['sub'] ?? null) ? $claims['sub'] : null,
-            tokenId: is_string($claims['jti'] ?? null) ? $claims['jti'] : null,
-            claims: $claims,
-            expiresAt: is_int($claims['exp'] ?? null) ? $claims['exp'] : null,
-        );
+        return $this->factory->verify($token, self::TYPE, 'access');
     }
 }

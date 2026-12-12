@@ -9,6 +9,7 @@ use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorType;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\OTP\Contracts\RecoveryCodeStoreInterface;
 use Infocyph\OTP\Support\RunwireState;
 use RuntimeException;
@@ -22,6 +23,8 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
 {
     private const int MAX_CAS_ATTEMPTS = 5;
 
+    private const int MAX_CODE_COUNT = 100;
+
     private const string METADATA_KEY = 'otp_recovery';
 
     public function __construct(private MfaFactorCompareAndSwapStoreInterface $factors) {}
@@ -29,14 +32,19 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     /**
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
-    public function consume(string $binding, string $hashedCode, DateTimeImmutable $usedAt): array
+    public function consume(string $binding, #[\SensitiveParameter] string $hashedCode, DateTimeImmutable $usedAt): array
     {
-        $accountId = $this->accountId($binding);
+        [$accountId, $epoch] = $this->identity($binding);
+        if ($usedAt->getTimestamp() < 0) {
+            throw new RuntimeException('OTP recovery use timestamp cannot be negative.');
+        }
+
         for ($attempt = 0; $attempt < self::MAX_CAS_ATTEMPTS; $attempt++) {
             $factor = $this->find($accountId);
-            if ($factor === null) {
+            if ($factor === null || $this->generationEpoch($factor) !== $epoch) {
                 return ['consumed' => false, 'total' => 0, 'remaining' => 0, 'lastUsedAt' => null];
             }
 
@@ -60,6 +68,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
                 $state['total'],
                 $state['issuedAt'],
                 $usedAt,
+                $epoch,
             ));
             RunwireState::checkpoint(CacheRunwire::current());
             if ($this->factors->compareAndSwap($factor, $updated)) {
@@ -79,8 +88,9 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     #[\Override]
     public function metadata(string $binding): array
     {
-        $factor = $this->find($this->accountId($binding));
-        if ($factor === null) {
+        [$accountId, $epoch] = $this->identity($binding);
+        $factor = $this->find($accountId);
+        if ($factor === null || $this->generationEpoch($factor) !== $epoch) {
             return ['total' => 0, 'remaining' => 0, 'lastUsedAt' => null];
         }
 
@@ -96,11 +106,15 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
     /**
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
-    public function replace(string $binding, array $hashedCodes, DateTimeImmutable $issuedAt): array
+    public function replace(string $binding, #[\SensitiveParameter] array $hashedCodes, DateTimeImmutable $issuedAt): array
     {
-        $accountId = $this->accountId($binding);
+        [$accountId, $epoch] = $this->identity($binding);
+        if ($issuedAt->getTimestamp() < 0) {
+            throw new RuntimeException('OTP recovery issuance timestamp cannot be negative.');
+        }
         $hashes = $this->hashes($hashedCodes);
         $total = count($hashes);
 
@@ -114,7 +128,7 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
                     label: 'Recovery codes',
                     enabled: false,
                     createdAt: $issuedAt->getTimestamp(),
-                    metadata: $this->withRecoveryMetadata([], $hashes, $total, $issuedAt, null),
+                    metadata: $this->withRecoveryMetadata([], $hashes, $total, $issuedAt, null, $epoch),
                 );
                 RunwireState::checkpoint(CacheRunwire::current());
                 if ($this->factors->compareAndSwap(null, $created)) {
@@ -124,12 +138,17 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
                 continue;
             }
 
+            if ($this->generationEpoch($factor) > $epoch) {
+                throw new RuntimeException('Cannot replace recovery codes from an older account epoch.');
+            }
+
             $updated = $factor->withMetadata($this->withRecoveryMetadata(
                 $factor->metadata,
                 $hashes,
                 $total,
                 $issuedAt,
                 null,
+                $epoch,
             ));
             RunwireState::checkpoint(CacheRunwire::current());
             if ($this->factors->compareAndSwap($factor, $updated)) {
@@ -140,24 +159,13 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         throw new RuntimeException('Unable to atomically replace recovery state after concurrent updates.');
     }
 
-    /**
-     * @throws \RuntimeException
-     */
-    private function accountId(string $binding): string
+    public function usesFactorStore(MfaFactorCompareAndSwapStoreInterface $factors): bool
     {
-        if (!str_starts_with($binding, 'account:')) {
-            throw new RuntimeException('Foundation OTP recovery bindings must use account:<id>.');
-        }
-        $accountId = substr($binding, 8);
-        if ($accountId === '') {
-            throw new RuntimeException('Foundation OTP recovery account IDs cannot be empty.');
-        }
-
-        return $accountId;
+        return $this->factors === $factors;
     }
 
     /** @param list<string> $hashes */
-    private function digestIndex(array $hashes, string $candidate): ?int
+    private function digestIndex(array $hashes, #[\SensitiveParameter] string $candidate): ?int
     {
         foreach ($hashes as $index => $hash) {
             if (hash_equals($hash, $candidate)) {
@@ -173,16 +181,35 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         return 'otp-recovery-' . hash('sha256', $accountId);
     }
 
+    /** @throws \RuntimeException */
     private function find(string $accountId): ?MfaFactor
     {
-        $expectedId = $this->factorId($accountId);
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $expectedId) {
-                return $factor;
-            }
+        $factorId = $this->factorId($accountId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
+        if ($factor !== null && (
+            $factor->id !== $factorId
+            || $factor->accountId !== $accountId
+            || $factor->type !== MfaFactorType::RECOVERY_CODE->value
+        )) {
+            throw new RuntimeException('Stored OTP recovery factor identity is invalid.');
         }
 
-        return null;
+        return $factor;
+    }
+
+    /** @throws \RuntimeException */
+    private function generationEpoch(MfaFactor $factor): int
+    {
+        $stored = $factor->metadata[self::METADATA_KEY] ?? null;
+        if (!is_array($stored)) {
+            throw new RuntimeException('Stored OTP recovery state is malformed.');
+        }
+        $epoch = $stored['security_epoch'] ?? 0;
+        if (!is_int($epoch) || $epoch < 0) {
+            throw new RuntimeException('Stored OTP recovery epoch is malformed.');
+        }
+
+        return $epoch;
     }
 
     /**
@@ -192,9 +219,13 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
      */
     private function hashes(array $hashes): array
     {
+        if (count($hashes) > self::MAX_CODE_COUNT) {
+            throw new RuntimeException('OTP recovery state exceeds the supported code count.');
+        }
+
         $validated = [];
         foreach ($hashes as $hash) {
-            if (!is_string($hash) || strlen($hash) !== 64 || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
+            if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
                 throw new RuntimeException('OTP recovery state requires SHA-256 hexadecimal digests.');
             }
             if (isset($validated[$hash])) {
@@ -204,6 +235,33 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         }
 
         return array_keys($validated);
+    }
+
+    /**
+     * @return array{string,int}
+     * @throws \RuntimeException
+     */
+    private function identity(string $binding): array
+    {
+        if (str_starts_with($binding, 'account-epoch:')) {
+            $parts = explode(':', $binding, 3);
+            $epoch = ValueNormalizer::unsignedInt($parts[1] ?? null);
+            $accountId = $parts[2] ?? '';
+            if ($epoch === null || $epoch < 1 || $accountId === '') {
+                throw new RuntimeException('Invalid epoch-bound OTP recovery identity.');
+            }
+
+            return [$accountId, $epoch];
+        }
+        if (!str_starts_with($binding, 'account:')) {
+            throw new RuntimeException('Foundation OTP recovery bindings must use account:<id>.');
+        }
+        $accountId = substr($binding, 8);
+        if ($accountId === '') {
+            throw new RuntimeException('Foundation OTP recovery account IDs cannot be empty.');
+        }
+
+        return [$accountId, 0];
     }
 
     /**
@@ -222,11 +280,16 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
             throw new RuntimeException('Stored OTP recovery state is malformed.');
         }
 
-        $hashes = $this->hashes(is_array($stored['hashes'] ?? null) ? $stored['hashes'] : []);
+        $storedHashes = $stored['hashes'] ?? null;
+        if (!is_array($storedHashes) || !array_is_list($storedHashes)) {
+            throw new RuntimeException('Stored OTP recovery digests are malformed.');
+        }
+
+        $hashes = $this->hashes($storedHashes);
         $total = $stored['total'] ?? null;
         $issuedAt = $stored['issued_at'] ?? null;
         $lastUsedAt = $stored['last_used_at'] ?? null;
-        if (!is_int($total) || $total < count($hashes) || !is_int($issuedAt) || $issuedAt < 0) {
+        if (!is_int($total) || $total < count($hashes) || $total > self::MAX_CODE_COUNT || !is_int($issuedAt) || $issuedAt < 0) {
             throw new RuntimeException('Stored OTP recovery metadata is malformed.');
         }
         if ($lastUsedAt !== null && (!is_int($lastUsedAt) || $lastUsedAt < 0)) {
@@ -252,11 +315,13 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         int $total,
         DateTimeImmutable $issuedAt,
         ?DateTimeImmutable $lastUsedAt,
+        int $securityEpoch,
     ): array {
         $metadata[self::METADATA_KEY] = [
             'hashes' => $hashes,
             'issued_at' => $issuedAt->getTimestamp(),
             'last_used_at' => $lastUsedAt?->getTimestamp(),
+            'security_epoch' => $securityEpoch,
             'total' => $total,
         ];
 

@@ -5,36 +5,42 @@
     "type": "library",
     "require": {
         "php": "^8.4",
+        "ext-filter": "*",
         "composer-runtime-api": "^2.0",
-        "infocyph/arraykit": "^5.3.2",
-        "infocyph/cachelayer": "^4.0.3",
-        "infocyph/intermix": "^11.2.1",
-        "infocyph/runwire": "^3.1",
-        "infocyph/uid": "^6.0.1",
-        "infocyph/webrick": "^6.1",
-        "psr/log": "^3.0.2"
+        "infocyph/arraykit": "^5.4.0",
+        "infocyph/cachelayer": "^4.2",
+        "infocyph/intermix": "^11.3",
+        "infocyph/runwire": "^4.1.1",
+        "infocyph/uid": "^6.0.2",
+        "infocyph/webrick": "^6.2",
+        "psr/cache": "^3.0",
+        "psr/clock": "^1.0",
+        "psr/container": "^2.0",
+        "psr/event-dispatcher": "^1.0",
+        "psr/log": "^3.0.2",
+        "psr/simple-cache": "^3.0"
     },
     "require-dev": {
         "ext-sodium": "*",
-        "infocyph/dblayer": "^6.1.4",
-        "infocyph/epicrypt": "^3.3",
-        "infocyph/omnibus": "^3.0.3",
-        "infocyph/otp": "^7.0.1",
-        "infocyph/pathwise": "^4.2.1",
+        "infocyph/dblayer": "^6.4",
+        "infocyph/epicrypt": "^3.4",
+        "infocyph/omnibus": "^4.1",
+        "infocyph/otp": "^7.1",
+        "infocyph/pathwise": "^4.3",
         "infocyph/phpforge": "dev-main@dev",
-        "infocyph/reqshield": "^3.3.1",
-        "infocyph/talkingbytes": "^2.3.1",
+        "infocyph/reqshield": "^3.4",
+        "infocyph/talkingbytes": "^2.4",
         "opis/closure": "^4.5",
-        "web-auth/webauthn-lib": "^5.3.12"
+        "web-auth/webauthn-lib": "^5.3.18"
     },
     "conflict": {
-        "infocyph/dblayer": "<6.1.4",
-        "infocyph/epicrypt": "<3.3",
-        "infocyph/omnibus": "<3.0.3",
-        "infocyph/otp": "<7.0.1",
-        "infocyph/pathwise": "<4.2.1",
-        "infocyph/reqshield": "<3.3.1",
-        "infocyph/talkingbytes": "<2.3.1",
+        "infocyph/dblayer": "<6.4",
+        "infocyph/epicrypt": "<3.4",
+        "infocyph/omnibus": "<4.1",
+        "infocyph/otp": "<7.1",
+        "infocyph/pathwise": "<4.3",
+        "infocyph/reqshield": "<3.4",
+        "infocyph/talkingbytes": "<2.4",
         "league/flysystem-local": "<3.25.1",
         "league/mime-type-detection": "<1.16",
         "psr/http-factory": "<1.1",
@@ -45,10 +51,18 @@
         "symfony/property-info": "<6.4.3 || >=7.0 <7.0.3",
         "symfony/serializer": "<6.4.3 || >=7.0 <7.0.3",
         "symfony/uid": "<6.4.3 || >=7.0 <7.0.3",
-        "web-auth/webauthn-lib": "<5.3.12"
+        "web-auth/webauthn-lib": "<5.3.18"
     },
     "suggest": {
+        "ext-curl": "Required for native HTTP integration qualification and the cURL communication transport.",
+        "ext-memcached": "Required when using the native Memcached cache backend.",
+        "ext-openssl": "Required for OpenSSL-backed cryptography and passkey qualification.",
+        "ext-pcntl": "Required for fork-based worker pools and POSIX signal handling.",
+        "ext-pdo": "Required for PDO-backed database, cache and session configurations.",
+        "ext-posix": "Required for POSIX process-group management and fork-based worker qualification.",
+        "ext-redis": "Required for the native Redis cache backend and Redis Cluster qualification.",
         "ext-sodium": "Required when OTP AOTP/Ed25519 factors are enabled.",
+        "ext-tokenizer": "Required for the native PHP symbol inventory architecture test.",
         "infocyph/dblayer": "Adds database services, persistence, migrations, query caching, replicas, and MySQL/MariaDB/PostgreSQL/SQLite/SQL Server support.",
         "infocyph/epicrypt": "Adds cryptography, secrets, password, JOSE, OAuth 2.1/OIDC/PAT protocol services, and key security services.",
         "infocyph/omnibus": "Adds events, messages, durable queues, handler middleware, workers, optional process pools, retries, workflows, and scheduled-message dispatch.",
@@ -99,7 +113,7 @@
                         "reason": "Canonical local workspace paths and reconstructed loopback HTTP URLs reject remote wrappers, traversal, symlink escapes and file URI selection.",
                         "security": {
                             "sanitizer": "tests/Fixtures/ProbeInput.php",
-                            "sha256": "5469a5fe8820559bd624098850a9f283c512f1b6783c5232f60ec00342da8cd8",
+                            "sha256": "e5fb5a56ac1de587fedbd0b8d7f5adf0929adae67c04237f263e1c1329bf3981",
                             "tests": [
                                 "tests/Feature/ProbeInputTest.php"
                             ]
@@ -114,7 +128,7 @@
                         "reason": "Local path authorities and fixed 127.0.0.1 HTTP endpoints reject remote hosts, credentials, queries and fragments.",
                         "security": {
                             "sanitizer": "tests/Fixtures/ProbeInput.php",
-                            "sha256": "5469a5fe8820559bd624098850a9f283c512f1b6783c5232f60ec00342da8cd8",
+                            "sha256": "e5fb5a56ac1de587fedbd0b8d7f5adf0929adae67c04237f263e1c1329bf3981",
                             "tests": [
                                 "tests/Feature/ProbeInputTest.php"
                             ]
@@ -129,7 +143,7 @@
                         "reason": "Canonical local paths and rebuilt loopback endpoints reject URL controls; ports are native validated integers and endpoint paths are a finite set.",
                         "security": {
                             "sanitizer": "tests/Fixtures/ProbeInput.php",
-                            "sha256": "5469a5fe8820559bd624098850a9f283c512f1b6783c5232f60ec00342da8cd8",
+                            "sha256": "e5fb5a56ac1de587fedbd0b8d7f5adf0929adae67c04237f263e1c1329bf3981",
                             "tests": [
                                 "tests/Feature/ProbeInputTest.php"
                             ]
@@ -144,7 +158,7 @@
                         "reason": "Canonical local containment and finite rebuilt loopback endpoint paths reject traversal, wrappers, query and fragment injection.",
                         "security": {
                             "sanitizer": "tests/Fixtures/ProbeInput.php",
-                            "sha256": "5469a5fe8820559bd624098850a9f283c512f1b6783c5232f60ec00342da8cd8",
+                            "sha256": "e5fb5a56ac1de587fedbd0b8d7f5adf0929adae67c04237f263e1c1329bf3981",
                             "tests": [
                                 "tests/Feature/ProbeInputTest.php"
                             ]
@@ -159,7 +173,7 @@
                         "reason": "Only project() authorizes operator-selected source directories after canonical containment and non-world-writable permission checks; data-file paths retain include taint.",
                         "security": {
                             "sanitizer": "tests/Fixtures/ProbeInput.php",
-                            "sha256": "5469a5fe8820559bd624098850a9f283c512f1b6783c5232f60ec00342da8cd8",
+                            "sha256": "e5fb5a56ac1de587fedbd0b8d7f5adf0929adae67c04237f263e1c1329bf3981",
                             "tests": [
                                 "tests/Feature/ProbeInputTest.php"
                             ]
@@ -174,7 +188,7 @@
                         "reason": "Only project() clears shell taint after canonical containment and an explicit shell-inert character allowlist; data-file paths retain shell taint.",
                         "security": {
                             "sanitizer": "tests/Fixtures/ProbeInput.php",
-                            "sha256": "5469a5fe8820559bd624098850a9f283c512f1b6783c5232f60ec00342da8cd8",
+                            "sha256": "e5fb5a56ac1de587fedbd0b8d7f5adf0929adae67c04237f263e1c1329bf3981",
                             "tests": [
                                 "tests/Feature/ProbeInputTest.php"
                             ]

@@ -9,6 +9,7 @@ use Infocyph\Epicrypt\DataProtection\FileProtector;
 use Infocyph\Epicrypt\DataProtection\ProtectionOptions;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 
 final readonly class EnvironmentFileProtector
 {
@@ -22,6 +23,7 @@ final readonly class EnvironmentFileProtector
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function decrypt(
         ?string $input = null,
@@ -44,6 +46,7 @@ final readonly class EnvironmentFileProtector
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function encrypt(
         ?string $input = null,
@@ -120,7 +123,7 @@ final readonly class EnvironmentFileProtector
             throw new \InvalidArgumentException('Environment file path must be non-empty and NUL-free.');
         }
 
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1
+        return PathManager::isAbsolute($path)
             ? $path
             : $this->application->basePath(trim($path, DIRECTORY_SEPARATOR));
     }
@@ -149,6 +152,7 @@ final readonly class EnvironmentFileProtector
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function transform(
         bool $protect,

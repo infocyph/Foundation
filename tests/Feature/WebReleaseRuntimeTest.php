@@ -40,6 +40,9 @@ final class FoundationReleaseCompositionCounter extends ServiceProvider
 
 final class FoundationReleaseSourceHookProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -62,7 +65,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function cache(): \Infocyph\Foundation\Cache\CacheLayerFactory
+    public static function cache(): never
     {
         self::$unusedActivations[] = 'cache';
 
@@ -72,7 +75,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function database(): \Infocyph\Foundation\Database\DBLayerFactory
+    public static function database(): never
     {
         ++self::$activations;
 
@@ -82,7 +85,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function filesystem(): \Infocyph\Foundation\Filesystem\StorageRegistry
+    public static function filesystem(): never
     {
         ++self::$filesystemActivations;
 
@@ -92,7 +95,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function http(): \Infocyph\TalkingBytes\Http\HttpClient
+    public static function http(): never
     {
         self::$unusedActivations[] = 'http';
 
@@ -102,7 +105,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function mail(): \Infocyph\Foundation\Notifications\MailNotificationChannel
+    public static function mail(): never
     {
         ++self::$mailActivations;
 
@@ -112,7 +115,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
     /**
      * @throws \LogicException
      */
-    public static function messaging(): \Infocyph\Omnibus\MessageBus
+    public static function messaging(): never
     {
         self::$unusedActivations[] = 'messaging';
 
@@ -121,6 +124,9 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
 
     /**
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -138,7 +144,7 @@ final class FoundationUnusedBackendProvider extends ServiceProvider
         }
         foreach ([
             \Infocyph\Foundation\Notifications\MailNotificationChannel::class => 'mail',
-            \Infocyph\Foundation\Filesystem\StorageRegistry::class => 'filesystem',
+            \Infocyph\Pathwise\Storage\StorageContext::class => 'filesystem',
             \Infocyph\TalkingBytes\Http\HttpClient::class => 'http',
         ] as $id => $method) {
             $builder->unbind($id);
@@ -171,6 +177,9 @@ final class FoundationColdMessageHandler
 
 final class FoundationColdGrpcHandler implements \Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundHandlerInterface
 {
+    /**
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function handle(\Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest $request): \Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundResponse
     {
@@ -347,6 +356,31 @@ it('rejects web releases requiring source runtime hooks before deployment', func
     } finally {
         foundationResetWebrickProductionRegistries();
         foundationWebReleaseRemove($project);
+    }
+});
+
+it('verifies the cold-backend sentinel factories fail and record actual activation', function (): void {
+    FoundationUnusedBackendProvider::$activations = 0;
+    FoundationUnusedBackendProvider::$mailActivations = 0;
+    FoundationUnusedBackendProvider::$filesystemActivations = 0;
+    FoundationUnusedBackendProvider::$unusedActivations = [];
+
+    try {
+        expect(FoundationUnusedBackendProvider::cache(...))->toThrow(LogicException::class, 'Unused cache integration')
+            ->and(FoundationUnusedBackendProvider::database(...))->toThrow(LogicException::class, 'Unused database factory')
+            ->and(FoundationUnusedBackendProvider::filesystem(...))->toThrow(LogicException::class, 'Unused filesystem integration')
+            ->and(FoundationUnusedBackendProvider::http(...))->toThrow(LogicException::class, 'Unused HTTP integration')
+            ->and(FoundationUnusedBackendProvider::mail(...))->toThrow(LogicException::class, 'Unused mail integration')
+            ->and(FoundationUnusedBackendProvider::messaging(...))->toThrow(LogicException::class, 'Unused message bus')
+            ->and(FoundationUnusedBackendProvider::$activations)->toBe(1)
+            ->and(FoundationUnusedBackendProvider::$mailActivations)->toBe(1)
+            ->and(FoundationUnusedBackendProvider::$filesystemActivations)->toBe(1)
+            ->and(FoundationUnusedBackendProvider::$unusedActivations)->toBe(['cache', 'http', 'messaging']);
+    } finally {
+        FoundationUnusedBackendProvider::$activations = 0;
+        FoundationUnusedBackendProvider::$mailActivations = 0;
+        FoundationUnusedBackendProvider::$filesystemActivations = 0;
+        FoundationUnusedBackendProvider::$unusedActivations = [];
     }
 });
 
@@ -855,6 +889,8 @@ final class FoundationRunwireReleaseContextHandler
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Exception
      */
     public static function show(
         \Infocyph\Runwire\RuntimeContext $runtime,
@@ -1005,6 +1041,8 @@ final class FoundationRunwireInterleavedHandler
     /**
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     public static function identity(
         \Infocyph\Runwire\RuntimeContext $runtime,
@@ -1027,6 +1065,8 @@ final class FoundationRunwireInterleavedHandler
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Exception
      */
     public static function show(
         \Infocyph\Runwire\RuntimeContext $runtime,

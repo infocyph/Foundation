@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
+
 abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
 {
     /**
@@ -11,10 +13,37 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     protected function consumeRequest(string $table, string $requestId): void
     {
-        $this->updateWhere($table, ['consumed_at' => $this->now()], 'id = ?', [$requestId]);
+        $this->consumeRequestAndApply($table, $requestId, null);
+    }
+
+    /**
+     * @param (callable():void)|null $apply
+     * @throws \Throwable
+     */
+    protected function consumeRequestAndApply(string $table, string $requestId, ?callable $apply): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($table, $requestId, $apply): bool {
+            $now = $this->now();
+            $query = $connection->table($this->table($table))->where('id', '=', $requestId)->whereNull('consumed_at');
+            if ($apply !== null) {
+                $query->where('expires_at', '>', $now);
+            }
+
+            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            if ($row === null || ($row['id'] ?? null) !== $requestId || $query->update(['consumed_at' => $now]) !== 1) {
+                return false;
+            }
+
+            if ($apply !== null) {
+                $apply();
+            }
+
+            return true;
+        }, 3) === true;
     }
 
     /**
@@ -25,14 +54,13 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     protected function findRequest(string $table, callable $mapper, string $requestId): mixed
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table($table)),
-            $mapper,
-            [$requestId],
-        );
+        $row = $this->query($table)->where('id', '=', $requestId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $requestId ? $mapper($row) : null;
     }
 
     /**
@@ -40,14 +68,13 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     protected function requestWasConsumed(string $table, string $requestId): bool
     {
-        $row = $this->first(
-            sprintf('SELECT consumed_at FROM %s WHERE id = ?', $this->table($table)),
-            [$requestId],
-        );
+        $row = $this->query($table)->addSelectAs('id', 'id')->addSelectAs('consumed_at', 'consumed_at')
+            ->where('id', '=', $requestId)->first();
 
-        return $row !== null && $this->intOrNull($row['consumed_at'] ?? null) !== null;
+        return $row !== null && ($row['id'] ?? null) === $requestId && $this->intOrNull($row['consumed_at'] ?? null) !== null;
     }
 }

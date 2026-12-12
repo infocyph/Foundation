@@ -223,6 +223,8 @@ PHP,
         $loader->writeCache($config, $directory, ConfigLoader::TYPE_SHARDED);
         expect(configCacheNamespaceArtifact($directory, 'app'))->toBeFile()
             ->and(configCacheFlatIndexArtifact($directory))->toBeFile()
+            ->and(configCacheNamespaceArtifact($directory, 'config'))->not->toBeFile()
+            ->and(configCacheNamespaceArtifact($directory, '__manifest'))->not->toBeFile()
             ->and($directory . '/config.php')->not->toBeFile();
     } finally {
         configCacheRemoveDirectory($project);
@@ -385,6 +387,152 @@ it('compiles provider discovery into the configuration cache', function (): void
     }
 });
 
+it('rejects an unsupported provider group during cache publication without replacing a valid cache', function (string $type): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'original'];\n",
+    ]);
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+        expect($manager->write('bootstrap/cache/config', $type))->toBe($type);
+        file_put_contents($project . '/config/providers.php', "<?php\n\nreturn ['unexpected' => []];\n");
+
+        expect(fn() => $manager->write('bootstrap/cache/config', $type))
+            ->toThrow(RuntimeException::class, 'unsupported group "unexpected"');
+        $cached = new ConfigLoader()->load(['base_path' => $project]);
+        expect($cached->isCompiled())->toBeTrue()
+            ->and($cached->get('app.name'))->toBe('original');
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([ConfigLoader::TYPE_SINGLE, ConfigLoader::TYPE_SHARDED]);
+
+it('publishes a replacement configuration cache and removes the previous generation only after success', function (): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'first'];\n",
+    ]);
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+        $manager->write('bootstrap/cache/config', ConfigLoader::TYPE_SHARDED);
+        file_put_contents($project . '/config/app.php', "<?php\n\nreturn ['name' => 'second'];\n");
+        $manager->write('bootstrap/cache/config', ConfigLoader::TYPE_SHARDED);
+
+        $cached = new ConfigLoader()->load(['base_path' => $project]);
+
+        expect($cached->get('app.name'))->toBe('second')
+            ->and(glob($project . '/bootstrap/cache/config.previous.*'))->toBe([])
+            ->and(glob($project . '/bootstrap/cache/config.building.*'))->toBe([]);
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
+it('rejects a linked configuration cache publication root without replacing the link', function (): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'source'];\n",
+        'outside/sentinel' => 'external data',
+    ]);
+    $cache = $project . '/bootstrap/cache/config';
+    mkdir(dirname($cache), 0700, true);
+    symlink($project . '/outside', $cache);
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+
+        expect(fn() => $manager->write('bootstrap/cache/config', ConfigLoader::TYPE_SHARDED))
+            ->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(is_link($cache))->toBeTrue()
+            ->and(file_get_contents($project . '/outside/sentinel'))->toBe('external data')
+            ->and(glob($cache . '.previous.*'))->toBe([])
+            ->and(glob($cache . '.building.*'))->toBe([]);
+    } finally {
+        if (is_link($cache)) {
+            unlink($cache);
+        }
+        configCacheRemoveDirectory($project);
+    }
+});
+
+it('recovers or retains the previous cache when publication warnings become exceptions', function (bool $blockRestore): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'source'];\n",
+        'previous/sentinel' => 'previous generation',
+    ]);
+    $directory = $project . '/previous';
+    $backup = $project . '/backup';
+    $staging = $project . '/missing-stage';
+
+    try {
+        $application = Foundation::cli(['base_path' => $project, '_config_cache' => false]);
+        $manager = new ConfigCacheManager($application);
+        $publish = new ReflectionMethod($manager, 'publish');
+        $warnings = 0;
+        set_error_handler(static function (int $severity, string $message) use ($blockRestore, $directory, &$warnings): never {
+            ++$warnings;
+            if ($blockRestore && $warnings === 1) {
+                mkdir($directory, 0700);
+                file_put_contents($directory . '/blocker', 'another writer');
+            }
+
+            throw new ErrorException($message, 0, $severity);
+        }, E_WARNING);
+        try {
+            expect(fn(): mixed => $publish->invoke($manager, $directory, $staging, $backup))
+                ->toThrow(RuntimeException::class, $blockRestore ? 'previous cache retained at' : 'Unable to publish config cache');
+        } finally {
+            restore_error_handler();
+        }
+
+        expect($warnings)->toBe($blockRestore ? 2 : 1)
+            ->and(file_get_contents(($blockRestore ? $backup : $directory) . '/sentinel'))->toBe('previous generation');
+        if ($blockRestore) {
+            expect(file_get_contents($directory . '/blocker'))->toBe('another writer');
+        } else {
+            expect($backup)->not->toBeDirectory();
+        }
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([false, true]);
+
+it('serializes configuration publication and clearing against a stable sibling lock', function (): void {
+    $project = configCacheProject([
+        'config/app.php' => "<?php\n\nreturn ['name' => 'first'];\n",
+    ]);
+    $directory = $project . '/bootstrap/cache/config';
+
+    try {
+        $manager = new ConfigCacheManager(Foundation::cli(['base_path' => $project, '_config_cache' => false]));
+        $manager->write();
+        $handle = fopen($directory . '.lock', 'c+');
+        if (!is_resource($handle)) {
+            throw new RuntimeException('Unable to open the test cache lock.');
+        }
+
+        try {
+            expect(flock($handle, LOCK_EX | LOCK_NB))->toBeTrue();
+            file_put_contents($project . '/config/app.php', "<?php\n\nreturn ['name' => 'second'];\n");
+            expect(fn() => $manager->write())->toThrow(RuntimeException::class, 'in progress')
+                ->and(fn() => $manager->clear())->toThrow(RuntimeException::class, 'in progress');
+            expect((new ConfigLoader())->load(['base_path' => $project])->get('app.name'))->toBe('first')
+                ->and(glob($directory . '.building.*'))->toBe([]);
+        } finally {
+            fclose($handle);
+        }
+
+        $manager->write();
+        expect((new ConfigLoader())->load(['base_path' => $project])->get('app.name'))->toBe('second')
+            ->and($manager->clear())->toBeTrue()
+            ->and($directory . '.lock')->toBeFile();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
 it('keeps production requirements limited to the Foundation runtime core', function (): void {
     $composerSource = file_get_contents(dirname(__DIR__, 2) . '/composer.json');
     if (!is_string($composerSource)) {
@@ -397,29 +545,43 @@ it('keeps production requirements limited to the Foundation runtime core', funct
 
     expect($composer['require'])->toBe([
         'php' => '^8.4',
+        'ext-filter' => '*',
         'composer-runtime-api' => '^2.0',
-        'infocyph/arraykit' => '^5.3.2',
-        'infocyph/cachelayer' => '^4.0.3',
-        'infocyph/intermix' => '^11.2.1',
-        'infocyph/runwire' => '^3.1',
-        'infocyph/uid' => '^6.0.1',
-        'infocyph/webrick' => '^6.1',
+        'infocyph/arraykit' => '^5.4.0',
+        'infocyph/cachelayer' => '^4.2',
+        'infocyph/intermix' => '^11.3',
+        'infocyph/runwire' => '^4.1.1',
+        'infocyph/uid' => '^6.0.2',
+        'infocyph/webrick' => '^6.2',
+        'psr/cache' => '^3.0',
+        'psr/clock' => '^1.0',
+        'psr/container' => '^2.0',
+        'psr/event-dispatcher' => '^1.0',
         'psr/log' => '^3.0.2',
+        'psr/simple-cache' => '^3.0',
     ]);
     if (!is_array($composer['require-dev'] ?? null) || !is_array($composer['suggest'] ?? null)) {
         throw new \UnexpectedValueException('Foundation Composer dev requirements and suggestions must be arrays.');
     }
     expect($composer['minimum-stability'] ?? null)->toBe('stable')
         ->and($composer['require-dev'])->not->toHaveKey('infocyph/cachelayer')
-        ->and($composer['require-dev']['infocyph/dblayer'] ?? null)->toBe('^6.1.4')
-        ->and($composer['require-dev']['infocyph/epicrypt'] ?? null)->toBe('^3.3')
-        ->and($composer['require-dev']['infocyph/omnibus'] ?? null)->toBe('^3.0.3')
-        ->and($composer['require-dev']['infocyph/otp'] ?? null)->toBe('^7.0.1')
-        ->and($composer['require-dev']['infocyph/pathwise'] ?? null)->toBe('^4.2.1')
-        ->and($composer['require-dev']['infocyph/reqshield'] ?? null)->toBe('^3.3.1')
-        ->and($composer['require-dev']['infocyph/talkingbytes'] ?? null)->toBe('^2.3.1')
+        ->and($composer['require-dev']['infocyph/dblayer'] ?? null)->toBe('^6.4')
+        ->and($composer['require-dev']['infocyph/epicrypt'] ?? null)->toBe('^3.4')
+        ->and($composer['require-dev']['infocyph/omnibus'] ?? null)->toBe('^4.1')
+        ->and($composer['require-dev']['infocyph/otp'] ?? null)->toBe('^7.1')
+        ->and($composer['require-dev']['infocyph/pathwise'] ?? null)->toBe('^4.3')
+        ->and($composer['require-dev']['infocyph/reqshield'] ?? null)->toBe('^3.4')
+        ->and($composer['require-dev']['infocyph/talkingbytes'] ?? null)->toBe('^2.4')
         ->and(array_keys($composer['suggest']))->toContain(
+            'ext-curl',
+            'ext-memcached',
+            'ext-openssl',
+            'ext-pcntl',
+            'ext-pdo',
+            'ext-posix',
+            'ext-redis',
             'ext-sodium',
+            'ext-tokenizer',
             'infocyph/dblayer',
             'infocyph/epicrypt',
             'infocyph/omnibus',
@@ -452,11 +614,7 @@ function configCacheActiveDirectory(string $directory): string
 function configCacheFlatIndexArtifact(string $directory): string
 {
     $active = configCacheActiveDirectory($directory);
-    $native = $active . DIRECTORY_SEPARATOR . '.arraykit-flat.php';
-
-    return is_file($native)
-        ? $native
-        : rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '__flat.php';
+    return $active . DIRECTORY_SEPARATOR . '.arraykit-flat.php';
 }
 
 function configCacheNamespaceArtifact(string $directory, string $namespace): string
@@ -516,3 +674,109 @@ function configCacheRemoveDirectory(string $directory): void
 
     rmdir($directory);
 }
+
+it('preserves root scalar null and deferred values in sharded compiled configuration', function (): void {
+    $project = configCacheProject([]);
+    $loader = new ConfigLoader();
+    $directory = $project . '/bootstrap/cache/config';
+
+    try {
+        $config = $loader->load([
+            'base_path' => $project,
+            '_config_cache' => false,
+            'root_flag' => false,
+            'root_null' => null,
+            'root_number' => 17,
+            'root_deferred' => static fn(): string => 'materialized',
+        ]);
+        $loader->writeCache($config, $directory, ConfigLoader::TYPE_SHARDED);
+        $cached = $loader->load(['base_path' => $project, 'root_number' => 19]);
+        expect($cached->isCompiled())->toBeTrue()
+            ->and($cached->get('root_flag', true))->toBeFalse()
+            ->and($cached->get('root_null', 'missing'))->toBeNull()
+            ->and($cached->get('root_number'))->toBe(19)
+            ->and($cached->get('root_deferred'))->toBe('materialized')
+            ->and($cached->all())->toHaveKey('root_flag');
+
+        expect(fn() => $loader->writeCache(
+            new ConfigRepository(['__manifest' => ['unsafe' => true]]),
+            $directory,
+            ConfigLoader::TYPE_SHARDED,
+            $project,
+        ))->toThrow(InvalidArgumentException::class, 'use single mode');
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
+it('removes obsolete namespaces from a complete native generation without deleting older generations', function (): void {
+    $project = configCacheProject(['config/app.php' => "<?php return ['name' => 'source'];"]);
+    $loader = new ConfigLoader();
+    $directory = $project . '/bootstrap/cache/config';
+
+    try {
+        $loader->writeCache(new ConfigRepository([
+            'app' => ['name' => 'first'],
+            'obsolete' => ['marker' => 'retired'],
+        ]), $directory, ConfigLoader::TYPE_SHARDED, $project);
+        $oldDirectory = configCacheActiveDirectory($directory);
+        $old = $loader->load(['base_path' => $project]);
+        expect($old->get('app.name'))->toBe('first')
+            ->and($oldDirectory . '/obsolete.php')->toBeFile();
+
+        $loader->writeCache(new ConfigRepository([
+            'app' => ['name' => 'second'],
+        ]), $directory, ConfigLoader::TYPE_SHARDED, $project);
+        $current = $loader->load(['base_path' => $project]);
+        expect($current->isCompiled())->toBeTrue()
+            ->and($current->get('app.name'))->toBe('second')
+            ->and($current->get('obsolete.marker', 'missing'))->toBe('missing')
+            ->and(configCacheNamespaceArtifact($directory, 'obsolete'))->not->toBeFile()
+            ->and($oldDirectory . '/obsolete.php')->toBeFile()
+            ->and($old->get('obsolete.marker'))->toBe('retired');
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+});
+
+it('refuses a non-file native generation pointer before replacing configuration artifacts', function (string $type): void {
+    $project = configCacheProject(['config/app.php' => "<?php return ['name' => 'source'];"]);
+    $directory = $project . '/bootstrap/cache/config';
+    $pointer = $directory . '/.arraykit-generation';
+    mkdir($pointer, 0700, true);
+    file_put_contents($directory . '/config.php', "<?php return ['previous' => true];");
+
+    try {
+        expect(fn() => new ConfigLoader()->writeCache(
+            new ConfigRepository(['app' => ['name' => 'candidate']]),
+            $directory,
+            $type,
+            $project,
+        ))->toThrow(RuntimeException::class, 'generation pointer must be a regular file');
+        expect(is_dir($pointer))->toBeTrue()
+            ->and(file_get_contents($directory . '/config.php'))->toBe("<?php return ['previous' => true];")
+            ->and($directory . '/__manifest.php')->not->toBeFile();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([ConfigLoader::TYPE_SINGLE, ConfigLoader::TYPE_SHARDED]);
+
+it('resolves custom source and cache paths consistently for relative and absolute configuration', function (bool $absolute): void {
+    $project = configCacheProject([
+        'settings/app.php' => "<?php\n\nreturn ['name' => 'custom-source'];\n",
+    ]);
+
+    try {
+        $config = new ConfigLoader()->load([
+            'base_path' => $project,
+            'paths' => ['config' => $absolute ? $project . '/settings/' : 'settings/'],
+            '_config_cache' => $absolute ? $project . '/custom-cache/' : 'custom-cache/',
+        ]);
+        $config->warmLazyCache();
+        expect($config->get('app.name'))->toBe('custom-source')
+            ->and($config->cacheDirectory())->toBe($project . '/custom-cache')
+            ->and(configCacheNamespaceArtifact($project . '/custom-cache', 'app'))->toBeFile();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([false, true]);

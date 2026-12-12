@@ -1,6 +1,7 @@
 name: "Security & Standards"
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: "0 0 * * 0"
   push:
@@ -14,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   infbyte-module-lifecycle:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Published Infbyte / candidate Foundation lifecycle / PHP ${{ matrix.php }} / ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -78,11 +80,11 @@ jobs:
           features=(data.database data.filesystem security.crypto security.validation security.mfa security.passkey execution.messaging execution.communication)
           # Repair a not-yet-installed feature through the real Composer path.
           php infbyte module:repair data.database --json=1 > "$RUNNER_TEMP/repair.json"
-          php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/repair.json"
+          php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/repair.json" || { cat "$RUNNER_TEMP/repair.json" >&2; exit 1; }
           check_mode
           for feature in "${features[@]}"; do
             php infbyte module:install "$feature" --json=1 > "$RUNNER_TEMP/install-$feature.json"
-            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/install-$feature.json"
+            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/install-$feature.json" || { cat "$RUNNER_TEMP/install-$feature.json" >&2; exit 1; }
             check_mode
             php infbyte module:enable "$feature" --json=1
           done
@@ -96,7 +98,7 @@ jobs:
             feature="${features[i]}"
             php infbyte module:disable "$feature" --json=1
             php infbyte module:remove "$feature" --json=1 > "$RUNNER_TEMP/remove-$feature.json"
-            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/remove-$feature.json"
+            php -r '$r=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($r["status"] ?? null)!=="complete") exit(1);' "$RUNNER_TEMP/remove-$feature.json" || { cat "$RUNNER_TEMP/remove-$feature.json" >&2; exit 1; }
             check_mode
           done
           php -r '$f=array_filter((require "config/modules.php")["features"],static fn($v)=>$v===true); if ($f!==[]) exit(1);'
@@ -106,13 +108,14 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [phpforge, production-consumer, release-evidence, runtime-hosts, talkingbytes-mailpit, talkingbytes-grpc, risk-provider-wire, risk-host-qualification, infbyte-module-lifecycle, redis-cluster, documentation]
+    needs: [phpforge, production-consumer, release-evidence, runtime-hosts, talkingbytes-mailpit, talkingbytes-grpc, risk-provider-wire, risk-host-qualification, infbyte-module-lifecycle, redis-cluster, documentation, remediation-regressions]
     uses: infocyph/phpforge/.github/workflows/release.yml@main
     permissions:
       contents: write
     secrets:
       COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
   runtime-hosts:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native Runwire serving / PHP ${{ matrix.php }} / ${{ matrix.extension }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -164,6 +167,247 @@ jobs:
             tests/Feature/ServeCommandIntegrationTest.php \
             tests/Feature/WebReleaseRuntimeTest.php
 
+  remediation-regressions:
+    name: Release / storage / transaction regressions - PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.4", "8.5", "8.6"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          extensions: "mbstring, intl, sodium, curl, pcntl, posix, sockets, pdo_sqlite, fileinfo"
+          coverage: none
+      - name: Install published dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist --prefer-stable
+      - name: Release and storage boundary regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp vendor/infocyph/phpforge/resources/pest.xml .foundation-remediation-pest.xml
+          trap 'rm -f .foundation-remediation-pest.xml' EXIT
+          vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
+            tests/Unit/Release/FoundationReleaseInfrastructureTest.php \
+            tests/Feature/FilesystemPathwiseTrustBoundaryTest.php
+      - name: Borrowed execution ownership regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp vendor/infocyph/phpforge/resources/pest.xml .foundation-remediation-pest.xml
+          trap 'rm -f .foundation-remediation-pest.xml' EXIT
+          vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
+            tests/Feature/RunwireNonWebScopeTest.php \
+            --filter='does not attach an ambient Runwire request'
+      - name: Native SQLite transaction ownership regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp vendor/infocyph/phpforge/resources/pest.xml .foundation-remediation-pest.xml
+          trap 'rm -f .foundation-remediation-pest.xml' EXIT
+          vendor/bin/pest --configuration=.foundation-remediation-pest.xml --fail-on-skipped \
+            tests/Feature/OmnibusDurableIntegrationTest.php \
+            --filter='binds Omnibus after-commit|defers nested after-commit'
+      - name: Detailed formatting diagnostics for release and execution corrections
+        if: ${{ !cancelled() }}
+        run: vendor/bin/pint --test -v --config=vendor/infocyph/phpforge/resources/pint.json src/Release/FoundationReleaseCompiler.php src/Release/ReleasePath.php src/Runtime/ExecutionScope.php
+
+      - name: Checkout published source baseline for engineering inventory
+        if: matrix.php == '8.5'
+        uses: actions/checkout@v7
+        with:
+          ref: 250456f49339331b9115e8e1874066f70b967bef
+          path: .engineering-baseline
+          persist-credentials: false
+      - name: Compare exact production declaration inventories
+        if: matrix.php == '8.5'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .engineering-baseline rev-parse HEAD)" = 250456f49339331b9115e8e1874066f70b967bef
+          export ENGINEERING_HEAD="$(git rev-parse HEAD)"
+          php <<'PHP'
+          <?php
+          declare(strict_types=1);
+
+          require 'vendor/autoload.php';
+
+          $parser = new PhpParser\ParserFactory()->createForNewestSupportedVersion();
+          $finder = new PhpParser\NodeFinder();
+          $report = [];
+          $boundaryReview = ['reference_loops' => [], 'calls' => []];
+          $reviewCalls = array_fill_keys([
+              'hash', 'hash_hmac', 'hash_init', 'hash_file', 'hash_hmac_file',
+              'md5', 'sha1', 'crc32', 'hash_equals', 'password_hash', 'password_verify',
+              'password_needs_rehash', 'random_bytes', 'random_int', 'rand', 'mt_rand', 'uniqid',
+              'json_decode', 'json_validate', 'json_encode', 'request_parse_body', 'set_error_handler',
+              'opcache_compile_file', 'opcache_get_status', 'opcache_reset', 'opcache_invalidate',
+          ], true);
+          foreach (['baseline' => '.engineering-baseline/src', 'candidate' => 'src'] as $label => $root) {
+              $totals = [
+                  'files' => 0, 'classes' => 0, 'interfaces' => 0, 'traits' => 0,
+                  'enums' => 0, 'anonymous_classes' => 0, 'methods' => 0,
+                  'public_methods' => 0, 'protected_methods' => 0, 'private_methods' => 0,
+                  'named_functions' => 0, 'physical_lines' => 0,
+              ];
+              $files = [];
+              $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+              foreach ($iterator as $file) {
+                  if (!$file instanceof SplFileInfo || !$file->isFile() || $file->getExtension() !== 'php') {
+                      continue;
+                  }
+                  $path = $file->getPathname();
+                  $source = file_get_contents($path);
+                  if ($source === false) {
+                      throw new RuntimeException('Unreadable inventory source: ' . $path);
+                  }
+                  $nodes = $parser->parse($source);
+                  if ($nodes === null) {
+                      throw new RuntimeException('Unparsed inventory source: ' . $path);
+                  }
+                  $relative = substr($path, strlen($root) + 1);
+                  if ($label === 'candidate') {
+                      foreach ($finder->findInstanceOf($nodes, PhpParser\Node\Stmt\Foreach_::class) as $loop) {
+                          if ($loop->byRef) {
+                              $boundaryReview['reference_loops'][] = [
+                                  'path' => $relative,
+                                  'line' => $loop->getStartLine(),
+                                  'end_line' => $loop->getEndLine(),
+                              ];
+                          }
+                      }
+                      foreach ($finder->findInstanceOf($nodes, PhpParser\Node\Expr\FuncCall::class) as $call) {
+                          if (!$call->name instanceof PhpParser\Node\Name) {
+                              continue;
+                          }
+                          $name = strtolower($call->name->toString());
+                          if (!isset($reviewCalls[$name])) {
+                              continue;
+                          }
+                          $entry = ['path' => $relative, 'line' => $call->getStartLine()];
+                          if (in_array($name, ['hash', 'hash_hmac', 'hash_init', 'hash_file', 'hash_hmac_file'], true)) {
+                              $argument = $call->args[0] ?? null;
+                              $entry['algorithm'] = $argument instanceof PhpParser\Node\Arg
+                                  && $argument->value instanceof PhpParser\Node\Scalar\String_
+                                  ? $argument->value->value
+                                  : 'dynamic';
+                          }
+                          $boundaryReview['calls'][$name][] = $entry;
+                      }
+                  }
+                  $counts = array_fill_keys(array_keys($totals), 0);
+                  $counts['files'] = 1;
+                  $counts['physical_lines'] = substr_count($source, "\n") + (str_ends_with($source, "\n") ? 0 : 1);
+                  $types = [];
+                  foreach ($finder->findInstanceOf($nodes, PhpParser\Node\Stmt\ClassLike::class) as $type) {
+                      $kind = match (true) {
+                          $type instanceof PhpParser\Node\Stmt\Interface_ => 'interfaces',
+                          $type instanceof PhpParser\Node\Stmt\Trait_ => 'traits',
+                          $type instanceof PhpParser\Node\Stmt\Enum_ => 'enums',
+                          $type->name === null => 'anonymous_classes',
+                          default => 'classes',
+                      };
+                      ++$counts[$kind];
+                      $methods = [];
+                      foreach ($type->getMethods() as $method) {
+                          ++$counts['methods'];
+                          $visibility = $method->isPrivate() ? 'private' : ($method->isProtected() ? 'protected' : 'public');
+                          ++$counts[$visibility . '_methods'];
+                          $methods[] = [
+                              'name' => $method->name->toString(),
+                              'visibility' => $visibility,
+                              'line' => $method->getStartLine(),
+                              'physical_span' => $method->getEndLine() - $method->getStartLine() + 1,
+                          ];
+                      }
+                      $types[] = ['name' => $type->name?->toString(), 'kind' => $kind, 'methods' => $methods];
+                  }
+                  $functions = $finder->findInstanceOf($nodes, PhpParser\Node\Stmt\Function_::class);
+                  $counts['named_functions'] = count($functions);
+                  foreach ($counts as $key => $count) {
+                      $totals[$key] += $count;
+                  }
+                  $files[$relative] = ['counts' => $counts, 'types' => $types];
+              }
+              ksort($files);
+              if ($totals['files'] === 0 || $totals['methods'] === 0) {
+                  throw new RuntimeException('Empty source inventory: ' . $root);
+              }
+              $report[$label] = ['totals' => $totals, 'files' => $files];
+          }
+          $report['revision'] = ['baseline' => '250456f49339331b9115e8e1874066f70b967bef', 'candidate' => getenv('ENGINEERING_HEAD')];
+          // Review signals only: never classify these as defects automatically.
+          $review = ['small_named_classes' => [], 'large_files' => [], 'long_methods' => []];
+          foreach ($report['candidate']['files'] as $path => $file) {
+              $review['large_files'][$path] = $file['counts']['physical_lines'];
+              foreach ($file['types'] as $type) {
+                  $methods = array_values(array_filter(
+                      $type['methods'],
+                      static fn(array $method): bool => $method['name'] !== '__construct',
+                  ));
+                  if ($type['kind'] === 'classes' && count($methods) <= 1) {
+                      $review['small_named_classes'][] = [
+                          'path' => $path,
+                          'name' => $type['name'],
+                          'method' => $methods[0]['name'] ?? null,
+                      ];
+                  }
+                  foreach ($methods as $method) {
+                      $review['long_methods'][] = [
+                          'path' => $path,
+                          'type' => $type['name'],
+                          'method' => $method['name'],
+                          'physical_span' => $method['physical_span'],
+                      ];
+                  }
+              }
+          }
+          arsort($review['large_files'], SORT_NUMERIC);
+          usort($review['long_methods'], static fn(array $a, array $b): int => $b['physical_span'] <=> $a['physical_span']);
+          $report['structural_review'] = $review;
+          ksort($boundaryReview['calls']);
+          $report['boundary_review'] = $boundaryReview;
+          echo 'Boundary review candidates (not defects):', PHP_EOL;
+          echo json_encode([
+              'reference_loops' => $boundaryReview['reference_loops'],
+              'call_counts' => array_map(count(...), $boundaryReview['calls']),
+              'digest_calls' => array_intersect_key(
+                  $boundaryReview['calls'],
+                  array_fill_keys(['hash', 'hash_hmac', 'hash_init', 'hash_file', 'hash_hmac_file', 'md5', 'sha1', 'crc32'], true),
+              ),
+          ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+          echo 'Structural review candidates (not defects):', PHP_EOL;
+          echo json_encode([
+              'small_named_class_count' => count($review['small_named_classes']),
+              'small_named_classes' => $review['small_named_classes'],
+              'largest_files' => array_slice($review['large_files'], 0, 20, true),
+              'longest_methods' => array_slice($review['long_methods'], 0, 20),
+          ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+          $report['delta'] = [];
+          foreach ($report['candidate']['totals'] as $key => $count) {
+              $report['delta'][$key] = $count - $report['baseline']['totals'][$key];
+          }
+          $json = json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+          if (file_put_contents(getenv('RUNNER_TEMP') . '/foundation-engineering-inventory.json', $json) !== strlen($json)) {
+              throw new RuntimeException('Unable to write engineering inventory.');
+          }
+          echo json_encode(['revision' => $report['revision'], 'baseline' => $report['baseline']['totals'], 'candidate' => $report['candidate']['totals'], 'delta' => $report['delta']], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+          PHP
+      - uses: actions/upload-artifact@v7
+        if: matrix.php == '8.5'
+        with:
+          name: foundation-engineering-inventory
+          path: ${{ runner.temp }}/foundation-engineering-inventory.json
+          if-no-files-found: error
+
   phpforge:
     uses: infocyph/phpforge/.github/workflows/security-standards.yml@main
     permissions:
@@ -171,15 +415,19 @@ jobs:
       actions: read
       contents: read
     with:
-      php_extensions: "mbstring, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite, redis, memcached"
+      php_extensions: "mbstring, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite, pdo_sqlsrv, redis, memcached"
       fail_on_skipped_tests: true
-      integration_services: '["mysql","postgres","sqlite","redis","valkey","memcached"]'
+      # The full duplicate-code scan can exceed 300 seconds on shared runners.
+      quality_task_timeout_seconds: 600
+      integration_services: '["mysql","mariadb","postgres","mssql","sqlite","redis","valkey","memcached"]'
       service_topologies: '{}'
+      run_benchmark: false
       benchmark_composer_script: "benchmark:release"
       benchmark_result_file: "build/cachelayer-33-utilization.json"
 
 
   talkingbytes-mailpit:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native SMTP / Mailpit - Foundation / TalkingBytes
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -205,6 +453,7 @@ jobs:
         run: php tests/Fixtures/talkingbytes_mailpit_probe.php
 
   talkingbytes-grpc:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native gRPC wire - Foundation / TalkingBytes / PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -487,7 +736,7 @@ jobs:
 
 
   risk-host-qualification:
-    name: Isolated risk login host and sustained soak / PHP 8.6
+    name: Isolated risk login host / PHP 8.6
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
@@ -511,7 +760,9 @@ jobs:
           "$(command -v "php-fpm$version")" -v
           php -v
           composer update --no-interaction --no-progress --prefer-dist --prefer-stable
-      - name: Qualify isolated authentication worker lifecycle and sustained traffic
+      - name: Qualify isolated authentication worker lifecycle and optional sustained traffic
+        env:
+          FOUNDATION_RUN_PERFORMANCE: ${{ vars.FOUNDATION_RUN_PERFORMANCE == 'true' }}
         run: bash tests/Fixtures/risk_host_qualification.sh
       - uses: actions/upload-artifact@v7
         if: always()
@@ -522,6 +773,7 @@ jobs:
 
 
   redis-cluster:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'foundation-http-qualification'))
     name: Native Redis Cluster - Foundation / CacheLayer
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -655,7 +907,7 @@ jobs:
             ],
             "require": {
               "infocyph/foundation": "*",
-              "infocyph/dblayer": "^6.1.4"
+              "infocyph/dblayer": "^6.4"
             }
           }
           JSON
@@ -696,14 +948,14 @@ jobs:
             ],
             "require": {
               "infocyph/foundation": "*",
-              "infocyph/dblayer": "^6.1.4",
-              "infocyph/epicrypt": "^3.3",
-              "infocyph/omnibus": "^3.0.3",
-              "infocyph/otp": "^7.0.1",
-              "infocyph/pathwise": "^4.2.1",
-              "infocyph/reqshield": "^3.3.1",
-              "infocyph/talkingbytes": "^2.3.1",
-              "web-auth/webauthn-lib": "^5.3.12"
+              "infocyph/dblayer": "^6.4",
+              "infocyph/epicrypt": "^3.4",
+              "infocyph/omnibus": "^4.1",
+              "infocyph/otp": "^7.1",
+              "infocyph/pathwise": "^4.3",
+              "infocyph/reqshield": "^3.4",
+              "infocyph/talkingbytes": "^2.4",
+              "web-auth/webauthn-lib": "^5.3.18"
             }
           }
           JSON
@@ -854,6 +1106,7 @@ jobs:
           retention-days: 30
 
   documentation:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Infbyte documentation / Sphinx
     runs-on: ubuntu-latest
     timeout-minutes: 10

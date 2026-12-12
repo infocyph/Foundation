@@ -66,11 +66,6 @@ final class OperationsSystemCommand extends SystemCommand
         ];
     }
 
-    private static function tableValue(mixed $value): bool|float|int|string|null
-    {
-        return $value === null || is_scalar($value) ? $value : json_encode($value, JSON_THROW_ON_ERROR);
-    }
-
     private function authorize(string $question): bool
     {
         if ($this->flag('force')) {
@@ -92,6 +87,7 @@ final class OperationsSystemCommand extends SystemCommand
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     private function authPrune(): int
     {
@@ -353,33 +349,15 @@ final class OperationsSystemCommand extends SystemCommand
     private function nonNegativeIntOption(string $name, int $default): int
     {
         $value = $this->option($name);
-        if ($value === null) {
-            return $default;
-        }
-        if (preg_match('/^\d+$/D', $value) !== 1) {
-            throw new \InvalidArgumentException(sprintf('--%s must be a non-negative integer.', $name));
-        }
 
-        return (int) $value;
+        return $value === null ? $default : $this->unsignedInt($name, $value);
     }
 
     private function nullablePositiveIntOption(string $name): ?int
     {
         $value = $this->option($name);
 
-        return $value === null ? null : $this->positiveInt($name, $value);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function positiveInt(string $name, string $value): int
-    {
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1) {
-            throw new \InvalidArgumentException(sprintf('--%s must be a positive integer.', $name));
-        }
-
-        return (int) $value;
+        return $value === null ? null : $this->unsignedInt($name, $value, 1);
     }
 
     /**
@@ -391,7 +369,7 @@ final class OperationsSystemCommand extends SystemCommand
         if ($value === null) {
             return $default;
         }
-        $resolved = $this->positiveInt($name, $value);
+        $resolved = $this->unsignedInt($name, $value, 1);
         if ($resolved > $maximum) {
             throw new \InvalidArgumentException(sprintf('--%s must not exceed %d.', $name, $maximum));
         }

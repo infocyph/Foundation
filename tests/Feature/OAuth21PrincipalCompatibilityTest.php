@@ -128,6 +128,35 @@ it('uses ordinary account semantics for OAuth bearer principals across existing 
         ->and($authorizer->seen)->toBe($principal);
 });
 
+it('rejects verification evidence from a different account identity', function (): void {
+    $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
+    $context->set(new Principal('account-1', accountId: 'account-1'));
+    $accounts = new class implements AccountProviderInterface {
+        #[\Override]
+        public function findById(string $id): AccountInterface
+        {
+            return oauth21CompatibilityAccount(strtoupper($id));
+        }
+
+        #[\Override]
+        public function findByIdentifier(string $identifier): ?AccountInterface
+        {
+            unset($identifier);
+
+            return null;
+        }
+    };
+
+    $middleware = new VerifiedMiddleware($context, $accounts, new AuthResponseFactory());
+    $next = static function (Request $request): Response {
+        unset($request);
+
+        return Response::plaintext('ok', 200);
+    };
+
+    expect($middleware(Request::fake(), $next)->getStatusCode())->toBe(403);
+});
+
 it('does not give OAuth account principals alternate MFA or recent-auth semantics', function (): void {
     $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
     $context->set(new Principal(
@@ -249,6 +278,12 @@ function oauth21CompatibilityAccount(string $id): AccountInterface
         public function passwordHash(): ?string
         {
             return null;
+        }
+
+        #[\Override]
+        public function securityEpoch(): int
+        {
+            return 1;
         }
 
         #[\Override]

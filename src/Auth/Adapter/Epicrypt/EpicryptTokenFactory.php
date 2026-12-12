@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Epicrypt\Token\Jwt\Enum\SymmetricJwtAlgorithm;
+use Infocyph\Epicrypt\Token\Jwt\JwtFailureReason;
 use Infocyph\Epicrypt\Token\Jwt\JwtPolicy;
 use Infocyph\Epicrypt\Token\Jwt\SymmetricJwt;
 use Infocyph\Epicrypt\Token\Payload\SignedPayload;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface as AuthClockInterface;
+use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
 use Infocyph\Foundation\Auth\Internal\AuthSecretResolver;
 
 final readonly class EpicryptTokenFactory
 {
     private SymmetricJwtAlgorithm $algorithm;
+
+    private EpicryptClockAdapter $nativeClock;
 
     public function __construct(
         private AuthSecretResolver $secrets,
@@ -26,6 +30,7 @@ final readonly class EpicryptTokenFactory
         private int $minimumKeyBytes = 32,
     ) {
         $this->algorithm = SymmetricJwtAlgorithm::from($algorithm);
+        $this->nativeClock = new EpicryptClockAdapter($this->clock);
     }
 
     public function audience(): string
@@ -40,6 +45,7 @@ final readonly class EpicryptTokenFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function jwtIssuer(string $type): SymmetricJwt
     {
@@ -47,12 +53,13 @@ final readonly class EpicryptTokenFactory
             key: $this->key(),
             type: $type,
             algorithm: $this->algorithm,
-            clock: new EpicryptClockAdapter($this->clock),
+            clock: $this->nativeClock,
         );
     }
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function jwtVerifier(string $type): SymmetricJwt
     {
@@ -66,7 +73,7 @@ final readonly class EpicryptTokenFactory
                 leewaySeconds: $this->leewaySeconds,
             ),
             algorithm: $this->algorithm,
-            clock: new EpicryptClockAdapter($this->clock),
+            clock: $this->nativeClock,
         );
     }
 
@@ -87,7 +94,37 @@ final readonly class EpicryptTokenFactory
     {
         return new SignedPayload(
             $context,
-            new EpicryptClockAdapter($this->clock),
+            $this->nativeClock,
+        );
+    }
+
+    /**
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public function verify(string $token, string $type, string $purpose): TokenVerificationResult
+    {
+        $result = $this->jwtVerifier($type)->verifyResult($token);
+        if (!$result->valid) {
+            return new TokenVerificationResult(
+                false,
+                failureReason: $result->failureReason === JwtFailureReason::EXPIRED
+                    ? 'expired_token'
+                    : 'invalid_token',
+            );
+        }
+
+        $claims = $result->claims;
+        if (($claims['pur'] ?? null) !== $purpose) {
+            return new TokenVerificationResult(false, failureReason: 'invalid_token');
+        }
+
+        return new TokenVerificationResult(
+            verified: true,
+            subjectId: is_string($claims['sub'] ?? null) ? $claims['sub'] : null,
+            tokenId: is_string($claims['jti'] ?? null) ? $claims['jti'] : null,
+            claims: $claims,
+            expiresAt: is_int($claims['exp'] ?? null) ? $claims['exp'] : null,
         );
     }
 }

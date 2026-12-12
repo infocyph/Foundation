@@ -199,7 +199,7 @@ final readonly class OmnibusWorkerFactory
         if ($value === null || $value === '') {
             return $default;
         }
-        if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
+        if (is_numeric($value) && is_finite((float) $value)) {
             return (float) $value;
         }
 
@@ -218,17 +218,23 @@ final readonly class OmnibusWorkerFactory
             return $value;
         }
         if (is_string($value) && preg_match('/^-?\d+$/D', $value) === 1) {
-            return (int) $value;
+            $normalized = preg_replace('/^(-?)0+(?=\d)/', '$1', $value) ?? $value;
+            $parsed = filter_var($normalized, FILTER_VALIDATE_INT);
+            if (is_int($parsed)) {
+                return $parsed;
+            }
         }
 
         throw new \InvalidArgumentException(sprintf('messaging.workers.%s must be an integer.', $key));
     }
 
+    /** @throws \InvalidArgumentException */
     private function nullableFloat(mixed $value, string $key): ?float
     {
         return $value === null || $value === '' ? null : $this->floatValue($value, 0.0, $key);
     }
 
+    /** @throws \InvalidArgumentException */
     private function nullableInt(mixed $value, string $key): ?int
     {
         return $value === null || $value === '' ? null : $this->intValue($value, 0, $key);

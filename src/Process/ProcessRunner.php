@@ -4,229 +4,178 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Process;
 
-use Infocyph\Foundation\Process\Internal\ProcessCapture;
-use Infocyph\Foundation\Process\Internal\ProcessOutcome;
-use Infocyph\Foundation\Process\Internal\ProcessSignals;
-use Infocyph\Foundation\Process\Internal\ProcessTree;
-use Infocyph\Foundation\Runtime\CleanupGuard;
+use Closure;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Runwire\Process\Command;
+use Infocyph\Runwire\Process\Enum\IoMode;
+use Infocyph\Runwire\Process\Enum\TerminationReason;
+use Infocyph\Runwire\Process\ProcessControl;
+use Infocyph\Runwire\Process\ProcessPolicy;
+use Infocyph\Runwire\Process\ProcessResult;
+use Infocyph\Runwire\Process\ProcessRunner as NativeRunner;
 
-/** @api */
+/**
+ * Trusted application CLI policy and exit-status adapter. Runwire owns all
+ * subprocess I/O, timing, cancellation, signals and descendant cleanup.
+ *
+ * @api
+ */
 final readonly class ProcessRunner
 {
-    private ProcessCapture $capture;
-
-    private ProcessSignals $signals;
-
-    private ProcessTree $tree;
-
-    public function __construct()
+    /**
+     * Application CLI exit policy, including truncated output from an already-exited child.
+     */
+    public static function exitCode(ProcessResult $result): int
     {
-        $this->signals = new ProcessSignals();
-        $this->tree = new ProcessTree();
-        $this->capture = new ProcessCapture($this->tree, $this->signals);
+        return match ($result->terminationReason) {
+            TerminationReason::EXITED => $result->outputLimitExceeded() ? 1 : self::normalExitCode($result),
+            TerminationReason::TIMEOUT, TerminationReason::IDLE_TIMEOUT => 124,
+            TerminationReason::INTERRUPTED => 128 + ($result->interruptionSignal ?? $result->terminationSignal ?? 2),
+            default => 1,
+        };
     }
 
     /**
-     * @param list<string>|string $command Prefer an argument list to bypass the shell.
-     * @throws \RuntimeException
+     * Preserve persisted Foundation execution history fields and reason names.
+     *
+     * @return array{reason:string,signal:?int,duration_ns:int}
+     */
+    public static function historyMetadata(ProcessResult $result): array
+    {
+        $reason = match ($result->terminationReason) {
+            TerminationReason::TIMEOUT => 'timed_out',
+            TerminationReason::IDLE_TIMEOUT => 'idle_timed_out',
+            TerminationReason::EXITED => $result->outputLimitExceeded() ? 'output_limit' : 'exited',
+            default => $result->terminationReason->value,
+        };
+
+        return [
+            'reason' => $reason,
+            'signal' => $result->interruptionSignal ?? $result->terminationSignal,
+            'duration_ns' => (int) round($result->durationSeconds * 1_000_000_000.0),
+        ];
+    }
+
+    /**
+     * @param array<array-key,string> $command
      * @throws \Throwable
      */
-    public function run(array|string $command, ?ProcessOptions $options = null): ProcessResult
+    public function run(array $command, ?ProcessOptions $options = null): ProcessResult
     {
         $options ??= new ProcessOptions();
-        $this->assertCommand($command);
-
-        if ($options->interactive) {
-            return $this->runInteractive($command, $options);
+        $executable = $command[0] ?? '';
+        if ($executable === '' || !array_is_list($command)) {
+            throw new \InvalidArgumentException('Process command must be a non-empty executable argument list.');
+        }
+        if (!$options->interactive && $options->captureOutput && $options->maxOutputBytes === null) {
+            throw new \InvalidArgumentException('Process capture must have a finite output limit; use streaming instead.');
         }
 
-        $descriptors = [
-            0 => $options->inheritInput ? STDIN : ['pipe', 'r'],
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ];
-        $process = proc_open(
-            $command,
-            $descriptors,
-            $pipes,
-            $options->cwd,
-            $this->environment($options),
-            $this->procOptions($command),
+        $environment = array_replace(getenv(), $options->environment);
+        $stdout = $this->consumer($options, false);
+        $stderr = $this->consumer($options, true);
+        $native = new Command(
+            executable: $executable,
+            arguments: array_slice($command, 1),
+            environment: $environment,
+            cwd: $options->cwd,
+            stdin: $options->input,
+            stdoutMode: $this->mode($options, $stdout),
+            stderrMode: $this->mode($options, $stderr),
+            timeoutSeconds: $options->timeoutSeconds ?? 30.0,
+            maxOutputBytes: $options->maxOutputBytes ?? 0,
+            terminationGraceSeconds: $options->terminationGraceSeconds,
+            inheritInput: $options->interactive || $options->inheritInput,
         );
-        if (!is_resource($process)) {
-            throw new \RuntimeException('Unable to start process.');
+        $control = new ProcessControl(
+            cancelled: $options->cancelled,
+            heartbeat: $options->heartbeat,
+            heartbeatIntervalSeconds: 0.05,
+            idleTimeoutSeconds: $options->idleTimeoutSeconds,
+            handleSignals: $options->handleSignals ?? $this->canOwnSignals(),
+            unlimitedTimeout: $options->timeoutSeconds === null,
+            unlimitedStreaming: !$options->interactive && !$options->captureOutput && $options->maxOutputBytes === null,
+        );
+
+        return new NativeRunner($this->policy($options, $environment))->run($native, $stdout, $stderr, $control);
+    }
+
+    private static function normalExitCode(ProcessResult $result): int
+    {
+        if ($result->successful()) {
+            return 0;
         }
 
-        /** @var array<int, resource> $pipes */
-        $tree = $this->tree->prepare($process, interactive: false);
-
-        try {
-            return $this->capture->run($process, $pipes, $options, $tree);
-        } catch (\Throwable $exception) {
-            CleanupGuard::run(
-                $exception,
-                fn() => $this->closePipes($pipes),
-                fn() => $this->tree->terminate($process, $options->terminationGraceSeconds, $tree),
-                static fn() => proc_close($process),
-            );
-
-            throw $exception;
-        }
+        return ($result->exitCode === null || $result->exitCode === 0) ? 1 : $result->exitCode;
     }
 
     /**
-     * @param list<string>|string $command
-     * @throws \InvalidArgumentException
+     * Automatic mode never displaces a host-owned signal handler.
+     * Explicit true remains subject to Runwire's exclusive ownership check.
      */
-    private function assertCommand(array|string $command): void
+    private function canOwnSignals(): bool
     {
-        if (is_string($command)) {
-            if (trim($command) === '') {
-                throw new \InvalidArgumentException('Process command cannot be empty.');
-            }
+        if (!function_exists('pcntl_signal_get_handler')) {
+            return false;
+        }
 
-            return;
-        }
-        if ($command === [] || array_any($command, static fn(string $part): bool => $part === '')) {
-            throw new \InvalidArgumentException('Process command arguments must be non-empty strings.');
-        }
+        return in_array(pcntl_signal_get_handler(SIGINT), [SIG_DFL, SIG_IGN], true)
+            && in_array(pcntl_signal_get_handler(SIGTERM), [SIG_DFL, SIG_IGN], true);
     }
 
-    /** @param array<int, mixed> $pipes Closed pipe handles may no longer be resources. */
-    private function closePipes(array $pipes): void
+    /** @return (Closure(string):void)|null */
+    private function consumer(ProcessOptions $options, bool $stderr): ?Closure
     {
-        foreach ($pipes as $pipe) {
-            if (is_resource($pipe)) {
-                fclose($pipe);
-            }
-        }
-    }
-
-    /** @return array<string, string>|null */
-    private function environment(ProcessOptions $options): ?array
-    {
-        if ($options->environment === []) {
+        $callback = $stderr ? $options->onStderr : $options->onStdout;
+        if ($options->interactive || ($options->captureOutput && !$options->passthrough && $callback === null)) {
             return null;
         }
 
-        $environment = getenv();
-        foreach ($options->environment as $key => $value) {
-            $environment[$key] = $value;
-        }
-
-        return $environment;
+        return static function (string $chunk) use ($callback, $options, $stderr): void {
+            if ($options->passthrough) {
+                fwrite($stderr ? STDERR : STDOUT, $chunk);
+            }
+            $callback?->__invoke($chunk);
+        };
     }
 
-    private function interactiveTermination(
-        ProcessOptions $options,
-        int $startedAt,
-        ?int $interruptedSignal,
-    ): ?ProcessTerminationReason {
-        if ($interruptedSignal !== null) {
-            return ProcessTerminationReason::Interrupted;
-        }
-        if ($options->cancelled !== null && ($options->cancelled)()) {
-            return ProcessTerminationReason::Cancelled;
-        }
-        if ($options->heartbeat !== null && !($options->heartbeat)()) {
-            return ProcessTerminationReason::HeartbeatLost;
-        }
-        if ($options->timeoutSeconds !== null
-            && (ProcessOutcome::clock() - $startedAt) / 1_000_000_000 >= $options->timeoutSeconds
-        ) {
-            return ProcessTerminationReason::TimedOut;
+    private function mode(ProcessOptions $options, ?Closure $consumer): IoMode
+    {
+        if ($options->interactive) {
+            return IoMode::INHERIT;
         }
 
-        return null;
+        return $options->captureOutput
+            ? ($consumer === null ? IoMode::CAPTURE : IoMode::CAPTURE_AND_STREAM)
+            : IoMode::STREAM;
     }
 
     /**
-     * @param list<string>|string $command
-     * @return array<string, bool>
+     * The parent CLI environment is application/operator configuration,
+     * not HTTP input. Snapshot its keys explicitly instead of granting an
+     * unrestricted native environment or searching relative PATH entries.
+     *
+     * @param array<string,string> $environment
+     * @throws \InvalidArgumentException
      */
-    private function procOptions(array|string $command): array
+    private function policy(ProcessOptions $options, array $environment): ProcessPolicy
     {
-        $options = ['bypass_shell' => is_array($command)];
-        if (PHP_OS_FAMILY === 'Windows') {
-            $options['create_process_group'] = true;
-        }
-
-        return $options;
-    }
-
-    /**
-     * @param list<string>|string $command
-     * @throws \RuntimeException
-     * @throws \Throwable
-     */
-    private function runInteractive(array|string $command, ProcessOptions $options): ProcessResult
-    {
-        $process = proc_open(
-            $command,
-            [STDIN, STDOUT, STDERR],
-            $pipes,
-            $options->cwd,
-            $this->environment($options),
-            $this->procOptions($command),
-        );
-        if (!is_resource($process)) {
-            throw new \RuntimeException('Unable to start interactive process.');
-        }
-
-        $tree = $this->tree->prepare($process, interactive: true);
-        $startedAt = ProcessOutcome::clock();
-        $reason = null;
-        $interruptedSignal = null;
-        $signalState = null;
-
-        try {
-            $signalState = $this->signals->register(
-                $options,
-                static function (int $signal) use (&$interruptedSignal): void {
-                    $interruptedSignal = $signal;
-                },
-            );
-
-            while (proc_get_status($process)['running']) {
-                $reason = $this->interactiveTermination($options, $startedAt, $interruptedSignal);
-                if ($reason !== null) {
-                    break;
-                }
-                usleep(10_000);
+        $directories = [];
+        foreach (explode(PATH_SEPARATOR, $environment['PATH'] ?? '') as $directory) {
+            if (!PathManager::isAbsolute($directory) || !is_dir($directory)) {
+                continue;
             }
-
-            if ($reason !== null) {
-                $this->tree->terminate($process, $options->terminationGraceSeconds, $tree);
-            }
-            $status = proc_get_status($process);
-        } catch (\Throwable $exception) {
-            // A throwing heartbeat or cancellation probe must not orphan a
-            // child. Preserve the original failure if termination also fails.
-            CleanupGuard::run(
-                $exception,
-                function () use ($process, $options, $tree): void {
-                    $this->tree->terminate($process, $options->terminationGraceSeconds, $tree);
-                },
-                static function () use ($process): void {
-                    proc_close($process);
-                },
-            );
-
-            throw $exception;
-        } finally {
-            $this->signals->restore($signalState);
+            $directories[] = $directory;
         }
 
-        $closedExit = proc_close($process);
-        $reason ??= ProcessTerminationReason::Exited;
-        $signal = ProcessOutcome::signal($status, $interruptedSignal);
-
-        return new ProcessResult(
-            exitCode: ProcessOutcome::exitCode($reason, $status, $closedExit, $signal),
-            timedOut: $reason === ProcessTerminationReason::TimedOut,
-            reason: $reason,
-            signal: $signal,
-            durationNanoseconds: max(0, ProcessOutcome::clock() - $startedAt),
+        return new ProcessPolicy(
+            allowedEnvironmentKeys: array_keys($environment),
+            allowedCwdRoots: $options->cwd === null ? [] : [$options->cwd],
+            maxEnvironmentCount: 512,
+            allowInheritedInput: $options->interactive || $options->inheritInput,
+            allowUnlimitedTimeout: $options->timeoutSeconds === null,
+            allowUnlimitedStreaming: !$options->interactive && !$options->captureOutput && $options->maxOutputBytes === null,
+            executableSearchDirectories: $directories,
         );
     }
 }

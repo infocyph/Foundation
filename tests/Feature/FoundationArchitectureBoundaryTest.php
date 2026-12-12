@@ -85,13 +85,16 @@ it('keeps specialist native owners selected at Foundation integration seams', fu
     $cacheProvider = file_get_contents($root . '/src/Cache/CacheServiceProvider.php');
     $authCacheRegistrar = file_get_contents($root . '/src/Auth/Internal/AuthCacheRegistrar.php');
     $oauthRegistrar = file_get_contents($root . '/src/Auth/Internal/AuthOAuthRegistrar.php');
+    $lockoutStore = file_get_contents($root . '/src/Auth/Adapter/DBLayer/DBLayerLockoutStore.php');
 
     expect($cacheProvider)->toBeString()
         ->toContain('Webrick\\Interop\\CacheLayer\\AtomicCounterAdapter')
         ->not->toContain('WebrickAtomicCounter::class')
         ->and($authCacheRegistrar)->toBeString()
-        ->toContain('AtomicCounterStore::class')
-        ->not->toContain('CacheLayerCounterStore::class')
+        ->toContain('CacheLayerTtlStore::class')
+        ->not->toContain('AtomicCounterStore::class', 'CacheLayerCounterStore::class')
+        ->and($lockoutStore)->toBeString()
+        ->toContain('insertIfAbsentAny', 'lockBudget', 'transaction', 'recordFailure')
         ->and($oauthRegistrar)->toBeString()
         ->toContain('DBLayerEpicryptRefreshTokenStore::class')
         ->not->toContain('DBLayerOAuthRefreshTokenStore::class')
@@ -122,13 +125,13 @@ it('removes superseded native counters and OAuth refresh implementations', funct
 it('keeps application-owned named cache consumers on the CacheManager registry', function (): void {
     $root = dirname(__DIR__, 2);
     $paths = [
-        'src/Auth/Internal/AuthMfaGraphFactory.php',
-        'src/Auth/Internal/AuthPasskeyGraphFactory.php',
-        'src/Communication/CommunicationGraphFactory.php',
+        'src/Auth/Internal/AuthMfaRegistrar.php',
+        'src/Auth/Internal/AuthPasskeyRegistrar.php',
+        'src/Communication/CommunicationServiceProvider.php',
         'src/Database/DBLayerFactory.php',
         'src/Database/DatabaseMigrationManager.php',
         'src/Scheduling/ScheduleManager.php',
-        'src/Session/SessionGraphFactory.php',
+        'src/Session/SessionServiceProvider.php',
         'src/Worker/WorkerManager.php',
     ];
 

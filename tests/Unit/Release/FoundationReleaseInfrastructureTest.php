@@ -2,12 +2,40 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use FilesystemIterator;
 use Infocyph\Foundation\Release\ActiveGeneration;
 use Infocyph\Foundation\Release\FoundationReleaseBuildLock;
 use Infocyph\Foundation\Release\FoundationReleaseCompiler;
 use Infocyph\Foundation\Release\FoundationReleaseManifest;
 use Infocyph\Foundation\Release\FoundationReleaseRuntime;
 use Infocyph\Foundation\Runtime\ReleaseGenerationLease;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use UnexpectedValueException;
+
+it('rejects non-local deployment paths at independently callable release boundaries', function (string $path): void {
+    $compiler = new FoundationReleaseCompiler();
+    $active = new ActiveGeneration();
+
+    expect(fn() => $compiler->status($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $compiler->clear($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $compiler->prune($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $active->currentPointer($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $active->activate($path, 'generation'))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => FoundationReleaseBuildLock::acquire($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => ReleaseGenerationLease::initialize($path))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => ReleaseGenerationLease::acquireShared($path, 'generation'))->toThrow(\InvalidArgumentException::class);
+})->with([
+    'stream wrapper' => 'php://memory',
+    'padded wrapper' => ' php://memory ',
+    'network root' => '//deployment/releases',
+    'control byte' => "release\0root",
+    'empty' => '',
+]);
 
 it('publishes and switches only complete immutable Foundation generations', function (): void {
     $root = foundationReleaseInfrastructureRoot();
@@ -71,7 +99,7 @@ it('requires external trust for prevalidated Foundation generation loading', fun
     try {
         $manifestPath = foundationReleaseInfrastructureGeneration($root, 'trusted');
         new ActiveGeneration()->activate($root, 'trusted');
-        $sha = hash_file('sha256', $manifestPath);
+        $sha = hash_file('sha256', ProbeInput::path($manifestPath));
         if (!is_string($sha)) {
             throw new RuntimeException('Unable to hash release fixture.');
         }
@@ -97,7 +125,7 @@ it('rejects a trusted release when its dependency identity no longer matches', f
         $manifest['dependency_fingerprint'] = str_repeat('0', 32);
         FoundationReleaseManifest::write($manifestPath, $manifest);
         new ActiveGeneration()->activate($root, 'dependency-mismatch');
-        $sha = hash_file('sha256', $manifestPath);
+        $sha = hash_file('sha256', ProbeInput::path($manifestPath));
         \PHPUnit\Framework\Assert::assertIsString($sha);
 
         expect(fn() => new FoundationReleaseRuntime()->trustedActiveManifest($root, $sha))
@@ -114,6 +142,88 @@ it('rejects traversal paths in the Foundation generation manifest', function ():
 
     expect(fn() => FoundationReleaseManifest::assertValid($manifest))
         ->toThrow(UnexpectedValueException::class, 'generation-relative');
+});
+
+it('rejects a linked generations directory before clearing or pruning external data', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $external = foundationReleaseInfrastructureRoot();
+    $generations = $root . '/generations';
+    $sentinel = $external . '/generations/retained.txt';
+    $pointer = $root . '/active.json';
+
+    try {
+        file_put_contents($sentinel, 'retain');
+        file_put_contents($pointer, 'unchanged');
+        expect(rmdir($generations))->toBeTrue()
+            ->and(symlink($external . '/generations', $generations))->toBeTrue();
+
+        $compiler = new FoundationReleaseCompiler();
+        expect(fn() => $compiler->clear($root))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(fn() => $compiler->prune($root))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(fn() => $compiler->buildAndActivate([], $root))->toThrow(RuntimeException::class, 'must not be a symbolic link')
+            ->and(file_get_contents($pointer))->toBe('unchanged')
+            ->and(file_get_contents($sentinel))->toBe('retain');
+    } finally {
+        if (is_link($generations)) {
+            unlink($generations);
+        }
+        foundationReleaseInfrastructureRemove($root);
+        foundationReleaseInfrastructureRemove($external);
+    }
+});
+
+it('does not treat linked generation directories as prune candidates', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $external = foundationReleaseInfrastructureRoot();
+    $link = $root . '/generations/linked';
+
+    try {
+        foundationReleaseInfrastructureGeneration($external, 'outside');
+        foundationReleaseInfrastructureGeneration($root, 'active');
+        new ActiveGeneration()->activate($root, 'active');
+        expect(symlink($external . '/generations/outside', $link))->toBeTrue();
+
+        expect(new FoundationReleaseCompiler()->prune($root, keep: 1))->toBe([])
+            ->and(is_link($link))->toBeTrue()
+            ->and(is_file($external . '/generations/outside/foundation.php'))->toBeTrue();
+    } finally {
+        if (is_link($link)) {
+            unlink($link);
+        }
+        foundationReleaseInfrastructureRemove($root);
+        foundationReleaseInfrastructureRemove($external);
+    }
+});
+
+it('rejects linked release metadata and lock paths without touching their targets', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $generation = 'owned';
+    $directory = $root . '/generations/' . $generation;
+    $external = $root . '/sentinel';
+    $marker = $directory . '/' . ReleaseGenerationLease::MARKER;
+    $build = $root . '/.foundation-build.lock';
+    $pointer = $root . '/active.json';
+    $active = new ActiveGeneration();
+
+    try {
+        foundationReleaseInfrastructureGeneration($root, $generation);
+        $active->activate($root, $generation);
+        file_put_contents($external, 'unchanged');
+        expect(unlink($marker))->toBeTrue()
+            ->and(symlink($external, $marker))->toBeTrue()
+            ->and(symlink($external, $build))->toBeTrue()
+            ->and(unlink($pointer))->toBeTrue()
+            ->and(symlink($external, $pointer))->toBeTrue();
+
+        expect(fn() => ReleaseGenerationLease::initialize($directory))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => ReleaseGenerationLease::acquireShared($root, $generation))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => FoundationReleaseBuildLock::acquire($root))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => $active->currentPointer($root))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(fn() => $active->clear($root))->toThrow(RuntimeException::class, 'symbolic link')
+            ->and(file_get_contents($external))->toBe('unchanged');
+    } finally {
+        foundationReleaseInfrastructureRemove($root);
+    }
 });
 
 it('prunes old generations explicitly while preserving active and newest releases', function (): void {
@@ -163,6 +273,38 @@ it('preserves draining generations until their runtime lease is released', funct
     }
 });
 
+it('refuses to clear a release root while any generation has a runtime lease', function (): void {
+    $root = foundationReleaseInfrastructureRoot();
+    $compiler = new FoundationReleaseCompiler();
+    $active = new ActiveGeneration();
+
+    try {
+        foundationReleaseInfrastructureGeneration($root, 'draining');
+        foundationReleaseInfrastructureGeneration($root, 'active');
+        $active->activate($root, 'active');
+        $lease = ReleaseGenerationLease::acquireShared($root, 'draining');
+
+        try {
+            expect(fn() => $compiler->clear($root))->toThrow(RuntimeException::class, 'is in use')
+                ->and($active->current($root)['generation'])->toBe('active')
+                ->and(is_dir($root . '/generations/draining'))->toBeTrue()
+                ->and(is_dir($root . '/generations/active'))->toBeTrue();
+
+            $other = ReleaseGenerationLease::tryExclusive($root, 'active');
+            \PHPUnit\Framework\Assert::assertInstanceOf(ReleaseGenerationLease::class, $other);
+            $other->release();
+        } finally {
+            $lease->release();
+        }
+
+        expect($compiler->clear($root))->toBeTrue()
+            ->and($active->exists($root))->toBeFalse()
+            ->and(is_dir($root . '/generations'))->toBeFalse();
+    } finally {
+        foundationReleaseInfrastructureRemove($root);
+    }
+});
+
 it('reports and clears active release generations through build-plane APIs', function (): void {
     $root = foundationReleaseInfrastructureRoot();
     $compiler = new FoundationReleaseCompiler();
@@ -171,7 +313,7 @@ it('reports and clears active release generations through build-plane APIs', fun
     try {
         $manifestPath = foundationReleaseInfrastructureGeneration($root, 'reportable');
         $active->activate($root, 'reportable');
-        $expectedSha256 = hash_file('sha256', $manifestPath);
+        $expectedSha256 = hash_file('sha256', ProbeInput::path($manifestPath));
         if (!is_string($expectedSha256)) {
             throw new RuntimeException('Unable to hash release fixture.');
         }
@@ -230,6 +372,7 @@ function foundationReleaseInfrastructureManifest(string $generation): array
 
 /**
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function foundationReleaseInfrastructureGeneration(string $root, string $generation): string
 {

@@ -32,6 +32,7 @@ final readonly class OAuthAuthorizationController
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function authorization(Request $request): Response
     {
@@ -58,6 +59,7 @@ final readonly class OAuthAuthorizationController
     /**
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function approveWithProtocolError(
         AuthorizationRequest $request,
@@ -76,6 +78,7 @@ final readonly class OAuthAuthorizationController
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function authorizationApprove(AuthorizationRequest $request): Response
     {
@@ -110,6 +113,7 @@ final readonly class OAuthAuthorizationController
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     private function authorizationGet(Request $request, AuthorizationRequest $authorization): Response
     {

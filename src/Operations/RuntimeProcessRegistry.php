@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Operations;
 
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\UID\Id;
+use Infocyph\UID\UUID;
 
 /**
  * Application-facing runtime process registry and heartbeat lifecycle.
@@ -71,6 +73,7 @@ final readonly class RuntimeProcessRegistry
      * @return array{id:string,kind:string,name:string,pid:int,started_at:string,heartbeat_at:string,host:string,running:true}
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     public function register(string $kind, string $name): array
     {
@@ -95,6 +98,7 @@ final readonly class RuntimeProcessRegistry
 
     /**
      * @param array<int|string, mixed> $record
+     * @throws \InvalidArgumentException
      * @throws \RuntimeException
      */
     public function unregister(array $record): void
@@ -102,6 +106,9 @@ final readonly class RuntimeProcessRegistry
         $id = $record['id'] ?? null;
         if (!is_string($id) || $id === '') {
             return;
+        }
+        if (!UUID::isValid($id) || $id[14] !== '7' || strtolower($id) !== $id) {
+            throw new \InvalidArgumentException('Runtime process record ID must be a canonical UUIDv7.');
         }
         $path = $this->directory() . DIRECTORY_SEPARATOR . $id . '.json';
         if (is_file($path) && !unlink($path)) {
@@ -150,7 +157,7 @@ final readonly class RuntimeProcessRegistry
             ? $configured
             : 'storage/framework/runtime';
 
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $configured) === 1
+        return PathManager::isAbsolute($configured)
             ? rtrim($configured, DIRECTORY_SEPARATOR)
             : $this->application->basePath(trim($configured, DIRECTORY_SEPARATOR));
     }
@@ -201,9 +208,13 @@ final readonly class RuntimeProcessRegistry
         $heartbeatAt = $record['heartbeat_at'] ?? null;
         $host = $record['host'] ?? null;
         if (!is_string($id)
+            || !UUID::isValid($id)
+            || $id[14] !== '7'
+            || strtolower($id) !== $id
             || !is_string($kind)
             || !is_string($name)
             || !is_int($pid)
+            || $pid < 1
             || !is_string($startedAt)
             || !is_string($heartbeatAt)
             || !is_string($host)
@@ -225,6 +236,9 @@ final readonly class RuntimeProcessRegistry
     /** @return array{id:string,kind:string,name:string,pid:int,started_at:string,heartbeat_at:string,host:string}|null */
     private function read(string $path): ?array
     {
+        if (is_link($path) || !is_file($path)) {
+            return null;
+        }
         $contents = file_get_contents($path);
         if (!is_string($contents)) {
             return null;
@@ -236,7 +250,9 @@ final readonly class RuntimeProcessRegistry
             return null;
         }
 
-        return is_array($record) ? $this->normalizeRecord($record) : null;
+        $normalized = is_array($record) ? $this->normalizeRecord($record) : null;
+
+        return $normalized !== null && basename($path) === $normalized['id'] . '.json' ? $normalized : null;
     }
 
     /**
@@ -252,11 +268,11 @@ final readonly class RuntimeProcessRegistry
         $path = $directory . DIRECTORY_SEPARATOR . $record['id'] . '.json';
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
         $payload = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
-        if (file_put_contents($temporary, $payload, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to stage runtime process record "%s".', $temporary));
-        }
 
         try {
+            if (file_put_contents($temporary, $payload, LOCK_EX) !== strlen($payload)) {
+                throw new \RuntimeException(sprintf('Unable to stage runtime process record "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate runtime process record "%s".', $path));
             }

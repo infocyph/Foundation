@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Config;
 
+use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig;
 use Infocyph\Foundation\Auth\Driver\AuthCacheDriver;
 use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
 use Infocyph\Foundation\Auth\Driver\AuthNotificationDriver;
@@ -16,6 +17,9 @@ use Infocyph\Foundation\Config\Internal\CacheTopologyValidator;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 use Infocyph\Foundation\Config\Internal\TokenSecretConfigValidator;
 use Infocyph\Foundation\Config\Internal\WebAuthnConfigValidator;
+use Infocyph\Foundation\Database\DatabaseConnectionResolver;
+use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class ConfigValidator
 {
@@ -25,6 +29,7 @@ final readonly class ConfigValidator
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function validate(): ConfigValidationResult
     {
@@ -35,39 +40,11 @@ final readonly class ConfigValidator
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function validateForProduction(): ConfigValidationResult
     {
         return $this->runChecks(true);
-    }
-
-    private function databaseDefault(): ?string
-    {
-        $configured = $this->config->get('database.default');
-        if (is_string($configured) && $configured !== '') {
-            return $configured;
-        }
-
-        $connections = $this->config->get('database.connections', []);
-        if (!is_array($connections) || $connections === []) {
-            return null;
-        }
-
-        $first = array_key_first($connections);
-
-        return is_string($first) && $first !== '' ? $first : null;
-    }
-
-    private function isNonNegativeInteger(mixed $value): bool
-    {
-        return (is_int($value) && $value >= 0)
-            || (is_string($value) && preg_match('/^(?:0|[1-9]\d*)$/D', $value) === 1);
-    }
-
-    private function isPositiveInteger(mixed $value): bool
-    {
-        return (is_int($value) && $value > 0)
-            || (is_string($value) && preg_match('/^[1-9]\d*$/D', $value) === 1);
     }
 
     /** @return array<string,mixed>|null */
@@ -86,20 +63,14 @@ final readonly class ConfigValidator
             return null;
         }
 
-        $normalized = [];
-        foreach ($profile as $key => $value) {
-            if (is_string($key)) {
-                $normalized[$key] = $value;
-            }
-        }
-
-        return $normalized;
+        return ValueNormalizer::associativeArray($profile);
     }
 
     /**
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     private function runChecks(bool $assumeProduction): ConfigValidationResult
     {
@@ -113,23 +84,26 @@ final readonly class ConfigValidator
             return new ConfigValidationResult($issues);
         }
 
-        $this->validateDriver($issues, 'auth.drivers.cache', $this->stringConfig('auth.drivers.cache', 'array'), AuthCacheDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.mfa', $this->stringConfig('auth.drivers.mfa', 'simple'), AuthMfaDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.notifications', $this->stringConfig('auth.drivers.notifications', 'collect'), AuthNotificationDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.passkey', $this->stringConfig('auth.drivers.passkey', 'memory'), AuthPasskeyDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.passwords', $this->stringConfig('auth.drivers.passwords', 'native'), AuthPasswordDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.storage', $this->stringConfig('auth.drivers.storage', 'memory'), AuthStorageDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.tokens', $this->stringConfig('auth.drivers.tokens', 'simple'), AuthTokenDriver::class);
-        $issues = [...$issues, ...new OAuthConfigValidator($this->config)->validate($assumeProduction)];
+        $cacheDriver = $this->config->getString('auth.drivers.cache', 'array') ?? 'array';
+        $mfaDriver = $this->config->getString('auth.drivers.mfa', 'simple') ?? 'simple';
+        $notificationDriver = $this->config->getString('auth.drivers.notifications', 'collect') ?? 'collect';
+        $passkeyDriver = $this->config->getString('auth.drivers.passkey', 'memory') ?? 'memory';
+        $passwordDriver = $this->config->getString('auth.drivers.passwords', 'native') ?? 'native';
+        $storageDriver = $this->config->getString('auth.drivers.storage', 'memory') ?? 'memory';
+        $tokenDriver = $this->config->getString('auth.drivers.tokens', 'simple') ?? 'simple';
 
-        $storageDriver = $this->stringConfig('auth.drivers.storage', 'memory');
-        $cacheDriver = $this->stringConfig('auth.drivers.cache', 'array');
-        $notificationDriver = $this->stringConfig('auth.drivers.notifications', 'collect');
-        $passkeyDriver = $this->stringConfig('auth.drivers.passkey', 'memory');
-        $tokenDriver = $this->stringConfig('auth.drivers.tokens', 'simple');
+        $this->validateDriver($issues, 'auth.drivers.cache', $cacheDriver, AuthCacheDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.mfa', $mfaDriver, AuthMfaDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.notifications', $notificationDriver, AuthNotificationDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.passkey', $passkeyDriver, AuthPasskeyDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.passwords', $passwordDriver, AuthPasswordDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.storage', $storageDriver, AuthStorageDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.tokens', $tokenDriver, AuthTokenDriver::class);
+        $issues = [...$issues, ...new OAuthConfigValidator($this->config)->validate($assumeProduction)];
+        $this->validateLockoutPolicy($issues);
 
         if ($assumeProduction) {
-            $this->validateProductionDrivers($issues, $storageDriver);
+            $this->validateProductionDrivers($issues, $storageDriver, $tokenDriver, $mfaDriver, $notificationDriver, $passkeyDriver);
         }
 
         if ($tokenDriver === AuthTokenDriver::SECURITY->value) {
@@ -157,17 +131,10 @@ final readonly class ConfigValidator
         return new ConfigValidationResult($issues);
     }
 
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
-    }
-
     /** @param list<ConfigIssue> $issues */
     private function validateCacheStore(array &$issues): void
     {
-        $store = $this->stringConfig('cache.default', '');
+        $store = $this->config->getString('cache.default', '') ?? '';
 
         if ($store === '') {
             $issues[] = new ConfigIssue(
@@ -187,22 +154,8 @@ final readonly class ConfigValidator
             return;
         }
 
-        $scope = new SharedStateTopology($this->config)->cacheStoreScope($store);
-        if (!in_array($scope, [SharedStateTopology::HOST, SharedStateTopology::CLUSTER], true)) {
-            return;
-        }
-
-        $counter = $this->stringConfig('cache.default_counter', '');
-        if ($counter === '') {
-            $issues[] = new ConfigIssue(
-                'cache.default_counter must select an atomic counter when auth.drivers.cache uses shared state.',
-                'cache.default_counter',
-            );
-
-            return;
-        }
-
-        if (!$this->config->has('cache.counters.' . $counter)) {
+        $counter = $this->config->getString('cache.default_counter', '') ?? '';
+        if ($counter !== '' && !$this->config->has('cache.counters.' . $counter)) {
             $issues[] = new ConfigIssue(
                 sprintf('cache.counters.%s must exist when cache.default_counter is configured.', $counter),
                 'cache.counters.' . $counter,
@@ -213,8 +166,11 @@ final readonly class ConfigValidator
     /** @param list<ConfigIssue> $issues */
     private function validateDatabaseStorage(array &$issues): void
     {
-        $connectionName = $this->databaseDefault();
-        if ($connectionName === null) {
+        $resolver = new DatabaseConnectionResolver($this->config);
+
+        try {
+            $connectionName = $resolver->connectionName();
+        } catch (ConfigurationException) {
             $issues[] = new ConfigIssue(
                 'database.default must be configured when auth.drivers.storage uses database.',
                 'database.default',
@@ -223,8 +179,7 @@ final readonly class ConfigValidator
             return;
         }
 
-        $connection = $this->config->get('database.connections.' . $connectionName);
-        if (!is_array($connection) || $connection === []) {
+        if (($resolver->connections()[$connectionName] ?? []) === []) {
             $issues[] = new ConfigIssue(
                 sprintf('database.connections.%s must exist when auth.drivers.storage uses database.', $connectionName),
                 'database.connections.' . $connectionName,
@@ -246,6 +201,16 @@ final readonly class ConfigValidator
             sprintf('Invalid driver "%s" configured for %s.', $value, $key),
             $key,
         );
+    }
+
+    /** @param list<ConfigIssue> $issues */
+    private function validateLockoutPolicy(array &$issues): void
+    {
+        try {
+            LockoutConfig::configuredArguments($this->config);
+        } catch (\InvalidArgumentException $failure) {
+            $issues[] = new ConfigIssue($failure->getMessage(), 'auth.lockout');
+        }
     }
 
     /** @param list<ConfigIssue> $issues */
@@ -300,9 +265,15 @@ final readonly class ConfigValidator
     }
 
     /** @param list<ConfigIssue> $issues */
-    private function validateProductionDrivers(array &$issues, string $storageDriver): void
-    {
-        if ($this->stringConfig('auth.drivers.tokens', 'simple') === AuthTokenDriver::SIMPLE->value) {
+    private function validateProductionDrivers(
+        array &$issues,
+        string $storageDriver,
+        string $tokenDriver,
+        string $mfaDriver,
+        string $notificationDriver,
+        string $passkeyDriver,
+    ): void {
+        if ($tokenDriver === AuthTokenDriver::SIMPLE->value) {
             $issues[] = new ConfigIssue('auth.drivers.tokens uses simple.', 'auth.drivers.tokens');
         }
 
@@ -310,15 +281,15 @@ final readonly class ConfigValidator
             $issues[] = new ConfigIssue('auth.drivers.storage uses memory.', 'auth.drivers.storage');
         }
 
-        if ($this->stringConfig('auth.drivers.mfa', 'simple') === AuthMfaDriver::SIMPLE->value) {
+        if ($mfaDriver === AuthMfaDriver::SIMPLE->value) {
             $issues[] = new ConfigIssue('auth.drivers.mfa uses simple.', 'auth.drivers.mfa');
         }
 
-        if ($this->stringConfig('auth.drivers.notifications', 'collect') === AuthNotificationDriver::COLLECT->value) {
+        if ($notificationDriver === AuthNotificationDriver::COLLECT->value) {
             $issues[] = new ConfigIssue('auth.drivers.notifications uses collect.', 'auth.drivers.notifications');
         }
 
-        if ($this->stringConfig('auth.drivers.passkey', 'memory') === AuthPasskeyDriver::MEMORY->value) {
+        if ($passkeyDriver === AuthPasskeyDriver::MEMORY->value) {
             $issues[] = new ConfigIssue('auth.drivers.passkey uses memory.', 'auth.drivers.passkey');
         }
     }
@@ -352,7 +323,7 @@ final readonly class ConfigValidator
         }
 
         $maximumLifetime = $this->config->get('security.jwt.maximum_lifetime_seconds', 1209600);
-        if (!$this->isPositiveInteger($maximumLifetime)) {
+        if ((ValueNormalizer::unsignedInt($maximumLifetime) ?? 0) === 0) {
             $issues[] = new ConfigIssue(
                 'security.jwt.maximum_lifetime_seconds must be a positive integer.',
                 'security.jwt.maximum_lifetime_seconds',
@@ -360,7 +331,7 @@ final readonly class ConfigValidator
         }
 
         $leeway = $this->config->get('security.jwt.leeway_seconds', 0);
-        if (!$this->isNonNegativeInteger($leeway)) {
+        if (ValueNormalizer::unsignedInt($leeway) === null) {
             $issues[] = new ConfigIssue(
                 'security.jwt.leeway_seconds must be a non-negative integer.',
                 'security.jwt.leeway_seconds',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenRecord;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RememberTokenStoreInterface;
 
 final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore implements RememberTokenStoreInterface
@@ -29,22 +30,27 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
         return null;
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function markUsed(string $recordId, int $usedAt): void
+    public function markUsed(RememberTokenRecord $expected, int $usedAt, AccountProviderInterface $accounts): ?RememberTokenRecord
     {
-        $record = $this->find($recordId);
-
-        if ($record === null || $record->isRevoked()) {
-            return;
+        if (!$this->matchesAccount($expected, $accounts)) {
+            return null;
         }
 
-        $this->saveStored($record->withLastUsedAt($usedAt), $recordId);
-    }
+        $record = $this->find($expected->id);
+        if ($record === null || !$record->matchesCredential($expected) || $record->isRevoked()
+            || $record->rotatedAt !== null || $record->isExpiredAt($this->clock->now())
+            || $this->wasFamilyRevoked($record->familyId)
+        ) {
+            return null;
+        }
 
-    #[\Override]
-    public function revokeFamily(string $familyId): void
-    {
-        $this->revokeStoredFamily($familyId);
+        if ($record->lastUsedAt !== null && $usedAt <= $record->lastUsedAt) {
+            return $record;
+        }
+
+        return $this->records[$expected->id] = $record->withLastUsedAt($usedAt);
     }
 
     /**
@@ -59,39 +65,39 @@ final class InMemoryRememberTokenStore extends AbstractInMemoryFamilyTokenStore 
         }
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement): bool
+    public function rotateIfActive(RememberTokenRecord $current, RememberTokenRecord $replacement, ?AccountProviderInterface $accounts = null): bool
     {
-        return $this->rotateStoredIfActive($current, $replacement);
+        if ($accounts !== null && !$this->matchesAccount($current, $accounts)) {
+            return false;
+        }
+
+        $actual = $this->find($current->id);
+
+        return $actual !== null
+            && $actual->matchesCredential($current)
+            && $replacement->deviceId === $current->deviceId
+            && $this->rotateStoredIfActive($current, $replacement);
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(RememberTokenRecord $record): void
     {
-        $this->saveStored($record, $record->id);
+        $this->saveStored($record);
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function wasFamilyRevoked(string $familyId): bool
+    public function saveForAccount(RememberTokenRecord $record, AccountProviderInterface $accounts): bool
     {
-        return $this->wasStoredFamilyRevoked($familyId);
-    }
+        if (!$this->matchesAccount($record, $accounts)) {
+            return false;
+        }
 
-    #[\Override]
-    protected function familyId(object $record): string
-    {
-        return $record instanceof RememberTokenRecord ? $record->familyId : '';
-    }
+        $this->saveStored($record);
 
-    #[\Override]
-    protected function revokeRecord(object $record, int $revokedAt): object
-    {
-        return $record instanceof RememberTokenRecord ? $record->withRevokedAt($revokedAt) : $record;
-    }
-
-    #[\Override]
-    protected function rotateRecord(object $record, int $rotatedAt): object
-    {
-        return $record instanceof RememberTokenRecord ? $record->withRotatedAt($rotatedAt) : $record;
+        return true;
     }
 }

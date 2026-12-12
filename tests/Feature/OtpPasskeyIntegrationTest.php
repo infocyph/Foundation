@@ -63,6 +63,12 @@ function foundationCoseP256Coordinate(string $coordinate): string
     return str_pad($coordinate, 32, "\0", STR_PAD_LEFT);
 }
 
+/** @throws \RuntimeException */
+function foundationRequireEpochPasskeyChallenge(?\Infocyph\Foundation\Auth\Passkey\PasskeyChallenge $challenge): \Infocyph\Foundation\Auth\Passkey\PasskeyChallenge
+{
+    return $challenge ?? throw new RuntimeException('Expected an epoch-bound passkey challenge.');
+}
+
 it('encodes P-256 coordinates as fixed-width COSE bytes even with leading zeroes', function (): void {
     $short = str_repeat("\x01", 31);
     $padded = foundationCoseP256Coordinate($short);
@@ -135,6 +141,7 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
             [],
             time(),
         ));
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('owner', 'owner@example.test'));
         $service = $app->make(PasskeyServiceInterface::class);
         $challenge = $service->startAuthentication('owner');
         $clientData = json_encode([
@@ -165,6 +172,7 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
         $services = $app->make(\Infocyph\Foundation\Auth\AuthServices::class);
         $outcome = $services->passkeys()->finishAuthentication($result);
         expect($outcome->successful())->toBeTrue()
+            ->and($outcome->verification?->securityEpoch)->toBe(1)
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1);
         $now = time();
         $session = new \Infocyph\Foundation\Auth\Authentication\Session\AuthSession(
@@ -175,10 +183,12 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
             $now,
             $now + 300,
             $now,
+            securityEpoch: 1,
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface::class)->create($session);
         $stepUp = $services->stepUp();
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'passkey']))->toBeTrue();
-        $stepUp->markSatisfied('owner', $session->id, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::PASSKEY);
+        $stepUp->markSatisfied($session, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::PASSKEY);
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'passkey']))->toBeFalse()
             ->and($stepUp->requiresStepUp($session, 'payment', ['method' => 'mfa']))->toBeTrue()
             ->and($stepUp->requiresStepUp(new \Infocyph\Foundation\Auth\Authentication\Session\AuthSession(
@@ -265,6 +275,38 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
         );
         expect($services->passkeys()->finishAuthentication($wrongRpResult)->successful())->toBeFalse()
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1);
+
+        // A discoverable assertion can be cryptographically valid for a record
+        // whose native handle belongs to a different Foundation account.
+        $accountOwner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $accountOwner->save(new \Infocyph\Foundation\Auth\Account\Account('foreign-owner', 'foreign@example.test'));
+        $foreignStore = new \Infocyph\Foundation\Auth\Support\InMemoryPasskeyCredentialStore();
+        $foreignStore->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential(
+            'foreign-record', 'foreign-owner', $credentialId, $serializer->serialize($record, 'json'), '', 0, [], time(),
+        ));
+        $foreignService = new OtpPasskeyService(
+            $app->make(Passkey::class),
+            $foreignStore,
+            $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface::class),
+            $app->make(\Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface::class),
+            $app->make(\Infocyph\Foundation\Auth\Contract\Clock\ClockInterface::class),
+        );
+        $discoverable = $foreignService->startAuthentication();
+        $foreignClient = json_encode([
+            'type' => 'webauthn.get', 'challenge' => $discoverable->challenge, 'origin' => 'https://foundation.test',
+        ], JSON_THROW_ON_ERROR);
+        $foreignData = hash('sha256', 'foundation.test', true) . "\x05" . pack('N', 2);
+        $foreignSignature = '';
+        \PHPUnit\Framework\Assert::assertTrue(openssl_sign($foreignData . hash('sha256', $foreignClient, true), $foreignSignature, $key, OPENSSL_ALGO_SHA256));
+        $wrongRpPayload['response']['authenticatorData'] = foundationWebauthnBase64Url($foreignData);
+        $wrongRpPayload['response']['clientDataJSON'] = foundationWebauthnBase64Url($foreignClient);
+        $wrongRpPayload['response']['signature'] = foundationWebauthnBase64Url(foundationFixtureString($foreignSignature));
+        $foreignResult = $foreignService->finishAuthentication(new \Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult(
+            $discoverable->id, $credentialId, '', '', '', metadata: ['credential_json' => json_encode($wrongRpPayload, JSON_THROW_ON_ERROR)],
+        ));
+        expect($foreignResult->verified)->toBeFalse()
+            ->and($foreignResult->reason)->toBe('passkey_credential_owner_mismatch')
+            ->and($foreignStore->findByCredentialId($credentialId)?->revision)->toBe(0);
     });
 });
 
@@ -295,7 +337,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             . "\x22\x58\x20" . foundationCoseP256Coordinate(foundationFixtureString($details['ec']['y']));
         $credentialIdBytes = random_bytes(32);
         $credentialId = foundationWebauthnBase64Url($credentialIdBytes);
-        $registration = $services->passkeys()->startRegistration($account->id())->challenge;
+        $registration = $services->passkeys()->startRegistration($account)->challenge;
         if (!$registration instanceof \Infocyph\Foundation\Auth\Passkey\PasskeyChallenge) {
             throw new RuntimeException('Native WebAuthn registration ceremony was not issued.');
         }
@@ -336,8 +378,39 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             transports: ['internal'],
             metadata: ['credential_json' => $browserCredential],
         );
-        $registered = $services->passkeys()->finishRegistration($registrationResult);
         $store = $app->make(\Infocyph\Foundation\Auth\Passkey\PasskeyCredentialStoreInterface::class);
+        $owner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $owner->updatePasswordHash($account->id(), 'registration-reset');
+        expect($services->passkeys()->finishRegistration($registrationResult, $account)->successful())->toBeFalse()
+            ->and($store->findByCredentialId($credentialId))->toBeNull();
+        $account = $services->accountProvider()->findById($account->id());
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        expect(fn() => $services->passkeys()->finishRegistration($registrationResult, $account))->toThrow(RuntimeException::class);
+        expect($store->findByCredentialId($credentialId))->toBeNull();
+
+        // Rebuild only the browser client data for a fresh ceremony at the new
+        // account epoch. The authenticator and none-attested key remain valid.
+        $registration = $services->passkeys()->startRegistration($account)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($registration);
+        $clientData = json_encode([
+            'type' => 'webauthn.create',
+            'challenge' => $registration->challenge,
+            'origin' => 'https://foundation.test',
+            'crossOrigin' => false,
+        ], JSON_THROW_ON_ERROR);
+        $browserPayload = json_decode($browserCredential, true, flags: JSON_THROW_ON_ERROR);
+        \PHPUnit\Framework\Assert::assertIsArray($browserPayload);
+        \PHPUnit\Framework\Assert::assertIsArray($browserPayload['response'] ?? null);
+        $browserPayload['response']['clientDataJSON'] = foundationWebauthnBase64Url($clientData);
+        $registrationResult = new \Infocyph\Foundation\Auth\Passkey\PasskeyRegistrationResult(
+            challengeId: $registration->id,
+            accountId: $account->id(),
+            credentialId: $credentialId,
+            publicKey: '',
+            transports: ['internal'],
+            metadata: ['credential_json' => json_encode($browserPayload, JSON_THROW_ON_ERROR)],
+        );
+        $registered = $services->passkeys()->finishRegistration($registrationResult, $account);
         $saved = $store->findByCredentialId($credentialId);
         \PHPUnit\Framework\Assert::assertInstanceOf(\Infocyph\Foundation\Auth\Passkey\PasskeyCredential::class, $saved);
 
@@ -347,7 +420,7 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             ->and($saved->credentialId)->toBe($credentialId)
             ->and($saved->credentialRecordJson)->toBeString()->not->toBeEmpty()
             ->and($saved->revision)->toBe(0);
-        expect(fn() => $services->passkeys()->finishRegistration($registrationResult))
+        expect(fn() => $services->passkeys()->finishRegistration($registrationResult, $account))
             ->toThrow(RuntimeException::class);
 
         $authentication = $services->passkeys()->startAuthentication($account->id())->challenge;
@@ -394,5 +467,49 @@ it('registers an actual none-attested WebAuthn credential and signs its first as
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1)
             ->and($services->passkeys()->finishAuthentication($result)->successful())->toBeFalse()
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1);
+
+        // A valid native assertion for a ceremony begun before reset must fail,
+        // whereas a new ceremony for the same enrolled authenticator can succeed.
+        foreach (['stale', 'locked', 'fresh', 'discoverable'] as $scenario) {
+            $next = foundationRequireEpochPasskeyChallenge($services->passkeys()->startAuthentication($scenario === 'discoverable' ? null : $account->id())->challenge);
+            $nextClient = json_encode([
+                'type' => 'webauthn.get', 'challenge' => $next->challenge, 'origin' => 'https://foundation.test',
+            ], JSON_THROW_ON_ERROR);
+            $nextData = hash('sha256', 'foundation.test', true) . "\x05" . pack('N', $scenario === 'discoverable' ? 3 : 2);
+            $nextSignature = '';
+            if (!openssl_sign($nextData . hash('sha256', $nextClient, true), $nextSignature, $key, OPENSSL_ALGO_SHA256)) {
+                throw new RuntimeException('Unable to sign epoch-bound authenticator assertion.');
+            }
+            $nextAssertion = json_encode([
+                'id' => $credentialId, 'rawId' => $credentialId, 'type' => 'public-key',
+                'response' => [
+                    'authenticatorData' => foundationWebauthnBase64Url($nextData),
+                    'clientDataJSON' => foundationWebauthnBase64Url($nextClient),
+                    'signature' => foundationWebauthnBase64Url(foundationFixtureString($nextSignature)),
+                    'userHandle' => foundationWebauthnBase64Url(hash('sha3-256', "foundation:passkey:user:v1\0" . $account->id(), true)),
+                ],
+            ], JSON_THROW_ON_ERROR);
+            if ($scenario === 'stale') {
+                $owner->updatePasswordHash($account->id(), 'reset');
+            } elseif ($scenario === 'locked') {
+                $services->lockouts()->lock($account->id(), \Infocyph\Foundation\Auth\Contract\Storage\LockoutReason::ADMINISTRATIVE);
+            }
+            $nextResult = $services->passkeys()->finishAuthentication(new \Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult(
+                $next->id, $credentialId, '', '', '', metadata: ['credential_json' => $nextAssertion],
+            ));
+            $accepted = in_array($scenario, ['fresh', 'discoverable'], true);
+            $revision = match ($scenario) {
+                'fresh' => 2,
+                'discoverable' => 3,
+                default => 1,
+            };
+            expect($nextResult->successful())->toBe($accepted)
+                ->and($store->findByCredentialId($credentialId)?->revision)->toBe($revision);
+            if ($scenario === 'locked') {
+                $services->lockouts()->unlock($account->id());
+            } elseif ($accepted) {
+                expect($nextResult->verification?->securityEpoch)->toBe(3);
+            }
+        }
     });
 });

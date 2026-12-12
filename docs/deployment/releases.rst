@@ -78,7 +78,10 @@ Rolling activation
 Keep a previous generation available while existing processes
 finish their work. Each loaded generation holds a shared OS
 lease on an immutable runtime marker; a prune needs an exclusive
-non-blocking lease and skips in-use generations.
+non-blocking lease and skips in-use generations. Clearing the entire
+release root requires exclusive leases on every published generation;
+if any is in use, clear fails before changing the active pointer.
+Stop and drain runtime processes before clearing.
 
 For a multi-process deployment:
 

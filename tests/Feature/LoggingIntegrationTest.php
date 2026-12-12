@@ -36,7 +36,7 @@ it('writes structured records at the configured level and redacts nested secrets
         driver: 'file',
         minimumLevel: 'warning',
         path: $path,
-        redactedKeys: ['password', 'token'],
+        redactedKeys: ['PASSWORD', '', 'ToKeN'],
     );
 
     try {
@@ -44,7 +44,8 @@ it('writes structured records at the configured level and redacts nested secrets
         $logger->error('request failed', [
             'credentials' => [
                 'password' => 'do-not-write',
-                'access_token' => 'also-secret',
+                'access_TOKEN' => 'also-secret',
+                'label' => 'public',
             ],
             'exception' => new RuntimeException('exception-secret'),
         ]);
@@ -59,7 +60,8 @@ it('writes structured records at the configured level and redacts nested secrets
             ->and($record['level'])->toBe('error')
             ->and($record['context']['credentials'])->toBe([
                 'password' => '[REDACTED]',
-                'access_token' => '[REDACTED]',
+                'access_TOKEN' => '[REDACTED]',
+                'label' => 'public',
             ])
             ->and($record['context']['exception']['class'])->toBe(RuntimeException::class)
             ->and(json_encode($record, JSON_THROW_ON_ERROR))->not->toContain('do-not-write')
@@ -76,11 +78,45 @@ it('writes structured records at the configured level and redacts nested secrets
     }
 });
 
+it('preserves JSONL framing for multiline and control-character log input', function (): void {
+    $path = sys_get_temp_dir() . '/foundation-jsonl-' . bin2hex(random_bytes(6)) . '.log';
+    $logger = new JsonLogger('file', 'info', $path, ['cookie']);
+
+    try {
+        $message = "first\nsecond\rthird\t\0";
+        $logger->info($message, ['cookie' => 'synthetic-private-cookie', 'detail' => "line\nbreak"]);
+        $logger->info('next', ['id' => 2]);
+        $raw = file_get_contents($path);
+        \PHPUnit\Framework\Assert::assertIsString($raw);
+        expect(substr_count($raw, "\n"))->toBe(2)
+            ->and($raw)->not->toContain("\0")
+            ->not->toContain('synthetic-private-cookie');
+        $rows = explode("\n", rtrim($raw, "\n"));
+        expect($rows)->toHaveCount(2)
+            ->and(json_decode($rows[0], true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
+                'message' => $message,
+                'context' => ['cookie' => '[REDACTED]', 'detail' => "line\nbreak"],
+            ])
+            ->and(json_decode($rows[1], true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
+                'message' => 'next',
+                'context' => ['id' => 2],
+            ]);
+    } finally {
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+});
+
 it('uses an application supplied PSR logger at the HTTP reporting boundary', function (): void {
     $logger = new FoundationCollectingLogger();
     $provider = new class($logger) extends ServiceProvider {
         public function __construct(private readonly LoggerInterface $logger) {}
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         * @throws \InvalidArgumentException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -190,6 +226,23 @@ it('supports exception exclusions, sampling, and bounded repeated reporting', fu
     expect($logger->records)->toHaveCount(1);
 });
 
+it('saturates exception throttle counts at the configured limit', function (): void {
+    $logger = new FoundationCollectingLogger();
+    $reporter = new ExceptionReporter(logger: $logger, throttleSeconds: 60, throttleLimit: 2);
+    $context = ['exception' => new RuntimeException('repeat'), 'status' => 500];
+    for ($index = 0; $index < 10; ++$index) {
+        $reporter->report('error', $context);
+    }
+
+    $windows = new ReflectionProperty(ExceptionReporter::class, 'throttleWindows')->getValue($reporter);
+    expect($logger->records)->toHaveCount(2)
+        ->and(is_array($windows))->toBeTrue();
+    \PHPUnit\Framework\Assert::assertIsArray($windows);
+    $window = array_values($windows)[0] ?? null;
+    \PHPUnit\Framework\Assert::assertIsArray($window);
+    expect($window['count'] ?? null)->toBe(2);
+});
+
 it('reopens a rotated log before relinquishing the original descriptor', function (): void {
     $directory = sys_get_temp_dir() . '/foundation-log-rotation-' . bin2hex(random_bytes(6));
     mkdir($directory, 0775, true);
@@ -228,5 +281,33 @@ it('reopens a rotated log before relinquishing the original descriptor', functio
             unlink($path);
         }
         rmdir($directory);
+    }
+});
+
+it('tails long log lines across chunk boundaries without changing ordering or framing', function (): void {
+    $path = sys_get_temp_dir() . '/foundation-log-tail-' . bin2hex(random_bytes(6)) . '.log';
+    $long = str_repeat('x', 32769);
+    file_put_contents($path, "old\r\n" . $long . "\r\nlast\n");
+
+    try {
+        $tailer = new LogTailer();
+        expect($tailer->tail($path, 2))->toBe([$long, 'last'])
+            ->and($tailer->tail($path, 1))->toBe(['last'])
+            ->and($tailer->tail($path, 10))->toBe(['old', $long, 'last']);
+    } finally {
+        unlink($path);
+    }
+});
+
+it('refuses oversized log reads instead of returning a partial record', function (): void {
+    $path = sys_get_temp_dir() . '/foundation-log-tail-limit-' . bin2hex(random_bytes(6)) . '.log';
+    file_put_contents($path, str_repeat('x', 8 * 1024 * 1024 + 1) . "\nlast\n");
+
+    try {
+        $tailer = new LogTailer();
+        expect($tailer->tail($path, 1))->toBe(['last'])
+            ->and(fn() => $tailer->tail($path, 2))->toThrow(RuntimeException::class, 'maximum readable size');
+    } finally {
+        unlink($path);
     }
 });

@@ -19,6 +19,8 @@ final readonly class MfaChallenge
         public int $issuedAt,
         public int $expiresAt,
         public array $metadata = [],
+        public int $securityEpoch = 0,
+        public ?string $sessionBinding = null,
     ) {}
 
     /** @param array<string, mixed> $payload */
@@ -27,14 +29,20 @@ final readonly class MfaChallenge
         $id = $payload['id'] ?? null;
         $accountId = $payload['account_id'] ?? null;
         $purpose = $payload['purpose'] ?? null;
-        $issuedAt = $payload['issued_at'] ?? null;
-        $expiresAt = $payload['expires_at'] ?? null;
+        $issuedAt = ValueNormalizer::nullableInt($payload['issued_at'] ?? null);
+        $expiresAt = ValueNormalizer::nullableInt($payload['expires_at'] ?? null);
+        $securityEpoch = ValueNormalizer::nullableInt($payload['security_epoch'] ?? null);
+        $sessionBinding = $payload['session_binding'] ?? null;
+        if ($sessionBinding !== null && !is_string($sessionBinding)) {
+            return null;
+        }
         if (
             !is_string($id)
             || !is_string($accountId)
             || !is_string($purpose)
-            || !is_numeric($issuedAt)
-            || !is_numeric($expiresAt)
+            || $issuedAt === null || $issuedAt < 1
+            || $expiresAt === null || $expiresAt <= $issuedAt
+            || $securityEpoch === null || $securityEpoch < 1
         ) {
             return null;
         }
@@ -44,9 +52,11 @@ final readonly class MfaChallenge
             accountId: $accountId,
             factorId: is_string($payload['factor_id'] ?? null) ? $payload['factor_id'] : null,
             purpose: $purpose,
-            issuedAt: (int) $issuedAt,
-            expiresAt: (int) $expiresAt,
+            issuedAt: $issuedAt,
+            expiresAt: $expiresAt,
             metadata: ValueNormalizer::associativeArray($payload['metadata'] ?? null),
+            securityEpoch: $securityEpoch,
+            sessionBinding: $sessionBinding,
         );
     }
 
@@ -66,6 +76,8 @@ final readonly class MfaChallenge
             'issued_at' => $this->issuedAt,
             'expires_at' => $this->expiresAt,
             'metadata' => $this->metadata,
+            'security_epoch' => $this->securityEpoch,
+            'session_binding' => $this->sessionBinding,
         ];
     }
 }

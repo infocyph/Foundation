@@ -18,6 +18,15 @@ final readonly class AuthSecretResolver
         private ConfigRepository $config,
     ) {}
 
+    public static function isDevelopmentPlaceholder(#[\SensitiveParameter] string $secret): bool
+    {
+        return in_array($secret, [
+            'foundation-dev-secret',
+            'foundation-development-token-secret-change-me',
+            self::DEVELOPMENT_SECRET,
+        ], true);
+    }
+
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
@@ -48,7 +57,7 @@ final readonly class AuthSecretResolver
             ? $secret
             : self::DEVELOPMENT_SECRET;
 
-        if ($this->config->isProduction() && $this->isInvalidProductionSecret($resolved)) {
+        if ($this->config->isProduction() && self::isDevelopmentPlaceholder($resolved)) {
             throw new ConfigurationException(sprintf(
                 '%s must provide the authentication token secret in production.',
                 $environment,
@@ -79,14 +88,5 @@ final readonly class AuthSecretResolver
         throw new ConfigurationException(
             'Raw auth.token_secret values are not allowed; configure auth.token_secret_environment instead.',
         );
-    }
-
-    private function isInvalidProductionSecret(string $secret): bool
-    {
-        return in_array($secret, [
-            'foundation-dev-secret',
-            'foundation-development-token-secret-change-me',
-            self::DEVELOPMENT_SECRET,
-        ], true);
     }
 }

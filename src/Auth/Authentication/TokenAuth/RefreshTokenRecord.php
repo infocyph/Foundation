@@ -23,8 +23,22 @@ final readonly class RefreshTokenRecord extends AbstractFamilyTokenRecord
         ?int $rotatedAt = null,
         ?int $revokedAt = null,
         array $metadata = [],
+        int $securityEpoch = 0,
     ) {
-        parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata);
+        parent::__construct($id, $accountId, $familyId, $issuedAt, $expiresAt, $rotatedAt, $revokedAt, $metadata, $securityEpoch);
+    }
+
+    public function matchesCredential(self $other): bool
+    {
+        return $this->id === $other->id
+            && $this->accountId === $other->accountId
+            && $this->familyId === $other->familyId
+            && $this->securityEpoch === $other->securityEpoch
+            && $this->clientId === $other->clientId
+            && $this->deviceId === $other->deviceId
+            && hash_equals($this->tokenHash, $other->tokenHash)
+            && $this->issuedAt === $other->issuedAt
+            && $this->expiresAt === $other->expiresAt;
     }
 
     #[\Override]
@@ -42,6 +56,7 @@ final readonly class RefreshTokenRecord extends AbstractFamilyTokenRecord
             rotatedAt: $rotatedAt,
             revokedAt: $revokedAt,
             metadata: $this->metadata,
+            securityEpoch: $this->securityEpoch,
         );
     }
 }

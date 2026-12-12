@@ -33,7 +33,7 @@ use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Payload\PurposeToken;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
-use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordVerifier;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordHasher;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPurposeTokenFactory;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\OAuth\EpicryptOAuthJwkSetProvider;
@@ -192,7 +192,7 @@ $foundationPurposeToken = new EpicryptPurposeTokenFactory(
 $password = 'correct horse battery staple';
 $passwordHasher = new PasswordHasher();
 $passwordHash = $passwordHasher->hashPassword($password);
-$foundationPasswordVerifier = new EpicryptPasswordVerifier($passwordHasher);
+$foundationPasswordVerifier = new EpicryptPasswordHasher($passwordHasher);
 
 $signingPair = KeyPairGenerator::ec()->generate();
 $signingAlgorithm = AsymmetricJwtAlgorithm::ES256;
@@ -296,6 +296,9 @@ $directPatStore = new class implements PersonalAccessTokenStoreInterface {
         )), 0, $limit);
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[\Override]
     public function revoke(string $tokenId, string $subject, int $revokedAt): ?PersonalAccessTokenRecord
     {
@@ -315,6 +318,9 @@ $directPatStore = new class implements PersonalAccessTokenStoreInterface {
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     #[\Override]
     public function revokeAll(string $subject, int $revokedAt): int
     {
@@ -396,19 +402,29 @@ $patFactory = new DBLayerFactory(
 $patTables = new AuthTables();
 new MigrationRunner(
     $patFactory->connection(),
-    [new AuthPersonalAccessTokenSchema($patTables)],
+    [new \Infocyph\Foundation\Database\AuthSchema\AuthSchema($patTables), new AuthPersonalAccessTokenSchema($patTables)],
 )->run();
+$patServices = new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([DBLayerFactory::class => $patFactory]);
+$patStore = new DBLayerEpicryptPersonalAccessTokenStore($patServices, $patTables);
+$patAccounts = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore($patServices, $patTables);
+if (!$patAccounts->createIfAbsent(new \Infocyph\Foundation\Auth\Account\Account('benchmark-account', 'benchmark@example.test'))) {
+    throw new LogicException('Unable to seed benchmark PAT owner.');
+}
 $foundationPat = new PersonalAccessTokenManager(
     $signingKeys,
-    new DBLayerEpicryptPersonalAccessTokenStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $patFactory]), $patTables),
+    $patStore,
     $patPolicy,
     clock: $psrClock,
 );
-$foundationPatToken = $foundationPat->issue(
+$foundationPatIssue = $foundationPat->issue(
     'benchmark-account',
     'benchmark',
     ['benchmark.read'],
-)->token;
+);
+if (!$patStore->bindAccountEpoch($foundationPatIssue->record, 1, $patAccounts)) {
+    throw new LogicException('Unable to bind benchmark PAT owner.');
+}
+$foundationPatToken = $foundationPatIssue->token;
 
 $fileRoot = sys_get_temp_dir() . '/foundation-epicrypt-file-benchmark-' . bin2hex(random_bytes(5));
 mkdir($fileRoot, 0700, true);

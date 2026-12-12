@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Runtime;
 
+use Infocyph\Foundation\Release\ReleasePath;
+
 /**
  * Process-lifetime lease protecting an immutable release generation from pruning.
  *
@@ -48,9 +50,11 @@ final class ReleaseGenerationLease
 
     /**
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public static function initialize(string $generationDirectory): void
     {
+        $generationDirectory = ReleasePath::rejectLink(ReleasePath::root($generationDirectory));
         if (!is_dir($generationDirectory)) {
             throw new \RuntimeException(sprintf(
                 'Foundation release generation directory "%s" does not exist.',
@@ -58,7 +62,7 @@ final class ReleaseGenerationLease
             ));
         }
 
-        $path = rtrim($generationDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . self::MARKER;
+        $path = ReleasePath::rejectLink($generationDirectory . DIRECTORY_SEPARATOR . self::MARKER);
         if (file_put_contents($path, '', LOCK_EX) === false) {
             throw new \RuntimeException('Unable to create the Foundation runtime generation lease marker.');
         }
@@ -118,18 +122,17 @@ final class ReleaseGenerationLease
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private static function path(string $releaseRoot, string $generation): string
     {
         self::validateGeneration($generation);
 
-        return rtrim($releaseRoot, DIRECTORY_SEPARATOR)
-            . DIRECTORY_SEPARATOR
-            . 'generations'
-            . DIRECTORY_SEPARATOR
-            . $generation
-            . DIRECTORY_SEPARATOR
-            . self::MARKER;
+        $directory = ReleasePath::rejectLink(
+            ReleasePath::generationsDirectory(ReleasePath::root($releaseRoot)) . DIRECTORY_SEPARATOR . $generation,
+        );
+
+        return ReleasePath::rejectLink($directory . DIRECTORY_SEPARATOR . self::MARKER);
     }
 
     /**

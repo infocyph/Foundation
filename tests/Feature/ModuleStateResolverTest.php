@@ -13,7 +13,7 @@ it('separates direct module ownership from transitive package availability', fun
     $basePath = moduleStateBasePath('ownership');
 
     try {
-        moduleStateWriteComposer($basePath, ['infocyph/dblayer' => '^6.1.4']);
+        moduleStateWriteComposer($basePath, ['infocyph/dblayer' => '^6.4']);
         $directApp = Foundation::cli([
             'base_path' => $basePath,
             '_config_cache' => false,
@@ -84,7 +84,7 @@ it('rejects direct root constraints that can fall below the supported module flo
         ->and($database['installed'])->toBeFalse()
         ->and($database['ready'])->toBeFalse()
         ->and(implode(' ', $database['blockers']))
-        ->toContain('outside the supported module range ^6.1');
+        ->toContain('outside the supported module range ^6.4');
     } finally {
         moduleStateRemoveDirectory($basePath);
     }
@@ -187,7 +187,7 @@ it('reports unknown Composer ownership instead of silently treating packages as 
 
 it('separates effective configuration publication and explicit activation state', function (): void {
     $basePath = moduleStateBasePath('activation');
-    moduleStateWriteComposer($basePath, ['infocyph/dblayer' => '^6.1.4']);
+    moduleStateWriteComposer($basePath, ['infocyph/dblayer' => '^6.4']);
 
     try {
         $inferredApp = Foundation::cli([
@@ -232,7 +232,7 @@ it('keeps core auth ready while tracking OTP and passkey feature state independe
     $basePath = moduleStateBasePath('auth-features');
 
     try {
-        moduleStateWriteComposer($basePath, ['infocyph/otp' => '^7.0.1']);
+        moduleStateWriteComposer($basePath, ['infocyph/otp' => '^7.1']);
         $otpApp = Foundation::cli([
             'base_path' => $basePath,
             '_config_cache' => false,
@@ -258,8 +258,8 @@ it('keeps core auth ready while tracking OTP and passkey feature state independe
             ->and($otp['features']['passkey']['installed'] ?? null)->toBeFalse();
 
         moduleStateWriteComposer($basePath, [
-            'infocyph/otp' => '^7.0.1',
-            'web-auth/webauthn-lib' => '^5.3.12',
+            'infocyph/otp' => '^7.1',
+            'web-auth/webauthn-lib' => '^5.3.18',
         ]);
         $passkeyApp = Foundation::cli([
             'base_path' => $basePath,
@@ -288,7 +288,7 @@ it('keeps core auth ready while tracking OTP and passkey feature state independe
 
 it('reports optional integrations separately from managed module ownership', function (): void {
     $basePath = moduleStateBasePath('optional-integrations');
-    moduleStateWriteComposer($basePath, ['infocyph/talkingbytes' => '^2.3.1']);
+    moduleStateWriteComposer($basePath, ['infocyph/talkingbytes' => '^2.4']);
 
     try {
         $application = Foundation::cli([
@@ -314,7 +314,7 @@ it('reports optional integrations separately from managed module ownership', fun
 
 it('keeps ordinary Omnibus messaging portable without PCNTL or POSIX requirements', function (): void {
     $basePath = moduleStateBasePath('portable-messaging');
-    moduleStateWriteComposer($basePath, ['infocyph/omnibus' => '^3.0.3']);
+    moduleStateWriteComposer($basePath, ['infocyph/omnibus' => '^4.1']);
 
     try {
         $application = Foundation::cli([
@@ -355,8 +355,8 @@ it('keeps ordinary Omnibus messaging portable without PCNTL or POSIX requirement
 it('evaluates conditional specialist module dependencies against explicit topology', function (): void {
     $basePath = moduleStateBasePath('dependencies');
     moduleStateWriteComposer($basePath, [
-        'infocyph/omnibus' => '^3.0.3',
-        'infocyph/dblayer' => '^6.1.4',
+        'infocyph/omnibus' => '^4.1',
+        'infocyph/dblayer' => '^6.4',
     ]);
 
     try {
@@ -397,7 +397,7 @@ it('evaluates conditional specialist module dependencies against explicit topolo
 
 it('evaluates selected auth feature dependencies against core capabilities', function (): void {
     $basePath = moduleStateBasePath('core-dependencies');
-    moduleStateWriteComposer($basePath, ['infocyph/otp' => '^7.0.1']);
+    moduleStateWriteComposer($basePath, ['infocyph/otp' => '^7.1']);
 
     try {
         $blockedApp = Foundation::cli([
@@ -439,7 +439,7 @@ it('evaluates selected auth feature dependencies against core capabilities', fun
 
 it('reports runtime platform readiness and hard-blocks missing required extensions', function (): void {
     $basePath = moduleStateBasePath('platform');
-    moduleStateWriteComposer($basePath, ['infocyph/dblayer' => '^6.1.4']);
+    moduleStateWriteComposer($basePath, ['infocyph/dblayer' => '^6.4']);
 
     try {
         $application = Foundation::cli([
@@ -498,7 +498,7 @@ it('keeps specialist catalog package floors aligned with the tested dependency s
     }
 
     \PHPUnit\Framework\Assert::assertIsArray(($composer['require'] ?? null));
-    expect($composer['require']['infocyph/cachelayer'] ?? null)->toBe('^4.0.3');
+    expect($composer['require']['infocyph/cachelayer'] ?? null)->toBe('^4.2');
 });
 
 /** @phpstan-import-type ModuleState from ModuleStateResolver */
@@ -559,3 +559,19 @@ function moduleStateRemoveDirectory(string $directory): void
     }
     rmdir($directory);
 }
+
+it('reports malformed Composer requirement maps as unknown ownership', function (string $manifest): void {
+    $basePath = moduleStateBasePath('malformed-root');
+
+    try {
+        file_put_contents($basePath . '/composer.json', $manifest);
+        $app = Foundation::cli(['base_path' => $basePath, '_config_cache' => false]);
+        $ownership = new ModuleStateResolver($app, new ModuleCatalog())->rootRequirements();
+
+        expect($ownership['known'])->toBeFalse()
+            ->and($ownership['requirements'])->toBe([])
+            ->and($ownership['error'])->toContain('composer.json is invalid');
+    } finally {
+        moduleStateRemoveDirectory($basePath);
+    }
+})->with(['[]', '{"require":null}', '{"require":["^6.4"]}', '{"require":{"infocyph/dblayer":false}}']);

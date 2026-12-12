@@ -18,6 +18,8 @@ abstract readonly class AbstractConsumableRequest
         public array $context = [],
     ) {}
 
+    abstract public function withConsumedAt(int $consumedAt): self;
+
     public function isConsumed(): bool
     {
         return $this->consumedAt !== null;

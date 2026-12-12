@@ -26,11 +26,36 @@ final readonly class PasskeyCredential
         public int $revision = 0,
     ) {}
 
+    public function hasValidState(): bool
+    {
+        return $this->id !== '' && $this->accountId !== '' && $this->credentialId !== ''
+            && $this->signCount >= 0 && $this->revision >= 0 && $this->createdAt >= 0
+            && ($this->lastUsedAt === null || $this->lastUsedAt >= 0)
+            && ($this->revokedAt === null || $this->revokedAt >= 0);
+    }
+
     public function isRevoked(): bool
     {
         return $this->revokedAt !== null;
     }
 
+    public function isSuccessorOf(self $expected): bool
+    {
+        return $this->hasValidState() && !$expected->isRevoked() && $this->matchesIdentity($expected)
+            && $expected->revision >= 0 && $expected->revision < PHP_INT_MAX
+            && $this->revision === $expected->revision + 1;
+    }
+
+    public function matchesIdentity(self $other): bool
+    {
+        return $this->id === $other->id
+            && $this->accountId === $other->accountId
+            && $this->credentialId === $other->credentialId
+            && $this->publicKey === $other->publicKey
+            && $this->createdAt === $other->createdAt;
+    }
+
+    /** @throws \OverflowException */
     public function revokedAt(int $timestamp): self
     {
         return new self(
@@ -45,10 +70,11 @@ final readonly class PasskeyCredential
             lastUsedAt: $this->lastUsedAt,
             revokedAt: $timestamp,
             metadata: $this->metadata,
-            revision: $this->revision + 1,
+            revision: $this->nextRevision(),
         );
     }
 
+    /** @throws \OverflowException */
     public function used(int $signCount, int $timestamp): self
     {
         return new self(
@@ -63,12 +89,13 @@ final readonly class PasskeyCredential
             lastUsedAt: $timestamp,
             revokedAt: $this->revokedAt,
             metadata: $this->metadata,
-            revision: $this->revision + 1,
+            revision: $this->nextRevision(),
         );
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     public function withCredentialRecord(
         string $credentialRecordJson,
@@ -91,7 +118,17 @@ final readonly class PasskeyCredential
             lastUsedAt: $timestamp,
             revokedAt: $this->revokedAt,
             metadata: $this->metadata,
-            revision: $this->revision + 1,
+            revision: $this->nextRevision(),
         );
+    }
+
+    /** @throws \OverflowException */
+    private function nextRevision(): int
+    {
+        if ($this->revision < 0 || $this->revision === PHP_INT_MAX) {
+            throw new \OverflowException('Passkey credential revision cannot be advanced.');
+        }
+
+        return $this->revision + 1;
     }
 }

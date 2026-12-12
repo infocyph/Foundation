@@ -21,6 +21,9 @@ final class JsonLogger extends AbstractLogger
         LogLevel::EMERGENCY => 7,
     ];
 
+    /** @var list<string> */
+    private readonly array $redactedKeys;
+
     /**
      * @param list<string> $redactedKeys
      * @throws \InvalidArgumentException
@@ -29,7 +32,7 @@ final class JsonLogger extends AbstractLogger
         private readonly string $driver,
         private readonly string $minimumLevel,
         private readonly ?string $path = null,
-        private readonly array $redactedKeys = [],
+        array $redactedKeys = [],
         private readonly bool $includeExceptionMessage = false,
         private readonly bool $includeExceptionTrace = false,
     ) {
@@ -42,6 +45,14 @@ final class JsonLogger extends AbstractLogger
         if ($driver === 'file' && ($path === null || $path === '')) {
             throw new \InvalidArgumentException('The file logger requires a non-empty path.');
         }
+
+        $normalized = [];
+        foreach ($redactedKeys as $key) {
+            if ($key !== '') {
+                $normalized[] = strtolower($key);
+            }
+        }
+        $this->redactedKeys = $normalized;
     }
 
     /**
@@ -79,7 +90,7 @@ final class JsonLogger extends AbstractLogger
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Unable to create log directory "%s".', $directory));
         }
-        if (file_put_contents($path, $line, FILE_APPEND | LOCK_EX) === false) {
+        if (file_put_contents($path, $line, FILE_APPEND | LOCK_EX) !== strlen($line)) {
             throw new \RuntimeException(sprintf('Unable to append log file "%s".', $path));
         }
     }
@@ -95,13 +106,13 @@ final class JsonLogger extends AbstractLogger
 
     private function isSensitive(string $key): bool
     {
+        if ($this->redactedKeys === []) {
+            return false;
+        }
+
         $key = strtolower($key);
 
-        return array_any(
-            $this->redactedKeys,
-            static fn(string $sensitive): bool => $sensitive !== ''
-                && str_contains($key, strtolower($sensitive)),
-        );
+        return array_any($this->redactedKeys, static fn(string $sensitive): bool => str_contains($key, $sensitive));
     }
 
     private function normalize(mixed $value, int $depth = 0, ?string $key = null): mixed

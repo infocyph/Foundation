@@ -20,15 +20,14 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $clientId): ?OAuthClient
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE client_id = ?', $this->table('oauthClients')),
-            $this->mapClient(...),
-            [$clientId],
-        );
+        $row = $this->query('oauthClients')->where('client_id', '=', $clientId)->first();
+
+        return $row !== null && ($row['client_id'] ?? null) === $clientId ? $this->mapClient($row) : null;
     }
 
     /**
@@ -37,6 +36,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function list(int $limit = 100): array
@@ -45,11 +45,11 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
             throw new \InvalidArgumentException('OAuth client list limit must be between 1 and 500.');
         }
 
-        $rows = $this->all(sprintf(
-            'SELECT * FROM %s ORDER BY created_at DESC, client_id ASC LIMIT %d',
-            $this->table('oauthClients'),
-            $limit,
-        ));
+        $rows = $this->query('oauthClients')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('client_id', 'asc')
+            ->limit($limit)
+            ->get();
 
         return array_map($this->mapClient(...), $rows);
     }
@@ -59,19 +59,29 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function redirectUris(string $clientId): array
     {
-        $rows = $this->all(
-            sprintf('SELECT redirect_uri FROM %s WHERE client_id = ? ORDER BY id ASC', $this->table('oauthRedirectUris')),
-            [$clientId],
-        );
+        $rows = $this->query('oauthRedirectUris')
+            ->addSelectAs('client_id', 'client_id')
+            ->addSelectAs('redirect_uri', 'redirect_uri')
+            ->where('client_id', '=', $clientId)
+            ->orderBy('id', 'asc')
+            ->get();
+        $values = [];
+        foreach ($rows as $row) {
+            if (($row['client_id'] ?? null) !== $clientId) {
+                continue;
+            }
+            $value = $this->stringOrNull($row['redirect_uri'] ?? null);
+            if ($value !== null && $value !== '0') {
+                $values[] = $value;
+            }
+        }
 
-        return array_values(array_filter(array_map(
-            fn(array $row): ?string => $this->stringOrNull($row['redirect_uri'] ?? null),
-            $rows,
-        )));
+        return $values;
     }
 
     /**
@@ -81,12 +91,19 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function register(OAuthClient $client, array $redirectUris, array $scopes): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($client, $redirectUris, $scopes): void {
-            $connection->table($this->table('oauthClients'))->insert($this->clientRecord($client));
+            if (!$connection->table($this->table('oauthClients'))->insert($this->clientRecord($client))) {
+                throw new \RuntimeException('Required OAuth client was not inserted.');
+            }
+
             $this->insertRedirectUris($connection, $client->clientId, $redirectUris, $client->createdAt);
             $this->insertScopes($connection, $client->clientId, $scopes, $client->createdAt);
         });
@@ -97,14 +114,19 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function replaceRedirectUris(string $clientId, array $redirectUris, int $createdAt): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($clientId, $redirectUris, $createdAt): void {
+            $this->assertClientIdentity($connection, $clientId);
             $connection->table($this->table('oauthRedirectUris'))->where('client_id', '=', $clientId)->delete();
             $this->insertRedirectUris($connection, $clientId, $redirectUris, $createdAt);
-        });
+        }, 3);
     }
 
     /**
@@ -112,27 +134,44 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function replaceScopes(string $clientId, array $scopes, int $createdAt): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($clientId, $scopes, $createdAt): void {
+            $this->assertClientIdentity($connection, $clientId);
             $connection->table($this->table('oauthClientScopes'))->where('client_id', '=', $clientId)->delete();
             $this->insertScopes($connection, $clientId, $scopes, $createdAt);
-        });
+        }, 3);
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     */
+    /** @throws \Throwable */
     #[\Override]
-    public function save(OAuthClient $client): void
+    public function replaceSecretHash(OAuthClient $expected, #[\SensitiveParameter] string $hash, int $updatedAt): bool
     {
-        $this->upsertRecord('oauthClients', 'client_id', $this->clientRecord($client));
+        return $this->connection()->transaction(function (Connection $connection) use ($expected, $hash, $updatedAt): bool {
+            $row = $this->lockedClient($connection, $expected->clientId);
+            if ($row === null
+                || ($row['id'] ?? null) !== $expected->id
+                || $this->intOrNull($row['created_at'] ?? null) !== $expected->createdAt
+                || ($row['secret_hash'] ?? null) !== $expected->secretHash
+                || $expected->secretHash === null
+                || ($row['auth_method'] ?? null) !== $expected->authenticationMethod->value
+                || !$this->truthy($row['enabled'] ?? false)
+                || ($row['disabled_at'] ?? null) !== null
+            ) {
+                return false;
+            }
+
+            $connection->table($this->table('oauthClients'))->where('client_id', '=', $expected->clientId)
+                ->update(['secret_hash' => $hash, 'updated_at' => $updatedAt]);
+
+            return true;
+        }, 3) === true;
     }
 
     /**
@@ -140,19 +179,53 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function scopes(string $clientId): array
     {
-        $rows = $this->all(
-            sprintf('SELECT scope FROM %s WHERE client_id = ? ORDER BY scope ASC', $this->table('oauthClientScopes')),
-            [$clientId],
-        );
+        $rows = $this->query('oauthClientScopes')
+            ->addSelectAs('client_id', 'client_id')
+            ->addSelectAs('scope', 'scope')
+            ->where('client_id', '=', $clientId)
+            ->orderBy('scope', 'asc')
+            ->get();
+        $values = [];
+        foreach ($rows as $row) {
+            if (($row['client_id'] ?? null) !== $clientId) {
+                continue;
+            }
+            $value = $this->stringOrNull($row['scope'] ?? null);
+            if ($value !== null) {
+                $values[] = $value;
+            }
+        }
 
-        return array_values(array_filter(array_map(
-            fn(array $row): ?string => $this->stringOrNull($row['scope'] ?? null),
-            $rows,
-        )));
+        return $values;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function setEnabled(string $clientId, bool $enabled, int $updatedAt): bool
+    {
+        return $this->connection()->transaction(function (Connection $connection) use ($clientId, $enabled, $updatedAt): bool {
+            if ($this->lockedClient($connection, $clientId) === null) {
+                return false;
+            }
+
+            $connection->table($this->table('oauthClients'))->where('client_id', '=', $clientId)
+                ->update(['enabled' => $enabled, 'disabled_at' => $enabled ? null : $updatedAt, 'updated_at' => $updatedAt]);
+
+            return true;
+        }, 3) === true;
+    }
+
+    /** @throws \Throwable */
+    private function assertClientIdentity(Connection $connection, string $clientId): void
+    {
+        if ($this->lockedClient($connection, $clientId) === null) {
+            throw new \RuntimeException('OAuth policy replacement requires an existing exact client identity.');
+        }
     }
 
     /** @return array<string, mixed> */
@@ -179,34 +252,71 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
 
     /**
      * @param list<string> $redirectUris
+     * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function insertRedirectUris(Connection $connection, string $clientId, array $redirectUris, int $createdAt): void
     {
+        if ($redirectUris === []) {
+            return;
+        }
+
+        $rows = [];
         foreach ($redirectUris as $uri) {
-            $connection->table($this->table('oauthRedirectUris'))->insert([
+            if (str_contains($clientId, "\0") || str_contains($uri, "\0")) {
+                throw new \InvalidArgumentException('OAuth redirect identity components must not contain NUL bytes.');
+            }
+
+            $rows[] = [
                 'id' => hash('sha3-256', "foundation.oauth.redirect-uri\0" . $clientId . "\0" . $uri),
                 'client_id' => $clientId,
                 'redirect_uri_hash' => hash('sha3-256', "foundation.oauth.redirect-uri-value\0" . $uri),
                 'redirect_uri' => $uri,
                 'created_at' => $createdAt,
-            ]);
+            ];
+        }
+
+        if (!$connection->table($this->table('oauthRedirectUris'))->insert($rows)) {
+            throw new \RuntimeException('OAuth redirect policy was not persisted.');
         }
     }
 
     /**
      * @param list<string> $scopes
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function insertScopes(Connection $connection, string $clientId, array $scopes, int $createdAt): void
     {
-        foreach ($scopes as $scope) {
-            $connection->table($this->table('oauthClientScopes'))->insert([
-                'client_id' => $clientId,
-                'scope' => $scope,
-                'created_at' => $createdAt,
-            ]);
+        if ($scopes === []) {
+            return;
         }
+
+        $rows = array_map(static fn(string $scope): array => [
+            'client_id' => $clientId,
+            'scope' => $scope,
+            'created_at' => $createdAt,
+        ], $scopes);
+
+        if (!$connection->table($this->table('oauthClientScopes'))->insert($rows)) {
+            throw new \RuntimeException('OAuth scope policy was not persisted.');
+        }
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     * @throws \Throwable
+     */
+    private function lockedClient(Connection $connection, string $clientId): ?array
+    {
+        $row = $connection->table($this->table('oauthClients'))->where('client_id', '=', $clientId)
+            ->lockForUpdate()
+            ->first();
+
+        return $row !== null && ($row['client_id'] ?? null) === $clientId ? $row : null;
     }
 
     /**
@@ -215,6 +325,9 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      */
     private function mapClient(array $row): OAuthClient
     {
+        if (!$this->validUnsignedFields($row, ['created_at', 'updated_at'], ['disabled_at'])) {
+            throw new \RuntimeException('Stored OAuth client timeline is malformed.');
+        }
         $type = OAuthClientType::tryFrom($this->string($row['client_type'] ?? ''));
         $method = OAuthClientAuthenticationMethod::tryFrom($this->string($row['auth_method'] ?? ''));
         if (!$type instanceof OAuthClientType || !$method instanceof OAuthClientAuthenticationMethod) {
@@ -222,7 +335,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
         }
 
         $grants = [];
-        foreach (DBLayerJson::decodeStringList($row['grants'] ?? null) as $value) {
+        foreach (DBLayerJson::requireStringList($row['grants'] ?? null) as $value) {
             $grant = OAuthGrantType::tryFrom($value);
             if (!$grant instanceof OAuthGrantType) {
                 throw new \RuntimeException('Stored OAuth client grant policy is invalid.');
@@ -237,7 +350,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
             authenticationMethod: $method,
             secretHash: $this->stringOrNull($row['secret_hash'] ?? null),
             grants: $grants,
-            audiences: DBLayerJson::decodeStringList($row['audiences'] ?? null),
+            audiences: DBLayerJson::requireStringList($row['audiences'] ?? null),
             enabled: $this->truthy($row['enabled'] ?? false),
             createdAt: $this->int($row['created_at'] ?? 0),
             updatedAt: $this->int($row['updated_at'] ?? 0),

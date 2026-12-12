@@ -168,6 +168,7 @@ final class AuthBench
             actorId: null,
             issuedAt: time(),
             expiresAt: time() + 300,
+            securityEpoch: $this->account->securityEpoch(),
         ))->token;
 
         if (!$this->services->tokens()->verifyAccessToken($token ?? '')->successful()) {
@@ -200,6 +201,9 @@ final class AuthBench
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @psalm-assert AuthServices $this->services
+     * @psalm-assert Account $this->account
+     * @throws \Throwable
      */
     public function setUpAuth(): void
     {
@@ -234,6 +238,7 @@ final class AuthBench
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     public function setUpAuthenticatedRequest(): void
     {
@@ -287,6 +292,7 @@ PHP);
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 300,
+            securityEpoch: $account->securityEpoch(),
         ))->token;
         $this->request = Request::fake(
             headers: [
@@ -307,16 +313,15 @@ PHP);
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function setUpAuthorization(): void
     {
         $this->setUpAuth();
-        if ($this->services === null || $this->account === null) {
-            throw new \LogicException('Native PHPBench setup must initialize the scenario before measurement.');
-        }
 
-        $permission = $this->services->permissions()->create('benchmark.read');
-        $this->services->permissions()->assignToAccount($this->account->id(), $permission->id);
+        $permissions = $this->services->permissions();
+        $permission = $permissions->create('benchmark.read');
+        $permissions->assignToAccount($this->account->id(), $permission->id);
     }
 
     /**
@@ -368,7 +373,7 @@ PHP);
                 throw new \LogicException('Native PHPBench setup must initialize the scenario before measurement.');
             }
 
-            $started = $this->services->passkeys()->startRegistration($this->account->id());
+            $started = $this->services->passkeys()->startRegistration($this->account);
             $challenge = $started->challenge;
             if (!$challenge instanceof PasskeyChallenge) {
                 throw new \LogicException('Passkey benchmark registration challenge was not created.');
@@ -379,7 +384,7 @@ PHP);
                 accountId: $this->account->id(),
                 credentialId: 'benchmark-credential',
                 publicKey: 'public-key',
-            ));
+            ), $this->account);
         });
     }
 
@@ -390,6 +395,7 @@ PHP);
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Throwable
      */
     public function setUpToken(): void
     {
@@ -409,6 +415,9 @@ PHP);
         if ($this->app === null) {
             throw new \LogicException('Auth benchmark application must be initialized before opening a scope.');
         }
-        $this->app->container()->withinScope('webrick.request', $operation);
+        $this->app->container()->withinScope('webrick.request', static function (\Infocyph\InterMix\DI\Container $container) use ($operation): void {
+            unset($container);
+            $operation();
+        });
     }
 }

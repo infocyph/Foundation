@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
 use Infocyph\CacheLayer\Cache\Lock\FileLockProvider;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\FoundationBuildContext;
@@ -15,6 +17,7 @@ use Infocyph\Foundation\Command\CommandIO;
 use Infocyph\Foundation\Command\CommandRegistry;
 use Infocyph\Foundation\Command\ExitCode;
 use Infocyph\Foundation\Command\OverlapMode;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\Runwire\Exception\RuntimeUnavailableException;
 use Infocyph\Runwire\Http\Enum\AdaptivePolicyMode;
@@ -22,6 +25,8 @@ use Infocyph\Runwire\Runtime\Enum\RuntimeDriver;
 use Infocyph\Runwire\Runtime\RuntimeEnvironmentProbe;
 use Infocyph\Runwire\Runtime\RuntimeSelector;
 use Infocyph\Runwire\RuntimeOptions;
+use LogicException;
+use RuntimeException;
 
 final class FoundationCliRuntimeIO implements CommandIO
 {
@@ -43,7 +48,7 @@ final class FoundationCliRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -98,7 +103,7 @@ final class FoundationCliRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -115,7 +120,7 @@ final class FoundationCliRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -241,7 +246,7 @@ final class FoundationCliThrowCommand implements CommandHandlerInterface
      * @throws \RuntimeException
      */
     #[\Override]
-    public function run(CommandContext $context): int
+    public function run(CommandContext $context): never
     {
         unset($context);
 
@@ -272,12 +277,13 @@ final readonly class FoundationCliOverlapCommand implements CommandHandlerInterf
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function run(CommandContext $context): int
     {
         unset($context);
-        file_put_contents($this->application->basePath('storage/cli-overlap-ran'), 'ran');
+        file_put_contents(ProbeInput::path($this->application->basePath('storage/cli-overlap-ran')), 'ran');
 
         return ExitCode::SUCCESS;
     }
@@ -419,6 +425,10 @@ it('parses descriptor and global options and preserves machine-readable command 
         $unknown = new FoundationCliRuntimeIO();
         expect($dispatcher->run(['infbyte', 'cli:probe', 'target', '--bogus'], $unknown))->toBe(ExitCode::INVALID_USAGE)
             ->and(implode("\n", $unknown->errors))->toContain('Unknown option "--bogus"');
+
+        $malformed = new FoundationCliRuntimeIO();
+        expect($dispatcher->run(['infbyte', 'cli:probe', 'target', '--help=invalid'], $malformed))->toBe(ExitCode::INVALID_USAGE)
+            ->and(implode("\n", $malformed->errors))->toContain('Flag option "--help" does not accept a value');
 
         $excess = new FoundationCliRuntimeIO();
         expect($dispatcher->run(['infbyte', 'cli:probe', 'first', 'second'], $excess))->toBe(ExitCode::INVALID_USAGE)
@@ -599,7 +609,7 @@ it('rejects malformed serving options before creating release artifacts', functi
     } finally {
         foundationCliRuntimeRemoveDirectory($project);
     }
-})->with(['--runtime=imaginary', '--protocol-policy=imaginary', '--workers=-1', '--workers=1.5', '--workers=1025', '--port=65536', '--host=']);
+})->with(['--runtime=imaginary', '--protocol-policy=imaginary', '--workers=-1', '--workers=1.5', '--workers=1025', '--workers=' . PHP_INT_MAX . '0', '--port=65536', '--host=']);
 
 /**
  * @throws \InvalidArgumentException

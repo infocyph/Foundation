@@ -20,12 +20,12 @@ function featureActivationContext(): array
     return [
         'root_known' => true,
         'root_requirements' => [
-            'infocyph/otp' => '^7.0.1',
-            'web-auth/webauthn-lib' => '^5.3.12',
+            'infocyph/otp' => '^7.1',
+            'web-auth/webauthn-lib' => '^5.3.18',
         ],
         'installed' => [
-            'infocyph/otp' => '7.0.1',
-            'web-auth/webauthn-lib' => '5.3.12',
+            'infocyph/otp' => '7.1',
+            'web-auth/webauthn-lib' => '5.3.18',
         ],
         'enabled' => [],
         'config' => [],
@@ -127,7 +127,7 @@ it('refuses to disable a dependency while an enabled feature still requires it',
         $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
 
         expect(fn() => $activation->applyFeatures('disable', ['data.database'], $context))
-            ->toThrow(RuntimeException::class, 'still depends on data.database')
+            ->toThrow(RuntimeException::class, 'Enable required feature data.database before execution.messaging.')
             ->and(file_get_contents($path . '/config/modules.php'))->toBe($original);
     } finally {
         featureActivationCleanup($path);
@@ -262,6 +262,24 @@ it('rejects an enabled feature removed from the authoritative on-disk snapshot',
         expect(fn() => $activation->applyFeatures('enable', ['security.passkey'], $context))
             ->toThrow(RuntimeException::class)
             ->and(file_get_contents($path . '/config/modules.php'))->toBe($original);
+    } finally {
+        featureActivationCleanup($path);
+    }
+});
+
+it('rejects dangling module activation configuration links without replacing them', function (): void {
+    $path = featureActivationBasePath();
+
+    try {
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $config = $path . '/config/modules.php';
+        $missing = $path . '/missing.php';
+        symlink($missing, $config);
+
+        expect(fn() => new ModuleActivationManager($app)->applyFeatures('enable', ['security.passkey'], featureActivationContext()))
+            ->toThrow(RuntimeException::class, 'Refusing to mutate symbolic-linked module activation config')
+            ->and(is_link($config))->toBeTrue()
+            ->and(file_exists($missing))->toBeFalse();
     } finally {
         featureActivationCleanup($path);
     }

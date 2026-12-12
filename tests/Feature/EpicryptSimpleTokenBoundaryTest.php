@@ -75,3 +75,14 @@ it('keeps Foundation simple tokens purpose context time and root-rotation isolat
         putenv($environment);
     }
 });
+
+it('adapts the injected auth clock to the native PSR clock without changing its epoch', function (): void {
+    $clock = new FrozenClock(1_700_000_000);
+    $adapter = new EpicryptClockAdapter($clock);
+
+    expect($adapter->now()->getTimestamp())->toBe(1_700_000_000)
+        ->and($adapter->now()->getOffset())->toBe(0);
+
+    $clock->advance(11);
+    expect($adapter->now()->getTimestamp())->toBe(1_700_000_011);
+});

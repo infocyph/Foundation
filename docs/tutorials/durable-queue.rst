@@ -6,7 +6,7 @@ Tutorial: operate a durable message queue
 Use this walkthrough when an application has work that must
 survive a web request, be retried after a transient failure,
 and be inspected operationally. It focuses on
-**Foundation 4 + Omnibus 3.0.3** integration without inventing
+**Foundation 4 + Omnibus 4.1** integration without inventing
 a second Foundation queue engine.
 
 A background queue needs more than a ``dispatch()`` call:
@@ -95,8 +95,7 @@ registration is structured like this:
            App\Jobs\GenerateReportJob::class =>
                App\Messaging\Handlers\GenerateReportHandler::class,
        ],
-       'handler_middleware' => [],
-       'job_middleware' => [
+       'handler_middleware' => [
            App\Jobs\Middleware\AuditJobMiddleware::class,
        ],
        'routes' => [
@@ -114,10 +113,10 @@ not a replacement for complete application messaging settings.
 The ``redis`` transport is also an example; the actual transport
 must be declared and reachable.
 
-If the selected message extends Foundation's application ``Job``
-contract, its ``job_middleware`` is entered inside Omnibus's
-more general handler middleware. Generic Omnibus messages do not
-automatically run Foundation job-specific middleware.
+Generated job middleware implements native Omnibus
+``HandlerMiddleware`` and can restrict application policy to messages
+implementing Foundation's ``Job`` marker. All middleware runs through
+the single native ordered pipeline.
 
 Step 3 — dispatch through the native bus
 ----------------------------------------
@@ -235,6 +234,28 @@ or third-party side effect might already have occurred before
 a worker was interrupted. Use operation identifiers and
 idempotency policy at the actual side-effect owner.
 A visibility timeout is not a transactional guarantee.
+
+For database-backed messaging, the application execution connection and
+Foundation's durable infrastructure connection are deliberately separate.
+Dispatch through the application bus is not automatically rolled back
+with an arbitrary application transaction.
+
+Use Omnibus's native ``AfterCommitDispatcher`` for work that should be
+published only after the application transaction commits. A rolled-back
+transaction must discard its pending callbacks; publication after commit
+is still a separate effect, not an atomic SQL outbox.
+
+When a SQL outbox relay must settle its outbox marker and enqueue work
+atomically, construct the native ``DBLayerTransport`` with the actual
+active DBLayer transaction connection, the configured
+``EnvelopeSerializer``, an Omnibus clock and the same configured message
+table. Lock the eligible outbox rows, enqueue the corresponding messages
+and mark those rows sent in that one transaction. A retry after rollback
+must see the unsent rows again; a retry after a confirmed commit must not
+publish them twice. An uncertain commit must be reconciled against
+durable records, not blindly replayed. Workers still need idempotent
+effect ownership because reservation and redelivery are not exactly-once
+delivery guarantees.
 
 Step 7 — coordinate generation changes
 ---------------------------------------

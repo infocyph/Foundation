@@ -19,6 +19,15 @@ final class FoundationDestructiveCommandMigration implements Migration
         return '20260825000300_create_foundation_destructive_probe';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -29,6 +38,15 @@ final class FoundationDestructiveCommandMigration implements Migration
         });
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -247,6 +265,44 @@ it('refuses migrate:refresh non-interactively without force and only rebuilds af
         foundationDestructiveCommandRemove($basePath);
     }
 });
+
+it('requires explicit authorization for migration rollback and preserves rows when denied', function (string $environment): void {
+    [$basePath, $databasePath, $dispatcher] = foundationDestructiveCommandFixture('rollback', $environment);
+
+    try {
+        foundationDestructiveCommandMigrate($dispatcher);
+        foundationDestructiveCommandInsertMarker($databasePath, 'rollback-marker');
+        $production = $environment === 'production';
+        $denied = new FoundationDestructiveCommandIO(interactiveMode: $production, confirmation: $production);
+        $message = $production
+            ? 'migrate:rollback is destructive in production; rerun with --force after explicit approval.'
+            : 'migrate:rollback requires --force in non-interactive mode.';
+        expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback'], $denied))
+            ->toBe(ExitCode::FAILURE)
+            ->and($denied->confirmations)->toBe(0)
+            ->and($denied->errors)->toContain($message)
+            ->and(foundationDestructiveCommandMarkerCount($databasePath))->toBe(1);
+
+        foreach ([
+            ['--batch=1', '--batches=1'],
+            ['--batches=' . PHP_INT_MAX . '0'],
+        ] as $invalidOptions) {
+            $invalid = new FoundationDestructiveCommandIO();
+            expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback', '--force', '-n', ...$invalidOptions], $invalid))
+                ->toBe(ExitCode::FAILURE)
+                ->and(foundationDestructiveCommandMarkerCount($databasePath))->toBe(1);
+        }
+
+        $forced = new FoundationDestructiveCommandIO();
+        expect(foundationDestructiveCommandRun($dispatcher, ['infbyte', 'migrate:rollback', '--force', '-n'], $forced))
+            ->toBe(ExitCode::SUCCESS)
+            ->and($forced->confirmations)->toBe(0)
+            ->and(foundationDestructiveCommandTableExists($databasePath, 'foundation_destructive_probe'))->toBeFalse();
+    } finally {
+        DB::purge();
+        foundationDestructiveCommandRemove($basePath);
+    }
+})->with(['testing', 'production']);
 
 it('requires force for destructive database commands in production even when confirmation would succeed', function (): void {
     [$basePath, $databasePath, $dispatcher] = foundationDestructiveCommandFixture('production', 'production');

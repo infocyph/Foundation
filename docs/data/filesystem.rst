@@ -85,17 +85,17 @@ configured Foundation ``Application $app``:
 
 .. code-block:: php
 
-   use Infocyph\Foundation\Filesystem\StorageRegistry;
+   use Infocyph\Pathwise\Storage\StorageContext;
 
-   $storage = $app->make(StorageRegistry::class);
+   $storage = $app->make(StorageContext::class);
 
-   $disk = $storage->disk('public');
+   $disk = $storage->filesystem('public');
    $disk->write('reports/today.txt', 'Ready');
 
    $contents = $disk->read('reports/today.txt');
    $logicalPath = $storage->path('reports/today.txt', 'public');
 
-``StorageRegistry::disk()`` returns a native
+``StorageContext::filesystem()`` returns a native
 Flysystem ``FilesystemOperator``. ``write()``
 and ``read()`` are native filesystem operations,
 not custom Foundation wrappers.
@@ -113,7 +113,7 @@ native normalized path and authorization policy.
 Step 4 — choose between logical and local paths
 -----------------------------------------------
 
-``StorageRegistry::path('reports/today.txt', 'public')``
+``StorageContext::path('reports/today.txt', 'public')``
 produces the logical disk-qualified identity.
 ``localPath()`` is for an eligible local disk
 when an actual on-disk path is needed.
@@ -157,7 +157,7 @@ file types. File extension and client MIME type
 alone cannot prove file safety. Validate actual
 content and size with the selected trust profile.
 
-Pathwise 4.2's strict untrusted-data profile
+Pathwise 4.3's strict untrusted-data profile
 requires bounded staging; it is not safe to
 read an arbitrary upload fully into process memory
 just to inspect it.
@@ -195,6 +195,18 @@ containment policy before creating a symlink.
 The Pathwise manager owns safe link validation,
 not a blind application shell command.
 
+The default ``filesystem.links`` mapping is
+``public/storage`` to ``storage/app/public``.
+Configuration maps are recursively overlaid;
+adding another mapping does not remove the default.
+When customizing both roots, ensure every inherited
+mapping stays within those roots. To replace the
+map using a later configuration layer, set
+``'links' => []`` in the preceding filesystem
+configuration layer, then supply the replacement
+map in the later layer. Do not bypass Pathwise
+containment to make an incompatible mapping work.
+
 Downloads can choose a configured disk,
 permitted roots, blocked extensions and
 bounded streaming/range policies. Do not
@@ -231,12 +243,35 @@ remote object-store authentication, network
 failure semantics or durability. Keep real
 backend acceptance separate from unit tests.
 
+Native storage maintenance capabilities
+---------------------------------------
+
+Use the application's injected ``StorageContext`` and its named
+``FilesystemOperator`` directly for listing, copying, moving and
+deleting authorized objects. These native operations keep identical
+disk names isolated between application generations. For local-only
+maintenance, resolve a trusted, application-owned local directory
+with ``StorageContext::localPath()`` first; never pass an arbitrary
+request parameter or an unchecked disk root to destructive operations.
+
+Pathwise 4.3 also supplies native retention preview/apply, directory
+sync, audit sinks and a file-backed job queue. These are explicit
+application/maintenance choices, not automatically enabled Foundation
+services. In particular, the native static retention helpers use
+Pathwise's static filesystem registry for logical adapter paths.
+Do not register application disks globally to make those helpers work
+inside a persistent multi-application host. Use context-owned
+operations instead, or an isolated maintenance process with an
+explicitly configured native registry. Preview and review retention
+decisions before deletion. The file-backed queue is not a substitute
+for Foundation's configured Omnibus durable messaging transport.
+
 Persistent workers and performance
 ----------------------------------
 
 Don't retain a Webrick upload object, temporary
 file path or mutable request across persistent
-Runwire executions. Pathwise/Foundations's
+Runwire executions. Pathwise/Foundation's
 execution boundary should clean operation
 resources after each request/job.
 
@@ -264,7 +299,7 @@ Troubleshooting
      - ``module:plan data.filesystem``
    * - Disk not found
      - Wrong disk name or disabled feature
-     - Selected config and ``StorageRegistry::disks()``
+     - Selected config and ``StorageContext::filesystemNames()``
    * - Writes fail locally
      - Root ownership/permission or invalid path
      - Check actual Infbyte storage directories

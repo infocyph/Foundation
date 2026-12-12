@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\DBLayer\Query\QueryBuilder;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenUsageStoreInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStore implements
     PersonalAccessTokenStoreInterface,
@@ -15,34 +19,56 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
 {
     private const int TRANSACTION_ATTEMPTS = 3;
 
+    /** @throws \Throwable */
+    public function bindAccountEpoch(PersonalAccessTokenRecord $record, int $securityEpoch, AccountProviderInterface $accounts): bool
+    {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($record, $securityEpoch): bool {
+            if (!$this->lockEligibleAccount($connection, $record->subject, $securityEpoch)) {
+                return false;
+            }
+
+            $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $record->tokenId);
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ValueNormalizer::unsignedInt($row['security_epoch'] ?? null) !== 0
+                || ($row['subject_hash'] ?? null) !== $this->subjectHash($record->subject)
+                || (array) $this->map($row) !== (array) $record || $record->revokedAt !== null
+            ) {
+                return false;
+            }
+
+            return $query->where('security_epoch', '=', 0)->whereNull('revoked_at')
+                ->update(['security_epoch' => $securityEpoch]) === 1;
+        }, self::TRANSACTION_ATTEMPTS) === true;
+    }
+
     /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function create(PersonalAccessTokenRecord $record): bool
     {
         $result = $this->connection()->transaction(function (Connection $connection) use ($record): bool {
             $this->serializeSubject($connection, $record->subject);
-            if ($this->findUsing($connection, $record->tokenId) instanceof PersonalAccessTokenRecord) {
-                return false;
-            }
 
-            $connection->table($this->table('personalAccessTokens'))->insert([
+            return $connection->table($this->table('personalAccessTokens'))->insertIfAbsent([
                 'token_id' => $record->tokenId,
                 'subject_hash' => $this->subjectHash($record->subject),
                 'subject' => $record->subject,
+                'security_epoch' => 0,
                 'name' => $record->name,
                 'abilities' => DBLayerJson::encodeList($record->abilities),
                 'created_at' => $record->createdAt,
                 'expires_at' => $record->expiresAt,
                 'revoked_at' => $record->revokedAt,
                 'last_used_at' => null,
-            ]);
-
-            return true;
+            ], ['token_id']);
         }, self::TRANSACTION_ATTEMPTS);
 
         return $result === true;
@@ -54,6 +80,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $tokenId): ?PersonalAccessTokenRecord
@@ -66,19 +93,16 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function lastUsedAt(string $tokenId, string $subject): ?int
     {
-        $row = $this->first(
-            sprintf(
-                'SELECT last_used_at FROM %s WHERE token_id = ? AND subject_hash = ? AND subject = ?',
-                $this->table('personalAccessTokens'),
-            ),
-            [$tokenId, $this->subjectHash($subject), $subject],
-        );
+        $row = $this->query('personalAccessTokens')->where('token_id', '=', $tokenId)
+            ->where('subject_hash', '=', $this->subjectHash($subject))->first();
 
-        return is_array($row) ? $this->intOrNull($row['last_used_at'] ?? null) : null;
+        return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
+            ? ValueNormalizer::unsignedInt($row['last_used_at'] ?? null) : null;
     }
 
     /**
@@ -87,6 +111,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function listForSubject(string $subject, int $limit = 100): array
@@ -95,16 +120,15 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             throw new \InvalidArgumentException('Personal-access-token list limit must be between 1 and 100.');
         }
 
-        $rows = $this->all(
-            sprintf(
-                'SELECT * FROM %s WHERE subject_hash = ? AND subject = ? ORDER BY created_at DESC, token_id ASC LIMIT %d',
-                $this->table('personalAccessTokens'),
-                $limit,
-            ),
-            [$this->subjectHash($subject), $subject],
-        );
+        $rows = $this->query('personalAccessTokens')
+            ->where('subject_hash', '=', $this->subjectHash($subject))
+            ->where('subject', '=', $subject)
+            ->orderBy('created_at', 'desc')
+            ->orderBy('token_id', 'asc')
+            ->limit($limit)
+            ->get();
 
-        return array_map($this->map(...), $rows);
+        return array_map($this->map(...), array_values(array_filter($rows, static fn(array $row): bool => ($row['subject'] ?? null) === $subject)));
     }
 
     /**
@@ -112,24 +136,30 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revoke(string $tokenId, string $subject, int $revokedAt): ?PersonalAccessTokenRecord
     {
         $result = $this->connection()->transaction(function (Connection $connection) use ($tokenId, $subject, $revokedAt): ?PersonalAccessTokenRecord {
-            $connection->execute(
-                sprintf(
-                    'UPDATE %s SET revoked_at = ? WHERE token_id = ? AND subject_hash = ? AND subject = ? AND revoked_at IS NULL',
-                    $this->table('personalAccessTokens'),
-                ),
-                [$revokedAt, $tokenId, $this->subjectHash($subject), $subject],
-            );
+            $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
+                ->where('subject_hash', '=', $this->subjectHash($subject));
+            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            if ($row === null || ($row['token_id'] ?? null) !== $tokenId || ($row['subject'] ?? null) !== $subject) {
+                return null;
+            }
 
-            $record = $this->findUsing($connection, $tokenId);
+            if (($row['revoked_at'] ?? null) === null) {
+                if ($query->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]) !== 1) {
+                    return null;
+                }
+                $row['revoked_at'] = $revokedAt;
+            }
 
-            return $record instanceof PersonalAccessTokenRecord && hash_equals($record->subject, $subject)
-                ? $record
-                : null;
+            return $this->map($row);
         }, self::TRANSACTION_ATTEMPTS);
 
         return $result instanceof PersonalAccessTokenRecord ? $result : null;
@@ -140,6 +170,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeAll(string $subject, int $revokedAt): int
@@ -164,6 +198,10 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function touch(
@@ -172,63 +210,107 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         int $usedAt,
         int $minimumIntervalSeconds,
     ): ?int {
+        if ($usedAt < 1 || $minimumIntervalSeconds < 0) {
+            return null;
+        }
+
         $result = $this->connection()->transaction(function (Connection $connection) use (
             $tokenId,
             $subject,
             $usedAt,
             $minimumIntervalSeconds,
         ): ?int {
-            $connection->execute(
-                sprintf(
-                    'UPDATE %s SET last_used_at = ? WHERE token_id = ? AND subject_hash = ? AND subject = ? AND revoked_at IS NULL AND (last_used_at IS NULL OR last_used_at <= ?)',
-                    $this->table('personalAccessTokens'),
-                ),
-                [
-                    $usedAt,
-                    $tokenId,
-                    $this->subjectHash($subject),
-                    $subject,
-                    $usedAt - $minimumIntervalSeconds,
-                ],
-            );
-            $row = $connection->select(
-                sprintf(
-                    'SELECT last_used_at FROM %s WHERE token_id = ? AND subject_hash = ? AND subject = ?',
-                    $this->table('personalAccessTokens'),
-                ),
-                [$tokenId, $this->subjectHash($subject), $subject],
-            )[0] ?? null;
+            $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
+                ->where('subject_hash', '=', $this->subjectHash($subject));
+            $row = $this->lockUsageToken($connection, $query, $tokenId, $subject);
+            if ($row === null || !$this->validTimeline($row) || !$this->activeAt($row, $usedAt)) {
+                return null;
+            }
 
-            return is_array($row) ? $this->intOrNull($row['last_used_at'] ?? null) : null;
+            $lastUsedAt = ValueNormalizer::unsignedInt($row['last_used_at'] ?? null);
+            if ($lastUsedAt !== null && ($usedAt <= $lastUsedAt || $lastUsedAt > $usedAt - $minimumIntervalSeconds)) {
+                return $lastUsedAt;
+            }
+
+            return $query->whereNull('revoked_at')->update(['last_used_at' => $usedAt]) === 1 ? $usedAt : $lastUsedAt;
         }, self::TRANSACTION_ATTEMPTS);
 
         return is_int($result) ? $result : null;
     }
 
+    /** @param array<string, mixed> $row */
+    private function activeAt(array $row, int $now): bool
+    {
+        $created = ValueNormalizer::unsignedInt($row['created_at'] ?? null);
+        $expires = ValueNormalizer::unsignedInt($row['expires_at'] ?? null);
+
+        return $created !== null && $created > 0 && $now >= $created
+            && ($expires === null || $now < $expires) && ($row['revoked_at'] ?? null) === null;
+    }
+
     /**
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     private function findUsing(Connection $connection, string $tokenId): ?PersonalAccessTokenRecord
     {
-        $row = $connection->select(
-            sprintf('SELECT * FROM %s WHERE token_id = ?', $this->table('personalAccessTokens')),
-            [$tokenId],
-        )[0] ?? null;
+        $row = $connection->table($this->table('personalAccessTokens'))->as('t')
+            ->joinAs($this->table('accounts'), 'a', 't.subject', '=', 'a.id')
+            ->addSelect('t.*')
+            ->addSelectAs('a.id', 'epoch_account_id')
+            ->addSelectAs('a.status', 'epoch_account_status')
+            ->addSelectAs('a.security_epoch', 'current_security_epoch')
+            ->where('t.token_id', '=', $tokenId)->first();
+        if ($row === null || ($row['token_id'] ?? null) !== $tokenId
+            || ($row['subject'] ?? null) !== ($row['epoch_account_id'] ?? null)
+            || ($row['epoch_account_status'] ?? null) !== AccountStatus::ACTIVE->value
+            || ($row['subject_hash'] ?? null) !== $this->subjectHash($this->string($row['subject'] ?? null))
+        ) {
+            return null;
+        }
+        $epoch = $this->epoch($row['security_epoch'] ?? null);
 
-        return is_array($row) ? $this->map($row) : null;
+        return $epoch > 0 && $epoch === $this->epoch($row['current_security_epoch'] ?? null) && $this->validTimeline($row) ? $this->map($row) : null;
     }
 
-    /** @param array<string,mixed> $row */
+    /**
+     * @return array<string,mixed>|null
+     * @throws \Throwable
+     */
+    private function lockUsageToken(Connection $connection, QueryBuilder $query, string $tokenId, string $subject): ?array
+    {
+        $this->lockAccountWrites($connection, $subject);
+        $account = $connection->table($this->table('accounts'))->where('id', '=', $subject)->lockForUpdate()->first();
+        $epoch = $this->epoch($account['security_epoch'] ?? null);
+        if ($account === null || ($account['id'] ?? null) !== $subject || ($account['status'] ?? null) !== AccountStatus::ACTIVE->value || $epoch < 1) {
+            return null;
+        }
+        $row = $query->cloneBuilder()->where('security_epoch', '=', $epoch)->lockForUpdate()->first();
+
+        return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
+            && $this->epoch($row['security_epoch'] ?? null) === $epoch ? $row : null;
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
+     */
     private function map(array $row): PersonalAccessTokenRecord
     {
+        if (!$this->validTimeline($row)) {
+            throw new \RuntimeException('Stored PAT timeline is malformed.');
+        }
+
         return new PersonalAccessTokenRecord(
             tokenId: $this->string($row['token_id'] ?? ''),
             subject: $this->string($row['subject'] ?? ''),
             name: $this->string($row['name'] ?? ''),
-            abilities: DBLayerJson::decodeStringList($row['abilities'] ?? null),
-            createdAt: $this->int($row['created_at'] ?? 0),
-            expiresAt: $this->intOrNull($row['expires_at'] ?? null),
-            revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
+            abilities: DBLayerJson::requireStringList($row['abilities'] ?? null),
+            createdAt: ValueNormalizer::unsignedInt($row['created_at'] ?? null) ?? throw new \RuntimeException('Stored PAT creation time is malformed.'),
+            expiresAt: ValueNormalizer::unsignedInt($row['expires_at'] ?? null),
+            revokedAt: ValueNormalizer::unsignedInt($row['revoked_at'] ?? null),
         );
     }
 
@@ -239,23 +321,12 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     {
         $hash = $this->subjectHash($subject);
 
-        try {
-            $connection->table($this->table('personalAccessTokenSubjects'))->insert([
-                'subject_hash' => $hash,
-                'revision' => 0,
-            ]);
-        } catch (\Throwable $exception) {
-            $existing = $connection->select(
-                sprintf(
-                    'SELECT subject_hash FROM %s WHERE subject_hash = ?',
-                    $this->table('personalAccessTokenSubjects'),
-                ),
-                [$hash],
-            )[0] ?? null;
-            if (!is_array($existing)) {
-                throw $exception;
-            }
-        }
+        // Establish the subject row if absent; the following UPDATE acquires
+        // the serialization lock and increments the revision in this transaction.
+        $connection->table($this->table('personalAccessTokenSubjects'))->insertIfAbsent([
+            'subject_hash' => $hash,
+            'revision' => 0,
+        ], ['subject_hash']);
 
         $connection->execute(
             sprintf(
@@ -269,5 +340,12 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     private function subjectHash(string $subject): string
     {
         return hash('sha3-256', "foundation.personal-access-token.subject\0" . $subject);
+    }
+
+    /** @param array<string, mixed> $row */
+    private function validTimeline(array $row): bool
+    {
+        return $this->validUnsignedFields($row, ['created_at'], ['expires_at', 'revoked_at', 'last_used_at'])
+            && DBLayerJson::decodeStrictStringList($row['abilities'] ?? null) !== null;
     }
 }

@@ -44,7 +44,7 @@ it('audits authorization denial revocation invalid redirect and invalid scope at
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $capture = new OAuthAuditCapture();
         $manager = new OAuthManager(
@@ -136,7 +136,7 @@ it('audits active Epicrypt refresh rotation revocation and reuse without recordi
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $code = $fixture->codes->issue($request, $principal);
         $authentication = new OAuthClientAuthentication(

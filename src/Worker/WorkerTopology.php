@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Worker;
 
 use Infocyph\Foundation\Config\ConfigLoader;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Release\FoundationReleaseManifest;
 use Infocyph\Foundation\Runtime\LoadedReleaseGeneration;
 use Infocyph\Foundation\Support\ValueNormalizer;
@@ -18,6 +19,7 @@ final class WorkerTopology
      * @param array<string,mixed> $config
      * @return array{path:string,sha256:string,providers:int}
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function compile(
         array $config,
@@ -206,7 +208,7 @@ final class WorkerTopology
 
     private function path(string $basePath, string $path): string
     {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1
+        return PathManager::isAbsolute($path)
             ? $path
             : rtrim($basePath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . trim($path, DIRECTORY_SEPARATOR);
     }

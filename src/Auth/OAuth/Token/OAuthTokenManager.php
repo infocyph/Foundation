@@ -29,6 +29,10 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function exchange(
         array $parameters,
@@ -53,6 +57,10 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function authorizationCode(
         array $parameters,
@@ -72,6 +80,7 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function clientCredentials(
         array $parameters,
@@ -122,6 +131,10 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function refresh(
         array $parameters,

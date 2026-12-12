@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Release;
 
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Routing\WebReleaseRuntime;
 use Infocyph\Runwire\Runtime\RuntimeApplicationFactoryInterface;
 use Infocyph\Runwire\Runtime\RuntimeApplicationInterface;
@@ -26,9 +27,7 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         public string $releaseRoot,
         public string $trustedFoundationManifestSha256,
     ) {
-        if ($releaseRoot === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
-        }
+        ReleasePath::assertLocal($releaseRoot);
         if (preg_match('/^[a-f0-9]{64}$/D', strtolower(trim($trustedFoundationManifestSha256))) !== 1) {
             throw new \InvalidArgumentException('Trusted Foundation generation manifest SHA-256 is invalid.');
         }
@@ -51,17 +50,28 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         );
     }
 
-    /** @param array<string,mixed> $config */
+    /**
+     * Authorize the release root from trusted bootstrap configuration.
+     * The process environment may assert this choice but cannot redirect it.
+     *
+     * @param array<string,mixed> $config
+     * @throws \InvalidArgumentException
+     */
     public static function resolveReleaseRoot(array $config = []): string
     {
+        $app = is_array($config['app'] ?? null) ? $config['app'] : [];
+        $configured = $app['release_root'] ?? 'storage' . DIRECTORY_SEPARATOR . 'releases';
+        if (!is_string($configured) || trim($configured) === '') {
+            throw new \InvalidArgumentException('Foundation app.release_root must be a non-empty local filesystem path.');
+        }
         $basePath = self::basePath($config);
-        $releaseRoot = self::environment(self::RELEASE_ROOT_ENV)
-            ?? $basePath . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases';
-        if (!self::absolute($releaseRoot)) {
-            $releaseRoot = $basePath . DIRECTORY_SEPARATOR . trim($releaseRoot, DIRECTORY_SEPARATOR);
+        $authorized = self::resolvePath($configured, $basePath);
+        $environment = self::deploymentRoot();
+        if ($environment !== null && self::resolvePath($environment, $basePath) !== $authorized) {
+            throw new \InvalidArgumentException('Foundation process release root does not match the authorized app.release_root.');
         }
 
-        return rtrim($releaseRoot, DIRECTORY_SEPARATOR);
+        return $authorized;
     }
 
     /**
@@ -111,11 +121,6 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         );
     }
 
-    private static function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /** @param array<string,mixed> $config */
     private static function basePath(array $config): string
     {
@@ -128,12 +133,44 @@ final readonly class FoundationReleaseBootstrap implements RuntimeApplicationFac
         return rtrim($basePath, DIRECTORY_SEPARATOR);
     }
 
+    /**
+     * Read only the operator's process-local setting and validate before trimming.
+     *
+     * @throws \InvalidArgumentException
+     */
+    private static function deploymentRoot(): ?string
+    {
+        $root = getenv(self::RELEASE_ROOT_ENV, true);
+        if (!is_string($root) || $root === '') {
+            return null;
+        }
+
+        ReleasePath::assertLocal($root);
+        $root = trim($root);
+
+        return $root === '' ? null : $root;
+    }
+
     private static function environment(string $name): ?string
     {
         // Release identity is a deployment process setting, never a request-populated
-        // PHP superglobal. Do not let application/request overlays select artifacts.
-        $value = getenv($name);
+        // PHP superglobal or SAPI-provided request environment. Read only the
+        // process-local deployment setting, even under FastCGI.
+        $value = getenv($name, true);
 
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private static function resolvePath(string $path, string $basePath): string
+    {
+        ReleasePath::assertLocal($path);
+        if (!PathManager::isAbsolute($path)) {
+            $path = $basePath . DIRECTORY_SEPARATOR . trim($path, DIRECTORY_SEPARATOR);
+        }
+
+        return ReleasePath::root($path);
     }
 }

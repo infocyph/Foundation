@@ -42,6 +42,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function authEmailer(): Emailer
     {
@@ -57,6 +58,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public function imapMailbox(string $profile = 'default'): Mailbox
     {
@@ -73,6 +75,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public function pop3Mailbox(string $profile = 'default'): Pop3Mailbox
     {
@@ -89,6 +92,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function sender(?string $profile = null): Emailer
     {
@@ -122,6 +126,7 @@ final readonly class EmailProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\EmailParseException
      */
     public function spoolReceiver(string $profile = 'default'): SpoolEmailReceiver
     {
@@ -142,14 +147,9 @@ final readonly class EmailProfiles
         );
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     private function absolutePath(string $path): string
     {
-        return $this->absolute($path) ? rtrim($path, DIRECTORY_SEPARATOR) : $this->paths->base($path);
+        return PathManager::isAbsolute($path) ? rtrim($path, DIRECTORY_SEPARATOR) : $this->paths->base($path);
     }
 
     private function defaultSender(): string

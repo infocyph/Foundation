@@ -92,6 +92,30 @@ PSR SimpleCache-compatible ``CacheInterface``.
 The 300-second TTL is an example, not an arbitrary
 guarantee of permanent freshness.
 
+Distinct store names can normalize to the same physical namespace (for
+example, ``auth:state`` and ``auth.state``). Foundation rejects an ambiguous
+derived namespace when resolving a named store. Set distinct explicit
+``namespace`` values, or explicitly configure both stores with the same
+namespace if sharing is intentional. The same ambiguity check includes
+configured tier identities, both within one store and across different
+stores. Existing unambiguous derived namespaces are not renamed.
+Independent applications and separately configured locks and counters
+still require their own namespace ownership policy.
+
+Native tier descriptors accept either ``driver`` or ``type``, with
+``driver`` taking precedence when supplied. Descriptor keys must be
+strings. Foundation resolves relative file paths and configured
+connections before passing the descriptors to CacheLayer.
+An explicitly named Redis/Valkey connection must exist; an unknown name is a
+configuration error rather than a fallback to localhost.
+
+A node-cache SQLite file must be inside the configured cache directory,
+not the directory itself. Dot traversal, symbolic links at or below
+that directory, and control characters are rejected during both
+configuration validation and store construction. The directory and
+its ancestors must be controlled by the deployment operator; these
+point-in-time checks are not a race-proof filesystem sandbox.
+
 ``CacheManager::store()`` constructs the configured
 named store lazily. For a route that never uses
 CacheLayer, don't resolve all stores eagerly.
@@ -119,6 +143,27 @@ Never use untrusted user-controlled keys without
 normalization and tenancy separation. Avoid storing
 credentials or full authentication tokens as ordinary
 non-expiring cache values.
+
+Native tag invalidation and metrics
+-----------------------------------
+
+Named stores expose CacheLayer's native tagging and metrics APIs directly.
+For example, cache a report with a tag and invalidate that tag after the
+underlying report data changes:
+
+.. code-block:: php
+
+   $cache->setTagged('reports:daily', ['ready' => true], ['daily'], 300);
+   $cache->invalidateTag('daily');
+   $metrics = $cache->exportMetrics();
+
+Tag generations and metrics are owned by the selected CacheLayer store.
+Where a backend supports tagging, use the native invalidation contract;
+check operation results and backend failure policy. Separate named stores
+are not a single global tag domain. Applications may attach a native
+``CacheMetricsCollectorInterface`` implementation via ``setMetricsCollector()``
+when they need custom collection. Configure it once at the application
+composition boundary, not during every request. No Foundation wrapper is needed.
 
 Step 4 — choose a production backend
 -------------------------------------
@@ -154,6 +199,10 @@ browser-session lock ownership, OTP replay protection,
 scheduler overlap and durable workflow coordination.
 A local in-memory replacement can make tests pass
 while multi-process production behavior is unsafe.
+The development/test authentication TTL and counter stores reclaim
+expired inactive keys incrementally during new insertions. This is
+not a hard capacity limit and does not make them a production shared
+state backend; live entries and permanent counters are never evicted.
 
 Step 5 — configure locks deliberately
 -------------------------------------

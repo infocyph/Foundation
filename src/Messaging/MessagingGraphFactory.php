@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Messaging;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration;
-
 use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Omnibus\Clock\SystemClock;
 use Infocyph\Omnibus\Consumer\Consumer;
 use Infocyph\Omnibus\Event\ListenerMap;
 use Infocyph\Omnibus\Handler\HandlerInvoker;
@@ -22,11 +22,18 @@ use Infocyph\Omnibus\Routing\RouteMap;
 use Infocyph\Omnibus\Scheduling\MessageFactoryMap;
 use Infocyph\Omnibus\Serialization\EnvelopeSerializer;
 use Infocyph\Omnibus\Serialization\JsonEnvelopeSerializer;
+use Infocyph\Omnibus\Telemetry\ObservedTransport;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Omnibus\Transport\InMemoryTransport;
 use Infocyph\Omnibus\Transport\Sender;
 use Infocyph\Omnibus\Transport\SyncTransport;
+use Infocyph\Omnibus\Transport\Transport;
 use Infocyph\Omnibus\Transport\TransportRegistry;
+use Infocyph\Omnibus\Workflow\AtomicWorkflowTransport;
+use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
+use Infocyph\Omnibus\Workflow\WorkflowStore;
 use Psr\Container\ContainerInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Generated runtime messaging capability factory entrypoint.
@@ -40,6 +47,7 @@ final class MessagingGraphFactory
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function afterCommit(
         OmnibusDurableFactory $factory,
@@ -50,6 +58,8 @@ final class MessagingGraphFactory
 
     /**
      * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public static function consumer(ConsumerFactory $factory): Consumer
     {
@@ -60,6 +70,8 @@ final class MessagingGraphFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public static function durableFailureStore(
         OmnibusDurableFactory $factory,
@@ -83,6 +95,8 @@ final class MessagingGraphFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public static function durableTransport(
         OmnibusDurableFactory $factory,
@@ -95,6 +109,8 @@ final class MessagingGraphFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public static function durableWorkflowStore(
         OmnibusDurableFactory $factory,
@@ -110,11 +126,10 @@ final class MessagingGraphFactory
         MessagingRuntimeResolver $resolver,
         HandlerMap $handlers,
         mixed $handlerMiddleware,
-        mixed $jobMiddleware,
     ): HandlerInvoker {
         return new HandlerInvoker(
             $handlers,
-            $resolver->handlerMiddleware($handlerMiddleware, $jobMiddleware),
+            $resolver->handlerMiddleware($handlerMiddleware),
         );
     }
 
@@ -149,11 +164,8 @@ final class MessagingGraphFactory
      */
     public static function routeMap(mixed $configured, mixed $default): RouteMap
     {
-        if (!is_array($configured)) {
-            $configured = [];
-        }
-        if (!is_array($default)) {
-            $default = [];
+        if (!is_array($configured) || !is_array($default)) {
+            throw new \InvalidArgumentException('Messaging routes and default route must be arrays.');
         }
 
         $routes = [];
@@ -175,9 +187,13 @@ final class MessagingGraphFactory
         return $binding;
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function transports(
         ContainerInterface $services,
         bool $durableEnabled,
+        SystemClock $clock = new SystemClock(),
     ): TransportRegistry {
         $definitions = [
             'sync' => SyncTransport::class,
@@ -189,22 +205,66 @@ final class MessagingGraphFactory
 
         $transports = [];
         foreach ($definitions as $name => $id) {
-            $transports[$name] = static function () use ($services, $id): Sender {
+            $transports[$name] = static function () use ($services, $id, $name, $clock): Sender {
                 $transport = $services->get($id);
                 if (!$transport instanceof Sender) {
                     throw new \LogicException(sprintf('Messaging transport binding "%s" is invalid.', $id));
                 }
 
-                return $transport;
+                return self::observeTransport($services, $transport, $clock, $name);
             };
         }
 
         return new TransportRegistry($transports);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
+    public static function workflowCoordinator(
+        WorkflowStore $store,
+        TransportRegistry $transports,
+        EventDispatcherInterface $events,
+    ): WorkflowCoordinator {
+        $transport = $transports->get('database');
+        if (!$transport instanceof AtomicWorkflowTransport || !$transport->supportsWorkflowStore($store)) {
+            throw new \LogicException('Durable workflow services must share the native DBLayer transport and workflow store.');
+        }
+
+        return new WorkflowCoordinator($store, $transport, $events);
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     */
+    private static function observeTransport(
+        ContainerInterface $services,
+        Sender $transport,
+        SystemClock $clock,
+        string $name,
+    ): Sender {
+        if (!$transport instanceof Transport || !$services->has(TelemetrySink::class)) {
+            return $transport;
+        }
+        $sink = $services->get(TelemetrySink::class);
+        if (!$sink instanceof TelemetrySink) {
+            throw new \LogicException('Messaging TelemetrySink binding is invalid.');
+        }
+
+        return new ObservedTransport($transport, $sink, $clock, $name);
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function route(mixed $definition): Route
     {
-        $definition = is_array($definition) ? $definition : [];
+        if (!is_array($definition)) {
+            throw new \InvalidArgumentException('Messaging route definitions must be arrays.');
+        }
         $delay = $definition['delay_seconds'] ?? null;
 
         return new Route(

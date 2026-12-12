@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Communication\CommunicationProfiles;
+use Infocyph\Foundation\Communication\CommunicationServiceProvider;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Config\ProductionSecurityValidator;
+use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
@@ -26,6 +29,7 @@ use Infocyph\TalkingBytes\Integration\Runwire\RunwireBinding;
 use Infocyph\TalkingBytes\Webhook\Support\WebhookHeaders;
 use Infocyph\TalkingBytes\Webhook\Webhook;
 use Infocyph\TalkingBytes\Webhook\WebhookMessage;
+use Psr\Container\ContainerInterface;
 
 it('resolves configured TalkingBytes HTTP profiles', function (): void {
     $app = Foundation::web([
@@ -354,4 +358,151 @@ it('keeps Foundation production TLS policy when using TalkingBytes 2.3.1 typed c
 
     expect(fn() => $profiles->http())
         ->toThrow(LogicException::class, 'Production HTTP profiles must verify both TLS peers and hosts.');
+});
+
+it('enforces production TLS policy for directly resolved native HTTP configuration', function (): void {
+    $profiles = new CommunicationProfiles(new ConfigRepository([
+        'app' => ['env' => 'Production'],
+        'communication' => ['http' => [
+            'default_client' => 'api',
+            'clients' => [
+                'api' => ['verifyPeer' => true, 'verifyHost' => false],
+                'secure' => ['verifyPeer' => true, 'verifyHost' => true],
+            ],
+        ]],
+    ]));
+
+    expect(fn() => $profiles->httpConfig())->toThrow(LogicException::class, 'TLS peers and hosts')
+        ->and($profiles->httpConfig('secure')->verifyHost)->toBeTrue();
+});
+
+it('requires replay protection for direct production webhook profile composition', function (): void {
+    $profiles = new CommunicationProfiles(new ConfigRepository([
+        'app' => ['env' => 'PRODUCTION'],
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'default',
+            'inbound' => [
+                'default' => ['secret' => 'test-production-webhook-key', 'replay' => ['enabled' => false]],
+                'partner' => ['secret' => 'test-partner-webhook-key', 'replay' => ['enabled' => false]],
+            ],
+        ]],
+    ]));
+
+    expect(fn() => $profiles->webhookReceiver())->toThrow(LogicException::class, 'replay protection')
+        ->and(fn() => $profiles->webhookReceiver('partner'))->toThrow(LogicException::class, 'replay protection');
+});
+
+it('rejects unsafe configured production replay stores before lazy backend resolution', function (string $driver, bool $failOpen, string $diagnostic): void {
+    $config = new ConfigRepository([
+        'app' => ['env' => 'production', 'capabilities' => ['communication']],
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'partner',
+            'inbound' => ['partner' => [
+                'secret' => 'test-production-webhook-key',
+                'replay' => ['store' => 'replay'],
+            ]],
+        ]],
+        'cache' => ['stores' => ['replay' => ['driver' => $driver, 'fail_open' => $failOpen]]],
+    ]);
+
+    expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(
+        new CommunicationProfiles($config),
+        $config,
+        new class implements ContainerInterface {
+            /** @throws LogicException */
+            #[\Override]
+            public function get(string $id): never
+            {
+                throw new LogicException('Replay store resolution must not occur: ' . $id);
+            }
+
+            /** @throws LogicException */
+            #[\Override]
+            public function has(string $id): bool
+            {
+                throw new LogicException('Replay store lookup must not occur: ' . $id);
+            }
+        },
+    ))->toThrow(ConfigurationException::class, $diagnostic);
+
+    $messages = array_map(
+        static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->message,
+        new ProductionSecurityValidator($config)->validate(),
+    );
+    expect(implode('; ', $messages))->toContain($diagnostic);
+})->with([
+    'process-local' => ['memory', false, 'host-visible'],
+    'fail-open' => ['redis', true, 'fail-closed'],
+]);
+
+it('delegates configured webhook replay TTL validation to TalkingBytes before resolving the cache', function (mixed $ttl): void {
+    $config = new ConfigRepository([
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'partner',
+            'inbound' => ['partner' => [
+                'secret' => 'test-webhook-key',
+                'replay' => ['store' => 'replay', 'ttl_seconds' => $ttl],
+            ]],
+        ]],
+    ]);
+    $services = new class implements ContainerInterface {
+        /** @throws LogicException */
+        #[\Override]
+        public function get(string $id): never
+        {
+            throw new LogicException('Replay store resolution must not occur: ' . $id);
+        }
+
+        /** @throws LogicException */
+        #[\Override]
+        public function has(string $id): bool
+        {
+            throw new LogicException('Replay store lookup must not occur: ' . $id);
+        }
+    };
+    expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(new CommunicationProfiles($config), $config, $services))
+        ->toThrow(\InvalidArgumentException::class);
+})->with([0, -1, '1e3', 1.5, 'invalid']);
+
+it('uses the same default replay store at production readiness and receiver composition', function (mixed $store): void {
+    $config = new ConfigRepository([
+        'app' => ['env' => 'production', 'capabilities' => ['communication']],
+        'communication' => ['webhooks' => ['inbound' => ['default' => [
+            'secret' => 'test-webhook-key', 'replay' => ['store' => $store],
+        ]]]],
+        'cache' => ['default' => 'fallback', 'stores' => ['fallback' => ['driver' => 'memory', 'fail_open' => false]]],
+    ]);
+    $services = new class implements ContainerInterface {
+        /** @throws LogicException */
+        #[\Override]
+        public function get(string $id): never
+        {
+            throw new LogicException('Unexpected replay cache lookup: ' . $id);
+        }
+
+        /** @throws LogicException */
+        #[\Override]
+        public function has(string $id): bool
+        {
+            throw new LogicException('Unexpected replay cache lookup: ' . $id);
+        }
+    };
+    expect(fn() => CommunicationServiceProvider::protectedWebhookReceiver(new CommunicationProfiles($config), $config, $services))
+        ->toThrow(ConfigurationException::class, 'host-visible');
+    $messages = array_map(static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->message, new ProductionSecurityValidator($config)->validate());
+    expect(implode('; ', $messages))->toContain('host-visible');
+})->with([null, '', '   ', false]);
+
+it('reports disabled default inbound replay protection during production readiness', function (): void {
+    $config = new ConfigRepository([
+        'app' => ['env' => 'production', 'capabilities' => ['communication']],
+        'communication' => ['webhooks' => [
+            'default_inbound' => 'partner',
+            'inbound' => ['partner' => ['secret' => 'test-webhook-key', 'replay' => ['enabled' => false]]],
+        ]],
+    ]);
+    $issues = new ProductionSecurityValidator($config)->validate();
+    $keys = array_map(static fn(\Infocyph\Foundation\Config\ConfigIssue $issue): string => $issue->key, $issues);
+    expect($keys)->toContain('communication.webhooks.inbound.partner.replay.enabled')
+        ->and(fn() => new CommunicationProfiles($config)->webhookReceiver())->toThrow(LogicException::class, 'replay protection');
 });

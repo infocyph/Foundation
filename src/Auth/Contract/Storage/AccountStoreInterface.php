@@ -6,9 +6,23 @@ namespace Infocyph\Foundation\Auth\Contract\Storage;
 
 use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 
 interface AccountStoreInterface
 {
+    /**
+     * Revalidate the verified account snapshot and atomically persist its session
+     * and optional password rehash, only when the authoritative login lockout
+     * is inactive. Reject incompatible persistence owners.
+     */
+    public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, ?string $rehash = null): bool;
+
+    /** Replace a password only if the previously verified credential and security epoch are still authoritative. */
+    public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash, int $expectedEpoch): bool;
+
+    /** Create a new account without overwriting an existing ID or identifier. */
+    public function createIfAbsent(AccountInterface $account): bool;
+
     public function markVerified(string $accountId, int $verifiedAt): void;
 
     /**

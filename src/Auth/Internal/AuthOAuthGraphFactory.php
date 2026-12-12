@@ -18,6 +18,7 @@ final class AuthOAuthGraphFactory
 {
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function authorizationCodeKeys(OAuthProtectionKeyResolver $resolver): KeyRing
     {
@@ -58,6 +59,8 @@ final class AuthOAuthGraphFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function openIdSigningKeySet(ConfigRepository $config): AsymmetricSigningKeySet
     {
@@ -75,6 +78,7 @@ final class AuthOAuthGraphFactory
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public static function refreshTokenKeys(OAuthProtectionKeyResolver $resolver): KeyRing
     {

@@ -12,6 +12,7 @@ use Infocyph\Foundation\Module\ModuleFeatureResolver;
  *   root_requirements:array<string,string>,
  *   installed:array<string,string>,
  *   enabled:list<string>,
+ *   selected_features:list<string>,
  *   config:array<string,mixed>,
  *   extensions:list<string>,
  *   published_configs:list<string>
@@ -24,6 +25,7 @@ function f4FeatureFixture(): array
         'root_requirements' => [],
         'installed' => [],
         'enabled' => [],
+        'selected_features' => [],
         'config' => [],
         'extensions' => ['pdo', 'fileinfo', 'hash', 'mbstring', 'ctype'],
         'published_configs' => [],
@@ -54,7 +56,7 @@ it('creates a versioned pure installation plan without activating siblings or co
     expect($plan['schema_version'])->toBe(2)
         ->and($plan['requested'])->toBe(['security.passkey'])
         ->and($plan['required'])->toBe(['security.passkey'])
-        ->and($plan['effects']['require'])->toBe(['infocyph/otp' => '^7.0.1', 'web-auth/webauthn-lib' => '^5.3.12'])
+        ->and($plan['effects']['require'])->toBe(['infocyph/otp' => '^7.1', 'web-auth/webauthn-lib' => '^5.3.18'])
         ->and($plan['effects']['activate'])->toBe([])
         ->and($plan['applicable'])->toBeTrue()
         ->and(serialize($context))->toBe($snapshot)
@@ -64,11 +66,11 @@ it('creates a versioned pure installation plan without activating siblings or co
 it('preserves transitive package ownership and refuses unknown root ownership', function (): void {
     $planner = new ModuleFeaturePlanner();
     $context = f4FeatureFixture();
-    $context['installed']['infocyph/pathwise'] = '4.2.1';
+    $context['installed']['infocyph/pathwise'] = '4.3';
 
     $plan = $planner->plan('install', ['data.filesystem'], $context);
     expect($plan['states']['data.filesystem']['packages']['infocyph/pathwise']['transitive'])->toBeTrue()
-        ->and($plan['effects']['require'])->toBe(['infocyph/pathwise' => '^4.2.1'])
+        ->and($plan['effects']['require'])->toBe(['infocyph/pathwise' => '^4.3'])
         ->and($plan['warnings'])->not->toBeEmpty();
 
     $context['root_known'] = false;
@@ -87,8 +89,8 @@ it('rejects incompatible root constraints and installed specialist versions', fu
     expect($plan['applicable'])->toBeFalse()
         ->and(count($plan['blockers']))->toBeGreaterThanOrEqual(2);
 
-    $context['root_requirements']['infocyph/dblayer'] = '^6.1.4';
-    $context['installed']['infocyph/dblayer'] = '6.1.4';
+    $context['root_requirements']['infocyph/dblayer'] = '^6.4';
+    $context['installed']['infocyph/dblayer'] = '6.4';
     expect($planner->plan('install', ['data.database'], $context)['applicable'])->toBeTrue();
 });
 
@@ -100,8 +102,8 @@ it('evaluates real conditional cross-module dependencies without enabling siblin
     $plan = $planner->plan('install', ['execution.messaging'], $ctx);
     expect($plan['required'])->toBe(['data.database', 'execution.messaging'])
         ->and($plan['effects']['require'])->toBe([
-            'infocyph/dblayer' => '^6.1.4',
-            'infocyph/omnibus' => '^3.0.3',
+            'infocyph/dblayer' => '^6.4',
+            'infocyph/omnibus' => '^4.1',
         ])
         ->and($plan['effects']['activate'])->toBe([]);
 
@@ -118,8 +120,8 @@ it('requires native packages and platform before enabling an explicitly allowed 
         ->and(implode(' ', $denied['blockers']))->toContain('Production capability policy');
 
     $ctx['allowlist'] = ['data.database'];
-    $ctx['installed']['infocyph/dblayer'] = '6.1.4';
-    $ctx['root_requirements']['infocyph/dblayer'] = '^6.1.4';
+    $ctx['installed']['infocyph/dblayer'] = '6.4';
+    $ctx['root_requirements']['infocyph/dblayer'] = '^6.4';
     expect($planner->plan('enable', ['data.database'], $ctx)['applicable'])->toBeTrue();
 
     $ctx['extensions'] = [];
@@ -129,8 +131,8 @@ it('requires native packages and platform before enabling an explicitly allowed 
 it('checks enabled dependents and shared OTP ownership before removal', function (): void {
     $planner = new ModuleFeaturePlanner();
     $ctx = f4FeatureFixture();
-    $ctx['root_requirements']['infocyph/otp'] = '^7.0.1';
-    $ctx['installed']['infocyph/otp'] = '7.0.1';
+    $ctx['root_requirements']['infocyph/otp'] = '^7.1';
+    $ctx['installed']['infocyph/otp'] = '7.1';
     $ctx['enabled'] = ['security.passkey'];
 
     $plan = $planner->plan('remove', ['security.mfa'], $ctx);
@@ -148,7 +150,7 @@ it('preserves root content and emits stable repeatable effects for repair', func
 
     expect($plan['effects']['publish'])->toBe(['messaging.php'])
         ->and($plan['effects']['schemas'])->toBe(['messaging'])
-        ->and($plan['effects']['require'])->toBe(['infocyph/omnibus' => '^3.0.3'])
+        ->and($plan['effects']['require'])->toBe(['infocyph/omnibus' => '^4.1'])
         ->and($plan['effects']['remove'])->toBe([])
         ->and($plan['effects']['activate'])->toBe([]);
 });
@@ -173,8 +175,8 @@ it('plans each of the eight independent features without pulling unrelated sibli
 it('preserves disabled but explicitly selected feature ownership when removing shared packages', function (): void {
     $planner = new ModuleFeaturePlanner();
     $context = f4FeatureFixture();
-    $context['root_requirements']['infocyph/otp'] = '^7.0.1';
-    $context['installed']['infocyph/otp'] = '7.0.1';
+    $context['root_requirements']['infocyph/otp'] = '^7.1';
+    $context['installed']['infocyph/otp'] = '7.1';
     $context['selected_features'] = ['security.passkey'];
 
     expect($planner->plan('remove', ['security.mfa'], $context)['effects']['remove'])->toBe([]);
@@ -217,15 +219,15 @@ it('checks conditional prerequisite readiness when enabling durable messaging', 
     $context = f4FeatureFixture();
     $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
     $context['enabled'] = ['data.database'];
-    $context['root_requirements']['infocyph/omnibus'] = '^3.0.3';
-    $context['installed']['infocyph/omnibus'] = '3.0.3';
+    $context['root_requirements']['infocyph/omnibus'] = '^4.1';
+    $context['installed']['infocyph/omnibus'] = '4.1';
 
     $missing = $planner->plan('enable', ['execution.messaging'], $context);
     expect($missing['applicable'])->toBeFalse()
         ->and(implode(' ', $missing['blockers']))->toContain('infocyph/dblayer');
 
-    $context['root_requirements']['infocyph/dblayer'] = '^6.1.4';
-    $context['installed']['infocyph/dblayer'] = '6.1.4';
+    $context['root_requirements']['infocyph/dblayer'] = '^6.4';
+    $context['installed']['infocyph/dblayer'] = '6.4';
     expect($planner->plan('enable', ['execution.messaging'], $context)['applicable'])->toBeTrue();
 });
 
@@ -251,12 +253,12 @@ it('removes jointly selected shared packages only once', function (): void {
     $context = f4FeatureFixture();
     $context['selected_features'] = ['security.mfa', 'security.passkey'];
     $context['root_requirements'] = [
-        'infocyph/otp' => '^7.0.1',
-        'web-auth/webauthn-lib' => '^5.3.12',
+        'infocyph/otp' => '^7.1',
+        'web-auth/webauthn-lib' => '^5.3.18',
     ];
     $context['installed'] = [
-        'infocyph/otp' => '7.0.1',
-        'web-auth/webauthn-lib' => '5.3.12',
+        'infocyph/otp' => '7.1',
+        'web-auth/webauthn-lib' => '5.3.18',
     ];
 
     $plan = $planner->plan('remove', ['security.passkey', 'security.mfa'], $context);
@@ -272,8 +274,8 @@ it('plans Epicrypt as a conditional OTP MFA prerequisite without coupling passke
     $otp = $planner->plan('install', ['security.mfa'], $context);
     expect($otp['required'])->toBe(['security.crypto', 'security.mfa'])
         ->and($otp['effects']['require'])->toBe([
-            'infocyph/epicrypt' => '^3.3',
-            'infocyph/otp' => '^7.0.1',
+            'infocyph/epicrypt' => '^3.4',
+            'infocyph/otp' => '^7.1',
         ])
         ->and($otp['effects']['activate'])->toBe([])
         ->and($otp['applicable'])->toBeTrue();
@@ -285,7 +287,7 @@ it('plans Epicrypt as a conditional OTP MFA prerequisite without coupling passke
     $context['config']['auth']['drivers']['mfa'] = 'simple';
     $simple = $planner->plan('install', ['security.mfa'], $context);
     expect($simple['required'])->toBe(['security.mfa'])
-        ->and($simple['effects']['require'])->toBe(['infocyph/otp' => '^7.0.1']);
+        ->and($simple['effects']['require'])->toBe(['infocyph/otp' => '^7.1']);
 });
 
 it('rejects OTP MFA enable until its selected Epicrypt prerequisite is active', function (): void {
@@ -293,10 +295,10 @@ it('rejects OTP MFA enable until its selected Epicrypt prerequisite is active', 
     $context = f4FeatureFixture();
     $context['config'] = ['auth' => ['drivers' => ['mfa' => 'otp']]];
     $context['root_requirements'] = [
-        'infocyph/otp' => '^7.0.1',
-        'infocyph/epicrypt' => '^3.3',
+        'infocyph/otp' => '^7.1',
+        'infocyph/epicrypt' => '^3.4',
     ];
-    $context['installed'] = ['infocyph/otp' => '7.0.1', 'infocyph/epicrypt' => '3.3.0'];
+    $context['installed'] = ['infocyph/otp' => '7.1', 'infocyph/epicrypt' => '3.4.0'];
     $withoutCrypto = $planner->plan('enable', ['security.mfa'], $context);
     expect($withoutCrypto['applicable'])->toBeFalse()
         ->and(implode(' ', $withoutCrypto['blockers']))->toContain('Enable required feature security.crypto');
@@ -316,3 +318,91 @@ it('rejects specialist versions predating the required native lifecycle contract
     'old DBLayer' => ['data.database', 'infocyph/dblayer', '6.1.1'],
     'old Omnibus' => ['execution.messaging', 'infocyph/omnibus', '3.0.1'],
 ]);
+
+it('validates bulk activation against the entire intended final topology', function (): void {
+    $planner = new ModuleFeaturePlanner();
+    $context = f4FeatureFixture();
+    $context['config'] = ['auth' => ['drivers' => ['mfa' => 'otp']], 'messaging' => ['durable' => ['enabled' => true]]];
+    $context['root_requirements'] = [
+        'infocyph/dblayer' => '^6.4',
+        'infocyph/epicrypt' => '^3.4',
+        'infocyph/otp' => '^7.1',
+        'infocyph/omnibus' => '^4.1',
+    ];
+    $context['installed'] = ['infocyph/dblayer' => '6.4', 'infocyph/epicrypt' => '3.4', 'infocyph/otp' => '7.1', 'infocyph/omnibus' => '4.1'];
+    $selected = ['data.database', 'security.crypto', 'security.mfa', 'execution.messaging'];
+    expect($planner->plan('enable', ['execution.messaging', 'security.mfa'], $context)['applicable'])->toBeFalse();
+    $enable = $planner->plan('enable', array_reverse($selected), $context);
+    expect($enable['applicable'])->toBeTrue()
+        ->and($enable['effects']['activate'])->toBe(array_fill_keys($selected, true))
+        ->and($context['enabled'])->toBe([]);
+    $context['enabled'] = $selected;
+    expect($planner->plan('disable', ['data.database'], $context)['applicable'])->toBeFalse()
+        ->and($planner->plan('disable', ['security.crypto'], $context)['applicable'])->toBeFalse()
+        ->and($planner->plan('remove', $selected, $context)['applicable'])->toBeFalse();
+    $disable = $planner->plan('disable', $selected, $context);
+    expect($disable['applicable'])->toBeTrue()
+        ->and($disable['effects']['activate'])->toBe(array_fill_keys($selected, false));
+    $context['enabled'] = [];
+    $context['selected_features'] = $selected;
+    expect($planner->plan('remove', $selected, $context)['applicable'])->toBeTrue()
+        ->and($planner->plan('remove', $selected, $context)['effects']['remove'])->toHaveCount(4);
+});
+
+it('reconciles declared but uninstalled packages without changing the root constraint', function (): void {
+    $planner = new ModuleFeaturePlanner();
+    $context = f4FeatureFixture();
+    $context['root_requirements'] = ['infocyph/dblayer' => '^6.4'];
+    $plan = $planner->plan('repair', ['data.database'], $context);
+    expect($plan['applicable'])->toBeTrue()
+        ->and($plan['effects']['require'])->toBe(['infocyph/dblayer' => '^6.4']);
+    $context['installed'] = ['infocyph/dblayer' => '6.4'];
+    expect($planner->plan('repair', ['data.database'], $context)['effects']['require'])->toBe([]);
+});
+
+it('plans all eight optional features with one deduplicated shared dependency set', function (): void {
+    $features = new \Infocyph\Foundation\Module\ModuleFeatureCommandCatalog()->selection('all');
+    $plan = new ModuleFeaturePlanner()->plan('install', $features, f4FeatureFixture());
+    expect($plan['applicable'])->toBeTrue()
+        ->and($plan['requested'])->toBe($features)
+        ->and($plan['effects']['require'])->toHaveCount(8)
+        ->and($plan['effects']['require']['infocyph/otp'])->toBe('^7.1')
+        ->and($plan['effects']['activate'])->toBe([]);
+});
+
+it('blocks removal plans when selected feature ownership is missing', function (): void {
+    $context = f4FeatureFixture();
+    $context['root_requirements']['infocyph/otp'] = '^7.1';
+    $context['installed']['infocyph/otp'] = '7.1';
+    unset($context['selected_features']);
+    $plan = new ModuleFeaturePlanner()->plan('remove', ['security.mfa'], $context);
+    expect($plan['applicable'])->toBeFalse()
+        ->and($plan['effects']['remove'])->toBe([])
+        ->and($plan['blockers'])->toContain('Selected feature ownership is unknown; cannot safely remove packages.');
+});
+
+it('retains disabled conditional owners during a mixed bulk removal', function (): void {
+    $context = f4FeatureFixture();
+    $context['config'] = ['messaging' => ['durable' => ['enabled' => true]], 'auth' => ['drivers' => ['mfa' => 'otp']]];
+    $context['selected_features'] = ['execution.messaging', 'security.mfa'];
+    $context['root_requirements'] = ['infocyph/dblayer' => '^6.4', 'infocyph/epicrypt' => '^3.4', 'infocyph/pathwise' => '^4.3'];
+    $context['installed'] = ['infocyph/dblayer' => '6.4', 'infocyph/epicrypt' => '3.4', 'infocyph/pathwise' => '4.3'];
+    $planner = new ModuleFeaturePlanner();
+    $requested = ['security.crypto', 'data.filesystem', 'data.database', 'data.database'];
+    $plan = $planner->plan('remove', $requested, $context);
+    expect($plan['applicable'])->toBeTrue()
+        ->and($plan['effects']['remove'])->toBe(['infocyph/pathwise'])
+        ->and($planner->plan('remove', array_reverse($requested), $context))->toBe($plan);
+});
+
+it('requires direct Composer ownership before activating a transitively installed optional feature', function (): void {
+    $planner = new ModuleFeaturePlanner();
+    $context = f4FeatureFixture();
+    $context['installed']['infocyph/pathwise'] = '4.3';
+    $blocked = $planner->plan('enable', ['data.filesystem'], $context);
+    expect($blocked['applicable'])->toBeFalse()
+        ->and($blocked['blockers'])->toContain('Install required package infocyph/pathwise before enabling data.filesystem.')
+        ->and($planner->plan('install', ['data.filesystem'], $context)['effects']['require'])->toBe(['infocyph/pathwise' => '^4.3']);
+    $context['root_requirements']['infocyph/pathwise'] = '^4.3';
+    expect($planner->plan('enable', ['data.filesystem'], $context)['applicable'])->toBeTrue();
+});

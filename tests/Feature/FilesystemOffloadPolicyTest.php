@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Filesystem\FilesystemResponseFactory;
-use Infocyph\Foundation\Filesystem\StorageRegistry;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Webrick\Request\Request;
 
 
@@ -15,6 +15,7 @@ use Infocyph\Webrick\Request\Request;
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationFilesystemOffloadApp(array $offload = []): array
 {
@@ -51,9 +52,9 @@ it('preserves explicit X-Sendfile and X-Accel policy without Foundation body emi
         'x_accel_redirect' => ['enabled' => true],
     ]);
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/offload-' . bin2hex(random_bytes(8));
     $relativePath = $directory . '/payload.txt';
     $contents = 'Foundation native offload policy';
@@ -96,6 +97,16 @@ it('preserves explicit X-Sendfile and X-Accel policy without Foundation body emi
             ->toThrow(InvalidArgumentException::class, 'X-Sendfile requires a local filesystem path');
         expect(fn() => $responses->xAccelRedirect($request, '   ', $relativePath, disk: 'uploads'))
             ->toThrow(InvalidArgumentException::class, 'internal path must be non-empty');
+
+        foreach (['X-Sendfile', 'x-sendfile', 'X-Accel-Redirect', 'x-accel-redirect'] as $header) {
+            expect(fn() => $responses->xSendfile(
+                $request,
+                $relativePath,
+                directory: $directory,
+                disk: 'uploads',
+                headers: [$header => '/unvalidated/path'],
+            ))->toThrow(InvalidArgumentException::class, 'File offload headers are owned by the response factory.');
+        }
 
         $etag = $sendfile->getHeaderLine('ETag');
         expect($etag)->not->toBe('');

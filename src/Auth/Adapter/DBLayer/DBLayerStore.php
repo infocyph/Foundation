@@ -6,8 +6,11 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\DBLayer\Query\QueryBuilder;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Psr\Container\ContainerInterface;
 
 abstract readonly class DBLayerStore
@@ -18,32 +21,44 @@ abstract readonly class DBLayerStore
         protected ?string $connection = null,
     ) {}
 
-    /**
-     * @param list<mixed> $bindings
-     * @return list<array<string, mixed>>
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    protected function all(string $sql, array $bindings = []): array
+    /** @throws \Throwable */
+    protected function accountConnection(AccountProviderInterface $accounts): Connection
     {
-        return array_values($this->connection()->select($sql, $bindings));
+        $connection = $this->connection();
+        if (!$accounts instanceof DBLayerAccountStore || $accounts->connection() !== $connection || $accounts->table('accounts') !== $this->table('accounts')) {
+            throw new \LogicException('Account and credential persistence must share the transaction.');
+        }
+
+        return $connection;
     }
 
     /**
-     * @template TResult
-     * @param callable(array<string, mixed>): TResult $mapper
-     * @param list<mixed> $bindings
-     * @return list<TResult>
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @return array<string, mixed>|null
+     * @throws \Throwable
      */
-    protected function allMapped(string $sql, callable $mapper, array $bindings = []): array
+    protected function boundOAuthAuthorizationRow(string $authorizationId): ?array
     {
-        return array_map($mapper, $this->all($sql, $bindings));
+        $row = $this->query('oauthAuthorizations')->as('g')
+            ->joinAs($this->table('accounts'), 'a', 'g.account_id', '=', 'a.id')
+            ->addSelect('g.*')
+            ->addSelectAs('a.id', 'epoch_account_id')
+            ->addSelectAs('a.security_epoch', 'current_security_epoch')
+            ->addSelectAs('a.status', 'epoch_account_status')
+            ->where('g.id', '=', $authorizationId)
+            ->first();
+        if ($row === null || ($row['id'] ?? null) !== $authorizationId
+            || ($row['account_id'] ?? null) !== ($row['epoch_account_id'] ?? null)
+            || ($row['epoch_account_status'] ?? null) !== AccountStatus::ACTIVE->value
+        ) {
+            return null;
+        }
+
+        $securityEpoch = $this->epoch($row['security_epoch'] ?? null);
+        if ($securityEpoch < 1 || $securityEpoch !== $this->epoch($row['current_security_epoch'] ?? null)) {
+            return null;
+        }
+
+        return $row;
     }
 
     /**
@@ -51,6 +66,7 @@ abstract readonly class DBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     protected function connection(): Connection
     {
@@ -62,72 +78,9 @@ abstract readonly class DBLayerStore
         return $database->connection($this->connection);
     }
 
-    /**
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     */
-    protected function deleteWhere(string $table, string $where, array $bindings = []): void
+    protected function epoch(mixed $value): int
     {
-        $this->query($table)->whereRaw($where, $bindings)->delete();
-    }
-
-    /**
-     * Execute intentionally raw SQL that is not a generic CRUD operation.
-     *
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    protected function execute(string $sql, array $bindings = []): void
-    {
-        $this->connection()->statement($sql, $bindings);
-    }
-
-    /**
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    protected function exists(string $sql, array $bindings = []): bool
-    {
-        return $this->first($sql, $bindings) !== null;
-    }
-
-    /**
-     * @param list<mixed> $bindings
-     * @return array<string, mixed>|null
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    protected function first(string $sql, array $bindings = []): ?array
-    {
-        return $this->all($sql, $bindings)[0] ?? null;
-    }
-
-    /**
-     * @template TResult
-     * @param callable(array<string, mixed>): TResult $mapper
-     * @param list<mixed> $bindings
-     * @return TResult|null
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \Infocyph\Foundation\Exception\ConfigurationException
-     */
-    protected function firstMapped(string $sql, callable $mapper, array $bindings = []): mixed
-    {
-        $row = $this->first($sql, $bindings);
-
-        return $row === null ? null : $mapper($row);
+        return ValueNormalizer::unsignedInt($value) ?? 0;
     }
 
     /**
@@ -136,10 +89,13 @@ abstract readonly class DBLayerStore
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     protected function insertRecord(string $table, array $record): void
     {
-        $this->query($table)->insert($record);
+        if (!$this->query($table)->insert($record)) {
+            throw new \RuntimeException('Required authentication record was not inserted.');
+        }
     }
 
     protected function int(mixed $value, int $default = 0): int
@@ -153,6 +109,77 @@ abstract readonly class DBLayerStore
     }
 
     /**
+     * SQLite has no SELECT FOR UPDATE. Acquire the writer reservation before
+     * reading the account in a fresh mutation transaction, without advancing
+     * its credential epoch. Other engines retain their native row locks.
+     *
+     * @throws \Throwable
+     */
+    protected function lockAccountWrites(Connection $connection, string $accountId): void
+    {
+        if ($connection->getDriverName() === 'sqlite') {
+            $connection->execute(
+                sprintf('UPDATE %s SET security_epoch = security_epoch WHERE id = ?', AuthTables::physicalName($connection, $this->table('accounts'))),
+                [$accountId],
+            );
+        }
+    }
+
+    /** @throws \Throwable */
+    protected function lockEligibleAccount(Connection $connection, string $accountId, int $securityEpoch): bool
+    {
+        $this->lockAccountWrites($connection, $accountId);
+        $row = $connection->table($this->table('accounts'))
+            ->where('id', '=', $accountId)->lockForUpdate()->first();
+
+        return $row !== null && ($row['id'] ?? null) === $accountId
+            && ($row['status'] ?? null) === AccountStatus::ACTIVE->value
+            && $securityEpoch > 0
+            && $this->epoch($row['security_epoch'] ?? null) === $securityEpoch;
+    }
+
+    /**
+     * Lock account before authorization, then recheck the pretransaction binding.
+     *
+     * @param array<string,mixed>|null $expected
+     * @return array<string, mixed>|null
+     * @throws \Throwable
+     */
+    protected function lockOAuthAuthorization(Connection $connection, string $authorizationId, ?array $expected): ?array
+    {
+        if ($expected === null || ($expected['id'] ?? null) !== $authorizationId) {
+            return null;
+        }
+
+        $accountId = $this->string($expected['account_id'] ?? null);
+        $epoch = $this->epoch($expected['security_epoch'] ?? null);
+        if ($accountId === '' || $epoch < 1 || !$this->lockEligibleAccount($connection, $accountId, $epoch)) {
+            return null;
+        }
+
+        $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->lockForUpdate()->first();
+        if ($row === null || ($row['id'] ?? null) !== $authorizationId
+            || ($row['account_id'] ?? null) !== $accountId || $this->epoch($row['security_epoch'] ?? null) !== $epoch
+            || ($row['revoked_at'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
+     * Read the immutable owner and epoch before opening the mutation transaction.
+     * @return array<string,mixed>|null
+     * @throws \Throwable
+     */
+    protected function oauthAuthorizationBinding(string $authorizationId): ?array
+    {
+        return $this->query('oauthAuthorizations')->addSelect('id')->addSelect('account_id')->addSelect('security_epoch')
+            ->where('id', '=', $authorizationId)->first();
+    }
+
+    /**
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
@@ -161,6 +188,16 @@ abstract readonly class DBLayerStore
     protected function query(string $table): QueryBuilder
     {
         return $this->connection()->table($this->table($table));
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $type
+     * @return T|null
+     */
+    protected function recordResult(mixed $result, string $type): ?object
+    {
+        return $result instanceof $type ? $result : null;
     }
 
     protected function string(mixed $value, string $default = ''): string
@@ -202,37 +239,57 @@ abstract readonly class DBLayerStore
     }
 
     /**
-     * @param array<string, mixed> $values
-     * @param list<mixed> $bindings
-     * @throws \LogicException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     * @throws \RuntimeException
-     */
-    protected function updateWhere(string $table, array $values, string $where, array $bindings = []): void
-    {
-        $this->query($table)->whereRaw($where, $bindings)->update($values);
-    }
-
-    /**
      * @param array<string, mixed> $record
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     protected function upsertRecord(string $table, string $keyColumn, array $record): void
     {
-        if (!array_key_exists($keyColumn, $record)) {
+        if ($keyColumn === '' || !is_string($record[$keyColumn] ?? null)) {
             throw new \InvalidArgumentException(sprintf(
-                'Record for table "%s" must include key column "%s".',
+                'Record for table "%s" must include string identity column "%s".',
                 $table,
                 $keyColumn,
             ));
         }
 
-        $updateColumns = array_values(array_diff(array_keys($record), [$keyColumn]));
-        $this->query($table)->upsert($record, [$keyColumn], $updateColumns);
+        $identity = $record[$keyColumn];
+        $tableName = $this->table($table);
+        $updates = $record;
+        unset($updates[$keyColumn]);
+
+        $this->connection()->transaction(static function (Connection $connection) use ($tableName, $keyColumn, $record, $updates, $identity): void {
+            if ($connection->table($tableName)->insertIfAbsentAny($record)) {
+                return;
+            }
+
+            $query = $connection->table($tableName)->where($keyColumn, '=', $identity);
+            $row = $query->cloneBuilder()->addSelectAs($keyColumn, 'record_identity')->lockForUpdate()->first();
+            if ($row === null || ($row['record_identity'] ?? null) !== $identity) {
+                throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
+            }
+
+            $query->update($updates);
+        }, 3);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param list<string> $required
+     * @param list<string> $nullable
+     */
+    protected function validUnsignedFields(array $row, array $required, array $nullable = []): bool
+    {
+        foreach ($required as $field) {
+            if (ValueNormalizer::unsignedInt($row[$field] ?? null) === null) {
+                return false;
+            }
+        }
+
+        return array_all($nullable, static fn(string $field): bool => ($row[$field] ?? null) === null || ValueNormalizer::unsignedInt($row[$field]) !== null);
     }
 }

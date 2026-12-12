@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Security;
 
+use Infocyph\ArrayKit\Config\EnvParser;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Config\ConfigCacheManager;
 
@@ -20,45 +21,63 @@ final readonly class EnvironmentSecretManager
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \RuntimeException
+     * @throws \UnexpectedValueException
      */
     public function generate(bool $force = false): string
     {
-        $path = $this->application->basePath('.env');
-        $contents = $this->read($path, 'environment');
-        $updated = $this->withGeneratedSecret($contents, $force, false);
-        if (!is_string($updated)) {
-            throw new \LogicException('Secret rotation must produce updated environment contents.');
+        return $this->update(false, $force);
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \UnexpectedValueException
+     */
+    public function install(): string
+    {
+        return $this->update(true, false);
+    }
+
+    /**
+     * @return resource
+     * @throws \RuntimeException
+     */
+    private function lock(string $path)
+    {
+        $lockPath = $path . '.lock';
+        if (is_link($lockPath) || (file_exists($lockPath) && !is_file($lockPath))) {
+            throw new \RuntimeException('Environment secret lock must be a regular file.');
         }
 
-        $this->write($path, $updated);
-        $this->configCache->clear();
+        $handle = fopen($lockPath, 'c');
+        if (!is_resource($handle)) {
+            throw new \RuntimeException('Unable to open the environment secret lock.');
+        }
 
-        return $path;
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+
+            throw new \RuntimeException('Another environment secret operation is in progress.');
+        }
+
+        return $handle;
     }
 
     /**
      * @throws \RuntimeException
      */
-    public function install(): string
+    private function publish(string $path, string $contents): void
     {
-        $path = $this->application->basePath('.env');
-        if (is_link($path)) {
-            throw new \RuntimeException(sprintf('Environment file "%s" must not be a symbolic link.', $path));
-        }
+        $this->write($path, $contents);
 
-        $exists = is_file($path);
-        $contents = $exists
-            ? $this->read($path, 'environment')
-            : $this->read($this->application->basePath('.env.example'), 'environment example');
-        $updated = $this->withGeneratedSecret($contents, !$exists, $exists);
-        if (is_string($updated)) {
-            $this->write($path, $updated);
+        try {
             $this->configCache->clear();
-        } elseif (!chmod($path, 0600)) {
-            throw new \RuntimeException(sprintf('Unable to secure environment file "%s".', $path));
+        } catch (\RuntimeException $exception) {
+            throw new \RuntimeException(
+                'Environment secret was published, but configuration cache invalidation failed. Clear the cache before resuming service.',
+                previous: $exception,
+            );
         }
-
-        return $path;
     }
 
     /**
@@ -78,21 +97,72 @@ final readonly class EnvironmentSecretManager
     }
 
     /**
+     * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \UnexpectedValueException
+     */
+    private function update(bool $install, bool $force): string
+    {
+        $path = $this->application->basePath('.env');
+        $lock = $this->lock($path);
+
+        try {
+            clearstatcache(true, $path);
+            if (is_link($path)) {
+                throw new \RuntimeException(sprintf('Environment file "%s" must not be a symbolic link.', $path));
+            }
+
+            $this->updateLocked($path, $install, $force);
+
+            return $path;
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \UnexpectedValueException
+     */
+    private function updateLocked(string $path, bool $install, bool $force): void
+    {
+        $exists = is_file($path);
+        $contents = $install && !$exists
+            ? $this->read($this->application->basePath('.env.example'), 'environment example')
+            : $this->read($path, 'environment');
+        $updated = $this->withGeneratedSecret($contents, $force || ($install && !$exists), $install && $exists);
+        if (is_string($updated)) {
+            $this->publish($path, $updated);
+
+            return;
+        }
+        if (!$install) {
+            throw new \LogicException('Secret rotation must produce updated environment contents.');
+        }
+        if (!chmod($path, 0600)) {
+            throw new \RuntimeException(sprintf('Unable to secure environment file "%s".', $path));
+        }
+    }
+
+    /**
+     * @throws \RuntimeException
+     * @throws \UnexpectedValueException
      */
     private function withGeneratedSecret(string $contents, bool $force, bool $preserveExisting): ?string
     {
-        $pattern = '/^' . self::VARIABLE . '=(.*)$/m';
-        $occurrences = preg_match_all($pattern, $contents, $matches);
+        $parsed = EnvParser::parseRaw($contents);
+        $pattern = '/(?:^|(?<=[\r\n]))[ \t]*(?:export[ \t]+)?' . self::VARIABLE . '(?:=[^\r\n]*)?(?=[\r\n]|$)/';
+        $occurrences = preg_match_all($pattern, $contents);
         if ($occurrences === false) {
             throw new \RuntimeException('Unable to inspect the authentication token secret.');
         }
-        if ($occurrences > 1) {
+        $exists = array_key_exists(self::VARIABLE, $parsed);
+        if ($occurrences > 1 || $exists !== ($occurrences === 1)) {
             throw new \RuntimeException(self::VARIABLE . ' must be declared only once in .env.');
         }
 
-        $exists = $occurrences === 1;
-        $current = $exists ? trim($matches[1][0], " \t\r\n\"'") : '';
+        $current = $parsed[self::VARIABLE] ?? '';
         if ($current !== '' && $preserveExisting) {
             return null;
         }
@@ -102,16 +172,19 @@ final readonly class EnvironmentSecretManager
 
         $secret = bin2hex(random_bytes(32));
         $line = self::VARIABLE . '=' . $secret;
-        if ($exists) {
-            $updated = preg_replace($pattern, $line, $contents, 1, $replacements);
-            if (!is_string($updated) || $replacements !== 1) {
-                throw new \RuntimeException('Unable to replace the authentication token secret.');
-            }
-
-            return $updated;
+        $updated = $exists
+            ? preg_replace($pattern, $line, $contents, 1)
+            : rtrim($contents, "\r\n") . PHP_EOL . $line . PHP_EOL;
+        if (!is_string($updated)) {
+            throw new \RuntimeException('Unable to replace the authentication token secret.');
         }
 
-        return rtrim($contents, "\r\n") . PHP_EOL . $line . PHP_EOL;
+        $parsed[self::VARIABLE] = $secret;
+        if (EnvParser::parseRaw($updated) !== $parsed) {
+            throw new \RuntimeException('Secret rotation would change unrelated environment declarations.');
+        }
+
+        return $updated;
     }
 
     /**

@@ -6,7 +6,6 @@ namespace Infocyph\Foundation\Runtime;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireExecutionContext;
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwireIntegration;
-
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\ScopeContext;
@@ -141,14 +140,10 @@ final readonly class ExecutionScope
                     throw new \LogicException('Borrowed Foundation execution scope has no valid execution ID.');
                 }
 
-                $native = $runtime->has(RunwireExecutionContext::class)
-                    ? $runtime->get(RunwireExecutionContext::class)
-                    : null;
-                if ($native !== null && !$native instanceof RunwireExecutionContext) {
-                    throw new \LogicException('Borrowed Foundation execution has invalid native Runwire context.');
-                }
-
-                return $this->withinRunwireContext($native, static fn(): mixed => $callback($id));
+                return $this->withinRunwireContext(
+                    self::borrowedRunwireContext($runtime),
+                    static fn(): mixed => $callback($id),
+                );
             },
         );
     }
@@ -162,6 +157,28 @@ final readonly class ExecutionScope
         if (array_key_exists(RuntimeMode::class, $seeds)) {
             throw new \InvalidArgumentException('Execution scope cannot override its runtime mode.');
         }
+    }
+
+    /**
+     * @throws \LogicException
+     */
+    private static function borrowedRunwireContext(RuntimeContainerInterface $runtime): ?RunwireExecutionContext
+    {
+        $native = $runtime->has(RunwireExecutionContext::class)
+            ? $runtime->get(RunwireExecutionContext::class)
+            : null;
+        if ($native !== null && !$native instanceof RunwireExecutionContext) {
+            throw new \LogicException('Borrowed Foundation execution has invalid native Runwire context.');
+        }
+        if ($native === null && CacheRunwireIntegration::current() !== null) {
+            throw new \LogicException('Borrowed synchronous execution cannot inherit an unrelated Runwire context.');
+        }
+
+        if ($native !== null && $native->runtime->pid !== getmypid()) {
+            throw new \LogicException('Borrowed Foundation execution belongs to a different process.');
+        }
+
+        return $native;
     }
 
     /**
@@ -204,7 +221,8 @@ final readonly class ExecutionScope
         $request = null;
         if (array_key_exists(RequestContext::class, $seeds)) {
             $request = $seeds[RequestContext::class];
-            if (!$request instanceof RequestContext
+            if (
+                !$request instanceof RequestContext
                 || $request->runtime() !== $runtime
                 || $request->completed()
             ) {

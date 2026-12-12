@@ -17,6 +17,9 @@ final class Foundation4PublicContractProvider extends ServiceProvider
 {
     public static int $booted = 0;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {

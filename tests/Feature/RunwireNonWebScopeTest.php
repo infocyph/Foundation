@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Foundation\Runtime\NativeRunwireOperation;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -218,4 +220,61 @@ it('keeps exact host Runwire identities in source-free compiled worker CLI and s
         }
         rmdir($project);
     }
+});
+
+it('does not attach an ambient Runwire request to a borrowed synchronous execution', function (): void {
+    $app = Foundation::worker([
+        'app' => ['env' => 'testing', 'capabilities' => ['runwire' => true]],
+    ])->boot();
+    $execution = $app->execution();
+    $runtime = RuntimeContext::standalone();
+    $request = RequestContext::create($runtime);
+
+    try {
+        $execution->run(static function () use ($app, $execution, $runtime, $request): void {
+            $container = $app->runtime();
+            if (!$container instanceof Container) {
+                throw new LogicException('Expected an InterMix runtime scope container.');
+            }
+            $captured = $container->captureScopeContext();
+            $child = new Fiber(static function () use ($execution, $captured, $runtime, $request): void {
+                CacheRunwire::share($request, null, static function () use ($execution, $captured, $request): void {
+                    expect(fn() => $execution->withinBorrowedScope(
+                        $captured,
+                        static fn(): never => throw new RuntimeException('Borrowed callback must not execute.'),
+                    ))->toThrow(LogicException::class, 'cannot inherit an unrelated Runwire context')
+                        ->and(CacheRunwire::current()?->request)->toBe($request);
+                }, $runtime);
+                expect(CacheRunwire::current())->toBeNull();
+                $execution->withinBorrowedScope($captured, static function (): void {
+                    expect(CacheRunwire::current())->toBeNull();
+                });
+            });
+            $child->start();
+
+            expect($child->isTerminated())->toBeTrue()
+                ->and(CacheRunwire::current())->toBeNull();
+        });
+    } finally {
+        $request->complete();
+    }
+});
+
+
+it('rejects foreign process ambient Runwire ownership at specialist operation boundaries', function (): void {
+    $runtime = RuntimeContext::fromCapabilities(
+        new RuntimeCapabilities(RuntimeDriver::NATIVE),
+        'foreign-operation',
+        pid: (int) getmypid() + 1,
+    );
+    CacheRunwire::share(null, null, static function (): void {
+        expect(fn() => NativeRunwireOperation::current())->toThrow(LogicException::class, 'different process');
+    }, $runtime);
+
+    expect(CacheRunwire::current())->toBeNull()
+        ->and(NativeRunwireOperation::current())->toBeNull();
+    $local = RuntimeContext::standalone();
+    CacheRunwire::share(null, null, static function () use ($local): void {
+        expect(NativeRunwireOperation::current()?->runtime)->toBe($local);
+    }, $local);
 });

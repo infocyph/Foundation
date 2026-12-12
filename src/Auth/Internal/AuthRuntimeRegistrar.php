@@ -37,6 +37,11 @@ final readonly class AuthRuntimeRegistrar extends AbstractAuthRegistrar
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function register(): void
     {
         $this->recipe(

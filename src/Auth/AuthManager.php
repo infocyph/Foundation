@@ -65,6 +65,7 @@ final readonly class AuthManager
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function isProductionReady(): bool
     {
@@ -90,6 +91,7 @@ final readonly class AuthManager
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     public function readinessReport(): array
     {

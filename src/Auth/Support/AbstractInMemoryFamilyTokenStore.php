@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
 abstract class AbstractInMemoryFamilyTokenStore
 {
     /**
-     * @var array<string, object>
+     * @var array<string, AbstractFamilyTokenRecord>
      */
     protected array $records = [];
 
@@ -18,75 +19,87 @@ abstract class AbstractInMemoryFamilyTokenStore
      */
     protected array $revokedFamilies = [];
 
+    /** @var array<string, true> */
+    private array $issuedFamilies = [];
+
     public function __construct(
         protected readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
-    abstract protected function familyId(object $record): string;
+    public function revokeFamily(string $familyId): void
+    {
+        if (!isset($this->issuedFamilies[$familyId])) {
+            return;
+        }
 
-    abstract protected function revokeRecord(object $record, int $revokedAt): object;
+        $this->revokedFamilies[$familyId] = true;
 
-    abstract protected function rotateRecord(object $record, int $rotatedAt): object;
+        $now = $this->clock->now();
+        foreach ($this->records as $recordId => $record) {
+            if ($record->familyId !== $familyId || $record->isRevoked()) {
+                continue;
+            }
 
-    protected function findStored(string $recordId): ?object
+            $this->records[$recordId] = $record->withRevokedAt($now);
+        }
+    }
+
+    public function wasFamilyRevoked(string $familyId): bool
+    {
+        return isset($this->revokedFamilies[$familyId]);
+    }
+
+    protected function findStored(string $recordId): ?AbstractFamilyTokenRecord
     {
         return $this->records[$recordId] ?? null;
     }
 
-    protected function revokeStoredFamily(string $familyId): void
+    /** @throws \LogicException */
+    protected function matchesAccount(AbstractFamilyTokenRecord $record, AccountProviderInterface $accounts): bool
     {
-        $this->revokedFamilies[$familyId] = true;
-
-        foreach ($this->records as $recordId => $record) {
-            if ($this->familyId($record) !== $familyId) {
-                continue;
-            }
-
-            $this->records[$recordId] = $this->revokeRecord($record, $this->clock->now());
-        }
-    }
-
-    protected function rotateStored(string $recordId, object $replacement, string $replacementId): void
-    {
-        $current = $this->records[$recordId] ?? null;
-
-        if ($current !== null) {
-            $this->records[$recordId] = $this->rotateRecord($current, $this->clock->now());
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory credentials require the in-memory account owner.');
         }
 
-        $this->records[$replacementId] = $replacement;
+        $account = $accounts->findById($record->accountId);
+
+        return $account !== null && $record->matchesAccount($account);
     }
 
     protected function rotateStoredIfActive(AbstractFamilyTokenRecord $expected, AbstractFamilyTokenRecord $replacement): bool
     {
         $actual = $this->records[$expected->id] ?? null;
+        $now = $this->clock->now();
         if (!$actual instanceof AbstractFamilyTokenRecord
             || $actual->accountId !== $expected->accountId
             || $actual->familyId !== $expected->familyId
+            || $actual->securityEpoch !== $expected->securityEpoch
             || $replacement->accountId !== $expected->accountId
             || $replacement->familyId !== $expected->familyId
+            || $replacement->securityEpoch !== $expected->securityEpoch
             || $actual->rotatedAt !== null
             || $actual->isRevoked()
-            || $actual->isExpiredAt($this->clock->now())
+            || $actual->isExpiredAt($now)
             || isset($this->revokedFamilies[$actual->familyId])
             || isset($this->records[$replacement->id])
         ) {
             return false;
         }
 
-        $this->records[$expected->id] = $this->rotateRecord($actual, $this->clock->now());
+        $this->records[$expected->id] = $actual->withRotatedAt($now);
         $this->records[$replacement->id] = $replacement;
 
         return true;
     }
 
-    protected function saveStored(object $record, string $recordId): void
+    /** @throws \LogicException */
+    protected function saveStored(AbstractFamilyTokenRecord $record): void
     {
-        $this->records[$recordId] = $record;
-    }
+        if (isset($this->records[$record->id]) || isset($this->issuedFamilies[$record->familyId])) {
+            throw new \LogicException('Duplicate token or family identity.');
+        }
 
-    protected function wasStoredFamilyRevoked(string $familyId): bool
-    {
-        return isset($this->revokedFamilies[$familyId]);
+        $this->records[$record->id] = $record;
+        $this->issuedFamilies[$record->familyId] = true;
     }
 }

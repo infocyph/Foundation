@@ -8,6 +8,7 @@ use Closure;
 use Infocyph\CacheLayer\Cache\Lock\LockHandle;
 use Infocyph\CacheLayer\Cache\Lock\LockProviderInterface;
 use Infocyph\Foundation\Cache\FoundationCacheKey;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Webrick\Request\Request;
 
 /** @api */
@@ -74,6 +75,7 @@ final class BrowserSession
      * @throws \LengthException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function commit(int $now): SessionCommit
     {
@@ -83,6 +85,11 @@ final class BrowserSession
             return new SessionCommit(false, null);
         }
 
+        $lifetime = $this->config->lifetimeSeconds;
+        if ($lifetime <= 0 || $now < 0 || $now > PHP_INT_MAX - $lifetime) {
+            throw new \InvalidArgumentException('Invalid browser session expiry.');
+        }
+
         $this->load();
         foreach ($this->flashCurrent as $key => $_) {
             if (!isset($this->flashNext[$key])) {
@@ -90,13 +97,11 @@ final class BrowserSession
             }
         }
 
-        $this->assertLockOwned();
-
         $id = $this->id ?? self::generateId();
         $payload = new SessionPayload(
             $this->data,
             array_keys($this->flashNext),
-            $now + $this->config->lifetimeSeconds,
+            $now + $lifetime,
         );
         if (strlen($payload->toJson()) > $this->config->maxPayloadBytes) {
             throw new \LengthException(sprintf(
@@ -105,7 +110,9 @@ final class BrowserSession
             ));
         }
 
-        ($this->store)()->save($id, $payload);
+        $store = ($this->store)();
+        $this->assertLockOwned();
+        $store->save($id, $payload);
 
         return new SessionCommit(true, $id);
     }
@@ -237,19 +244,7 @@ final class BrowserSession
      */
     public function oldInput(): array
     {
-        $input = $this->get('_old_input', []);
-        if (!is_array($input)) {
-            return [];
-        }
-
-        $normalized = [];
-        foreach ($input as $key => $value) {
-            if (is_string($key)) {
-                $normalized[$key] = $value;
-            }
-        }
-
-        return $normalized;
+        return ValueNormalizer::associativeArray($this->get('_old_input', []));
     }
 
     /**
@@ -414,12 +409,14 @@ final class BrowserSession
     private function load(): void
     {
         $this->assertOpen();
-        $this->accessed = true;
         if ($this->loaded) {
             return;
         }
+        if ($this->accessed) {
+            throw new \LogicException('Browser session initialization did not complete.');
+        }
 
-        $this->loaded = true;
+        $this->accessed = true;
         if ($this->candidateId !== null) {
             $this->acquireLock($this->candidateId);
             $payload = ($this->store)()->load($this->candidateId, time());
@@ -427,11 +424,13 @@ final class BrowserSession
                 $this->id = $this->candidateId;
                 $this->data = $payload->data;
                 $this->flashCurrent = array_fill_keys($payload->flashKeys, true);
+                $this->loaded = true;
 
                 return;
             }
         }
 
         $this->id = self::generateId();
+        $this->loaded = true;
     }
 }

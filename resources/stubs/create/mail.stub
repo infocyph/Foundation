@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
-use Infocyph\Foundation\Notifications\MailMessage;
 use Infocyph\TalkingBytes\Email\EmailMessage;
 
-final class {{ class }} extends MailMessage
+final class {{ class }}
 {
-    public function toEmail(): EmailMessage
+    public static function message(): EmailMessage
     {
         return EmailMessage::new()
             ->subject('{{ description }}')

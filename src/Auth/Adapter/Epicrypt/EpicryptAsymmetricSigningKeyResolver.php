@@ -24,6 +24,8 @@ final readonly class EpicryptAsymmetricSigningKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function resolve(string $prefix, string $issuer, KeyPurpose $purpose): AsymmetricSigningKeySet
     {
@@ -78,6 +80,7 @@ final readonly class EpicryptAsymmetricSigningKeyResolver
     /**
      * @return list<KeyRingEntry>
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function publicKeys(
         string $prefix,

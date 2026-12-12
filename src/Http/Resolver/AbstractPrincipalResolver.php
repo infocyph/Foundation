@@ -10,6 +10,8 @@ use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Webrick\Request\Request;
 use Psr\Container\ContainerInterface;
 
 abstract class AbstractPrincipalResolver implements PrincipalResolverInterface
@@ -18,6 +20,35 @@ abstract class AbstractPrincipalResolver implements PrincipalResolverInterface
         protected readonly ConfigRepository $config,
         protected readonly ContainerInterface $container,
     ) {}
+
+    /** @throws \InvalidArgumentException */
+    protected function credentialFromHeaderOrCookie(Request $request, string $header, string $cookie): ?string
+    {
+        $value = $request->header($header);
+        if (is_string($value) && $value !== '') {
+            return $value;
+        }
+
+        return ValueNormalizer::nullableString($request->cookie($cookie));
+    }
+
+    /** @throws \InvalidArgumentException */
+    protected function credentialFromPrefix(Request $request, string $header, string $prefix, ?int $maximumLength = null): ?string
+    {
+        $value = $request->header($header);
+        if (!is_string($value) || $value === '' || $prefix === '') {
+            return null;
+        }
+
+        $prefixLength = strlen($prefix);
+        if (strncasecmp($value, $prefix, $prefixLength) !== 0) {
+            return null;
+        }
+
+        $token = trim(substr($value, $prefixLength));
+
+        return $token !== '' && ($maximumLength === null || strlen($token) <= $maximumLength) ? $token : null;
+    }
 
     /**
      * @param array<string, mixed> $metadata
@@ -38,7 +69,7 @@ abstract class AbstractPrincipalResolver implements PrincipalResolverInterface
             id: $accountId,
             type: PrincipalType::ACCOUNT,
             accountId: $accountId,
-            metadata: $metadata,
+            metadata: ['security_epoch' => $account->securityEpoch()] + $metadata,
         );
     }
 

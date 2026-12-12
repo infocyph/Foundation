@@ -6,7 +6,7 @@ namespace Infocyph\Foundation\Generator;
 
 use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\Seeder;
-use Infocyph\DBLayer\Query\Repository;
+use Infocyph\DBLayer\Query\ConnectionRepository;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Http\Resource\JsonResource;
 use Infocyph\Foundation\Notifications\NotificationChannel;
@@ -42,7 +42,7 @@ final readonly class ArtifactGenerator
         'notification-channel' => ['directory' => 'app/Notifications/Channels', 'namespace' => 'App\\Notifications\\Channels', 'suffix' => 'Channel', 'stub' => 'notification-channel.stub', 'requires' => NotificationChannel::class, 'install' => 'Foundation notification channels are built in'],
         'policy' => ['directory' => 'app/Policies', 'namespace' => 'App\\Policies', 'suffix' => 'Policy', 'stub' => 'policy.stub'],
         'provider' => ['directory' => 'app/Providers', 'namespace' => 'App\\Providers', 'suffix' => 'ServiceProvider', 'stub' => 'provider.stub'],
-        'repository' => ['directory' => 'app/Repositories', 'namespace' => 'App\\Repositories', 'suffix' => 'Repository', 'stub' => 'repository.stub', 'requires' => Repository::class, 'install' => 'php infbyte module:install data.database'],
+        'repository' => ['directory' => 'app/Repositories', 'namespace' => 'App\\Repositories', 'suffix' => 'Repository', 'stub' => 'repository.stub', 'requires' => ConnectionRepository::class, 'install' => 'php infbyte module:install data.database'],
         'request' => ['directory' => 'app/Http/Requests', 'namespace' => 'App\\Http\\Requests', 'suffix' => 'Request', 'stub' => 'request.stub', 'requires' => Validator::class, 'install' => 'php infbyte module:install security.validation'],
         'resource' => ['directory' => 'app/Http/Resources', 'namespace' => 'App\\Http\\Resources', 'suffix' => 'Resource', 'stub' => 'resource.stub', 'requires' => JsonResource::class, 'install' => 'Foundation resources are built in'],
         'rule' => ['directory' => 'app/Validation/Rules', 'namespace' => 'App\\Validation\\Rules', 'suffix' => 'Rule', 'stub' => 'rule.stub', 'requires' => Rule::class, 'install' => 'php infbyte module:install security.validation'],
@@ -260,11 +260,11 @@ final readonly class ArtifactGenerator
         }
 
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
-        if (file_put_contents($temporary, $contents, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to write temporary artifact "%s".', $temporary));
-        }
 
         try {
+            if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents)) {
+                throw new \RuntimeException(sprintf('Unable to write temporary artifact "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate generated artifact "%s".', $path));
             }

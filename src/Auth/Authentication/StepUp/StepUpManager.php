@@ -7,7 +7,10 @@ namespace Infocyph\Foundation\Auth\Authentication\StepUp;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Contract\Cache\TtlStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
  * Application-facing step-up authentication policy operations.
@@ -20,6 +23,8 @@ final readonly class StepUpManager
 
     public function __construct(
         private TtlStoreInterface $ttl,
+        private AccountProviderInterface $accounts,
+        private SessionStoreInterface $sessions,
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
@@ -36,12 +41,11 @@ final readonly class StepUpManager
             method: $method,
         );
         $now = $this->clock->now();
-        if ($session->isExpiredAt($now)) {
+        if (!$this->accepts($session, $now)) {
             return new StepUpResult(true, $requirement, null, 'step_up_required', $context);
         }
 
-        $satisfiedAt = $this->ttl->get($this->key($session->accountId, $session->id, $ability, $method));
-        $satisfiedAt = is_int($satisfiedAt) ? $satisfiedAt : null;
+        $satisfiedAt = ValueNormalizer::nullableInt($this->ttl->get($this->key($session, $ability, $method)));
         if ($satisfiedAt !== null && $satisfiedAt <= $now && $satisfiedAt >= $now - $requirement->maxAgeSeconds) {
             return new StepUpResult(false, $requirement, $satisfiedAt, 'step_up_already_satisfied', $context);
         }
@@ -55,11 +59,18 @@ final readonly class StepUpManager
     }
 
     /**
+     * The caller supplies the original session after successful method verification.
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
-    public function markSatisfied(string $accountId, string $sessionId, string $ability, StepUpMethod $method = StepUpMethod::RECENT_AUTH, int $ttlSeconds = 900): void
+    public function markSatisfied(AuthSession $session, string $ability, StepUpMethod $method = StepUpMethod::RECENT_AUTH, int $ttlSeconds = 900): void
     {
-        $this->ttl->put($this->key($accountId, $sessionId, $ability, $method), $this->clock->now(), self::duration($ttlSeconds));
+        $ttl = self::duration($ttlSeconds);
+        $now = $this->clock->now();
+        if (!$this->accepts($session, $now)) {
+            throw new \LogicException('Step-up requires a current authenticated session.');
+        }
+        $this->ttl->put($this->key($session, $ability, $method), $now, $ttl);
     }
 
     /**
@@ -94,8 +105,29 @@ final readonly class StepUpManager
             : throw new \InvalidArgumentException('Unsupported step-up verification method.');
     }
 
-    private function key(string $accountId, string $sessionId, string $ability, StepUpMethod $method): string
+    private function accepts(AuthSession $session, int $now): bool
     {
-        return sprintf('step-up:%s:%s:%s:%s', $accountId, $sessionId, $ability, $method->value);
+        if ($session->securityEpoch < 1 || $session->isExpiredAt($now)) {
+            return false;
+        }
+        $current = $this->sessions->accept($session->id, $now, $this->accounts);
+
+        return $current !== null && $current->matchesCredential($session);
+    }
+
+    private function key(AuthSession $session, string $ability, StepUpMethod $method): string
+    {
+        return sprintf(
+            'step-up:v2:%d:%d:%d:%s%d:%s%d:%s:%s',
+            $session->securityEpoch,
+            $session->createdAt,
+            strlen($session->accountId),
+            $session->accountId,
+            strlen($session->id),
+            $session->id,
+            strlen($ability),
+            $ability,
+            $method->value,
+        );
     }
 }

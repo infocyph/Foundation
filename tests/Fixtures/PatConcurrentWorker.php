@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Tests\Fixtures;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -18,11 +19,25 @@ final class PatConcurrentWorker
 {
     public const string TOKEN_ID = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
+    /** @throws \Infocyph\Epicrypt\Exception\ConfigurationException */
+    public static function epochRecord(): PersonalAccessTokenRecord
+    {
+        return new PersonalAccessTokenRecord(
+            tokenId: 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+            subject: 'account-1',
+            name: 'epoch-race',
+            abilities: ['orders.read'],
+            createdAt: 1_700_000_202,
+            expiresAt: 1_700_003_600,
+        );
+    }
+
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function factory(string $database): DBLayerFactory
     {
@@ -75,29 +90,40 @@ final class PatConcurrentWorker
             }
 
             DB::purge();
-            $store = self::store($database);
-            if ($operation === 'issue') {
-                $created = $store->create(new PersonalAccessTokenRecord(
-                    tokenId: self::TOKEN_ID,
-                    subject: 'account-1',
-                    name: 'concurrent',
-                    abilities: ['orders.read'],
-                    createdAt: 1_700_000_000,
-                    expiresAt: 1_700_003_600,
-                ));
-                if (!$created) {
-                    throw new \RuntimeException('Concurrent PAT issue did not create its token.');
-                }
+            $tables = new AuthTables();
+            $services = new RuntimeStateContainer([DBLayerFactory::class => self::factory($database)]);
+            $store = new DBLayerEpicryptPersonalAccessTokenStore($services, $tables);
+            switch ($operation) {
+                case 'bind':
+                    $accounts = new DBLayerAccountStore($services, $tables);
+                    fwrite(STDOUT, $store->bindAccountEpoch(self::epochRecord(), 1, $accounts) ? '1' : '0');
 
-                return 0;
+                    return 0;
+                case 'reset':
+                    new DBLayerAccountStore($services, $tables)->updatePasswordHash('account-1', 'reset');
+
+                    return 0;
+                case 'issue':
+                    $created = $store->create(new PersonalAccessTokenRecord(
+                        tokenId: self::TOKEN_ID,
+                        subject: 'account-1',
+                        name: 'concurrent',
+                        abilities: ['orders.read'],
+                        createdAt: 1_700_000_000,
+                        expiresAt: 1_700_003_600,
+                    ));
+                    if (!$created) {
+                        throw new \RuntimeException('Concurrent PAT issue did not create its token.');
+                    }
+
+                    return 0;
+                case 'revoke':
+                    $store->revokeAll('account-1', 1_700_000_100);
+
+                    return 0;
+                default:
+                    throw new \InvalidArgumentException('Unknown PAT concurrency operation.');
             }
-            if ($operation === 'revoke') {
-                $store->revokeAll('account-1', 1_700_000_100);
-
-                return 0;
-            }
-
-            throw new \InvalidArgumentException('Unknown PAT concurrency operation.');
         } catch (\Throwable $exception) {
             fwrite(STDERR, $exception::class . ': ' . $exception->getMessage() . PHP_EOL);
 
@@ -110,6 +136,7 @@ final class PatConcurrentWorker
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function store(string $database): DBLayerEpicryptPersonalAccessTokenStore
     {

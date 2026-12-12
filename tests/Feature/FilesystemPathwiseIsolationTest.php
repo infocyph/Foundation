@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Filesystem\FilesystemServiceProvider;
 use Infocyph\Foundation\Filesystem\PathManager;
-use Infocyph\Foundation\Filesystem\StorageRegistry;
+use Infocyph\Pathwise\Storage\StorageContext;
 
 
 it('isolates identical logical disk names across Foundation applications in one process', function (): void {
@@ -22,20 +23,20 @@ it('isolates identical logical disk names across Foundation applications in one 
         ],
     ]);
 
-    $storageA = new StorageRegistry($configuration('storage/uploads'), new PathManager($baseA));
-    $storageB = new StorageRegistry($configuration('storage/uploads'), new PathManager($baseB));
+    $storageA = FilesystemServiceProvider::storageContext($configuration('storage/uploads'), new PathManager($baseA));
+    $storageB = FilesystemServiceProvider::storageContext($configuration('storage/uploads'), new PathManager($baseB));
 
     try {
-        expect($storageA->context())->not->toBe($storageB->context())
+        expect($storageA)->not->toBe($storageB)
             ->and($storageA->path('same.txt', 'uploads'))->toBe('uploads://same.txt')
             ->and($storageB->path('same.txt', 'uploads'))->toBe('uploads://same.txt')
             ->and($storageA->localPath('same.txt', 'uploads'))->not->toBe($storageB->localPath('same.txt', 'uploads'));
 
-        $storageA->disk('uploads')->write('same.txt', 'application-a');
-        $storageB->disk('uploads')->write('same.txt', 'application-b');
+        $storageA->filesystem('uploads')->write('same.txt', 'application-a');
+        $storageB->filesystem('uploads')->write('same.txt', 'application-b');
 
-        expect($storageA->disk('uploads')->read('same.txt'))->toBe('application-a')
-            ->and($storageB->disk('uploads')->read('same.txt'))->toBe('application-b');
+        expect($storageA->filesystem('uploads')->read('same.txt'))->toBe('application-a')
+            ->and($storageB->filesystem('uploads')->read('same.txt'))->toBe('application-b');
     } finally {
         foundationPathwiseIsolationRemove($baseA);
         foundationPathwiseIsolationRemove($baseB);
@@ -48,7 +49,7 @@ it('keeps interleaved Fiber storage operations bound to the owning context', fun
     mkdir($baseA, 0775, true);
     mkdir($baseB, 0775, true);
 
-    $make = static fn(string $base): StorageRegistry => new StorageRegistry(
+    $make = static fn(string $base): StorageContext => FilesystemServiceProvider::storageContext(
         new ConfigRepository([
             'filesystem' => [
                 'default' => 'uploads',
@@ -62,16 +63,16 @@ it('keeps interleaved Fiber storage operations bound to the owning context', fun
 
     try {
         $fiberA = new Fiber(function () use ($storageA): string {
-            $storageA->disk('uploads')->write('fiber.txt', 'A');
+            $storageA->filesystem('uploads')->write('fiber.txt', 'A');
             expect(Fiber::suspend())->toBeNull();
 
-            return $storageA->disk('uploads')->read('fiber.txt');
+            return $storageA->filesystem('uploads')->read('fiber.txt');
         });
         $fiberB = new Fiber(function () use ($storageB): string {
-            $storageB->disk('uploads')->write('fiber.txt', 'B');
+            $storageB->filesystem('uploads')->write('fiber.txt', 'B');
             expect(Fiber::suspend())->toBeNull();
 
-            return $storageB->disk('uploads')->read('fiber.txt');
+            return $storageB->filesystem('uploads')->read('fiber.txt');
         });
 
         $fiberA->start();
@@ -88,7 +89,7 @@ it('keeps interleaved Fiber storage operations bound to the owning context', fun
 });
 
 it('rejects an invalid default disk while constructing the application storage context', function (): void {
-    expect(fn() => new StorageRegistry(
+    expect(fn() => FilesystemServiceProvider::storageContext(
         new ConfigRepository([
             'filesystem' => [
                 'default' => 'missing',

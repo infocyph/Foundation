@@ -14,7 +14,7 @@ For application development, use the [Infbyte starter](https://github.com/infocy
 
 ## Documentation
 
-See the [Infbyte documentation](docs/index.rst).
+See the [Infbyte documentation](https://github.com/infocyph/Foundation/blob/main/docs/index.rst).
 
 ## License
 

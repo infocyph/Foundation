@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Adapter\Epicrypt;
 
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptTimedTokenService implements PasswordResetTokenServiceInterface
 {
@@ -13,6 +14,9 @@ final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptT
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(string $accountId, array $context = []): string
@@ -27,6 +31,8 @@ final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptT
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
      */
     #[\Override]
     public function verify(string $token): TokenVerificationResult
@@ -41,7 +47,7 @@ final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptT
         return $this->verifiedResult(
             $claims,
             is_string($claims['sub'] ?? null) ? $claims['sub'] : null,
-            $this->normalizeClaims(['request_id' => $context['request_id'] ?? null] + $context),
+            ValueNormalizer::associativeArray(['request_id' => $context['request_id'] ?? null] + $context),
         );
     }
 }

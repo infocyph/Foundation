@@ -146,7 +146,7 @@ it('rejects disabled accounts disabled clients and revoked authorizations', func
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $issued = $fixture->codes->issue($request, $principal);
         $token = $fixture->tokens->exchange([
@@ -175,6 +175,8 @@ it('rejects disabled accounts disabled clients and revoked authorizations', func
                     public function metadata(): array { return []; }
                     #[\Override]
                     public function passwordHash(): ?string { return null; }
+                    #[\Override]
+                    public function securityEpoch(): int { return 1; }
                     #[\Override]
                     public function status(): AccountStatus { return AccountStatus::DISABLED; }
                 } : null;

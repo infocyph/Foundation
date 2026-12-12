@@ -13,6 +13,7 @@ use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Operations\RuntimeControl;
 use Infocyph\Foundation\Operations\RuntimeProcessRegistry;
+use Infocyph\Foundation\Scheduling\CronExpression;
 use Infocyph\Foundation\Scheduling\ScheduledCommand;
 use Infocyph\Foundation\Scheduling\ScheduleManager;
 use Infocyph\Foundation\Scheduling\SchedulerRuntime;
@@ -32,7 +33,7 @@ final class FoundationSchedulerRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -87,7 +88,7 @@ final class FoundationSchedulerRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -104,7 +105,7 @@ final class FoundationSchedulerRuntimeIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -158,6 +159,11 @@ final class FoundationSchedulerScopedProbe
 
 final class FoundationSchedulerServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -199,6 +205,27 @@ beforeEach(function (): void {
     FoundationSchedulerScheduledMessageHandler::$handled = [];
 });
 
+it('validates cron steps independently of field values', function (): void {
+    $minute = new CronExpression('*/60 * * * *');
+    $hour = new CronExpression('0 */24 * * *');
+    expect($minute->matches(new DateTimeImmutable('2026-08-25 10:00:00 UTC')))->toBeTrue()
+        ->and($minute->matches(new DateTimeImmutable('2026-08-25 10:01:00 UTC')))->toBeFalse()
+        ->and($hour->matches(new DateTimeImmutable('2026-08-25 00:00:00 UTC')))->toBeTrue()
+        ->and($hour->matches(new DateTimeImmutable('2026-08-25 01:00:00 UTC')))->toBeFalse();
+    expect(fn() => new CronExpression('*/0 * * * *'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new CronExpression('*/61 * * * *'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new CronExpression('60/1 * * * *'))->toThrow(InvalidArgumentException::class);
+});
+
+it('rejects associative schedule argument maps in source and manifests', function (): void {
+    expect(fn() => new ScheduledCommand('sched:ok')->arguments(['named' => 'value']))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn() => ScheduledCommand::fromManifest(['command' => 'sched:ok', 'arguments' => ['named' => 'value']]))
+        ->toThrow(UnexpectedValueException::class)
+        ->and(ScheduledCommand::fromManifest(['command' => 'sched:ok'])->commandArguments())->toBe([])
+        ->and(new ScheduledCommand('sched:ok')->arguments(['first', 'second'])->commandArguments())->toBe(['first', 'second']);
+});
+
 it('rejects an empty schedule timezone and keeps explicit DateTimeZone objects', function (): void {
     $scheduled = new ScheduledCommand('scheduler:probe');
     expect(fn() => $scheduled->timezone(''))
@@ -206,6 +233,34 @@ it('rejects an empty schedule timezone and keeps explicit DateTimeZone objects',
 
     $scheduled->timezone(new DateTimeZone('UTC'));
     expect($scheduled->toManifest()['timezone'])->toBe('UTC');
+});
+
+it('rejects duplicate schedule identities before running or publishing any entry', function (): void {
+    $project = foundationSchedulerProject();
+    $marker = $project . '/storage/scheduler-duplicate.log';
+
+    try {
+        foundationSchedulerRoutes($project, [
+            ['key' => 'duplicate', 'command' => 'sched:ok', 'arguments' => [$marker, 'first']],
+            ['key' => 'duplicate', 'command' => 'sched:ok', 'arguments' => [$marker, 'second']],
+        ]);
+        $manager = new ScheduleManager(Foundation::scheduler(foundationSchedulerConfig($project)));
+
+        expect(fn() => $manager->entries())->toThrow(UnexpectedValueException::class, 'Duplicate scheduled entry identity')
+            ->and(fn() => $manager->runDue())->toThrow(UnexpectedValueException::class)
+            ->and(fn() => $manager->write())->toThrow(UnexpectedValueException::class)
+            ->and(is_file($marker))->toBeFalse();
+
+        $entry = new ScheduledCommand('sched:ok')->key('compiled-duplicate')->toManifest();
+        $manifest = ['version' => 1, 'entries' => [$entry, $entry]];
+        $manifestPath = $project . '/duplicate-schedule.php';
+        file_put_contents($manifestPath, '<?php return ' . var_export($manifest, true) . ';');
+
+        expect(fn() => $manager->entries(manifest: $manifestPath))
+            ->toThrow(UnexpectedValueException::class, 'compiled-duplicate');
+    } finally {
+        foundationSchedulerRemove($project);
+    }
 });
 
 it('runs Scheduler execution units in fresh InterMix scopes', function (): void {
@@ -392,6 +447,22 @@ it('skips overlapping scheduled work under shared CacheLayer ownership and recor
         foundationSchedulerRemove($project);
     }
 });
+
+it('rejects overflowing scheduler iteration and sleep budgets before executing work', function (string $option): void {
+    $project = foundationSchedulerProject();
+
+    try {
+        $config = foundationSchedulerConfig($project);
+        $dispatcher = CommandDispatcher::project($config, displayName: 'Foundation Scheduler Test');
+        $io = new FoundationSchedulerRuntimeIO();
+        expect($dispatcher->run(['infbyte', 'schedule:work', $option . '=' . PHP_INT_MAX . '0'], $io))
+            ->toBe(ExitCode::FAILURE);
+        $app = Foundation::scheduler($config);
+        expect(new RuntimeProcessRegistry($app)->all('schedule', 'default'))->toBe([]);
+    } finally {
+        foundationSchedulerRemove($project);
+    }
+})->with(['--sleep', '--max-iterations']);
 
 it('interrupts schedule work on schedule or runtime control changes and cleans the process registry', function (): void {
     foreach (['schedule', 'runtime'] as $scope) {

@@ -67,8 +67,9 @@ Inspect before changing the application
    php infbyte module:doctor data.database
    php infbyte module:plan data.database
 
-``module:show`` accepts a group for read-only inspection, but a
-group name alone must **not** install all of its features. The
+``module:show`` and lifecycle commands accept ``all``, group names and
+qualified feature IDs, including mixed positional selections. A group
+selects all its features; ``--feature`` narrows one group. The
 machine-readable v2 plan includes requested/required features,
 current states, effects, warnings and blockers.
 

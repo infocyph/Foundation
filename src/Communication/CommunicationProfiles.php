@@ -10,6 +10,7 @@ use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\TalkingBytes\Grpc\GrpcClient;
 use Infocyph\TalkingBytes\Grpc\GrpcClientFactory;
 use Infocyph\TalkingBytes\Grpc\GrpcInboundDispatcher;
+use Infocyph\TalkingBytes\Grpc\GrpcMethodGuard;
 use Infocyph\TalkingBytes\Grpc\Native\NativeGrpcInvoker;
 use Infocyph\TalkingBytes\Grpc\Native\NativeGrpcStreamingInvoker;
 use Infocyph\TalkingBytes\Grpc\Receiver\GrpcInboundRequest;
@@ -44,7 +45,7 @@ final readonly class CommunicationProfiles
      */
     public function grpc(callable $caller, ?string $profile = null): GrpcClient
     {
-        return $this->grpcFactory()->using($caller, $this->grpcConfig($profile));
+        return $this->grpcFactory()->using($caller, $this->profile('grpc.profiles', 'grpc.default_profile', $profile));
     }
 
     /**
@@ -52,6 +53,7 @@ final readonly class CommunicationProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \ReflectionException
      */
     public function grpcGeneratedStub(
         object $stubClient,
@@ -61,14 +63,26 @@ final readonly class CommunicationProfiles
         return $this->grpcFactory()->usingGeneratedStub(
             $stubClient,
             $methodMap,
-            $this->grpcConfig($profile),
+            $this->profile('grpc.profiles', 'grpc.default_profile', $profile),
         );
     }
 
-    /** @param array<string, callable(GrpcInboundRequest):GrpcInboundResponse> $handlers */
+    /**
+     * @param array<string, callable(GrpcInboundRequest):GrpcInboundResponse> $handlers
+     * @throws \InvalidArgumentException
+     */
     public function grpcInbound(array $handlers = []): GrpcInboundDispatcher
     {
-        return new GrpcInboundDispatcher($handlers);
+        $normalized = [];
+        foreach ($handlers as $method => $handler) {
+            $key = GrpcMethodGuard::normalize($method);
+            if (isset($normalized[$key])) {
+                throw new \InvalidArgumentException('Duplicate normalized gRPC inbound method.');
+            }
+            $normalized[$key] = $handler;
+        }
+
+        return new GrpcInboundDispatcher($normalized);
     }
 
     /**
@@ -84,21 +98,19 @@ final readonly class CommunicationProfiles
         return $this->grpcFactory()->usingNative(
             $invoker,
             $streamingInvoker,
-            $this->grpcConfig($profile),
+            $this->profile('grpc.profiles', 'grpc.default_profile', $profile),
         );
     }
 
     /**
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function http(?string $profile = null): HttpClient
     {
-        $array = $this->httpConfigArray($profile);
-        $config = HttpClientConfig::fromArray($array);
-        if ($this->config->isProduction() && (!$config->verifyPeer || !$config->verifyHost)) {
-            throw new \LogicException('Production HTTP profiles must verify both TLS peers and hosts.');
-        }
+        $array = $this->profile('http.clients', 'http.default_client', $profile);
+        $config = $this->validatedHttpConfig($array);
 
         $context = NativeRunwireOperation::current();
         $factory = new HttpClientFactory();
@@ -111,10 +123,11 @@ final readonly class CommunicationProfiles
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     public function httpConfig(?string $profile = null): HttpClientConfig
     {
-        return HttpClientConfig::fromArray($this->httpConfigArray($profile));
+        return $this->validatedHttpConfig($this->profile('http.clients', 'http.default_client', $profile));
     }
 
     /**
@@ -126,7 +139,10 @@ final readonly class CommunicationProfiles
         ?WebhookReplayStore $replayStore = null,
         ?int $replayTtlSeconds = null,
     ): WebhookReceiver {
-        $config = $this->webhookInboundConfig($profile);
+        $config = $this->profile('webhooks.inbound', 'webhooks.default_inbound', $profile);
+        if ($this->config->isProduction() && $replayStore === null) {
+            throw new \LogicException('Production WebhookReceiver requires replay protection.');
+        }
         if ($replayStore instanceof WebhookReplayStore) {
             $replay = ValueNormalizer::associativeArray($config['replay'] ?? []);
             $replay['enabled'] = true;
@@ -147,10 +163,11 @@ final readonly class CommunicationProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \RuntimeException
      */
     public function webhookSender(?string $profile = null): WebhookSender
     {
-        $config = $this->webhookOutboundConfig($profile);
+        $config = $this->profile('webhooks.outbound', 'webhooks.default_outbound', $profile);
         $httpProfile = $config['http_client'] ?? $this->defaultProfile('http.default_client', 'default');
         if (!is_string($httpProfile) || trim($httpProfile) === '') {
             throw new \InvalidArgumentException('Outbound webhook http_client must be a non-empty profile name.');
@@ -166,10 +183,11 @@ final readonly class CommunicationProfiles
      */
     public function webhookVerifier(
         ?string $profile = null,
+        #[\SensitiveParameter]
         string|array|null $secret = null,
         ?int $maxAgeSeconds = null,
     ): WebhookVerifier {
-        $config = $this->webhookInboundConfig($profile);
+        $config = $this->profile('webhooks.inbound', 'webhooks.default_inbound', $profile);
         if ($maxAgeSeconds !== null) {
             $config['max_age_seconds'] = $maxAgeSeconds;
         }
@@ -188,15 +206,6 @@ final readonly class CommunicationProfiles
     }
 
     /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function grpcConfig(?string $profile): array
-    {
-        return $this->profile('grpc.profiles', 'grpc.default_profile', $profile);
-    }
-
-    /**
      * @throws \LogicException
      * @throws \Infocyph\Runwire\Exception\CancelledException
      */
@@ -208,15 +217,6 @@ final readonly class CommunicationProfiles
         return $context === null
             ? $factory
             : $factory->withRunwire($context->runtime, $context->request, $context->scope);
-    }
-
-    /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function httpConfigArray(?string $profile): array
-    {
-        return $this->profile('http.clients', 'http.default_client', $profile);
     }
 
     /**
@@ -241,21 +241,18 @@ final readonly class CommunicationProfiles
     }
 
     /**
-     * @return array<string, mixed>
+     * @param array<string, mixed> $array
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
-    private function webhookInboundConfig(?string $profile): array
+    private function validatedHttpConfig(array $array): HttpClientConfig
     {
-        return $this->profile('webhooks.inbound', 'webhooks.default_inbound', $profile);
-    }
+        $config = HttpClientConfig::fromArray($array);
+        if ($this->config->isProduction() && (!$config->verifyPeer || !$config->verifyHost)) {
+            throw new \LogicException('Production HTTP profiles must verify both TLS peers and hosts.');
+        }
 
-    /**
-     * @return array<string, mixed>
-     * @throws \InvalidArgumentException
-     */
-    private function webhookOutboundConfig(?string $profile): array
-    {
-        return $this->profile('webhooks.outbound', 'webhooks.default_outbound', $profile);
+        return $config;
     }
 
     /**
@@ -263,8 +260,10 @@ final readonly class CommunicationProfiles
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    private function webhookSecret(mixed $secret): string|array
-    {
+    private function webhookSecret(
+        #[\SensitiveParameter]
+        mixed $secret,
+    ): string|array {
         $single = is_string($secret);
         $values = $single ? [$secret] : (is_array($secret) ? array_values($secret) : []);
         $secrets = [];

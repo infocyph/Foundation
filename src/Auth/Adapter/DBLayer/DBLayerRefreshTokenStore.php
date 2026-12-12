@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RefreshTokenStoreInterface;
 
 /**
@@ -14,20 +16,43 @@ use Infocyph\Foundation\Auth\Contract\Storage\RefreshTokenStoreInterface;
  */
 final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore implements RefreshTokenStoreInterface
 {
+    /** @throws \Throwable */
+    #[\Override]
+    public function accept(RefreshTokenRecord $expected, AccountProviderInterface $accounts): bool
+    {
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($expected): bool {
+            if (!$this->lockEligibleAccount($connection, $expected->accountId, $expected->securityEpoch)
+                || !$this->lockActiveFamily($connection, 'refreshTokens', $expected->familyId, $expected->accountId)
+            ) {
+                return false;
+            }
+
+            $row = $connection->table($this->table('refreshTokens'))->where('id', '=', $expected->id)->lockForUpdate()->first();
+            if ($row === null) {
+                return false;
+            }
+
+            $actual = $this->mapRecord($row);
+
+            return $actual->matchesCredential($expected) && $actual->rotatedAt === null
+                && !$actual->isRevoked() && !$actual->isExpiredAt($this->now());
+        }, 3) === true;
+    }
+
     /**
      * @throws \RuntimeException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $tokenId): ?RefreshTokenRecord
     {
-        return $this->firstMapped(
-            sprintf('SELECT * FROM %s WHERE id = ?', $this->table('refreshTokens')),
-            $this->mapRecord(...),
-            [$tokenId],
-        );
+        $row = $this->query('refreshTokens')->where('id', '=', $tokenId)->first();
+
+        return $row !== null && ($row['id'] ?? null) === $tokenId && $this->hasFamilyOwner('refreshTokens', $row)
+            ? $this->mapRecord($row) : null;
     }
 
     /**
@@ -35,6 +60,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeFamily(string $familyId): void
@@ -47,6 +73,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function rotate(string $tokenId, RefreshTokenRecord $replacement): void
@@ -62,13 +89,20 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
-    public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement): bool
+    public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement, ?AccountProviderInterface $accounts = null): bool
     {
         if ($replacement->id === $current->id
             || $replacement->accountId !== $current->accountId
             || $replacement->familyId !== $current->familyId
+            || $replacement->securityEpoch !== $current->securityEpoch
+            || $replacement->clientId !== $current->clientId
+            || $replacement->deviceId !== $current->deviceId
         ) {
             return false;
         }
@@ -80,7 +114,10 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
             $current->familyId,
             'token_hash',
             $current->tokenHash,
+            $current->securityEpoch,
+            ['client_id' => $current->clientId, 'device_id' => $current->deviceId],
             fn() => $this->insertRecord('refreshTokens', $this->record($replacement)),
+            $accounts,
         );
     }
 
@@ -90,11 +127,21 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(RefreshTokenRecord $record): void
     {
-        $this->upsertRecord('refreshTokens', 'id', $this->record($record));
+        if (!$this->issueToken('refreshTokens', $record->familyId, $record->accountId, $this->record($record))) {
+            throw new \LogicException('Token family identity already exists.');
+        }
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function saveForAccount(RefreshTokenRecord $record, AccountProviderInterface $accounts): bool
+    {
+        return $this->issueToken('refreshTokens', $record->familyId, $record->accountId, $this->record($record), $accounts);
     }
 
     /**
@@ -102,6 +149,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function wasFamilyRevoked(string $familyId): bool
@@ -126,6 +174,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
             rotatedAt: $this->intOrNull($row['rotated_at'] ?? null),
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
+            securityEpoch: $this->epoch($row['security_epoch'] ?? null),
         );
     }
 
@@ -144,6 +193,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
             'rotated_at' => $record->rotatedAt,
             'revoked_at' => $record->revokedAt,
             'metadata' => DBLayerJson::encode($record->metadata),
+            'security_epoch' => $record->securityEpoch,
         ];
     }
 }

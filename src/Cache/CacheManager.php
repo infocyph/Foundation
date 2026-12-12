@@ -56,7 +56,7 @@ final class CacheManager
      * retain native clients beyond one execution. Transactional invalidation is
      * different: CacheLayer's PDO outbox must bind to the exact PDO that owns
      * the application transaction, so this path uses the execution-bound
-     * factory supplied by CacheGraphFactory.
+     * factory supplied by CacheServiceProvider.
      *
      * @param callable(Connection, ClusterOutbox):mixed $callback
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
@@ -66,6 +66,7 @@ final class CacheManager
      * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\CacheLayer\Cluster\Exception\ClusterCacheException
+     * @throws \Throwable
      */
     public function transactionalInvalidation(
         string $cluster,

@@ -154,7 +154,14 @@ purpose and execution context before using this method.
 
 The native manager also exposes ``enrollFactor()``,
 ``activateFactor()``, ``removeFactor()``,
-``verifyRecoveryCode()`` and ``isSatisfied()``.
+``verifyRecoveryCode()`` and ``isSatisfied()``. Challenge and recovery verification
+return the accepted account ID and epoch. Pre-authentication challenges do not
+create account-wide satisfaction. For an authenticated session, provide the
+same original trusted ``AuthSession`` as the ``session`` argument at challenge
+issuance and verification (including AOTP/GridOTP); ``isSatisfied($session)``
+checks the authoritative live session. Recovery verification can also receive
+that trusted session. Request context or a body ``session_id`` is not proof.
+Old challenge/approval namespaces are invalid after cutover.
 
 Factor enrollment and removal are privilege-changing
 operations. Require an authenticated principal and
@@ -234,18 +241,23 @@ can begin registration:
    $auth = $app->make(AuthServices::class);
 
    $outcome = $auth->passkeys()->startRegistration(
-       $verifiedAccountId,
+       $authenticatedAccount,
    );
 
-``$verifiedAccountId`` must be the authoritative
-account identifier, not arbitrary browser input.
+``$authenticatedAccount`` must be the trusted ``AccountInterface``
+snapshot from the authenticated and authorized context, including its security
+epoch, not a fresh account lookup based on browser input.
 ``startRegistration()`` produces an application
 outcome, **not a complete browser-facing HTTP
 response or a newly stored credential by itself**.
 
 Completing the ceremony requires an actual validated
 ``PasskeyRegistrationResult`` from the native WebAuthn
-verification flow, passed to ``finishRegistration()``.
+verification flow, passed to ``finishRegistration($result, $authenticatedAccount)``.
+Both HTTP registration actions also require the explicit trusted account snapshot.
+Use authenticated, recently verified routes and CSRF protection; the account
+snapshot is not itself a proof of route authorization. Native registration
+ceremonies are bound to the account epoch, and persistence rechecks it atomically.
 Authentication similarly uses
 ``startAuthentication()`` and
 ``finishAuthentication()`` with a validated result.
@@ -267,6 +279,15 @@ signing keys, scopes, persistence and revocation.
 The mere presence of ``AuthServices::oauth()``
 does not create a publicly deployable identity server.
 
+For PAT issuance, call ``AuthServices::issuePersonalAccessToken()`` with the
+original authenticated and authorized account snapshot, not a new account
+lookup derived from request input. The application must authorize the selected
+abilities and apply recent authentication and CSRF protection where applicable.
+The native Epicrypt manager remains the signature and protocol implementation;
+raw native issuance creates an unbound record that cannot authenticate. Account
+password reset and status changes invalidate previously bound PATs, even after
+reactivation. Administrative listing and revocation retain obsolete records.
+
 Prefer narrow scopes and short lifetimes for
 bearer tokens. Rotate signing keys through the
 selected secure key storage; carefully bound any
@@ -279,6 +300,20 @@ Do not copy example client secrets to source control.
 
 Rate limits, step-up and incident response
 ------------------------------------------
+
+Step-up evaluation accepts only an authoritative live account session. Pass the
+original session snapshot to ``markSatisfied()`` after successful method
+verification; never reconstruct authentication evidence from request fields.
+Approval state is bound to session identity, account epoch, ability and method.
+Older approval cache keys are not accepted.
+
+Impersonation requires the original authenticated actor session and an authorized
+target account snapshot. Applications must authorize the operation (including
+recent authentication), protect its server-owned session state, call
+``resumeImpersonation()`` before each subsequent impersonated use and discard
+it on stop. Account and session invalidation prevents restoration of obsolete
+actor evidence. The manager does not grant permission to impersonate, persist
+an impersonation session, or make it single-use; those are application policies.
 
 A secure factor workflow needs more than code
 verification:
@@ -357,3 +392,31 @@ Foundation source technical references:
 :doc:`/otp`
 
 :doc:`/oauth-2.1`
+
+MFA challenge and recovery-code failures share the configured fixed-window MFA
+failure budget. Unknown challenges and rejected account/session bindings do not
+charge that budget. A locked account cannot issue a new challenge or accept new
+MFA satisfaction; the final acceptance checks the original account epoch and
+lockout together. Already accepted session satisfaction is not revoked by a
+temporary login lockout. OTP and recovery consumption can precede the final
+admission check, so a concurrent denial can require new factor evidence.
+
+The development-only simple MFA driver uses its configured
+``auth.mfa_default_code`` exclusively. Challenge metadata cannot override the
+expected response. Production must use an approved native MFA driver.
+
+Account failure budgets and lockouts
+------------------------------------
+
+Database-backed authentication stores the three independent fixed-window
+login, MFA and passkey failure budgets with the account restriction in one
+DBLayer transaction. Unlock clears all budgets and the restriction together.
+CacheLayer remains responsible for temporary challenge state and separately
+configured atomic coordination, not authoritative account failure budgets.
+Audit delivery follows the committed mutation and is not part of that
+transaction. Provision the additive auth budget migration before starting
+new workers. For a deployment replacing the old cache-backed budget owner,
+stop old writers and keep authentication unavailable for at least the old
+configured failure-window duration before starting the new version; existing
+persisted restrictions remain in place. Do not silently clear active cache
+budgets while old workers can still accept authentication.

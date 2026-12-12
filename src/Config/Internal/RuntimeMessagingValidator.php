@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Config\Internal;
 
+use Infocyph\Foundation\Config\ConfigExportValidator;
 use Infocyph\Foundation\Config\ConfigIssue;
 use Infocyph\Foundation\Config\ConfigRepository;
 
@@ -11,13 +12,17 @@ final readonly class RuntimeMessagingValidator
 {
     public function __construct(private ConfigRepository $config) {}
 
-    /** @return list<ConfigIssue> */
+    /**
+     * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     public function validate(): array
     {
         return [
             ...$this->routes(),
             ...$this->callableMaps(),
-            ...$this->middleware(),
+            ...$this->middleware($this->config->get('messaging.handler_middleware', [])),
             ...$this->listeners(),
             ...$this->settings(),
             ...$this->retry(),
@@ -69,40 +74,6 @@ final readonly class RuntimeMessagingValidator
     }
 
     /** @return list<ConfigIssue> */
-    private function finiteNumber(string $key, float $minimum, ?float $maximum = null): array
-    {
-        $value = $this->config->get($key);
-        if (!is_int($value) && !is_float($value)) {
-            return [new ConfigIssue($key . ' must be a finite number.', $key)];
-        }
-
-        $number = (float) $value;
-
-        return is_finite($number) && $number >= $minimum && ($maximum === null || $number <= $maximum)
-            ? []
-            : [new ConfigIssue($key . ' is outside its supported range.', $key)];
-    }
-
-    private function forkUnsafePath(mixed $value, string $path): ?string
-    {
-        if ($value === null || is_scalar($value)) {
-            return null;
-        }
-        if (!is_array($value)) {
-            return $path . ' (' . get_debug_type($value) . ')';
-        }
-
-        foreach ($value as $key => $child) {
-            $unsafe = $this->forkUnsafePath($child, $path . '.' . $key);
-            if ($unsafe !== null) {
-                return $unsafe;
-            }
-        }
-
-        return null;
-    }
-
-    /** @return list<ConfigIssue> */
     private function listeners(): array
     {
         $listeners = $this->config->get('messaging.listeners', []);
@@ -126,27 +97,28 @@ final readonly class RuntimeMessagingValidator
     }
 
     /** @return list<ConfigIssue> */
-    private function middleware(): array
+    private function middleware(mixed $definitions): array
     {
         $issues = [];
-        foreach (['handler_middleware', 'job_middleware'] as $surface) {
-            $key = 'messaging.' . $surface;
-            $definitions = $this->config->get($key, []);
-            if (!is_array($definitions) || !array_is_list($definitions)) {
-                $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);
+        if ($this->config->get('messaging.job_middleware', []) !== []) {
+            $issues[] = new ConfigIssue(
+                'messaging.job_middleware has been removed; use native Omnibus HandlerMiddleware in messaging.handler_middleware.',
+                'messaging.job_middleware',
+            );
+        }
 
-                continue;
-            }
-            if (array_any(
-                $definitions,
-                static fn(mixed $definition): bool
-                => (!is_string($definition) || trim($definition) === '') && !is_object($definition),
-            )) {
-                $issues[] = new ConfigIssue(
-                    $key . ' entries must be non-empty service class names or middleware instances.',
-                    $key,
-                );
-            }
+        $key = 'messaging.handler_middleware';
+        if (!is_array($definitions) || !array_is_list($definitions)) {
+            $issues[] = new ConfigIssue($key . ' must be an ordered middleware list.', $key);
+        } elseif (array_any(
+            $definitions,
+            static fn(mixed $definition): bool
+            => (!is_string($definition) || trim($definition) === '') && !is_object($definition),
+        )) {
+            $issues[] = new ConfigIssue(
+                $key . ' entries must be non-empty service class names or middleware instances.',
+                $key,
+            );
         }
 
         return $issues;
@@ -170,10 +142,10 @@ final readonly class RuntimeMessagingValidator
     {
         return [
             ...$this->positiveInteger('messaging.retry.maximum_attempts', 1),
-            ...$this->finiteNumber('messaging.retry.initial_delay_seconds', 0.0),
-            ...$this->finiteNumber('messaging.retry.multiplier', 1.0),
-            ...$this->finiteNumber('messaging.retry.maximum_delay_seconds', 0.0),
-            ...$this->finiteNumber('messaging.retry.jitter_ratio', 0.0, 1.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.initial_delay_seconds', $this->config->get('messaging.retry.initial_delay_seconds'), 0.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.multiplier', $this->config->get('messaging.retry.multiplier'), 1.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.maximum_delay_seconds', $this->config->get('messaging.retry.maximum_delay_seconds'), 0.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.jitter_ratio', $this->config->get('messaging.retry.jitter_ratio'), 0.0, 1.0),
         ];
     }
 
@@ -267,7 +239,7 @@ final readonly class RuntimeMessagingValidator
     /** @param array<int|string,mixed> $value */
     private function validCallableMap(array $value): bool
     {
-        return array_all($value, fn(mixed $definition, int|string $name): bool => !(!is_string($name) || $name === '' || !$this->callableDefinition($definition)));
+        return array_all($value, fn(mixed $definition, int|string $name): bool => is_string($name) && $name !== '' && $this->callableDefinition($definition));
     }
 
     /**
@@ -277,7 +249,7 @@ final readonly class RuntimeMessagingValidator
      */
     private function validListenerEntry(mixed $event, mixed $definitions): bool
     {
-        if (!is_string($event) || trim($event) === '' || !is_array($definitions)) {
+        if (!is_string($event) || trim($event) === '' || !is_array($definitions) || !array_is_list($definitions)) {
             return false;
         }
 
@@ -339,6 +311,8 @@ final readonly class RuntimeMessagingValidator
     /**
      * @param list<string> $pooled
      * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function workerForkSafety(array $pooled): array
     {
@@ -346,7 +320,7 @@ final readonly class RuntimeMessagingValidator
             return [];
         }
 
-        $unsafe = $this->forkUnsafePath($this->config->all(), 'config');
+        $unsafe = ConfigExportValidator::forkUnsafe($this->config->all());
         if ($unsafe === null) {
             return [];
         }
@@ -354,7 +328,7 @@ final readonly class RuntimeMessagingValidator
         return [new ConfigIssue(
             sprintf(
                 'Pooled messaging workers require scalar/array declarative configuration; %s contains runtime state.',
-                $unsafe,
+                $unsafe['path'] . ' (' . $unsafe['type'] . ')',
             ),
             $pooled[0] . '.pool',
         )];
@@ -381,7 +355,11 @@ final readonly class RuntimeMessagingValidator
         };
     }
 
-    /** @return list<ConfigIssue> */
+    /**
+     * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     private function workers(): array
     {
         $workers = $this->config->get('messaging.workers', []);

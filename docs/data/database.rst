@@ -95,6 +95,38 @@ or services around business operations. Keep SQL
 bound parameters separate from untrusted input,
 and validate/authorize before mutations.
 
+Native pagination and diagnostic APIs
+--------------------------------------
+
+Use DBLayer's native cursor paginator for bounded, ordered queries rather
+than a Foundation pagination abstraction:
+
+.. code-block:: php
+
+   $page = $db->table('invoices')
+       ->where('tenant_id', '=', $authorizedTenantId)
+       ->orderBy('created_at')
+       ->cursorPaginate(50, $cursor);
+   $payload = $page->toArray();
+
+Choose a unique final tie-breaker (``id`` by default); ordered columns
+must be selected, non-null scalar values. Set ``DB_CURSOR_SIGNING_KEY``
+(or the connection's ``security.cursor_signing_key``) for authenticated
+cursor tokens. Always reapply tenant authorization and bound query filters;
+a signed cursor is not an authorization credential. Cursor pagination
+avoids a total-count query; native length-aware and simple pagination remain
+available when those contracts better fit the application.
+
+Native ``Connection::explain()`` and ``Connection::monitor()`` are explicit
+on-demand diagnostics, not work to perform on every request. Foundation's
+CLI already composes these operations through the scoped connection's
+native monitor. A snapshot omits maintenance diagnostics unless explicitly
+requested (``snapshot(includeMaintenance: true)`` or ``db:monitor --maintenance``).
+Individual diagnostic sections can be unavailable under database permissions;
+inspect the native snapshot's ``errors`` field. Do not expose raw monitoring
+results or query text to untrusted clients. Use scoped native connections
+rather than retaining a connection in a singleton repository.
+
 Step 4 — create and register migrations
 ---------------------------------------
 
@@ -152,7 +184,9 @@ After approval and a recoverable snapshot:
    php infbyte db:seed
 
 ``migrate:rollback`` supports explicit batches
-when part of a rehearsed rollback procedure.
+when part of a rehearsed rollback procedure. Like other destructive
+migration commands, it requires ``--force`` in production or non-interactive
+execution; interactive non-production execution requires confirmation.
 Destructive ``migrate:fresh``, ``migrate:reset``,
 ``migrate:refresh`` and ``db:wipe`` are **not**
 generic production repair commands. Their
@@ -215,6 +249,17 @@ the selected execution scope, even when a
 handler throws or is cancelled. A transaction
 from one user must not remain visible to
 the next request or queue message.
+
+DBLayer 6.2 distinguishes an ambiguous top-level COMMIT from
+a retryable pre-commit transaction failure. The native transaction
+engine discards uncertain connection state and does not retry the
+callback after entering commit. An exception at that boundary is not
+proof that the business write rolled back. Reconcile using a durable
+operation identity and authoritative committed state before retrying;
+do not blindly replay the transaction or publish a second message.
+An after-commit callback failure likewise does not undo committed SQL.
+Use a transaction-owned outbox and idempotent consumers where
+durable delivery is required.
 
 Database pooling is **opt-in** through the
 selected application's ``database.pool`` policy.

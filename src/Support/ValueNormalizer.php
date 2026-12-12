@@ -47,6 +47,30 @@ final class ValueNormalizer
         return is_numeric($value) ? (int) $value : $default;
     }
 
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public static function namedArrays(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($value as $key => $entry) {
+            if (is_string($key) && is_array($entry)) {
+                $normalized[$key] = self::associativeArray($entry);
+            }
+        }
+
+        return $normalized;
+    }
+
+    public static function nullableInt(mixed $value): ?int
+    {
+        return is_int($value) ? $value : null;
+    }
+
     public static function nullableString(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
@@ -80,5 +104,23 @@ final class ValueNormalizer
         }
 
         return $items;
+    }
+
+    /**
+     * Accept only non-negative integers or their canonical decimal strings,
+     * without truncation, saturation, whitespace or scientific notation.
+     */
+    public static function unsignedInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value >= 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^(?:0|[1-9]\\d*)$/D', $value) !== 1) {
+            return null;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($parsed) ? $parsed : null;
     }
 }

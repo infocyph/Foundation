@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Command\System;
 
-use Infocyph\DBLayer\Monitoring\DatabaseMonitor;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Command\ExitCode;
@@ -19,6 +18,15 @@ final class DatabaseSystemCommand extends SystemCommand
         private readonly DBLayerFactory $database,
     ) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     */
     #[\Override]
     protected function handle(): int
     {
@@ -36,15 +44,6 @@ final class DatabaseSystemCommand extends SystemCommand
             'migrate:status' => $this->migrationStatus(),
             default => throw new \LogicException('Unsupported database system command.'),
         };
-    }
-
-    private static function tableValue(mixed $value): bool|float|int|string|null
-    {
-        if ($value === null || is_scalar($value)) {
-            return $value;
-        }
-
-        return json_encode($value, JSON_THROW_ON_ERROR);
     }
 
     private function authorizeDestructive(string $operation): bool
@@ -80,6 +79,9 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
      */
     private function destructiveMigration(string $operation): int
     {
@@ -104,6 +106,13 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
      */
     private function migrate(): int
     {
@@ -142,6 +151,12 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\QueryException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
      */
     private function migrationStatus(): int
     {
@@ -168,11 +183,12 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     private function monitor(): int
     {
         $connection = $this->database->connection($this->connectionName());
-        $monitor = new DatabaseMonitor($connection);
+        $monitor = $connection->monitor();
         $section = strtolower($this->option('section', 'snapshot') ?? 'snapshot');
         $seconds = $this->positiveIntOption('seconds', 10);
         $data = match ($section) {
@@ -220,23 +236,11 @@ final class DatabaseSystemCommand extends SystemCommand
         return $this->emit($data);
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function positiveInt(string $name, string $value): int
-    {
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1) {
-            throw new \InvalidArgumentException(sprintf('--%s must be a positive integer.', $name));
-        }
-
-        return (int) $value;
-    }
-
     private function positiveIntOption(string $name, int $default): int
     {
         $value = $this->option($name);
 
-        return $value === null ? $default : $this->positiveInt($name, $value);
+        return $value === null ? $default : $this->unsignedInt($name, $value, 1);
     }
 
     /**
@@ -271,14 +275,27 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
      */
     private function rollback(): int
     {
-        $runner = $this->migrations->runner($this->connectionName());
+        if (!$this->authorizeDestructive('migrate:rollback')) {
+            return ExitCode::FAILURE;
+        }
+
         $batch = $this->option('batch');
-        $migrations = $batch !== null
-            ? $runner->rollbackBatch($this->positiveInt('batch', $batch))
-            : $runner->rollback($this->positiveIntOption('batches', 1));
+        $batches = $this->option('batches');
+        if ($batch !== null && $batches !== null) {
+            throw new \InvalidArgumentException('Specify either --batch or --batches, not both.');
+        }
+
+        $number = $batch !== null
+            ? $this->unsignedInt('batch', $batch, 1)
+            : $this->unsignedInt('batches', $batches ?? '1', 1);
+        $runner = $this->migrations->runner($this->connectionName());
+        $migrations = $batch !== null ? $runner->rollbackBatch($number) : $runner->rollback($number);
 
         return $this->migrationResult($migrations, 'Rollback completed.');
     }
@@ -289,6 +306,10 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     private function seed(): int
     {
@@ -303,6 +324,11 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     private function showDatabase(): int
     {
@@ -356,6 +382,11 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     private function showTable(): int
     {
@@ -390,6 +421,12 @@ final class DatabaseSystemCommand extends SystemCommand
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
      */
     private function wipe(): int
     {

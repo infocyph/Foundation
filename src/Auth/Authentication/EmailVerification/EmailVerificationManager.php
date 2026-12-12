@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\EmailVerification;
 
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
@@ -18,6 +20,7 @@ use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class EmailVerificationManager
 {
@@ -40,18 +43,20 @@ final readonly class EmailVerificationManager
      */
     public function issue(string $accountId, string $email, array $context = []): EmailVerificationResult
     {
-        if (!$this->trustedDestination($accountId, $email)) {
+        $account = $this->trustedAccount($accountId, $email);
+        if ($account === null) {
             return $this->invalidVerificationResult('email_destination_untrusted', $context);
         }
 
         $now = $this->clock->now();
         $requestId = $this->ids->challengeId();
-        $request = new EmailVerificationRequest($requestId, $accountId, $email, $now, $now + $this->ttlSeconds, context: $context);
+        $boundContext = ['security_epoch' => $account->securityEpoch()] + $context;
+        $request = new EmailVerificationRequest($requestId, $accountId, $email, $now, $now + $this->ttlSeconds, context: $boundContext);
 
         $this->store->save($request);
         $requestContext = [self::REQUEST_CONTEXT_KEY => $requestId];
-        $token = $this->tokens->issue($accountId, $email, $requestContext + $context);
-        $this->notifier->send(new AuthNotification(AuthNotificationType::EMAIL_VERIFICATION_REQUESTED, $accountId, ['email' => $email] + $requestContext + ['token' => $token] + $context));
+        $token = $this->tokens->issue($accountId, $email, $requestContext + $boundContext);
+        $this->notifier->send(new AuthNotification(AuthNotificationType::EMAIL_VERIFICATION_REQUESTED, $accountId, ['email' => $email] + $requestContext + ['token' => $token] + $boundContext));
         $this->recordEvent(AuthEventType::EMAIL_VERIFICATION_REQUESTED, $accountId, $context, ['email' => $email] + $requestContext, AuthEventSeverity::INFO);
 
         return new EmailVerificationResult(EmailVerificationStatus::ISSUED, $request, $token, 'email_verification_requested', $context);
@@ -90,38 +95,26 @@ final readonly class EmailVerificationManager
             return $this->expiredVerificationResult($request, $context);
         }
 
-        if (!$this->trustedDestination($request->accountId, $request->email)) {
+        $epoch = ValueNormalizer::nullableInt($request->context['security_epoch'] ?? null);
+        if ($epoch === null || $epoch < 1 || ($verification->claims['security_epoch'] ?? null) !== $epoch) {
             return $this->invalidVerificationResult('email_destination_untrusted', $context);
         }
 
-        return $this->completeVerification($request, $context);
+        return $this->completeVerification($request, $epoch, $context);
     }
 
     /**
      * @param array<string, mixed> $context
      * @throws \RuntimeException
      */
-    private function completeVerification(EmailVerificationRequest $request, array $context): EmailVerificationResult
+    private function completeVerification(EmailVerificationRequest $request, int $epoch, array $context): EmailVerificationResult
     {
-        // An address change between the read and write must rollback the
-        // one-time token consumption together with the account mutation.
-        $destinationChanged = new EmailDestinationChanged('Verification destination changed before account mutation.');
+        if (!$this->store->consumeAtEpoch($request, $epoch, $this->clock->now(), $this->accounts)) {
+            if ($this->store->find($request->id)?->isConsumed() === true) {
+                return $this->consumedVerificationResult($request, $context);
+            }
 
-        try {
-            $consumed = $this->store->consumeAndApply(
-                $request->id,
-                function () use ($request, $destinationChanged): void {
-                    if (!$this->accounts->markVerifiedForEmail($request->accountId, $request->email, $this->clock->now())) {
-                        throw $destinationChanged;
-                    }
-                },
-            );
-        } catch (EmailDestinationChanged) {
             return $this->invalidVerificationResult('email_destination_untrusted', $context);
-        }
-
-        if (!$consumed) {
-            return $this->consumedVerificationResult($request, $context);
         }
         $this->recordEvent(
             AuthEventType::EMAIL_VERIFIED,
@@ -199,20 +192,15 @@ final readonly class EmailVerificationManager
         return $this->store->find($requestId);
     }
 
-    private function trustedDestination(string $accountId, string $email): bool
+    private function trustedAccount(string $accountId, string $email): ?AccountInterface
     {
         $account = $this->accountProvider->findById($accountId);
-        if ($account === null) {
-            return false;
+        if ($account === null || $account->securityEpoch() < 1) {
+            return null;
         }
 
-        $identifier = $account->identifier();
-        $stored = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false
-            ? $identifier
-            : ($account->metadata()['email'] ?? null);
+        $stored = Account::emailDestination($account->identifier(), $account->metadata());
 
-        return is_string($stored)
-            && filter_var($stored, FILTER_VALIDATE_EMAIL) !== false
-            && strcasecmp($stored, $email) === 0;
+        return $account->id() === $accountId && $stored !== null && strcasecmp($stored, $email) === 0 ? $account : null;
     }
 }

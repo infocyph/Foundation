@@ -15,11 +15,10 @@ use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Operations\RuntimeControl;
 use Infocyph\Foundation\Operations\RuntimeProcessRegistry;
 use Infocyph\Foundation\Process\ProcessOptions;
-use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
-use Infocyph\Foundation\Process\ProcessTerminationReason;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Runwire\Process\ProcessResult;
 
 /**
  * Application-facing scheduling and coordination manager.
@@ -202,7 +201,7 @@ final readonly class ScheduleManager
 
         try {
             $contents = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
-            if (file_put_contents($temporary, $contents, LOCK_EX) === false || !rename($temporary, $path)) {
+            if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents) || !rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to publish schedule manifest "%s".', $path));
             }
         } finally {
@@ -295,14 +294,21 @@ final readonly class ScheduleManager
      */
     private function load(string $routes, string $manifest): Schedule
     {
-        if ($manifest !== '') {
-            $cached = $this->loadManifest($this->path($manifest));
-            if ($cached !== null) {
-                return $cached;
+        $schedule = $manifest === '' ? null : $this->loadManifest($this->path($manifest));
+        $schedule ??= $this->loadRoutes($this->path($routes));
+        $identities = [];
+        foreach ($schedule->entries() as $entry) {
+            $identity = $entry->identity();
+            if (isset($identities[$identity])) {
+                throw new \UnexpectedValueException(sprintf(
+                    'Duplicate scheduled entry identity "%s"; assign distinct schedule keys.',
+                    $identity,
+                ));
             }
+            $identities[$identity] = true;
         }
 
-        return $this->loadRoutes($this->path($routes));
+        return $schedule;
     }
 
     private function loadManifest(string $manifestPath): ?Schedule
@@ -502,16 +508,12 @@ final readonly class ScheduleManager
                 $history,
                 $executionId,
                 $name,
-                $this->status($result),
-                $result->exitCode,
-                $identity + [
-                    'reason' => $result->reason->value,
-                    'signal' => $result->signal,
-                    'duration_ns' => $result->durationNanoseconds,
-                ],
+                CommandStatus::fromProcess($result),
+                ProcessRunner::exitCode($result),
+                $identity + ProcessRunner::historyMetadata($result),
             );
 
-            return new ScheduleRun($entry, $result->exitCode);
+            return new ScheduleRun($entry, ProcessRunner::exitCode($result));
         } catch (\Throwable $exception) {
             $primaryFailure = $exception;
             CleanupGuard::run(
@@ -584,16 +586,5 @@ final readonly class ScheduleManager
         ]);
 
         return [null, null, new ScheduleRun($entry, 0, locked: true)];
-    }
-
-    private function status(ProcessResult $result): CommandStatus
-    {
-        return match ($result->reason) {
-            ProcessTerminationReason::TimedOut,
-            ProcessTerminationReason::IdleTimedOut => CommandStatus::TimedOut,
-            ProcessTerminationReason::Cancelled,
-            ProcessTerminationReason::Interrupted => CommandStatus::Cancelled,
-            default => $result->successful() ? CommandStatus::Succeeded : CommandStatus::Failed,
-        };
     }
 }

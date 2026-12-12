@@ -6,9 +6,13 @@ use Infocyph\DBLayer\DB;
 use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Process\ProcessOptions;
+use Infocyph\Foundation\Process\ProcessRunner;
 use Infocyph\Foundation\Worker\WorkerManager;
-use Infocyph\Omnibus\Consumer\Worker;
+use Infocyph\Omnibus\Consumer\NativeWorkerPoolBackend;
+use Infocyph\Omnibus\Consumer\RunwireWorkerPoolBackend;
 use Infocyph\Omnibus\Consumer\WorkerPool;
+use Infocyph\Omnibus\Consumer\WorkerPoolBackend;
 use Infocyph\TalkingBytes\Http\HttpClient;
 
 it('rejects a parent cache manager that may retain backend resources before pool fork', function (): void {
@@ -96,7 +100,7 @@ it('rejects a resolved TalkingBytes HTTP client before pool fork', function (): 
     }
 });
 
-it('forks initializes terminates and reaps an Omnibus worker child without skipped coverage', function (): void {
+it('forks initializes terminates and reaps an Omnibus worker child without skipped coverage', function (WorkerPoolBackend $backend): void {
     $requiredFunctions = [
         'pcntl_async_signals',
         'pcntl_fork',
@@ -125,7 +129,7 @@ it('forks initializes terminates and reaps an Omnibus worker child without skipp
 
     try {
         $pool = new WorkerPool(
-            workerFactory: static function (int $slot) use ($parentPid, $marker, $terminate): Worker {
+            workerFactory: static function (int $slot) use ($parentPid, $marker, $terminate): never {
                 $childPid = getmypid();
                 if (!is_int($childPid)) {
                     throw new RuntimeException('Unable to resolve child PID.');
@@ -150,6 +154,7 @@ it('forks initializes terminates and reaps an Omnibus worker child without skipp
             maximumRestarts: 0,
             restartBackoffSeconds: 0.0,
             shutdownGraceSeconds: 1.0,
+            backend: $backend,
         );
         $pool->run();
 
@@ -176,6 +181,49 @@ it('forks initializes terminates and reaps an Omnibus worker child without skipp
         if (is_file($marker)) {
             unlink($marker);
         }
+    }
+})->with([
+    'standalone native' => fn(): WorkerPoolBackend => new NativeWorkerPoolBackend(),
+    'Runwire managed' => fn(): WorkerPoolBackend => new RunwireWorkerPoolBackend(),
+]);
+
+it('runs a durable Foundation managed pool across child recycling and drains on runtime control', function (): void {
+    $root = foundationForkSafetyDirectory('managed-delivery');
+
+    try {
+        $runner = new ProcessRunner();
+        $options = new ProcessOptions(timeoutSeconds: 25.0, maxOutputBytes: 65_536, handleSignals: false);
+        foreach (['seed', 'run'] as $phase) {
+            $result = $runner->run(
+                [PHP_BINARY, dirname(__DIR__) . '/Fixtures/ManagedWorkerPoolProbe.php', $root, $phase],
+                $options,
+            );
+            expect(ProcessRunner::exitCode($result))->toBe(0, $result->stderr . $result->stdout);
+        }
+
+        $lines = file($root . '/deliveries.jsonl', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        \PHPUnit\Framework\Assert::assertIsArray($lines);
+        expect($lines)->toHaveCount(2);
+        $first = json_decode($lines[0], true, flags: JSON_THROW_ON_ERROR);
+        $second = json_decode($lines[1], true, flags: JSON_THROW_ON_ERROR);
+        \PHPUnit\Framework\Assert::assertIsArray($first);
+        \PHPUnit\Framework\Assert::assertIsArray($second);
+        expect($first['value'] ?? null)->toBe('first')
+            ->and($second['value'] ?? null)->toBe('second')
+            ->and($first['pid'] ?? null)->toBeInt()
+            ->and($second['pid'] ?? null)->toBeInt()
+            ->and($first['pid'] ?? null)->not->toBe($second['pid'] ?? null);
+
+        $database = new PDO('sqlite:' . $root . '/queue.sqlite');
+        foreach (['SELECT COUNT(*) FROM omnibus_messages', 'SELECT COUNT(*) FROM omnibus_failures'] as $sql) {
+            $statement = $database->query($sql);
+            \PHPUnit\Framework\Assert::assertInstanceOf(PDOStatement::class, $statement);
+            expect($statement->fetchColumn())->toEqual(0);
+        }
+        expect(glob($root . '/registry/*.json'))->toBe([]);
+        unset($database);
+    } finally {
+        foundationForkSafetyRemove($root);
     }
 });
 

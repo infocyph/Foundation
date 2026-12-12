@@ -36,7 +36,7 @@ it('completes the confidential authorization code flow with PKCE S256 and client
             'scope' => 'profile.read',
             'audience' => $audience,
         ]);
-        $principal = new Principal('account-1', accountId: 'account-1');
+        $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
         $fixture->consents->grant($principal, $request);
         $code = $fixture->codes->issue($request, $principal);
         $response = $fixture->tokens->exchange([
@@ -56,6 +56,48 @@ it('completes the confidential authorization code flow with PKCE S256 and client
             ->and($claims->subject)->toBe('account-1')
             ->and($claims->clientId)->toBe($registration->client->clientId)
             ->and($claims->authorizationId)->toBe($code->authorization->id);
+    } finally {
+        $fixture->close();
+    }
+});
+
+it('rejects individual forbidden redirect URI components at registration', function (string $uri): void {
+    $fixture = new OAuth21FlowFixture();
+
+    try {
+        expect(fn() => $fixture->clients->register(
+            OAuthClientType::Confidential,
+            [OAuthGrantType::AuthorizationCode],
+            [$uri],
+            ['profile.read'],
+            ['https://api.example.test'],
+        ))->toThrow(\InvalidArgumentException::class, 'OAuth redirect URI policy is invalid.');
+    } finally {
+        $fixture->close();
+    }
+})->with([
+    'https://client.example.test/callback#fragment',
+    'https://client.example.test/callback#',
+    'https://user@client.example.test/callback',
+    'https://user:password@client.example.test/callback',
+    "https://client.example.test/call\nback",
+    'https://client.example.test/call back',
+]);
+
+it('preserves exact encoded redirect URI query values at registration', function (): void {
+    $fixture = new OAuth21FlowFixture();
+    $uri = 'https://client.example.test/callback?value=a%20b%23c';
+
+    try {
+        $registration = $fixture->clients->register(
+            OAuthClientType::Confidential,
+            [OAuthGrantType::AuthorizationCode],
+            [$uri],
+            ['profile.read'],
+            ['https://api.example.test'],
+        );
+        expect($fixture->clients->redirectUris($registration->client->clientId))->toBe([$uri])
+            ->and($fixture->clients->redirectUriAllowed($registration->client->clientId, $uri))->toBeTrue();
     } finally {
         $fixture->close();
     }

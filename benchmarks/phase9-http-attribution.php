@@ -72,6 +72,7 @@ function phase9HttpScalarTax(int $foundation, int $direct): array
  * @throws \InvalidArgumentException
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function phase9HttpChild(string $variant): array
 {
@@ -310,6 +311,7 @@ $result = [
 ];
 
 $output = (($__foundation157_287 = getenv('PHASE9_HTTP_OUTPUT')) !== false && $__foundation157_287 !== '' && $__foundation157_287 !== '0') ? $__foundation157_287 : dirname(__DIR__) . '/build/phase9-http-attribution.json';
+$output = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::path($output);
 $directory = dirname($output);
 if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
     throw new RuntimeException(sprintf('Unable to create benchmark output directory "%s".', $directory));

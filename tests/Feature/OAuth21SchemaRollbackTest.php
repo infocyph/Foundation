@@ -12,9 +12,6 @@ use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
@@ -23,18 +20,15 @@ use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
 
-it('rolls back only the additive OAuth revision and preserves the released auth schema', function (): void {
+it('rolls back only the additive OAuth revision and preserves the current auth schema', function (): void {
     DB::purge();
     $factory = oauth21RollbackFactory('oauth-rollback');
     $connection = $factory->connection();
     $tables = new AuthTables();
     $base = new AuthSchema($tables);
-    $mfa = new AuthMfaRevisionSchema($tables);
     $oauth = new AuthOAuthRevisionSchema($tables);
-    $oauthEpicrypt = new AuthOAuthEpicryptRevisionSchema($tables);
-    $oauthProtocol = new AuthOAuthEpicryptProtocolSchema($tables);
-    $released = new MigrationRunner($connection, [$base, $mfa]);
-    $runner = new MigrationRunner($connection, [$base, $mfa, $oauth, $oauthEpicrypt, $oauthProtocol]);
+    $released = new MigrationRunner($connection, [$base]);
+    $runner = new MigrationRunner($connection, [$base, $oauth]);
     $schema = new SchemaManager($connection);
 
     try {
@@ -47,8 +41,8 @@ it('rolls back only the additive OAuth revision and preserves the released auth 
             'metadata' => null,
         ]);
 
-        expect($runner->run())->toBe([$oauth->id(), $oauthEpicrypt->id(), $oauthProtocol->id()])
-            ->and($runner->rollback(1))->toBe([$oauthProtocol->id(), $oauthEpicrypt->id(), $oauth->id()]);
+        expect($runner->run())->toBe([$oauth->id()])
+            ->and($runner->rollback(1))->toBe([$oauth->id()]);
 
         foreach ($tables->oauth() as $table) {
             expect($schema->hasTable($table))->toBeFalse();
@@ -57,7 +51,7 @@ it('rolls back only the additive OAuth revision and preserves the released auth 
             expect($schema->hasTable($table))->toBeTrue();
         }
         expect($connection->select('SELECT id FROM ' . $tables->accounts() . ' WHERE id = ?', ['account-preserved']))->toHaveCount(1)
-            ->and($runner->run())->toBe([$oauth->id(), $oauthEpicrypt->id(), $oauthProtocol->id()]);
+            ->and($runner->run())->toBe([$oauth->id()]);
 
         foreach ($tables->oauth() as $table) {
             expect($schema->hasTable($table))->toBeTrue();
@@ -77,6 +71,9 @@ it('rolls back transactional DDL when a migration fails before it is recorded', 
         public function id(): string { return '20260827000000_oauth_partial_failure_probe'; }
         /**
          * @throws \RuntimeException
+         * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+         * @throws \LogicException
+         * @throws \Throwable
          */
         #[\Override]
         public function up(SchemaManager $schema, MigrationContext $context): void {
@@ -86,6 +83,15 @@ it('rolls back transactional DDL when a migration fails before it is recorded', 
             $context->checkpoint();
             throw new RuntimeException('synthetic OAuth migration failure');
         }
+        /**
+         * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+         * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+         * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+         * @throws \LogicException
+         * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+         * @throws \Throwable
+         * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+         */
         #[\Override]
         public function down(SchemaManager $schema, MigrationContext $context): void {
             $schema->dropIfExists('oauth_partial_failure_probe');

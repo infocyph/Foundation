@@ -11,12 +11,12 @@ use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\Foundation\Container\FoundationGraph;
 use Infocyph\Foundation\Exception\ServiceResolutionException;
 use Infocyph\Foundation\Filesystem\PathManager;
-use Infocyph\Foundation\Http\HttpKernel;
 use Infocyph\Foundation\Runtime\ExecutionScope;
 use Infocyph\Foundation\Runtime\LoadedReleaseGeneration;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\Webrick\Request\Request;
 use Infocyph\Webrick\Response\Response;
+use Infocyph\Webrick\Router\Kernel\RouterKernel;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -46,6 +46,7 @@ final class Application
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function create(array $config, RuntimeMode $runtimeMode): self
     {
@@ -103,6 +104,7 @@ final class Application
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @psalm-taint-specialize
      */
     public function basePath(string $path = ''): string
     {
@@ -220,7 +222,7 @@ final class Application
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \RuntimeException
      */
-    public function http(): HttpKernel
+    public function http(): RouterKernel
     {
         if (!$this->runningInWeb()) {
             throw new \LogicException(sprintf(
@@ -229,7 +231,7 @@ final class Application
             ));
         }
 
-        return $this->boot()->make(HttpKernel::class);
+        return $this->boot()->make(RouterKernel::class);
     }
 
     public function isProduction(): bool

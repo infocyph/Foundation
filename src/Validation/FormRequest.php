@@ -28,6 +28,11 @@ abstract class FormRequest
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\DatabaseProviderRequiredException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \RuntimeException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
      */
     final public function __invoke(Request $request): ValidationResult
     {
@@ -41,12 +46,17 @@ abstract class FormRequest
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\DatabaseProviderRequiredException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \RuntimeException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
      */
     final public function validate(Request $request): ValidationResult
     {
+        $context = NativeRunwireOperation::current();
         $validator = $this->validators->makeRules($this->rules($request), $this->options($request));
         $data = $this->input($request);
-        $context = NativeRunwireOperation::current();
 
         return $context === null
             ? $validator->validate($data)
@@ -63,6 +73,12 @@ abstract class FormRequest
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\ReqShield\Exceptions\InvalidSchemaException
+     * @throws \Infocyph\ReqShield\Exceptions\DatabaseProviderRequiredException
+     * @throws \Infocyph\ReqShield\Exceptions\CastException
+     * @throws \RuntimeException
+     * @throws \Infocyph\ReqShield\Exceptions\FrozenValidatorException
+     * @throws \Infocyph\ReqShield\Exceptions\ValidationException
      */
     final public function validated(Request $request): array
     {

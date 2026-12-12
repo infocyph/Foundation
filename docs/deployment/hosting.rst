@@ -57,6 +57,10 @@ worker/application lifetimes. Runwire's AUTO selector recognizes
 certain already-active hosts. Swoole-family selection requires an
 explicit driver even if its extension is installed.
 
+For Runwire-owned multipart parsing on RoadRunner and FrankenPHP, configure raw
+body delivery as described in :doc:`/runtime-hosting`. Do not allow the host and
+Webrick to both consume the request body.
+
 Native CI covers both Swoole-family extensions on PHP 8.4 and 8.5.
 On PHP 8.6, use the OpenSwoole lane for qualified native serving:
 Swoole 6.2.6 fails to compile against PHP 8.6 and is not qualified.
@@ -81,12 +85,24 @@ deployment contract:
    INFOCYPH_FOUNDATION_RELEASE_ROOT
    INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256
 
-Supply the resolved release-root path and the **independently
-trusted** manifest digest through the real PHP process environment:
-the FPM pool, systemd, container runtime or comparable supervisor.
-The bootstrap reads these via ``getenv()``; populating
-``$_ENV`` or ``$_SERVER`` from an incoming request cannot
-select another trusted generation.
+Authorize the release root in trusted bootstrap configuration, using
+``app.release_root`` (default: ``storage/releases`` relative to the application
+base). Provide the same trusted bootstrap value to CLI, web, worker and
+scheduler entrypoints before release loading. The process-local
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` is optional and must resolve to that
+authorized path if present; it cannot redirect filesystem operations.
+Supply the **independently trusted** manifest digest through the real PHP
+process environment: the FPM pool, systemd, container runtime or comparable
+supervisor. Do not derive the authorized root from that environment variable.
+The bootstrap reads these via ``getenv($name, true)`` (process-local
+only). Configure these as actual process environment variables, not
+per-request FastCGI parameters. Populating ``$_ENV`` or ``$_SERVER``
+from an incoming request cannot select another trusted generation.
+The release root must be a local filesystem path (absolute or relative to
+the application base for environment selection). Both explicit bootstrap
+roots and resolved configuration roots reject stream wrappers, UNC/network
+share paths and control characters, including controls before trimming.
+Use a locally mounted filesystem when the deployment storage is remote.
 
 Do not paste the digest into a public route, log it with secrets,
 or fetch it from the untrusted generated directory at runtime.

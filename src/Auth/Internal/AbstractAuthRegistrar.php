@@ -18,6 +18,10 @@ abstract readonly class AbstractAuthRegistrar
         protected ContainerBuilder $builder,
     ) {}
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     protected function alias(string $id, string $target): void
     {
         $this->builder->alias($id, $target);
@@ -33,14 +37,12 @@ abstract readonly class AbstractAuthRegistrar
         return ValueNormalizer::int($this->config->get($key, $default), $default);
     }
 
-    protected function nullableString(mixed $value): ?string
-    {
-        return ValueNormalizer::nullableString($value);
-    }
-
     /**
      * @param class-string $class
      * @param list<scalar|array<array-key, mixed>|ServiceReference|null> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     protected function recipe(
         string $id,
@@ -55,6 +57,9 @@ abstract readonly class AbstractAuthRegistrar
         );
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     protected function ref(string $id): ServiceReference
     {
         return new ServiceReference($id);
@@ -80,6 +85,9 @@ abstract readonly class AbstractAuthRegistrar
     /**
      * @param class-string $factoryClass
      * @param list<scalar|array<array-key, mixed>|ServiceReference|null> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     protected function staticRecipe(
         string $id,
@@ -98,11 +106,5 @@ abstract readonly class AbstractAuthRegistrar
     protected function stringConfig(string $key, string $default): string
     {
         return ValueNormalizer::string($this->config->get($key, $default), $default);
-    }
-
-    /** @return list<string> */
-    protected function stringList(mixed $value): array
-    {
-        return ValueNormalizer::stringList($value);
     }
 }

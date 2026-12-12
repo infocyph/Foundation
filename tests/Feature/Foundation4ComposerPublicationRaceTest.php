@@ -22,12 +22,12 @@ it('rejects a real Composer downgrade after a captured feature snapshot and perm
         'name' => 'test/publication-race',
         'repositories' => [
             ['type' => 'package', 'package' => [
-                ['name' => 'infocyph/dblayer', 'version' => '6.1.4', 'type' => 'metapackage'],
+                ['name' => 'infocyph/dblayer', 'version' => '6.4', 'type' => 'metapackage'],
                 ['name' => 'infocyph/dblayer', 'version' => '5.9.0', 'type' => 'metapackage'],
             ]],
             ['packagist.org' => false],
         ],
-        'require' => ['infocyph/dblayer' => '6.1.4'],
+        'require' => ['infocyph/dblayer' => '6.4'],
     ], JSON_THROW_ON_ERROR));
     file_put_contents($directory . '/config/database.php', '<?php return [];');
     $original = '<?php return ' . var_export(['features' => [], 'application_policy' => str_repeat('x', 16 * 1024 * 1024)], true) . ';';
@@ -72,7 +72,7 @@ it('rejects a real Composer downgrade after a captured feature snapshot and perm
             ->and(glob($directory . '/config/.foundation-modules-*'))->toBe([]);
 
         $repaired = $runner->run([
-            'composer', 'require', 'infocyph/dblayer:6.1.4', '--no-interaction', '--no-plugins', '--no-scripts',
+            'composer', 'require', 'infocyph/dblayer:6.4', '--no-interaction', '--no-plugins', '--no-scripts',
         ], new ProcessOptions(cwd: $directory, timeoutSeconds: 30));
         expect($repaired->successful())->toBeTrue();
         $app = \Infocyph\Foundation\Foundation::cli(['base_path' => $directory, '_config_cache' => false]);

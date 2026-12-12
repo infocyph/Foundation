@@ -69,10 +69,15 @@ Trusted bootstrap for both paths
 --------------------------------
 
 
-Release selection is deployment-owned. Set ``INFOCYPH_FOUNDATION_RELEASE_ROOT`` and
+Release selection is deployment-owned. Set
 ``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` in the **actual process environment**
 (e.g. supervisor, systemd, container or FPM pool), not only PHP ``$_ENV`` or
-``$_SERVER``. The bootstrap reads these values through ``getenv()``; request-time
+``$_SERVER``. The default authorized release root is ``storage/releases`` under
+the application base. A custom root must be explicitly supplied in trusted
+bootstrap ``app.release_root`` configuration for every entrypoint, including
+``CommandDispatcher::project()``. The optional process environment variable
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` must match the authorized root.
+Never populate the trusted bootstrap value from that variable. Request-time
 superglobal overlays cannot choose a different generation. The manifest digest
 must match the compiled Foundation generation before it is accepted.
 
@@ -116,9 +121,8 @@ Runwire without an additional Foundation factory type:
 
 An already selected Runwire host-owned driver uses
 ``Runtime::create($nativeOptions)->serveApplication($bootstrap)`` instead of
-registering a native listener. Configure advanced HTTP/1, HTTP/2, HTTP/3,
-independent HTTP/3 inbound/outbound policies, TLS and admission directly on
-Runwire's ``Server``/``RuntimeOptions`` objects. Foundation does not mirror that
+registering a native listener. Configure HTTP/1.1, HTTP/2, TLS and admission
+directly on Runwire's ``Server``/``RuntimeOptions`` objects. Foundation does not mirror that
 schema or adaptive scheduling. CLI ``--protocol-policy`` changes the native
 HTTP/1 and HTTP/2 mode only, retaining their separate tuning and FIXED defaults.
 
@@ -155,6 +159,14 @@ in hosted CI; that combination is not qualified. Restore the Swoole 8.6
 lane when a compatible upstream release is available. PHP 8.6 application,
 analysis and consumer checks remain required. Rehearse the actual chosen
 FPM/RoadRunner/Swoole host and transport before deployment.
+
+Runwire-managed RoadRunner and FrankenPHP workers must receive the original request
+body rather than a host-decoded multipart representation. Set ``http.raw_body: true``
+in the RoadRunner HTTP configuration and set ``php_ini enable_post_data_reading 0``
+inside the FrankenPHP Caddyfile ``frankenphp`` block. Webrick then owns the bounded
+form and multipart decoder, including file ownership and cleanup. These settings
+are for the Runwire-managed worker paths; do not apply them indiscriminately to a
+classic PHP/FPM application using PHP's native uploaded-file handling.
 
 Compiled web loading
 --------------------
@@ -235,14 +247,24 @@ Core dependency and separate worker support
 -------------------------------------------
 
 
-Foundation requires ``infocyph/runwire:^3.1``, including ordinary PHP/FPM
+Runwire 4.1.1 preserves raw HTTP/1.1 Cookie fields on supported Swoole-family
+hosts and application-defined response status codes. Hosted transport cancellation
+is cooperative: producers stop when a transport operation observes closure;
+there is no guarantee of asynchronous disconnect detection during unrelated work.
+Streaming producers must yield cooperatively to their host scheduler; blocking
+PHP sleeps or CPU loops can prevent Swoole from observing disconnects even during
+subsequent buffered writes. Use native coroutine-aware pacing inside Swoole
+request coroutines, rather than enabling global runtime hooks from Foundation.
+RoadRunner cancellation depends on a compatible streaming worker. Cookie fidelity
+on HTTP/2 depends on the native extension's exposure of the original fields.
+
+Foundation requires ``infocyph/runwire:^4.1.1``, including ordinary PHP/FPM
 installations. Runwire supports FPM, FrankenPHP, RoadRunner, explicit
 Swoole/OpenSwoole hosting and portable native CLI without PCNTL/POSIX.
 The package's presence does not start listeners, workers or an event loop.
 Omnibus's optional Runwire process-pool backend
 is a separate selection from HTTP hosting; see :doc:`messaging </services/queues-workers>`.
 
-HTTP/2, HTTP/3/QUIC and native transport supervision remain Runwire concerns.
-Advertise them for a Foundation deployment only after testing its selected
-runtime, extensions and configuration. Do not infer a Runwire Workerman driver
-from Webrick's independent Workerman adapter.
+Foundation supports HTTP/1.1 and HTTP/2 through the selected Runwire host.
+HTTP/3/QUIC and Workerman are not supported. Use the retained Runwire runtime
+drivers and qualify the selected protocol, extensions and configuration.

@@ -45,46 +45,57 @@ final readonly class ModuleFeatureCommandCatalog
     }
 
     /**
-     * Only a qualified ID or explicit group feature(s) is actionable.
-     * A bare group cannot imply activation or installation of siblings.
+     * Expand explicit group/all selectors, validating the complete request.
      *
+     * @param string|list<string> $selectors
      * @param list<string> $features
      * @return list<string>
      * @throws \InvalidArgumentException
      */
-    public function selection(string $module, array $features = []): array
+    public function selection(string|array $selectors, array $features = []): array
     {
-        if (str_contains($module, '.')) {
-            if ($features !== []) {
-                throw new \InvalidArgumentException('Qualified feature requests must not also supply --feature.');
+        $selectors = is_string($selectors) ? [$selectors] : $selectors;
+        if ($selectors === []) {
+            throw new \InvalidArgumentException('An explicit optional module selector is required.');
+        }
+
+        if ($features !== []) {
+            if (count($selectors) !== 1 || !isset($this->catalog->all()[$selectors[0]])) {
+                throw new \InvalidArgumentException('--feature requires exactly one module group selector.');
             }
 
-            $this->catalog->resolve($module);
-
-            return [$module];
+            return $this->filterGroup($selectors[0], $features);
         }
 
-        if (!isset($this->catalog->all()[$module])) {
-            throw new \InvalidArgumentException(sprintf('Unknown optional module "%s".', $module));
+        $groups = array_column($this->inventory()['modules'], 'features', 'name');
+        $requested = [];
+        foreach ($selectors as $selector) {
+            if ($selector === 'all') {
+                array_push($requested, ...array_merge(...array_values($groups)));
+            } elseif (isset($groups[$selector])) {
+                array_push($requested, ...$groups[$selector]);
+            } else {
+                $this->catalog->resolve($selector);
+                $requested[] = $selector;
+            }
         }
 
-        if ($features === []) {
-            throw new \InvalidArgumentException(sprintf(
-                'Module "%s" has no implicit feature selection; specify module.feature or --feature.',
-                $module,
-            ));
-        }
+        return $this->resolver->normalize($requested);
+    }
 
+    /**
+     * @param list<string> $features
+     * @return list<string>
+     * @throws \InvalidArgumentException
+     */
+    private function filterGroup(string $module, array $features): array
+    {
         $requested = [];
         foreach ($features as $feature) {
             $id = str_contains($feature, '.') ? $feature : $module . '.' . $feature;
             $definition = $this->catalog->resolve($id);
             if ($definition['module'] !== $module) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Feature "%s" does not belong to module "%s".',
-                    $id,
-                    $module,
-                ));
+                throw new \InvalidArgumentException(sprintf('Feature "%s" does not belong to module "%s".', $id, $module));
             }
             $requested[] = $id;
         }

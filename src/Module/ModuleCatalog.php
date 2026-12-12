@@ -71,12 +71,12 @@ final class ModuleCatalog
         'auth' => [
             'packages' => [
                 'infocyph/otp' => [
-                    'constraint' => '^7.0.1',
+                    'constraint' => '^7.1',
                     'role' => 'feature',
                     'features' => ['otp', 'passkey'],
                 ],
                 'web-auth/webauthn-lib' => [
-                    'constraint' => '^5.3.12',
+                    'constraint' => '^5.3.18',
                     'role' => 'feature',
                     'features' => ['passkey'],
                 ],
@@ -191,7 +191,7 @@ final class ModuleCatalog
         'communication' => [
             'packages' => [
                 'infocyph/talkingbytes' => [
-                    'constraint' => '^2.3.1',
+                    'constraint' => '^2.4',
                     'role' => 'required',
                     'features' => [],
                 ],
@@ -227,7 +227,7 @@ final class ModuleCatalog
         'database' => [
             'packages' => [
                 'infocyph/dblayer' => [
-                    'constraint' => '^6.1.4',
+                    'constraint' => '^6.4',
                     'role' => 'required',
                     'features' => [],
                 ],
@@ -247,7 +247,7 @@ final class ModuleCatalog
         'filesystem' => [
             'packages' => [
                 'infocyph/pathwise' => [
-                    'constraint' => '^4.2.1',
+                    'constraint' => '^4.3',
                     'role' => 'required',
                     'features' => [],
                 ],
@@ -347,7 +347,7 @@ final class ModuleCatalog
         'messaging' => [
             'packages' => [
                 'infocyph/omnibus' => [
-                    'constraint' => '^3.0.3',
+                    'constraint' => '^4.1',
                     'role' => 'required',
                     'features' => [],
                 ],
@@ -439,7 +439,7 @@ final class ModuleCatalog
         'security' => [
             'packages' => [
                 'infocyph/epicrypt' => [
-                    'constraint' => '^3.3',
+                    'constraint' => '^3.4',
                     'role' => 'required',
                     'features' => [],
                 ],
@@ -474,7 +474,7 @@ final class ModuleCatalog
         'validation' => [
             'packages' => [
                 'infocyph/reqshield' => [
-                    'constraint' => '^3.3.1',
+                    'constraint' => '^3.4',
                     'role' => 'required',
                     'features' => [],
                 ],

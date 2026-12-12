@@ -19,6 +19,17 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
         private readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /** @throws \LogicException */
+    #[\Override]
+    public function create(DeviceRecord $device): void
+    {
+        if (isset($this->devices[$device->id])) {
+            throw new \LogicException('Duplicate device identity.');
+        }
+
+        $this->devices[$device->id] = $device;
+    }
+
     #[\Override]
     public function find(string $deviceId): ?DeviceRecord
     {
@@ -39,7 +50,7 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
     {
         $device = $this->devices[$deviceId] ?? null;
 
-        if ($device === null) {
+        if ($device === null || $device->isRevoked()) {
             return;
         }
 
@@ -63,7 +74,7 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
     {
         $device = $this->devices[$deviceId] ?? null;
 
-        if ($device === null) {
+        if ($device === null || $device->isRevoked()) {
             return;
         }
 
@@ -71,17 +82,11 @@ final class InMemoryDeviceStore implements DeviceStoreInterface
     }
 
     #[\Override]
-    public function save(DeviceRecord $device): void
-    {
-        $this->devices[$device->id] = $device;
-    }
-
-    #[\Override]
     public function touch(string $deviceId, int $lastSeenAt): void
     {
         $device = $this->devices[$deviceId] ?? null;
 
-        if ($device === null || $device->isRevoked()) {
+        if ($device === null || $device->isRevoked() || ($device->lastSeenAt !== null && $lastSeenAt <= $device->lastSeenAt)) {
             return;
         }
 

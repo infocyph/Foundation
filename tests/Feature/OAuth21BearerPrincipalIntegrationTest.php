@@ -16,6 +16,8 @@ use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Http\Middleware\AuthMiddleware;
+use Infocyph\Foundation\Http\Middleware\OAuthAudienceMiddleware;
+use Infocyph\Foundation\Http\Middleware\OAuthScopeMiddleware;
 use Infocyph\Foundation\Http\Middleware\PermissionMiddleware;
 use Infocyph\Foundation\Http\Resolver\OAuthBearerTokenPrincipalResolver;
 use Infocyph\Foundation\Http\Response\AuthExceptionMapper;
@@ -105,6 +107,15 @@ it('resolves account and service OAuth bearer tokens into the existing principal
             ->and($authorizer->seen[0]['ability'])->toBe('resource.read')
             ->and($authorizer->seen[1]['principal'])->toBe($service)
             ->and($authorizer->seen[1]['ability'])->toBe('resource.read');
+
+        expect(fn() => $permission(Request::fake(), static fn(): never => throw new \RuntimeException('downstream failure')))
+            ->toThrow(\RuntimeException::class, 'downstream failure');
+        foreach ([Request::fake(), Request::fake(headers: ['Accept' => 'application/json'])] as $request) {
+            $response = $exceptions->toResponse($request, new \RuntimeException('internal-secret-marker'));
+            expect($response->getStatusCode())->toBe(500)
+                ->and((string) $response->getBody())->toContain('An unexpected error occurred.')
+                ->not->toContain('internal-secret-marker');
+        }
     } finally {
         $fixture->close();
     }
@@ -114,6 +125,11 @@ it('resolves account and service OAuth bearer tokens into the existing principal
  * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
  * @throws \InvalidArgumentException
  * @throws \LogicException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+ * @throws \Throwable
  */
 function oauth21AccountBearerToken(OAuth21FlowFixture $fixture, string $audience): string
 {
@@ -135,7 +151,7 @@ function oauth21AccountBearerToken(OAuth21FlowFixture $fixture, string $audience
         'scope' => 'profile.read',
         'audience' => $audience,
     ]);
-    $principal = new Principal('account-1', accountId: 'account-1');
+    $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
     $fixture->consents->grant($principal, $request);
     $code = $fixture->codes->issue($request, $principal);
 
@@ -153,6 +169,10 @@ function oauth21AccountBearerToken(OAuth21FlowFixture $fixture, string $audience
 /**
  * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
  * @throws \InvalidArgumentException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
  */
 function oauth21ServiceBearerToken(OAuth21FlowFixture $fixture, string $audience): string
 {
@@ -173,3 +193,36 @@ function oauth21ServiceBearerToken(OAuth21FlowFixture $fixture, string $audience
         $registration->secret,
     ))->accessToken;
 }
+
+
+it('checks OAuth resource requirements without coercion or unsafe challenge scope syntax', function (): void {
+    $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
+    $scope = new OAuthScopeMiddleware($context, ['profile.read']);
+    $audience = new OAuthAudienceMiddleware($context, ['resource']);
+    $request = Request::fake();
+    $next = static fn(): Response => Response::json(['ok' => true]);
+
+    $context->set(new Principal('subject', metadata: [
+        'auth_via' => 'oauth_bearer',
+        'oauth_scopes' => [true, 1, '', 'profile.read'],
+        'oauth_audiences' => [false, 'resource'],
+    ]));
+    expect($scope($request, $next)->getStatusCode())->toBe(200)
+        ->and($audience($request, $next)->getStatusCode())->toBe(200);
+
+    $context->set(new Principal('subject', metadata: [
+        'auth_via' => 'oauth_bearer',
+        'oauth_scopes' => 'profile.read',
+        'oauth_audiences' => [true, 1],
+    ]));
+    expect($scope($request, $next)->getStatusCode())->toBe(403)
+        ->and($audience($request, $next)->getStatusCode())->toBe(401);
+
+    foreach ([[''], [true], [1], ['resource' => 'resource']] as $invalidAudiences) {
+        expect(fn() => new OAuthAudienceMiddleware($context, $invalidAudiences))->toThrow(\InvalidArgumentException::class);
+    }
+
+    foreach (['', 'two scopes', 'quote"', "line\nbreak", 'back\\slash'] as $invalid) {
+        expect(fn() => new OAuthScopeMiddleware($context, [$invalid]))->toThrow(\InvalidArgumentException::class);
+    }
+});

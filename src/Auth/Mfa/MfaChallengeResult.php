@@ -16,6 +16,8 @@ final readonly class MfaChallengeResult
         public ?MfaFactor $factor = null,
         public ?string $code = null,
         public array $context = [],
+        public ?string $accountId = null,
+        public ?int $securityEpoch = null,
     ) {}
 
     public function failed(): bool

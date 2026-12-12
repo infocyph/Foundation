@@ -17,5 +17,7 @@ interface AccountInterface
 
     public function passwordHash(): ?string;
 
+    public function securityEpoch(): int;
+
     public function status(): AccountStatus;
 }

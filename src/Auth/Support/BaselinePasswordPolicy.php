@@ -15,6 +15,7 @@ final readonly class BaselinePasswordPolicy implements PasswordPolicyInterface
     public function __construct(
         private int $minimumLength = 12,
         private int $maximumLength = 1024,
+        private bool $nativeBcrypt = false,
     ) {
         if ($this->minimumLength < 1) {
             throw new \InvalidArgumentException('Password minimum length must be at least 1.');
@@ -22,10 +23,13 @@ final readonly class BaselinePasswordPolicy implements PasswordPolicyInterface
         if ($this->maximumLength < $this->minimumLength) {
             throw new \InvalidArgumentException('Password maximum length must be greater than or equal to the minimum length.');
         }
+        if ($this->nativeBcrypt && $this->minimumLength > 72) {
+            throw new \InvalidArgumentException('Native bcrypt password minimum length cannot exceed 72 characters.');
+        }
     }
 
     #[\Override]
-    public function validate(string $plainPassword, array $context = []): PasswordPolicyResult
+    public function validate(#[\SensitiveParameter] string $plainPassword, array $context = []): PasswordPolicyResult
     {
         unset($context);
 
@@ -39,6 +43,10 @@ final readonly class BaselinePasswordPolicy implements PasswordPolicyInterface
         }
         if ($length > $this->maximumLength) {
             $violations[] = sprintf('Password must not exceed %d characters.', $this->maximumLength);
+        }
+
+        if ($this->nativeBcrypt && (strlen($plainPassword) > 72 || str_contains($plainPassword, "\0"))) {
+            $violations[] = 'Native bcrypt passwords cannot exceed 72 bytes or contain NUL bytes.';
         }
 
         return $violations === []

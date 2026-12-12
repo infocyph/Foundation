@@ -60,6 +60,7 @@ final class SessionStoreFactory
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     private function databaseStore(): DatabaseSessionStore
     {

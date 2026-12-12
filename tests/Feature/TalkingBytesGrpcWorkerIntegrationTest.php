@@ -34,6 +34,9 @@ final class FoundationTalkingBytesGrpcHandler implements GrpcInboundHandlerInter
         $this->sequence = self::$next;
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function handle(GrpcInboundRequest $request): GrpcInboundResponse
     {
@@ -88,6 +91,11 @@ final class FoundationTalkingBytesGrpcProvider extends ServiceProvider
 {
     public function __construct(private readonly FoundationTalkingBytesGrpcSource $source) {}
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -166,6 +174,7 @@ it('forwards Foundation stop policy through TalkingBytes inbound cancellation', 
  * @throws \InvalidArgumentException
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationTalkingBytesGrpcApplication(
     FoundationTalkingBytesGrpcSource $source,

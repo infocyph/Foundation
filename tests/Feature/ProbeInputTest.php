@@ -95,3 +95,18 @@ it('rejects writable or shell-controlled source projects before bootstrapping co
         rmdir($directory);
     }
 });
+
+it('rejects remote native benchmark roots before opening data stores', function (): void {
+    $name = 'FOUNDATION_HOST_APP';
+    $previous = getenv($name, true);
+
+    try {
+        foreach (['https://example.test/fixture', 'php://filter/resource=secret', '/etc'] as $invalid) {
+            putenv($name . '=' . $invalid);
+            expect(fn() => \Infocyph\Foundation\Benchmarks\Phase9NativeReadHandler::read())
+                ->toThrow(InvalidArgumentException::class);
+        }
+    } finally {
+        putenv($previous === false ? $name : $name . '=' . $previous);
+    }
+});

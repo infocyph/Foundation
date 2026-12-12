@@ -17,6 +17,7 @@ use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Http\Resolver\OAuthBearerTokenPrincipalResolver;
 use Infocyph\Foundation\Tests\Fixtures\OAuth21FlowFixture;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use Infocyph\Webrick\Request\Request;
 use Throwable;
@@ -61,6 +62,7 @@ final readonly class RepresentativeBenchmark
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function run(string $outputPath): array
     {
@@ -165,6 +167,7 @@ PHP);
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function application(string $basePath): Application
     {
@@ -215,6 +218,7 @@ PHP);
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 3_600,
+            securityEpoch: $account->securityEpoch(),
         ))->token;
         if (!is_string($token) || $token === '') {
             throw new \LogicException('Representative bearer benchmark token was not issued.');
@@ -386,6 +390,10 @@ PHP);
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
+     * @throws \JsonException
      */
     private function oauthBearerOperation(OAuth21FlowFixture $fixture): callable
     {
@@ -533,9 +541,11 @@ PHP);
      * @param string $outputPath Destination for the benchmark result.
      * @param array<string, mixed> $document Complete PHPForge benchmark document.
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function write(string $outputPath, array $document): void
     {
+        $outputPath = ProbeInput::path($outputPath);
         $directory = dirname($outputPath);
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Unable to create benchmark output directory "%s".', $directory));

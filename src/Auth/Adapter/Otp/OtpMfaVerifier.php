@@ -36,15 +36,16 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     #[\Override]
-    public function verify(MfaChallenge $challenge, string $code): MfaVerificationResult
+    public function verify(MfaChallenge $challenge, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         if ($challenge->factorId === null || $challenge->factorId === '') {
             return new MfaVerificationResult(false, reason: 'mfa_factor_missing');
         }
 
-        $factor = $this->findFactor($challenge->accountId, $challenge->factorId);
+        $factor = $this->factors->findFactor($challenge->accountId, $challenge->factorId);
         if ($factor === null) {
             return new MfaVerificationResult(false, factorId: $challenge->factorId, reason: 'mfa_factor_not_found');
         }
@@ -73,8 +74,9 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
-    public function verifyEnrollment(MfaFactor $factor, string $code): MfaVerificationResult
+    public function verifyEnrollment(MfaFactor $factor, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         RunwireState::checkpoint(CacheRunwire::current());
 
@@ -94,6 +96,8 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
     /**
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     private function advanceCounter(MfaFactor $factor, int $counter): bool
     {
@@ -111,20 +115,9 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
         return $this->factors->compareAndSwap($factor, $factor->withMetadata($metadata));
     }
 
-    private function factorBinding(MfaFactor $factor, string $generationSecret): string
+    private function factorBinding(MfaFactor $factor, #[\SensitiveParameter] string $generationSecret): string
     {
         return hash('sha256', "foundation:otp-factor:v1\0{$factor->id}\0{$generationSecret}");
-    }
-
-    private function findFactor(string $accountId, string $factorId): ?MfaFactor
-    {
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $factorId) {
-                return $factor;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -214,7 +207,7 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
     }
 
     /** @throws \InvalidArgumentException */
-    private function verifyHotp(MfaFactor $factor, string $code): MfaVerificationResult
+    private function verifyHotp(MfaFactor $factor, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         $config = $this->otpConfig($factor);
         if ($config['secret'] === null) {
@@ -252,8 +245,12 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
         ]);
     }
 
-    /** @throws \InvalidArgumentException */
-    private function verifyOcra(MfaChallenge $challenge, MfaFactor $factor, string $code): MfaVerificationResult
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \TypeError
+     * @throws \RuntimeException
+     */
+    private function verifyOcra(MfaChallenge $challenge, MfaFactor $factor, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         $config = $this->otpConfig($factor);
         $challengeValue = $this->stringOption($challenge->metadata, 'ocra_challenge');
@@ -306,8 +303,13 @@ final readonly class OtpMfaVerifier implements MfaVerifierInterface
         ]);
     }
 
-    /** @throws \InvalidArgumentException */
-    private function verifyTotp(MfaFactor $factor, string $code): MfaVerificationResult
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
+     */
+    private function verifyTotp(MfaFactor $factor, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         $config = $this->otpConfig($factor);
         if ($config['secret'] === null) {

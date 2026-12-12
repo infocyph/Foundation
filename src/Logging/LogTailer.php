@@ -11,6 +11,8 @@ namespace Infocyph\Foundation\Logging;
  */
 final readonly class LogTailer
 {
+    private const int MAX_READ_BYTES = 8 * 1024 * 1024;
+
     /**
      * @param callable(string):void $consumer
      * @throws \InvalidArgumentException
@@ -26,9 +28,12 @@ final readonly class LogTailer
         }
 
         $stream = $this->open($path);
-        fseek($stream, 0, SEEK_END);
 
         try {
+            if (fseek($stream, 0, SEEK_END) !== 0) {
+                throw new \RuntimeException(sprintf('Unable to seek log file "%s".', $path));
+            }
+
             for (;;) {
                 if ($this->consumeAvailableLine($stream, $consumer)) {
                     continue;
@@ -85,12 +90,16 @@ final readonly class LogTailer
     /**
      * @param resource $stream
      * @param callable(string):void $consumer
+     * @throws \RuntimeException
      */
     private function consumeAvailableLine($stream, callable $consumer): bool
     {
-        $line = fgets($stream);
+        $line = fgets($stream, self::MAX_READ_BYTES + 1);
         if ($line === false) {
             return false;
+        }
+        if (strlen($line) === self::MAX_READ_BYTES && !str_ends_with($line, "\n") && !feof($stream)) {
+            throw new \RuntimeException('Log line exceeds the maximum readable size of 8 MiB.');
         }
 
         $consumer(rtrim($line, "\r\n"));
@@ -130,23 +139,35 @@ final readonly class LogTailer
         return $stream;
     }
 
-    /** @param resource $stream */
+    /**
+     * @param resource $stream
+     * @throws \RuntimeException
+     */
     private function readTailBuffer($stream, int $position, int $lines): string
     {
-        $buffer = '';
-        $chunkSize = 8192;
-        while ($position > 0 && substr_count($buffer, "\n") <= $lines) {
-            $read = min($chunkSize, $position);
-            $position -= $read;
-            fseek($stream, $position);
-            $chunk = fread($stream, $read);
-            if (!is_string($chunk)) {
-                break;
+        $chunks = [];
+        $newlines = 0;
+        $remaining = self::MAX_READ_BYTES;
+        while ($position > 0 && $newlines <= $lines) {
+            if ($remaining <= 0) {
+                throw new \RuntimeException('Requested log tail exceeds the maximum readable size of 8 MiB.');
             }
-            $buffer = $chunk . $buffer;
+
+            $read = min(8192, $position, $remaining);
+            $position -= $read;
+            if (fseek($stream, $position) !== 0) {
+                throw new \RuntimeException('Unable to seek while reading log tail.');
+            }
+            $chunk = fread($stream, $read);
+            if (!is_string($chunk) || strlen($chunk) !== $read) {
+                throw new \RuntimeException('Unable to read the complete log tail chunk.');
+            }
+            $chunks[] = $chunk;
+            $remaining -= $read;
+            $newlines += substr_count($chunk, "\n");
         }
 
-        return $buffer;
+        return implode('', array_reverse($chunks));
     }
 
     /**

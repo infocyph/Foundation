@@ -60,18 +60,13 @@ final readonly class ModuleFeaturePlanner
             $blockers[] = 'Root Composer ownership is unknown; refusing feature mutation.';
         }
 
-        foreach ($requested as $id) {
-            $this->applyRequested($operation, $id, $requested, $snapshot, $context, $effects, $blockers);
-        }
-
         if (in_array($operation, ['install', 'repair'], true)) {
             $this->planRequiredEffects($required, $snapshot, $context, $effects, $blockers, $warnings);
-        } elseif ($operation === 'enable') {
-            foreach (array_diff($required, $requested) as $id) {
-                $this->checkEnable($id, $snapshot['states'][$id], $context, $blockers);
-            }
-        } elseif ($operation === 'remove') {
-            $effects['remove'] = array_values(array_unique($effects['remove']));
+        } elseif ($operation === 'enable' || $operation === 'disable') {
+            $effects['activate'] = array_fill_keys($requested, $operation === 'enable');
+            $this->checkFinalActivation($effects['activate'], $context, $blockers);
+        } else {
+            $this->planRemoval($requested, $snapshot, $context, $effects, $blockers);
         }
 
         $warnings = array_values(array_unique($warnings));
@@ -91,54 +86,11 @@ final readonly class ModuleFeaturePlanner
     }
 
     /**
-     * @param list<string> $requested
-     * @phpstan-param Resolution $snapshot
-     * @phpstan-param Context $context
-     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
+     * @phpstan-param array<string,FeatureState> $active
      * @param list<string> $blockers
-     * @throws \InvalidArgumentException
      */
-    private function applyRequested(
-        string $operation,
-        string $id,
-        array $requested,
-        array $snapshot,
-        array $context,
-        array &$effects,
-        array &$blockers,
-    ): void {
-        $state = $snapshot['states'][$id];
-
-        if ($operation === 'install' || $operation === 'repair') {
-            return;
-        }
-
-        if ($operation === 'enable') {
-            $this->checkEnable($id, $state, $context, $blockers);
-            $effects['activate'][$id] = true;
-
-            return;
-        }
-
-        if ($operation === 'disable') {
-            $this->checkDependents($id, $context, $blockers);
-            $effects['activate'][$id] = false;
-
-            return;
-        }
-
-        $this->checkRemove($id, $requested, $state, $context, $effects, $blockers);
-    }
-
-    /**
-     * @phpstan-param Context $context
-     * @param list<string> $blockers
-     * @throws \InvalidArgumentException
-     */
-    private function checkDependents(string $id, array $context, array &$blockers): void
+    private function checkDependents(string $id, array $active, array &$blockers): void
     {
-        $active = $this->resolver->resolve($context['enabled'], $context)['states'];
-
         foreach ($active as $dependent => $state) {
             if ($dependent !== $id && in_array($id, $state['dependencies'], true)) {
                 $blockers[] = sprintf('Feature %s still depends on %s.', $dependent, $id);
@@ -162,7 +114,7 @@ final readonly class ModuleFeaturePlanner
         }
 
         foreach ($state['packages'] as $package => $packageState) {
-            if ($packageState['version'] === null) {
+            if (!$packageState['direct'] || $packageState['version'] === null) {
                 $blockers[] = sprintf('Install required package %s before enabling %s.', $package, $id);
             }
         }
@@ -179,44 +131,19 @@ final readonly class ModuleFeaturePlanner
     }
 
     /**
-     * @param list<string> $requested
-     * @phpstan-param FeatureState $state
+     * @param array<string,bool> $changes
      * @phpstan-param Context $context
-     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
      * @param list<string> $blockers
      * @throws \InvalidArgumentException
      */
-    private function checkRemove(
-        string $id,
-        array $requested,
-        array $state,
-        array $context,
-        array &$effects,
-        array &$blockers,
-    ): void {
-        $this->checkDependents($id, $context, $blockers);
-
-        if ($state['enabled']) {
-            $blockers[] = sprintf('Disable feature %s before removal.', $id);
-        }
-
-        $other = array_values(array_diff(
-            array_unique([...$context['enabled'], ...($context['selected_features'] ?? [])]),
-            $requested,
-        ));
-        $otherRequired = $this->requirements($other, $context);
-        $usedPackages = [];
-
-        foreach ($otherRequired as $feature) {
-            foreach (array_keys($this->catalog->resolve($feature)['definition']['packages']) as $package) {
-                $usedPackages[$package] = true;
-            }
-        }
-
-        foreach ($state['packages'] as $package => $packageState) {
-            if ($packageState['direct'] && !isset($usedPackages[$package])) {
-                $effects['remove'][] = $package;
-            }
+    private function checkFinalActivation(array $changes, array $context, array &$blockers): void
+    {
+        $flags = $changes + array_fill_keys($context['enabled'], true);
+        $context['enabled'] = $this->resolver->normalize(array_keys(array_filter($flags)));
+        $final = $this->resolver->resolve($context['enabled'], $context);
+        array_push($blockers, ...$final['blockers']);
+        foreach ($final['states'] as $id => $state) {
+            $this->checkEnable($id, $state, $context, $blockers);
         }
     }
 
@@ -253,16 +180,64 @@ final readonly class ModuleFeaturePlanner
     private function planPackages(array $packages, array &$effects, array &$warnings): void
     {
         foreach ($packages as $package => $state) {
-            if ($state['direct']) {
+            if ($state['direct'] && $state['version'] !== null) {
                 continue;
             }
 
-            $effects['require'][$package] = $state['constraint'];
+            $effects['require'][$package] = $state['root_constraint'] ?? $state['constraint'];
 
             if ($state['transitive']) {
                 $warnings[] = sprintf('Package %s is available transitively; make ownership direct.', $package);
             }
         }
+    }
+
+    /**
+     * @param list<string> $requested
+     * @phpstan-param Resolution $snapshot
+     * @phpstan-param Context $context
+     * @param array{require:array<string,string>,remove:list<string>,activate:array<string,bool>,publish:list<string>,schemas:list<string>} $effects
+     * @param list<string> $blockers
+     * @throws \InvalidArgumentException
+     */
+    private function planRemoval(
+        array $requested,
+        array $snapshot,
+        array $context,
+        array &$effects,
+        array &$blockers,
+    ): void {
+        if (!isset($context['selected_features'])) {
+            $blockers[] = 'Selected feature ownership is unknown; cannot safely remove packages.';
+
+            return;
+        }
+        $active = $this->resolver->resolve($context['enabled'], $context)['states'];
+        $other = array_values(array_diff(
+            array_unique([...$context['enabled'], ...$context['selected_features']]),
+            $requested,
+        ));
+        $otherRequired = $this->requirements($other, $context);
+        $usedPackages = [];
+
+        foreach ($otherRequired as $feature) {
+            $usedPackages += $this->catalog->resolve($feature)['definition']['packages'];
+        }
+
+        $removable = [];
+        foreach ($requested as $id) {
+            $state = $snapshot['states'][$id];
+            $this->checkDependents($id, $active, $blockers);
+            if ($state['enabled']) {
+                $blockers[] = sprintf('Disable feature %s before removal.', $id);
+            }
+            foreach ($state['packages'] as $package => $packageState) {
+                if ($packageState['direct'] && !isset($usedPackages[$package])) {
+                    $removable[$package] = true;
+                }
+            }
+        }
+        $effects['remove'] = array_keys($removable);
     }
 
     /**

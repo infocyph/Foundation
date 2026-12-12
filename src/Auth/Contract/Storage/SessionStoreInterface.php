@@ -8,7 +8,14 @@ use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 
 interface SessionStoreInterface
 {
+    /** Accept a live session against its authoritative account and update usage atomically. */
+    public function accept(string $sessionId, int $now, AccountProviderInterface $accounts): ?AuthSession;
+
+    /** Insert a record inside an already authorized persistence boundary. */
     public function create(AuthSession $session): void;
+
+    /** Insert only while the authoritative account is eligible and the credential epoch matches. */
+    public function createForAccount(AuthSession $session, AccountProviderInterface $accounts): bool;
 
     public function find(string $sessionId): ?AuthSession;
 
@@ -16,8 +23,9 @@ interface SessionStoreInterface
 
     public function revokeAllForAccount(string $accountId, ?string $exceptSessionId = null): void;
 
-    /** Atomically replace an unchanged, live session; return false after revocation or contention. */
-    public function rotate(AuthSession $current, AuthSession $replacement, int $now): bool;
+    /** Atomically replace a live session while its account epoch and credential remain authoritative. */
+    public function rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool;
 
-    public function touch(string $sessionId, int $lastSeenAt): void;
+    /** Return the authoritative live session with monotonic usage, or null. */
+    public function touch(string $sessionId, int $lastSeenAt): ?AuthSession;
 }

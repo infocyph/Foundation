@@ -23,6 +23,7 @@ use Infocyph\Foundation\Release\FoundationReleaseRuntime;
 use Infocyph\Foundation\Runtime\ExecutionId;
 use Infocyph\Foundation\Scheduling\SchedulerRuntime;
 use Infocyph\Foundation\Tests\Fixtures\EnvironmentSecretStageObserver;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\Foundation\Worker\WorkerManager;
 use Infocyph\Foundation\Worker\WorkerProvider;
 use Infocyph\Foundation\Worker\WorkerRuntime;
@@ -141,7 +142,7 @@ final class FoundationPhase8ReleaseIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function choice(string $question, array $choices, ?string $default = null): string
+    public function choice(string $question, array $choices, ?string $default = null): never
     {
         unset($question, $choices, $default);
 
@@ -196,7 +197,7 @@ final class FoundationPhase8ReleaseIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function password(string $question): string
+    public function password(string $question): never
     {
         unset($question);
 
@@ -213,7 +214,7 @@ final class FoundationPhase8ReleaseIO implements CommandIO
      * @throws \LogicException
      */
     #[\Override]
-    public function read(string $question, ?string $default = null): string
+    public function read(string $question, ?string $default = null): never
     {
         unset($question, $default);
 
@@ -258,6 +259,11 @@ final class FoundationPhase8ReleaseIO implements CommandIO
  */
 final class FoundationPhase8ReleaseProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -390,7 +396,7 @@ it('builds activates and boots all four runtimes from one immutable Foundation g
             }
         }
 
-        $trustedFoundationSha256 = hash_file('sha256', $release['manifest']);
+        $trustedFoundationSha256 = hash_file('sha256', ProbeInput::path($release['manifest']));
         \PHPUnit\Framework\Assert::assertIsString($trustedFoundationSha256);
         expect($trustedFoundationSha256)->toMatch('/^[a-f0-9]{64}$/D');
 
@@ -725,7 +731,7 @@ it('publishes and boots every production matcher from its native Webrick cache',
                 expect(is_file($absoluteCachePath))->toBeTrue();
             }
 
-            $trustedSha256 = hash_file('sha256', $release['manifest']);
+            $trustedSha256 = hash_file('sha256', ProbeInput::path($release['manifest']));
             if (!is_string($trustedSha256)) {
                 throw new RuntimeException('Unable to hash Foundation matcher manifest.');
             }
@@ -810,7 +816,7 @@ it('lets Webrick validate route shards lazily on native access', function (): vo
         }
         expect($tampered)->toBeGreaterThan(0);
 
-        $trustedSha256 = hash_file('sha256', $release['manifest']);
+        $trustedSha256 = hash_file('sha256', ProbeInput::path($release['manifest']));
         if (!is_string($trustedSha256)) {
             throw new RuntimeException('Unable to hash sharded Foundation manifest.');
         }
@@ -1064,12 +1070,50 @@ it('uses only process environment to select a trusted release generation', funct
         putenv($rootName . '=' . $trustedRoot);
         putenv($digestName . '=' . $trustedDigest);
 
-        $bootstrap = FoundationReleaseBootstrap::fromEnvironment();
+        $config = ['app' => ['release_root' => $trustedRoot]];
+        expect(fn() => FoundationReleaseBootstrap::fromEnvironment())
+            ->toThrow(\InvalidArgumentException::class, 'does not match the authorized app.release_root');
+        $bootstrap = FoundationReleaseBootstrap::fromEnvironment($config);
         if (!$bootstrap instanceof FoundationReleaseBootstrap) {
             throw new \RuntimeException('Expected trusted release bootstrap from process environment.');
         }
         expect($bootstrap->releaseRoot)->toBe($trustedRoot)
             ->and($bootstrap->trustedFoundationManifestSha256)->toBe($trustedDigest);
+
+        putenv($rootName . '=release builds/current');
+        $relativeConfig = ['app' => ['base_path' => $trustedRoot, 'release_root' => 'release builds/current']];
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot($relativeConfig))
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current')
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
+            ->toThrow(\InvalidArgumentException::class, 'does not match the authorized app.release_root');
+
+        putenv($rootName . '=' . $trustedRoot . '/storage/releases');
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases');
+
+        putenv($rootName . '=' . $trustedRoot . '/storage/../outside');
+        expect(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => $trustedRoot]))
+            ->toThrow(\InvalidArgumentException::class, 'does not match the authorized app.release_root');
+
+        foreach (['php://filter', 'https://example.test/releases', '  php:filter', '  //server/share', '//server/share', '\\\\server\\share', "release\nroot", "release\n", "\trelease"] as $invalidRoot) {
+            putenv($rootName . '=' . $invalidRoot);
+            expect(fn() => FoundationReleaseBootstrap::resolveReleaseRoot())
+                ->toThrow(\InvalidArgumentException::class, 'local filesystem path')
+                ->and(fn() => new FoundationReleaseBootstrap($invalidRoot, $trustedDigest))
+                ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
+        }
+
+        putenv($rootName);
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot($relativeConfig))
+            ->toBe($trustedRoot . DIRECTORY_SEPARATOR . 'release builds/current')
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['app' => ['release_root' => 123]]))
+            ->toThrow(\InvalidArgumentException::class)
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['app' => ['release_root' => 'php://memory']]))
+            ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
+        expect(FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => 'relative-app']))
+            ->toBe('relative-app' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'releases')
+            ->and(fn() => FoundationReleaseBootstrap::resolveReleaseRoot(['base_path' => 'php://filter']))
+            ->toThrow(\InvalidArgumentException::class, 'local filesystem path');
     } finally {
         foreach ($previous as $name => $state) {
             putenv($state['process'] === false ? $name : $name . '=' . $state['process']);

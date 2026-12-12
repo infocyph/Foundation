@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authentication\TokenAuth;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface;
+use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RefreshTokenStoreInterface;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
@@ -27,6 +31,7 @@ final readonly class TokenAuthManager
         private RefreshTokenStoreInterface $refreshTokens,
         private AuditEventStoreInterface $audit,
         private AuthIdGeneratorInterface $ids,
+        private AccountProviderInterface $accounts,
         private int $refreshTtlSeconds = 1209600,
         private ClockInterface $clock = new SystemClock(),
     ) {}
@@ -36,6 +41,10 @@ final readonly class TokenAuthManager
      */
     public function issueAccessToken(AccessTokenClaims $claims, array $context = []): TokenAuthResult
     {
+        if ($claims->currentAccount($this->accounts) === null) {
+            return new TokenAuthResult(TokenType::ACCESS, code: 'access_token_invalid_account', context: $context);
+        }
+
         $token = $this->accessTokens->issue($claims);
         $this->record(AuthEventType::ACCESS_TOKEN_ISSUED, $claims->subjectId, $claims->metadata + $context);
 
@@ -45,8 +54,12 @@ final readonly class TokenAuthManager
     /**
      * @param array<string, mixed> $metadata
      */
-    public function issueRefreshToken(string $accountId, ?string $clientId = null, ?string $deviceId = null, array $metadata = []): TokenAuthResult
+    public function issueRefreshToken(AccountInterface $account, ?string $clientId = null, ?string $deviceId = null, array $metadata = []): TokenAuthResult
     {
+        if ($account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            return new TokenAuthResult(TokenType::REFRESH, code: 'refresh_token_invalid_account', context: $metadata);
+        }
+        $accountId = $account->id();
         $now = $this->clock->now();
         $claims = new RefreshTokenClaims(
             tokenId: $this->ids->challengeId(),
@@ -70,9 +83,12 @@ final readonly class TokenAuthManager
             issuedAt: $claims->issuedAt,
             expiresAt: $issued->expiresAt,
             metadata: $metadata,
+            securityEpoch: $account->securityEpoch(),
         );
 
-        $this->refreshTokens->save($record);
+        if (!$this->refreshTokens->saveForAccount($record, $this->accounts)) {
+            return new TokenAuthResult(TokenType::REFRESH, code: 'refresh_token_invalid_account', context: $metadata);
+        }
         $this->record(AuthEventType::REFRESH_TOKEN_ISSUED, $accountId, ['token_id' => $record->id, 'family_id' => $record->familyId] + $metadata);
 
         return new TokenAuthResult(TokenType::REFRESH, token: $issued->value, refreshToken: $record, code: 'refresh_token_issued', context: $metadata);
@@ -139,9 +155,10 @@ final readonly class TokenAuthManager
             issuedAt: $claims->issuedAt,
             expiresAt: $issued->expiresAt,
             metadata: $claims->metadata,
+            securityEpoch: $current->securityEpoch,
         );
 
-        if (!$this->refreshTokens->rotateIfActive($current, $replacement)) {
+        if (!$this->refreshTokens->rotateIfActive($current, $replacement, $this->accounts)) {
             $this->refreshTokens->revokeFamily($current->familyId);
             $this->auditReuse($current, ['reason' => 'concurrent_or_stale_rotation'] + $metadata);
 
@@ -158,6 +175,9 @@ final readonly class TokenAuthManager
     public function verifyAccessToken(string $token, array $context = []): TokenAuthResult
     {
         $verification = $this->accessTokens->verify($token);
+        if ($verification->verified && AccessTokenClaims::resolveVerifiedAccount($verification, $this->accounts) === null) {
+            $verification = new TokenVerificationResult(false, failureReason: 'invalid_token');
+        }
 
         return new TokenAuthResult(
             TokenType::ACCESS,
@@ -174,6 +194,9 @@ final readonly class TokenAuthManager
     public function verifyRefreshToken(string $token, array $metadata = []): TokenAuthResult
     {
         $verification = $this->refreshTokenService->verify($token);
+        if ($verification->verified && !$this->refreshTokenIsActive($token, $verification)) {
+            $verification = new TokenVerificationResult(false, failureReason: 'invalid_token');
+        }
 
         return new TokenAuthResult(
             TokenType::REFRESH,
@@ -218,5 +241,17 @@ final readonly class TokenAuthManager
             severity: $severity,
             deviceId: $deviceId,
         );
+    }
+
+    private function refreshTokenIsActive(#[\SensitiveParameter] string $token, TokenVerificationResult $verification): bool
+    {
+        $record = $verification->tokenId === null ? null : $this->refreshTokens->find($verification->tokenId);
+
+        return $record !== null
+            && $record->accountId === $verification->subjectId
+            && $record->familyId === ($verification->claims['fam'] ?? null)
+            && $record->expiresAt === $verification->expiresAt
+            && hash_equals($record->tokenHash, hash('sha3-256', $token))
+            && $this->refreshTokens->accept($record, $this->accounts);
     }
 }

@@ -121,11 +121,11 @@ final readonly class ProgressIndicator
     ): int {
         $count = 0;
         foreach ($items as $item) {
-            $handler($item, $count);
-            $count++;
-            if ($total !== null && $count > $total) {
+            if ($total !== null && $count >= $total) {
                 throw new \UnexpectedValueException('Progress iterable exceeded its declared total.');
             }
+            $handler($item, $count);
+            $count++;
             if ($render) {
                 $this->render($label, $count, $total);
             }

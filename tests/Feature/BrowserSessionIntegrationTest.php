@@ -39,6 +39,9 @@ final class BrowserSessionResolutionProbe extends ServiceProvider
 {
     private bool $resolved = false;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -390,7 +393,9 @@ it('bounds file-session prune mutations and removes corrupt records on read', fu
             new \Infocyph\Foundation\Session\SessionPayload(['valid' => true], [], $now + 60),
         );
 
-        expect($store->prune($now, 5))->toBe(5)
+        expect($store->prune($now, 0))->toBe(0)
+            ->and($store->prune($now, -1))->toBe(0)
+            ->and($store->prune($now, 5))->toBe(5)
             ->and($store->prune($now, 5))->toBe(5)
             ->and($store->prune($now, 5))->toBe(2)
             ->and($store->load($validId, $now)?->data)->toBe(['valid' => true]);
@@ -403,6 +408,11 @@ it('bounds file-session prune mutations and removes corrupt records on read', fu
 
         expect($store->load($corruptId, $now))->toBeNull()
             ->and($corruptPath)->not->toBeFile();
+
+        file_put_contents($corruptPath, json_encode(['expires_at' => $now + 60], JSON_THROW_ON_ERROR));
+        expect($store->prune($now, 1))->toBe(1)
+            ->and($corruptPath)->not->toBeFile()
+            ->and($store->load($validId, $now)?->data)->toBe(['valid' => true]);
     } finally {
         browserSessionRemoveDirectory($directory);
     }
@@ -435,8 +445,18 @@ it('creates and uses the portable DBLayer session schema on SQLite', function ()
             $store->save($id, $payload);
             expect($schema->readiness()['installed'])->toBeTrue()
                 ->and($store->load($id, time())?->data)->toBe(['role' => 'admin']);
+            $mismatched = str_repeat('f', 64);
+            $store->save($mismatched, new \Infocyph\Foundation\Session\SessionPayload(['role' => 'admin'], [], time() - 1));
+            $connection->table('browser_sessions')->where('id', '=', $mismatched)->update(['expires_at' => time() + 60]);
+            expect($store->load($mismatched, time()))->toBeNull();
+            $store->delete($mismatched);
             $store->save(str_repeat('e', 64), new \Infocyph\Foundation\Session\SessionPayload([], [], time() - 1));
-            expect($store->prune(time(), 1))->toBe(1);
+            expect($store->load(str_repeat('e', 64), time()))->toBeNull()
+                ->and($connection->table('browser_sessions')->where('id', '=', str_repeat('e', 64))->first())->not->toBeNull();
+            expect($store->prune(time(), 0))->toBe(0)
+                ->and($store->prune(time(), -1))->toBe(0)
+                ->and($store->prune(time(), 1))->toBe(1)
+                ->and($store->load($id, time())?->data)->toBe(['role' => 'admin']);
         });
     } finally {
         \Infocyph\DBLayer\DB::purge();
@@ -459,12 +479,65 @@ it('reports file session persistence failures without leaking PHP warnings', fun
     }
 });
 
+it('refuses nonregular session read targets without changing external files', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-session-target-' . bin2hex(random_bytes(5));
+    $directory = $root . '/sessions';
+    mkdir($directory, 0700, true);
+    $id = str_repeat('d', 64);
+    $path = $directory . DIRECTORY_SEPARATOR . hash('sha3-256', "foundation.session.file\0" . $id) . '.json';
+    $external = $root . '/outside.json';
+    $payload = new \Infocyph\Foundation\Session\SessionPayload(['outside' => true], [], time() - 60);
+    file_put_contents($external, $payload->toJson());
+    $store = new FileSessionStore($directory);
+
+    try {
+        mkdir($path, 0700);
+        expect(fn() => $store->load($id, time()))->toThrow(RuntimeException::class, 'Invalid browser session file');
+        rmdir($path);
+        symlink($external, $path);
+        expect(fn() => $store->load($id, time()))->toThrow(RuntimeException::class, 'Invalid browser session file')
+            ->and($store->prune(time()))->toBe(0)
+            ->and(is_link($path))->toBeTrue()
+            ->and(file_get_contents($external))->toBe($payload->toJson());
+    } finally {
+        browserSessionRemoveDirectory($root);
+    }
+});
+
 it('reports cache session persistence failures', function (): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new LogicException('The PHPUnit stub requires PHP CLI.');
+    }
     $payload = new \Infocyph\Foundation\Session\SessionPayload(['account' => 7], [], time() + 60);
     $cache = $this->createStub(CacheInterface::class);
     $cache->method('set')->willReturn(false);
     expect(fn() => (new CacheSessionStore($cache))->save(str_repeat('b', 64), $payload))
         ->toThrow(RuntimeException::class, 'Unable to persist the browser session');
+});
+
+it('fails browser session invalidation and rotation when native cache deletion fails', function (): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new LogicException('The PHPUnit stub requires PHP CLI.');
+    }
+    $id = str_repeat('b', 64);
+    $payload = new \Infocyph\Foundation\Session\SessionPayload(['account' => 7], [], time() + 60);
+    $cache = $this->createStub(CacheInterface::class);
+    $cache->method('get')->willReturn($payload->toArray());
+    $cache->method('delete')->willReturn(false);
+    $store = new CacheSessionStore($cache);
+    $config = SessionConfig::fromRepository(new ConfigRepository([
+        'session' => ['driver' => 'cache', 'lock' => ['enabled' => false]],
+    ]), sys_get_temp_dir() . '/foundation-browser-sessions');
+    $session = new BrowserSession($id, static fn(): SessionStoreInterface => $store, static fn(): null => null, $config);
+
+    try {
+        expect(fn() => $session->regenerate())->toThrow(RuntimeException::class, 'Unable to delete the browser session')
+            ->and($session->id())->toBe($id)
+            ->and(fn() => $session->invalidate())->toThrow(RuntimeException::class, 'Unable to delete the browser session')
+            ->and($session->get('account'))->toBe(7);
+    } finally {
+        $session->release();
+    }
 });
 
 it('reports database session failures after a connection is lost', function (): void {
@@ -747,6 +820,30 @@ it('releases CacheLayer session locks when request handling fails', function ():
             }
         });
     }
+
+    $locks->owned = true;
+    expect(fn() => $run(
+        Request::fake(headers: ['Host' => 'example.test'], uri: 'https://example.test/serialization-lock')
+            ->withCookieParams(['infbyte_session' => $id]),
+        static function (Request $request) use ($locks): Response {
+            BrowserSession::fromRequest($request)->put('value', new class(static function () use ($locks): void {
+                $locks->owned = false;
+            }) implements \JsonSerializable {
+                public function __construct(private Closure $loseLock) {}
+
+                #[\Override]
+                public function jsonSerialize(): int
+                {
+                    ($this->loseLock)();
+
+                    return 2;
+                }
+            });
+
+            return Response::json([]);
+        },
+    ))->toThrow(RuntimeException::class, 'lock lease was lost')
+        ->and($store->load($id, time())?->data)->toBe(['value' => 1]);
 });
 
 it('isolates active sessions between concurrent fibers', function (): void {
@@ -782,6 +879,8 @@ it('isolates active sessions between concurrent fibers', function (): void {
 /**
  * @return array{Closure(Request, callable(Request):Response):Response,SessionManager,ArraySessionStore,SessionConfig,Container}
  * @throws \InvalidArgumentException
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
  */
 function browserSessionStack(): array
 {
@@ -812,6 +911,11 @@ function browserSessionStack(): array
     return [$run, $manager, $store, $config, $container];
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \InvalidArgumentException
+ * @throws \ReflectionException
+ */
 function browserSessionContainer(): Container
 {
     $builder = ContainerBuilder::create('foundation-browser-session-test');
@@ -824,6 +928,9 @@ function browserSessionContainer(): Container
     return $builder->build();
 }
 
+/**
+ * @throws \Throwable
+ */
 function browserSessionWithinScope(Container $container, callable $callback): mixed
 {
     return $container->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static fn(): mixed => $callback());
@@ -887,3 +994,141 @@ function browserSessionRemoveDirectory(string $directory): void
     }
     rmdir($directory);
 }
+
+it('does not mutate local session records with a nonpositive prune budget', function (): void {
+    $store = new ArraySessionStore();
+    $now = time();
+    $store->save('old', new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1));
+
+    expect($store->prune($now, 0))->toBe(0)
+        ->and($store->prune($now, -1))->toBe(0)
+        ->and($store->prune($now, 1))->toBe(1);
+});
+
+it('does not persist or reinitialize a browser session after a failed initial read', function (): void {
+    $config = SessionConfig::fromRepository(new ConfigRepository([
+        'session' => ['driver' => 'array'],
+    ]), sys_get_temp_dir() . '/foundation-browser-sessions');
+    $store = new class implements SessionStoreInterface {
+        public int $reads = 0;
+        public int $writes = 0;
+
+        #[\Override]
+        public function delete(string $id): void {}
+
+        /** @throws RuntimeException */
+        #[\Override]
+        public function load(string $id, int $now): never
+        {
+            unset($id, $now);
+            ++$this->reads;
+
+            throw new RuntimeException('Session backend read failed.');
+        }
+
+        #[\Override]
+        public function prune(int $now, int $limit = 1_000): int
+        {
+            unset($now, $limit);
+
+            return 0;
+        }
+
+        #[\Override]
+        public function save(string $id, \Infocyph\Foundation\Session\SessionPayload $payload): void
+        {
+            unset($id, $payload);
+            ++$this->writes;
+        }
+    };
+    $session = new BrowserSession(
+        str_repeat('a', 64),
+        static fn(): SessionStoreInterface => $store,
+        static fn(): null => null,
+        $config,
+    );
+
+    try {
+        expect(fn(): mixed => $session->get('value'))->toThrow(RuntimeException::class, 'backend read failed')
+            ->and(fn() => $session->put('value', 'replacement'))->toThrow(LogicException::class, 'initialization did not complete')
+            ->and(fn() => $session->commit(time()))->toThrow(LogicException::class, 'initialization did not complete')
+            ->and($store->reads)->toBe(1)
+            ->and($store->writes)->toBe(0);
+    } finally {
+        $session->release();
+    }
+});
+
+it('finalizes every owned browser session when scopes are left out of order', function (): void {
+    [, $manager, , , $container] = browserSessionStack();
+
+    browserSessionWithinScope($container, static function () use ($manager): void {
+        $outer = $manager->open(null);
+        $inner = $manager->open(null);
+        $manager->enter($outer);
+        $manager->enter($inner);
+        $outer->put('outer', true);
+        $inner->put('inner', true);
+
+        expect(fn() => $manager->leave($outer))->toThrow(LogicException::class, 'left out of order')
+            ->and(fn() => $outer->all())->toThrow(LogicException::class, 'finalized')
+            ->and(fn() => $inner->all())->toThrow(LogicException::class, 'finalized')
+            ->and(fn() => $manager->current())->toThrow(LogicException::class, 'No browser session');
+    });
+});
+
+it('rejects unrepresentable session expiry before mutating persisted or flash state', function (): void {
+    [, $manager, $store, , $container] = browserSessionStack();
+    browserSessionWithinScope($container, static function () use ($manager, $store): void {
+        $session = $manager->open(null);
+        $manager->enter($session);
+        try {
+            $session->flash('notice', 'preserve');
+            $id = $session->id();
+            expect(fn() => $session->commit(PHP_INT_MAX))->toThrow(InvalidArgumentException::class, 'Invalid browser session expiry')
+                ->and(fn() => $session->commit(-1))->toThrow(InvalidArgumentException::class, 'Invalid browser session expiry')
+                ->and($store->load($id, time()))->toBeNull()
+                ->and($session->get('notice'))->toBe('preserve');
+            $session->commit(time());
+            expect($store->load($id, time())?->flashKeys)->toBe(['notice']);
+        } finally {
+            $session->release();
+            $manager->leave($session);
+        }
+    });
+});
+
+it('does not prune a file session while its cooperating mutation lock is held', function (): void {
+    $directory = sys_get_temp_dir() . '/foundation-session-prune-lock-' . bin2hex(random_bytes(5));
+    $id = str_repeat('d', 64);
+    $store = new FileSessionStore($directory);
+    $now = time();
+    $store->save($id, new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1));
+    $prefix = substr(hash('sha3-256', "foundation.session.file\0" . $id), 0, 2);
+    $lock = fopen($directory . '/.session-lock-' . $prefix, 'c');
+    \PHPUnit\Framework\Assert::assertIsResource($lock);
+
+    try {
+        expect(flock($lock, LOCK_EX | LOCK_NB))->toBeTrue()
+            ->and($store->prune($now))->toBe(0);
+        flock($lock, LOCK_UN);
+        $store->save($id, new \Infocyph\Foundation\Session\SessionPayload(['renewed' => true], [], $now + 60));
+        expect($store->prune($now))->toBe(0)
+            ->and($store->load($id, $now)?->data)->toBe(['renewed' => true]);
+    } finally {
+        fclose($lock);
+        browserSessionRemoveDirectory($directory);
+    }
+});
+
+it('does not delete cache state based on an expired session read', function (): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new LogicException('The PHPUnit mock requires PHP CLI.');
+    }
+    $now = time();
+    $cache = $this->createMock(CacheInterface::class);
+    $cache->method('get')->willReturn(new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1)->toArray());
+    $cache->expects($this->never())->method('delete');
+
+    expect(new CacheSessionStore($cache)->load(str_repeat('a', 64), $now))->toBeNull();
+});

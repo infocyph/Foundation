@@ -8,6 +8,8 @@ use Infocyph\Epicrypt\Auth\OAuth\OAuthClientAuthenticationResult as EpicryptAuth
 use Infocyph\Epicrypt\Auth\OAuth\OAuthIntrospectionEndpoint;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\OAuth\EpicryptOAuthClientAuthenticationAdapter;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\OAuth\EpicryptOAuthErrorMapper;
+use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException;
 
 final readonly class OAuthIntrospectionManager
@@ -15,10 +17,13 @@ final readonly class OAuthIntrospectionManager
     public function __construct(
         private OAuthIntrospectionEndpoint $endpoint,
         private EpicryptOAuthClientAuthenticationAdapter $authentication,
+        private OAuthAuthorizationStoreInterface $authorizations,
+        private ClockInterface $clock,
     ) {}
 
     /**
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function introspect(
         #[\SensitiveParameter]
@@ -42,6 +47,16 @@ final readonly class OAuthIntrospectionManager
         }
 
         $metadata = $response->metadata;
+        if (($metadata['token_type'] ?? null) === 'refresh_token') {
+            $authorizationId = self::string($metadata['authorization_id'] ?? null);
+            $authorization = $authorizationId === null ? null : $this->authorizations->find($authorizationId);
+            if ($authorization === null || !$authorization->isActive($this->clock->now())
+                || $authorization->subject !== ($metadata['sub'] ?? null)
+                || $authorization->clientId !== ($metadata['client_id'] ?? null)
+            ) {
+                return OAuthIntrospectionResult::inactive();
+            }
+        }
 
         return new OAuthIntrospectionResult(
             active: true,

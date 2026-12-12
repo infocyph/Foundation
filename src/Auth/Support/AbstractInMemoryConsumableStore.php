@@ -9,7 +9,7 @@ use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 abstract class AbstractInMemoryConsumableStore
 {
     /**
-     * @var array<string, object>
+     * @var array<string, AbstractConsumableRequest>
      */
     protected array $requests = [];
 
@@ -17,26 +17,54 @@ abstract class AbstractInMemoryConsumableStore
         protected readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
-    abstract protected function consumeRequest(object $request, int $consumedAt): object;
-
-    protected function consumeStored(string $requestId): void
+    public function consume(string $requestId): void
     {
         $request = $this->requests[$requestId] ?? null;
 
-        if ($request === null) {
+        if ($request === null || $request->isConsumed()) {
             return;
         }
 
-        $this->requests[$requestId] = $this->consumeRequest($request, $this->clock->now());
+        $this->requests[$requestId] = $request->withConsumedAt($this->clock->now());
     }
 
-    protected function findStored(string $requestId): ?object
+    /**
+     * @param callable():void $apply
+     * @throws \Throwable
+     */
+    public function consumeAndApply(string $requestId, callable $apply): bool
+    {
+        $request = $this->requests[$requestId] ?? null;
+        $now = $this->clock->now();
+        if ($request === null || $request->isConsumed() || $request->isExpiredAt($now)) {
+            return false;
+        }
+
+        $this->requests[$requestId] = $request->withConsumedAt($now);
+
+        try {
+            $apply();
+        } catch (\Throwable $exception) {
+            $this->requests[$requestId] = $request;
+
+            throw $exception;
+        }
+
+        return true;
+    }
+
+    protected function findStored(string $requestId): ?AbstractConsumableRequest
     {
         return $this->requests[$requestId] ?? null;
     }
 
-    protected function saveStored(object $request, string $requestId): void
+    /** @throws \LogicException */
+    protected function saveStored(AbstractConsumableRequest $request): void
     {
-        $this->requests[$requestId] = $request;
+        if (isset($this->requests[$request->id])) {
+            throw new \LogicException('Duplicate one-time request identity.');
+        }
+
+        $this->requests[$request->id] = $request;
     }
 }

@@ -174,6 +174,7 @@ final class WebrickRouterFactory
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function bindUrlServicesCallback(): ?\Closure
     {
@@ -200,7 +201,7 @@ final class WebrickRouterFactory
 
     private function matcher(): MatcherInterface
     {
-        return match ($this->stringConfig('router.matcher', 'fused')) {
+        return match (strtolower($this->stringConfig('router.matcher', 'fused'))) {
             'generated' => GeneratedMatcher::make(),
             'sharded' => ShardedMatcher::make(),
             default => FusedMatcher::make(),
@@ -264,6 +265,7 @@ final class WebrickRouterFactory
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function signedUrlConfig(): ?SignedUrlConfig
     {

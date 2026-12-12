@@ -8,9 +8,11 @@ use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\CacheLayer\Cache\CacheInterface;
 use Infocyph\CacheLayer\Cache\Lock\FileLockProvider;
 use Infocyph\CacheLayer\Cache\Lock\LockProviderInterface;
+use Infocyph\CacheLayer\Cache\Metrics\InMemoryCacheMetricsCollector;
 use Infocyph\CacheLayer\Memoize\Memoizer;
 use Infocyph\CacheLayer\Memoize\OnceMemoizer;
 use Infocyph\DBLayer\DB;
+use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Cache\CacheSchemaManager;
 use Infocyph\Foundation\Foundation;
 use Psr\Cache\CacheItemPoolInterface;
@@ -97,7 +99,7 @@ it('passes CacheLayer-native tier descriptors and applies Foundation lock policy
                     'tiers' => [
                         ['driver' => 'memory'],
                         [
-                            'driver' => 'file',
+                            'type' => 'file',
                             'dir' => 'storage/cache/tiered/file',
                         ],
                     ],
@@ -127,6 +129,16 @@ it('passes CacheLayer-native tier descriptors and applies Foundation lock policy
     $pools = $chainReflection->getProperty('pools')->getValue($adapter);
 
     expect($pools)->toHaveCount(2);
+});
+
+it('rejects malformed native tier descriptor keys rather than discarding them', function (): void {
+    $resolver = new \Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver(
+        new \Infocyph\Foundation\Config\ConfigRepository([]),
+        static fn(?string $name): never => throw new \LogicException('Unexpected database resolution: ' . ($name ?? 'default')),
+    );
+
+    expect(fn() => $resolver->resolve('tiered', ['tiers' => [['driver' => 'memory', 'unexpected']]]))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'descriptor keys must be strings');
 });
 
 it('exposes the configured CacheLayer lock provider directly', function (): void {
@@ -273,4 +285,94 @@ it('keeps CacheLayer database schema lifecycle under the core cache subsystem', 
             rmdir($basePath);
         }
     }
+});
+
+it('preserves native tag invalidation and metrics on isolated named application stores', function (): void {
+    $app = Foundation::web([
+        'cache' => [
+            'default' => 'catalog',
+            'stores' => [
+                'catalog' => ['driver' => 'memory'],
+                'reports' => ['driver' => 'memory'],
+            ],
+        ],
+    ]);
+    $manager = $app->make(CacheManager::class);
+    $catalog = $manager->store();
+    $reports = $manager->store('reports');
+    $metrics = new InMemoryCacheMetricsCollector();
+    $catalog->setMetricsCollector($metrics);
+
+    expect($catalog)->toBe($app->make(CacheInterface::class))
+        ->and($reports)->not->toBe($catalog)
+        ->and($catalog->setTagged('summary', 'catalog', ['daily'], 300))->toBeTrue()
+        ->and($reports->setTagged('summary', 'reports', ['daily'], 300))->toBeTrue()
+        ->and($catalog->get('summary'))->toBe('catalog')
+        ->and($reports->get('summary'))->toBe('reports')
+        ->and($catalog->invalidateTag('daily'))->toBeTrue()
+        ->and($catalog->get('summary'))->toBeNull()
+        ->and($reports->get('summary'))->toBe('reports')
+        ->and($metrics->export())->not->toBeEmpty()
+        ->and($catalog->exportMetrics())->not->toBeEmpty();
+});
+
+it('uses the same store-local coordination lock for cache and named lock resolution', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-cache-local-lock-' . bin2hex(random_bytes(8));
+    mkdir($basePath . '/global', 0775, true);
+    mkdir($basePath . '/local', 0775, true);
+
+    $app = Foundation::cli([
+        'app' => ['base_path' => $basePath, 'capabilities' => ['cache']],
+        'cache' => [
+            'default' => 'memory',
+            'lock' => ['driver' => 'file', 'path' => 'global'],
+            'stores' => [
+                'memory' => ['driver' => 'memory', 'lock' => ['path' => 'local']],
+                'secondary' => ['driver' => 'memory'],
+            ],
+        ],
+    ]);
+    $manager = $app->make(CacheManager::class);
+    $cache = $manager->store('memory');
+    if (!$cache instanceof AuthenticationStateCacheInterface) {
+        throw new LogicException('Expected native authentication-state cache.');
+    }
+    $cacheLock = $cache->authenticationStateLock();
+    if ($cacheLock === null) {
+        throw new LogicException('Expected configured native cache lock.');
+    }
+    $namedLock = $manager->lock('memory');
+    $globalLock = $manager->lock('secondary');
+    $handle = $cacheLock->acquire('same-resource', 0.0, 10.0);
+    $other = null;
+    try {
+        expect($handle)->not->toBeNull()
+            ->and($namedLock->acquire('same-resource', 0.0, 10.0))->toBeNull();
+        $other = $globalLock->acquire('same-resource', 0.0, 10.0);
+        expect($other)->not->toBeNull();
+    } finally {
+        if ($handle !== null) {
+            $cacheLock->release($handle);
+        }
+        if ($other !== null) {
+            $globalLock->release($other);
+        }
+    }
+});
+
+it('rejects missing Redis connection names rather than silently selecting localhost', function (): void {
+    $config = new \Infocyph\Foundation\Config\ConfigRepository([
+        'cache' => [
+            'connections' => [
+                'shared.primary' => ['driver' => 'redis', 'dsn' => 'redis://cache.example.test:6380'],
+            ],
+        ],
+    ]);
+    $resolver = \Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver::class;
+    expect($resolver::redisConnection($config, ['connection' => 'shared.primary'], 'redis'))->toBe([
+        'client' => null, 'dsn' => 'redis://cache.example.test:6380',
+    ])->and($resolver::redisConnection($config, [], 'valkey'))->toBe([
+        'client' => null, 'dsn' => 'valkey://127.0.0.1:6379',
+    ])->and(fn() => $resolver::redisConnection($config, ['connection' => 'missing'], 'redis'))
+        ->toThrow(\Infocyph\Foundation\Exception\ConfigurationException::class, 'Cache connection "missing" is not configured.');
 });

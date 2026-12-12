@@ -38,7 +38,7 @@ final readonly class OAuthClient
 
     public function allowsGrant(OAuthGrantType $grant): bool
     {
-        return array_any($this->grants, fn($allowed) => $allowed === $grant);
+        return in_array($grant, $this->grants, true);
     }
 
     public function confidential(): bool

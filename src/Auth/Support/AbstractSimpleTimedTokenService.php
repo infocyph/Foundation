@@ -11,8 +11,6 @@ use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
 
 abstract readonly class AbstractSimpleTimedTokenService
 {
-    use NormalizesTokenClaims;
-
     public function __construct(
         protected EpicryptPurposeTokenFactory $tokens,
         protected int $ttlSeconds,
@@ -22,6 +20,9 @@ abstract readonly class AbstractSimpleTimedTokenService
      * @param array<string, mixed> $claims
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     protected function issueTimedToken(string $purpose, array $claims, ?string $subjectId = null): string
     {
@@ -50,6 +51,7 @@ abstract readonly class AbstractSimpleTimedTokenService
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     protected function verifyTimedToken(string $token, string $purpose): PurposeTokenVerificationResult|TokenVerificationResult
     {

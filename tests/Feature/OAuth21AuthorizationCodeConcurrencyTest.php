@@ -6,18 +6,24 @@ namespace Infocyph;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationCodeStore;
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorizationCode;
+use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
 use Throwable;
 
-it('allows exactly one authorization-code redemption across two independent processes', function (): void {
+it('serializes authorization-code redemption and account invalidation across independent processes', function (bool $reset): void {
     DB::purge();
     $root = dirname(__DIR__, 2);
     $directory = sys_get_temp_dir() . '/foundation-oauth-code-race-' . bin2hex(random_bytes(6));
@@ -30,11 +36,8 @@ it('allows exactly one authorization-code redemption across two independent proc
     $script = $directory . '/consume.php';
     $resultA = $directory . '/a.result';
     $resultB = $directory . '/b.result';
-    $clientId = 'oc_concurrent';
     $redirectHash = hash('sha256', 'https://client.example.test/callback');
-    $challenge = str_repeat('A', 43);
-    $plainCode = 'authorization-code-concurrency-sentinel';
-    $codeHash = hash('sha256', $plainCode);
+    $codeHash = str_repeat('A', 32);
     $now = time();
 
     $config = new ConfigRepository([
@@ -46,8 +49,8 @@ it('allows exactly one authorization-code redemption across two independent proc
     $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
     $tables = new AuthTables();
     $connection = $factory->connection();
-    $runner = new MigrationRunner($connection, [new AuthOAuthRevisionSchema($tables)]);
-    $store = new DBLayerOAuthAuthorizationCodeStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), $tables);
+    $runner = new MigrationRunner($connection, [new AuthSchema($tables), new AuthOAuthRevisionSchema($tables)]);
+    $services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
 
     $child = <<<'PHP'
 <?php
@@ -57,14 +60,17 @@ declare(strict_types=1);
 require $argv[1] . '/vendor/autoload.php';
 
 use Infocyph\DBLayer\DB;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationCodeStore;
+use Infocyph\Epicrypt\Auth\OAuth\AuthorizationCodeRecord;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 
-[$database, $barrier, $result, $name, $codeHash, $clientId, $redirectHash, $challenge, $now] = array_slice($argv, 2);
+[$database, $barrier, $result, $name, $codeHash, $redirectHash, $now] = array_slice($argv, 2);
 DB::purge();
 $config = new ConfigRepository([
     'database' => [
@@ -74,12 +80,20 @@ $config = new ConfigRepository([
 ]);
 $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
 $factory->connection()->setQueryTimeoutMs(5000);
-$store = new DBLayerOAuthAuthorizationCodeStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $factory]), new AuthTables());
-while (!is_file($barrier)) {
-    usleep(1000);
-}
+$services = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+$tables = new AuthTables();
 try {
-    $status = $store->consume($codeHash, $clientId, $redirectHash, $challenge, (int) $now)->status->value;
+    touch($result . '.ready');
+    AuthContentionFixture::waitFor($barrier);
+    if ($name === 'reset') {
+        new DBLayerAccountStore($services, $tables)->updatePasswordHash('code-owner', 'reset');
+        $status = 'reset';
+    } else {
+        $status = strtolower(new DBLayerEpicryptAuthorizationCodeStore($services, $tables)->consume(
+            new AuthorizationCodeRecord($codeHash, 'authorization-1', (int) $now + 300, $redirectHash),
+            (int) $now,
+        )->name);
+    }
     file_put_contents($result, $status);
 } catch (Throwable $exception) {
     file_put_contents($result, 'error:' . $exception::class . ':' . $exception->getMessage());
@@ -91,31 +105,28 @@ PHP;
 
     try {
         $runner->run();
-        $store->save(new OAuthAuthorizationCode(
-            id: 'code-1',
-            codeHash: $codeHash,
-            clientId: $clientId,
-            accountId: 'account-1',
-            authorizationId: 'authorization-1',
-            redirectUriHash: $redirectHash,
-            pkceChallenge: $challenge,
-            scopes: ['profile.read'],
-            audiences: ['https://api.example.test'],
-            issuedAt: $now - 10,
-            expiresAt: $now + 300,
-        ));
+        $accounts = new DBLayerAccountStore($services, $tables);
+        $accounts->save(new Account('code-owner', 'code-owner@example.test'));
+        $grants = new DBLayerEpicryptOAuthAuthorizationStore($services, $tables);
+        $authorization = new OAuthAuthorizationRecord('authorization-1', 'code-owner', 'client', ['profile.read'], ['https://api.example.test'], $now, $now + 3600);
+        expect($grants->create($authorization))->toBeTrue()
+            ->and($grants->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
+        $store = new DBLayerEpicryptAuthorizationCodeStore($services, $tables);
+        expect($store->create(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash)))->toBeTrue();
         DB::purge();
         file_put_contents($script, $child);
 
         $processA = oauth21StartContentionProcess([
             PHP_BINARY, $script, $root, $database, $barrier, $resultA, 'contender-a',
-            $codeHash, $clientId, $redirectHash, $challenge, (string) $now,
+            $codeHash, $redirectHash, (string) $now,
         ]);
         $processB = oauth21StartContentionProcess([
-            PHP_BINARY, $script, $root, $database, $barrier, $resultB, 'contender-b',
-            $codeHash, $clientId, $redirectHash, $challenge, (string) $now,
+            PHP_BINARY, $script, $root, $database, $barrier, $resultB, $reset ? 'reset' : 'contender-b',
+            $codeHash, $redirectHash, (string) $now,
         ]);
 
+        AuthContentionFixture::waitFor($resultA . '.ready');
+        AuthContentionFixture::waitFor($resultB . '.ready');
         touch($barrier);
         $exitA = proc_close($processA);
         $exitB = proc_close($processB);
@@ -125,8 +136,9 @@ PHP;
         ];
         sort($statuses, SORT_STRING);
 
+        $allowed = $reset ? [['consumed', 'reset'], ['invalid', 'reset']] : [['consumed', 'replayed']];
         expect([$exitA, $exitB])->toBe([0, 0])
-            ->and($statuses)->toBe(['consumed', 'reused']);
+            ->and(in_array($statuses, $allowed, true))->toBeTrue();
 
         $verify = new DBLayerFactory(new DatabaseConnectionResolver(new ConfigRepository([
             'database' => [
@@ -134,25 +146,35 @@ PHP;
                 'connections' => ['verify' => ['driver' => 'sqlite', 'database' => $database]],
             ],
         ])), RuntimeStateContainer::execution());
-        $rows = $verify->connection()->select(
-            'SELECT consumed_at FROM ' . $tables->oauthAuthorizationCodes() . ' WHERE code_hash = ?',
-            [$codeHash],
-        );
+        $rows = $verify->connection()->table($tables->oauthAuthorizationCodeStates())
+            ->select('consumed_at')
+            ->where('id', '=', $codeHash)
+            ->get();
         expect($rows)->toHaveCount(1)
-            ->and($rows[0]['consumed_at'] ?? null)->not->toBeNull();
+            ->and(($rows[0]['consumed_at'] ?? null) !== null)->toBe(in_array('consumed', $statuses, true));
+
+        if ($reset) {
+            $verificationServices = new RuntimeStateContainer([DBLayerFactory::class => $verify]);
+            $owner = new DBLayerAccountStore($verificationServices, $tables);
+            $codes = new DBLayerEpicryptAuthorizationCodeStore($verificationServices, $tables);
+            expect($owner->findById('code-owner')?->securityEpoch())->toBe(2)
+                ->and($codes->consume(new AuthorizationCodeRecord($codeHash, 'authorization-1', $now + 300, $redirectHash), $now)->name)->toBe('INVALID');
+        }
     } finally {
         DB::purge();
         oauth21CleanupContentionFiles([
             $barrier,
             $resultA,
             $resultB,
+            $resultA . '.ready',
+            $resultB . '.ready',
             $script,
             $database,
             $database . '-shm',
             $database . '-wal',
         ], $directory);
     }
-});
+})->with([false, true]);
 
 /**
  * @throws \RuntimeException

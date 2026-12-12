@@ -21,7 +21,7 @@ their active scope. Unused integrations remain cold through scope cleanup.
 
 Passwordless login links now require atomic single-use redemption through
 ``AuthServices::passwordless()``. Direct ``PasswordlessManager`` construction adds
-the auth TTL store and matching ``auth.passwordless_ttl`` constructor arguments.
+the auth TTL store, matching ``auth.passwordless_ttl`` and authoritative account provider constructor arguments.
 Use shared persistent atomic auth state across PHP/FPM requests or workers;
 process-local state cannot carry a link across processes. Previously issued
 stateless links have no redemption marker and must be reissued. See the
@@ -29,10 +29,80 @@ stateless links have no redemption marker and must be reissued. See the
 behavior. Low-level token adapters still verify cryptography; they do not grant
 login redemption independently of the manager.
 
-Published DBLayer 6.1.4 and Omnibus 3.0.3 provide the native deferred cache,
+The embedded/development web graph now exposes Webrick's native
+``Infocyph\\Webrick\\Router\\Kernel\\RouterKernel`` directly through
+``Application::http()`` and the ``foundation.http`` service alias. Replace
+explicit references to the removed Foundation ``HttpKernel`` class with that
+native kernel. ``Application::handle()`` and the non-web runtime guard remain
+unchanged. Compiled production HTTP execution still uses Webrick's compiled
+kernel; regenerate any compiled graph rather than carrying forward old service
+IDs.
+
+The Epicrypt password driver now binds both ``PasswordHasherInterface`` and
+``PasswordVerifierInterface`` to one shared adapter backed by the native
+Epicrypt ``PasswordHasher``. Consumers constructing the former internal
+``EpicryptPasswordVerifier`` directly should use ``EpicryptPasswordHasher``
+with the same native constructor argument, or inject the verifier interface.
+Password hashes, verification and rehash signals are unchanged.
+
+The native PHP password driver uses the same shared-adapter contract. Replace
+explicit ``NativePasswordVerifier`` construction with ``NativePasswordHasher``
+or inject the verifier interface. Custom password implementations must bind
+both hashing and verification contracts when changing the password algorithm
+or rehash policy; rebinding only the hasher no longer changes native verification.
+
+The permission authorizer now accepts ``PermissionStoreInterface`` and
+``RoleStoreInterface`` directly instead of the removed ``PermissionResolver``
+and ``RolePermissionResolver`` wrappers. For direct permission lookup use
+``permissionsForAccount()`` on the permission store; for role permissions use
+``rolesForAccount()`` followed by ``permissionsForRoles()`` with role IDs.
+Authorization ordering, guest policy and grants are unchanged.
+
+Application repositories now extend native DBLayer ``ConnectionRepository``.
+The default ``Connection`` is execution-scoped and injected by Foundation.
+For named connections use a custom constructor accepting ``DBLayerFactory``
+and call the native parent constructor with ``$database->connection($name)``.
+The former ``DatabaseRepository`` and its ``connectionName()`` hook are removed;
+create repositories within their active execution scope, not singleton services.
+
+Mail composition now uses native TalkingBytes ``EmailMessage`` directly.
+Replace ``Mailer::sendEmail($message, $profile)`` with
+``Mailer::send($message, $profile)``. Replace ``MailMessage`` subclasses with
+ordinary message builders returning a native ``EmailMessage``; generated mail
+classes expose ``message()``. A notification's ``mail`` channel accepts either
+an ``EmailMessage`` or ``['message' => $message, 'profile' => $profile]`` for
+explicit profile selection. Recipient routing and configured default From
+remain application policies.
+
+Job middleware now implements native Omnibus ``HandlerMiddleware`` and uses
+``HandlerContext`` and ``Envelope`` directly. Replace the former Foundation
+``JobMiddleware`` / ``JobContext`` contracts and move configured middleware
+from ``messaging.job_middleware`` to ``messaging.handler_middleware``. To
+retain job-only policy, check the Foundation ``Job`` marker within the
+native middleware and always forward non-job messages with the original
+message, envelope and context. Non-empty legacy configuration is rejected
+rather than silently bypassing policy. Rebuild generated runtime artifacts.
+
+Validation defaults and schema/request overrides now use ReqShield's native
+``ValidatorProfile``. Unknown profile options and invalid limits raise native
+``InvalidValidatorProfileException`` rather than being ignored or translated
+into a Foundation configuration exception. Remove unknown legacy keys and use
+the native documented profile options. Named schemas and lazy database rule
+resolution remain unchanged.
+
+Filesystem consumers now inject native Pathwise ``StorageContext`` instead of
+``StorageRegistry``. Use ``filesystem()`` instead of ``disk()``,
+``filesystemNames()`` instead of ``disks()``, and ``defaultFilesystem()``
+instead of ``defaultDisk()``. The native ``path()``, ``localPath()``,
+``configuration()`` and ``resolve()`` contracts are unchanged; the former
+``context()`` accessor is no longer needed. Application-relative roots,
+custom driver factories and named storage isolation remain Foundation
+composition responsibilities. Rebuild generated runtime artifacts.
+
+Published DBLayer 6.4 and Omnibus 4.1 provide the native deferred cache,
 transport and failure-store contracts. Their Composer floors, feature catalogs,
 worker diagnostics and package tables are aligned. Foundation requires these
-patches when the corresponding optional feature is selected.
+versions when the corresponding optional feature is selected.
 
 Runtime selection also limits integration registration. Webrick routing, HTTP
 counter adapters, browser-session/CSRF middleware, filesystem HTTP handlers and
@@ -40,6 +110,94 @@ OAuth HTTP controllers belong to the web graph. CLI, worker and scheduler
 graphs retain their native cache, storage, auth and OAuth application services
 without registering or loading those HTTP adapters. Each operation initializes
 only the backends it actually uses.
+
+Authentication and integration boundary corrections
+---------------------------------------------------
+
+Development authentication counters now follow the native CacheLayer
+fixed window: TTL is set on initialization, not extended on subsequent
+increments. Counter increments and configured TTLs must be positive;
+local auth TTL state expires at the exact deadline and rejects non-positive
+TTL. Local recovery generation is bounded to 100 codes and no longer
+retains plaintext codes; the existing native production OTP format and
+persisted identities are unchanged.
+
+Explicit Webrick middleware entry options override preset defaults;
+audit previously shadowed options (including enabled flags) before
+rebuilding compiled artifacts. The new standalone ``security_policy``
+driver is optional and does not enable CORS.
+
+Native Omnibus middleware/listener/codec lists must be ordered PHP lists
+rather than associative maps. Worker numeric configuration rejects
+overflow and nonfinite values. Chunk upload aliases must agree for
+both numeric and string metadata unless the application explicitly
+supplies the authoritative argument. Production direct TalkingBytes
+HTTP config and webhook receiver selection now enforce TLS and replay
+policy; duplicate normalized gRPC handler identities are rejected.
+
+Additional 4.x remediation contracts
+------------------------------------
+
+This release requires a current-layout auth schema. The base schema
+defines 128-character MFA identities, revisions and hashed passkey
+identity columns directly. Historical MFA and passkey upgrade migrations
+are not supported. Prepare a fresh schema or explicitly migrate data
+outside Foundation; never replace a live database without a verified
+backup and an application-owned data-transfer plan. Application refresh and
+remember-token issuance also requires the new ``auth_token_families`` table.
+Existing application token families must be invalidated or explicitly transferred
+with their ownership and revocation state before activation. Application
+refresh-token digests now use SHA3-256 in both issuers and verification;
+previous SHA-256 refresh-token records must be invalidated and reissued. Retain the family
+records; do not prune them independently of the token lifecycle. MFA factors
+also require the ``removed`` column. Removal retires the identity permanently
+and erases its secret metadata; re-enrollment uses a new factor identity.
+
+Production OTP secret locators must not contain the built-in
+development key values, even if explicitly configured. Review JWT
+lifetime/leeway and OTP key-validity settings for integer-range
+validity. Malformed persisted recovery-code digest lists now report
+an error rather than appearing exhausted. Preserve the original
+state and use the authorized recovery-code replacement workflow
+after investigation.
+
+Mixed legacy capability lists/maps use the graph's last-occurrence
+precedence in readiness as well as composition. Prefer explicit
+boolean maps with unique names. Production configured webhook
+replay stores must have the required shared atomic scope and must
+be fail-closed. An explicitly supplied application replay-store
+implementation remains the application's responsibility.
+
+Browser session rotation and invalidation now report failed
+CacheLayer deletion rather than returning success while the old
+record remains. Do not report logout or rotation success after
+that failure. Nonpositive session prune budgets are no-ops, and
+database pruning rechecks expiration at deletion.
+
+Native subprocess execution
+---------------------------
+
+Runwire 4.1.1 owns subprocess execution, pipe I/O, heartbeat, cancellation,
+idle deadlines and process-tree cleanup. Foundation's ``ProcessRunner``
+retains trusted CLI policy and returns Runwire's native ``ProcessResult``.
+The Foundation ``ProcessResult`` and ``ProcessTerminationReason`` types
+are removed; use Runwire's result and ``Enum\\TerminationReason``.
+Use ``timedOut()`` rather than the old property and ``durationSeconds``
+rather than nanoseconds. Native exit codes may be null; for application CLI
+status use ``ProcessRunner::exitCode($result)`` (including truncated output
+from an exited child). ``historyMetadata($result)`` retains Foundation's
+persisted reason names, signal field and nanosecond duration. Supply an executable argument list rather than an implicit shell
+string. The trusted CLI boundary snapshots the parent environment and
+explicit overlays; executable basename lookup uses absolute PATH directories
+only. Runwire validates the executable, working directory and resource
+ceilings. Use streaming for unlimited output; captured output must have a
+finite limit. Runwire may throw on I/O failure. Foundation automatically acquires parent
+signal ownership only when both handlers are unclaimed; an existing host
+owner retains responsibility for cancellation. Explicit signal handling
+still fails closed if a custom handler already owns the signal. Direct inherited
+terminal streams cannot provide an observable idle timeout. On Windows,
+use a supported executable (not an implicit batch-file shell) and native
+platform stream constraints.
 
 Typed command and authentication state boundaries
 -------------------------------------------------
@@ -76,8 +234,8 @@ Version and package requirements
 
 
 Foundation 4 requires 64-bit PHP 8.4+ and Composer 2. The candidate's direct production
-dependencies are ArrayKit ``^5.3.2``, CacheLayer ``^4.0.3``, InterMix ``^11.2.1``,
-Runwire ``^3.1``, UID ``^6.0.1``, Webrick ``^6.1``, and PSR Log ``^3.0.2``.
+dependencies are ArrayKit ``^5.4.0``, CacheLayer ``^4.2``, InterMix ``^11.3``,
+Runwire ``^4.1.1``, UID ``^6.0.2``, Webrick ``^6.2``, and PSR Log ``^3.0.2``.
 
 Select only the optional **feature IDs** needed by this application, grouped into the three public modules ``data``, ``security``, and ``execution``. The following packages are installed only for selected features:
 
@@ -87,31 +245,35 @@ Select only the optional **feature IDs** needed by this application, grouped int
    * - Public feature
      - Composer package constraint
    * - ``data.database``
-     - ``infocyph/dblayer:^6.1.4``
+     - ``infocyph/dblayer:^6.4``
    * - ``data.filesystem``
-     - ``infocyph/pathwise:^4.2.1``
+     - ``infocyph/pathwise:^4.3``
    * - ``security.crypto``
-     - ``infocyph/epicrypt:^3.3``
+     - ``infocyph/epicrypt:^3.4``
    * - ``security.validation``
-     - ``infocyph/reqshield:^3.3.1``
+     - ``infocyph/reqshield:^3.4``
    * - ``security.mfa``
-     - ``infocyph/otp:^7.0.1``; OTP-driver MFA also requires explicitly selected ``security.crypto``
+     - ``infocyph/otp:^7.1``; OTP-driver MFA also requires explicitly selected ``security.crypto``
    * - ``security.passkey``
-     - ``infocyph/otp:^7.0.1`` and ``web-auth/webauthn-lib:^5.3.12``; selecting passkeys does not activate MFA
+     - ``infocyph/otp:^7.1`` and ``web-auth/webauthn-lib:^5.3.18``; selecting passkeys does not activate MFA
    * - ``execution.messaging``
-     - ``infocyph/omnibus:^3.0.3``; durable transport requires ``data.database``
+     - ``infocyph/omnibus:^4.1``; durable transport requires ``data.database``
    * - ``execution.communication``
-     - ``infocyph/talkingbytes:^2.3.1``
+     - ``infocyph/talkingbytes:^2.4``
 
 
 The :doc:`module catalog </modules>` owns optional feature and extension requirements.
 Do not blindly install all optional modules. CacheLayer remains a Foundation
-production dependency, not a separately installable module. Runwire 3.0 is also Core: its host/context integration is always available,
-with native capability checks and normal synchronous execution when no active context is passed.
+production dependency, not a separately installable module. Runwire 4 is also Core:
+its host/context integration is always available, with native capability checks
+and normal synchronous execution when no active context is passed.
+HTTP/3, QUIC and Workerman hosting are excluded. Use HTTP/1.1 or HTTP/2 and a
+supported Runwire host; remove retired protocol options and driver selection.
 
 **Before installing Foundation 4**, confirm all required
 published versions are resolvable by Composer/Packagist. In particular,
-Webrick 6.0.4 requires InterMix 11.2.1 and its compiled ABI 3; generate a fresh trusted InterMix/Webrick release from the current 4.0 source. Do not work
+generate a fresh trusted InterMix/Webrick release with the selected current
+package versions rather than reusing previous compiled artifacts. Do not work
 around missing package-index versions with transient dev aliases for release QA.
 
 Use :doc:`the module catalog </modules>` and the application Composer lock for selected package and platform requirements. The :doc:`current public API reference </reference/application-api>` describes Foundation's supported entrypoints; the contracts below and owning library manuals explain required migrations from retired majors.
@@ -220,19 +382,34 @@ Inspect public module groups and plan **explicit qualified features**, using sch
    php infbyte app:ready
 
 
-The former public 11-entry module names, including ``module:install database`` and ``module:plan auth --feature=otp``, **are removed**, not compatibility aliases. ``module:list``, show, plan and lifecycle JSON use ``schema_version: 2``. A bare group can be inspected but cannot install, enable or remove all of its features implicitly. Composer package installation never enables a feature; ``module:enable`` is explicit. ``modules.features`` provides the selected feature flags, and required conditional prerequisites must also be selected. Review direct versus transitive package ownership and preserve existing application configuration and durable state before removing packages. ``security.mfa`` with ``auth.drivers.mfa=otp`` requires explicit ``security.crypto``; ``execution.messaging`` with durable transport requires ``data.database``. See :doc:`the canonical v2 CLI catalog and lifecycle examples </modules>`.
+The former public 11-entry module names, including ``module:install database`` and ``module:plan auth --feature=otp``, **are removed**, not compatibility aliases. ``module:list``, show, plan and lifecycle JSON use ``schema_version: 2``. A bare group explicitly selects all its features; ``all`` selects all eight optional features. Mixed positional selectors are validated and deduplicated before effects; ``--feature`` filters a single group. Composer package installation never enables a feature; ``module:enable`` is explicit. ``modules.features`` provides the selected feature flags, and required conditional prerequisites must also be selected. Review direct versus transitive package ownership and preserve existing application configuration and durable state before removing packages. ``security.mfa`` with ``auth.drivers.mfa=otp`` requires explicit ``security.crypto``; ``execution.messaging`` with durable transport requires ``data.database``. See :doc:`the canonical v2 CLI catalog and lifecycle examples </modules>`.
 
 Rebuild trusted release artifacts
 ---------------------------------
 
 
 When booting a compiled generation, supply
-``INFOCYPH_FOUNDATION_RELEASE_ROOT`` and
-``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` as process environment values.
-``FoundationReleaseBootstrap::fromEnvironment()`` reads only ``getenv()``:
-assignments to ``$_ENV`` or ``$_SERVER`` are not deployment configuration and
-cannot override the release identity. Configure them at the service/process
-manager boundary before PHP begins handling requests.
+``INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256`` as a process environment value.
+The release root is authorized by trusted bootstrap configuration, not by the
+environment alone. Existing deployments using a custom
+``INFOCYPH_FOUNDATION_RELEASE_ROOT`` must also supply the same local path as
+``app.release_root`` in trusted bootstrap configuration for build and all
+runtime entrypoints. For example:
+
+.. code-block:: php
+
+   $config = [
+       'base_path' => $basePath,
+       'app' => ['release_root' => '/srv/application/releases'],
+   ];
+
+   $release = FoundationReleaseBootstrap::fromEnvironment($config);
+
+Default-root deployments need no change. A mismatched process root now fails
+closed; direct explicit bootstrap constructors continue to accept trusted
+local paths. Assignments to ``$_ENV`` or ``$_SERVER`` cannot override release
+identity. Configure the digest at the service/process manager boundary before
+PHP begins handling requests.
 
 Build a single immutable Foundation 4 generation from normalized configuration and
 the declared capability topology. The release must contain a matching
@@ -243,7 +420,7 @@ Production may not fall back to project provider, route, config or source
 discovery when an artifact is missing or invalid. Reject corrupt, tampered,
 stale or mismatched manifests; never silently accept an unsupported Webrick release manifest.
 
-InterMix 11.2.1 provides native source-free compiled scoped inputs (ABI 3).
+InterMix 11.3 retains native source-free compiled scoped inputs.
 Foundation's generated web, CLI, worker and scheduler release identity, scoped
 seed isolation and prevalidated loaders must still pass exact-release QA
 before production deployment is certified.
@@ -412,8 +589,131 @@ Retained application and data contracts
      - Yes
      - Intentional Foundation 4 application configuration; explicit feature flags constrain, never grant, capabilities
    * - Webrick direct host adapters distinct from Runwire
-     - Yes
-     - Actual selected host ownership must remain explicit; neither is a fallback for an excluded major
+     - Yes, for supported hosts only
+     - Actual selected host ownership must remain explicit; no Workerman or retired protocol fallback
    * - Ordinary PHP/CLI/FPM without live Runwire context
      - Yes
      - Required synchronous operation of the current Core runtime, not a compatibility path
+
+Authorization ability matching
+------------------------------
+
+The stateless, final ``AbilityMatcher`` service has been removed. Use
+``Ability::from($requested)->accepts($granted)`` (or construct an
+``Ability`` directly). Exact matching, the global wildcard and
+colon-delimited prefix wildcards retain their existing semantics.
+Remove the matcher constructor argument from direct constructions of
+``GrantResolver`` and ``PermissionAuthorizer``; the clock and guest policy
+remain configurable. Rebuild generated service graphs after upgrading.
+
+OTP enrollment result access
+----------------------------
+
+``OtpEnrollmentResult`` and ``GridOtpEnrollmentResult`` retain their
+distinct native provisioning payload and sensitive GridOTP secret,
+respectively. Access their shared application enrollment result through
+``$result->enrollment``; the forwarding methods ``factor()``,
+``recoveryCodes()`` and ``successful()`` have been removed. Use
+``$result->enrollment->factor``, ``$result->enrollment->recoveryCodes``
+and ``$result->enrollment->successful()``.
+
+Native password hashing
+-----------------------
+
+The explicitly selected native password driver pins bcrypt cost 12 instead
+of relying on changing PHP defaults. It rejects passwords longer than
+72 bytes or containing a NUL byte when hashing or verifying bcrypt.
+Previously truncated legacy bcrypt passwords may need a password reset;
+do not silently truncate them. Prefer the Epicrypt memory-hard password
+policy for deployments requiring longer passwords. Existing valid bcrypt
+hashes continue to verify and upgrade their cost on successful login.
+The default policy is also driver-aware: native bcrypt rejects incompatible
+byte lengths before hashing, while the generic policy retains its configured
+character limits.
+
+DBLayer 6.4 atomic claims
+-------------------------
+
+Database-backed OAuth access status, replay, authorization, authorization-code
+and refresh-token issuance use native explicit-target single-row atomic claims
+on all five supported SQL engines. The target is the persisted ID: a conflict
+on an unrelated unique key must not be reported as a duplicate ID. Refresh-token
+rotation continues to use a strict insert in the owning transaction.
+
+The underlying schema must satisfy DBLayer's claim eligibility rules: SQLite
+3.37+, enabled constraints and ordinary trigger-free tables; MySQL/MariaDB
+strict InnoDB tables with provable TRIGGER metadata visibility and, for
+multi-unique-key tables, exact catalog-verified key attribution from an English
+native diagnostic. SQL Server requires eligible nonnullable bounded character
+keys, with printable ASCII values within the catalog width, or other supported
+native key types. Unsupported schemas and ambiguous native diagnostics fail
+explicitly. Do not disable constraints or retry an uncertain claim.
+
+Catalog preflight remains live; performance qualification is still required.
+DBLayer 6.3 introduced versioned query-result cache identities; quiesce older
+workers and invalidate obsolete result caches at cutover from pre-6.3 versions.
+
+Account security epoch (candidate schema)
+-----------------------------------------
+
+The account table now requires a positive ``security_epoch`` column.
+For retained accounts, explicitly provision this column with initial value 1
+in the migrated current-layout schema. Password and account-status changes
+advance the persisted epoch; login password rehash does not. Account providers
+must implement ``securityEpoch()``. The auth session table requires ``security_epoch``; invalidate all historical
+unbound sessions (epoch 0) and require fresh authentication. Trusted session
+creation now accepts an account snapshot rather than a bare account ID.
+Session rotation preserves the issued epoch. Trusted creation and rotation
+now require an authoritative account provider with a matching persistence owner.
+The application remember and refresh token tables also require a
+``security_epoch`` column (initial value 0 for historical unbound credentials).
+Do not populate historical tokens with the current account epoch. These tokens
+must be invalidated and reissued through fresh authentication at cutover.
+Application refresh and remember issuance now require the authenticated
+account snapshot, not a bare account ID. Use the snapshot from the verified
+authentication context; do not reload a newer account to renew a stale
+credential. Issuance, rotation and verification enforce the persisted epoch.
+Other account credential boundaries and hosted qualification remain required.
+
+Passwordless redemption v2 binds the single-use marker to the original active
+account ID, identifier, security epoch and trusted destination. Legacy markers
+are invalid; reissue links after migration. Successful redemption exposes the
+accepted account ID and security epoch; subsequent credential issuance must
+preserve that epoch, not silently reload a newer one. HTTP issuance deliberately
+returns a generic acknowledgement even for unknown or ineligible accounts.
+
+Application access tokens now require the subject security epoch in AccessTokenClaims from the original authenticated account snapshot. An actor also requires its original actorSecurityEpoch. Both token adapters sign these claims; the application manager and bearer resolver validate current account eligibility and exact epochs. Historical unbound tokens are invalid at application authentication boundaries. Direct low-level adapter verification establishes cryptographic validity only. Preserve the accepted epoch during subsequent credential issuance. OAuth and personal access tokens have separate contracts and require separate qualification.
+
+Account-bound OAuth authorizations now require an immutable security_epoch
+column in the OAuth authorization table. Retained historical authorizations
+must remain unbound (0) and require fresh authorization; do not populate them
+with a newer account epoch. Custom account principals supplied to OAuth code
+issuance must contain the epoch from trusted authentication, not browser input.
+OAuth code exchange, access validation, refresh exchange and application
+introspection reject obsolete authorizations. Client-credentials grants remain
+independent of account epochs. Account-owned native transitions and contention
+qualification remain required before release.
+
+Personal access tokens now require database-backed account ownership and a
+one-time persisted security epoch. Issue through ``AuthServices::issuePersonalAccessToken()``
+using the original authorized account snapshot. Native Epicrypt issue alone
+creates an inactive unbound token. Existing PAT layouts lacking the epoch column
+must be explicitly upgraded or recreated before activation; do not assign a
+current epoch to historical tokens. Reissue credentials after cutover.
+
+Email verification requests and their signed tokens now require the original
+account security epoch. Reissue outstanding unbound verification links and
+discard unbound queued verification notifications. Custom verification stores
+must implement ``EmailVerificationStoreInterface::consumeAtEpoch()`` with the
+owning account store; custom notifiers must check the original epoch and
+destination before delivery.
+
+The password-login ``commitLogin()`` contract now also requires the selected
+``LockoutStoreInterface``. Native DBLayer login rejects mixed persistence
+owners and existing caller transactions. The authenticator takes the final
+admission store directly from its lockout manager, avoiding a second binding.
+
+HTTP validation exception rendering is now owned directly by
+``ExceptionRenderer``; the redundant ``ValidationExceptionMapper`` service
+and constructor argument have been removed. ReqShield error payloads,
+content negotiation and HTTP 422 status remain unchanged.

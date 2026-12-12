@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionAssignmentStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Permission\PermissionStoreInterface;
+use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 
 final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implements PermissionAssignmentStoreInterface, PermissionStoreInterface
 {
@@ -15,21 +16,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function assignPermissionToAccount(string $accountId, string $permissionId): void
     {
-        if ($this->exists(
-            sprintf('SELECT account_id FROM %s WHERE account_id = ? AND permission_id = ?', $this->table('accountPermissions')),
-            [$accountId, $permissionId],
-        )) {
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (account_id, permission_id, created_at) VALUES (?, ?, ?)', $this->table('accountPermissions')),
-            [$accountId, $permissionId, $this->now()],
-        );
+        $this->insertAssignment('accountPermissions', ['account_id' => $accountId, 'permission_id' => $permissionId]);
     }
 
     /**
@@ -37,21 +29,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function assignPermissionToRole(string $roleId, string $permissionId): void
     {
-        if ($this->exists(
-            sprintf('SELECT role_id FROM %s WHERE role_id = ? AND permission_id = ?', $this->table('rolePermissions')),
-            [$roleId, $permissionId],
-        )) {
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (role_id, permission_id, created_at) VALUES (?, ?, ?)', $this->table('rolePermissions')),
-            [$roleId, $permissionId, $this->now()],
-        );
+        $this->insertAssignment('rolePermissions', ['role_id' => $roleId, 'permission_id' => $permissionId]);
     }
 
     /**
@@ -59,15 +42,18 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function permissionsForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT p.* FROM %s p INNER JOIN %s ap ON ap.permission_id = p.id WHERE ap.account_id = ?', $this->table('permissions'), $this->table('accountPermissions')),
-            $this->mapPermission(...),
+        $connection = $this->connection();
+        $rows = array_values($connection->select(
+            sprintf('SELECT p.*, ap.account_id AS assigned_owner, ap.permission_id AS assigned_permission FROM %s p INNER JOIN %s ap ON ap.permission_id = p.id WHERE ap.account_id = ?', AuthTables::physicalName($connection, $this->tables->permissions()), AuthTables::physicalName($connection, $this->tables->accountPermissions())),
             [$accountId],
-        );
+        ));
+
+        return $this->mapAssignments($rows, [$accountId]);
     }
 
     /**
@@ -75,6 +61,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function permissionsForRoles(array $roleIds): array
@@ -83,13 +70,16 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
             return [];
         }
 
+        $roleIds = array_values(array_unique($roleIds, SORT_STRING));
         $placeholders = implode(', ', array_fill(0, count($roleIds), '?'));
 
-        return $this->allMapped(
-            sprintf('SELECT DISTINCT p.* FROM %s p INNER JOIN %s rp ON rp.permission_id = p.id WHERE rp.role_id IN (%s)', $this->table('permissions'), $this->table('rolePermissions'), $placeholders),
-            $this->mapPermission(...),
+        $connection = $this->connection();
+        $rows = array_values($connection->select(
+            sprintf('SELECT p.*, rp.role_id AS assigned_owner, rp.permission_id AS assigned_permission FROM %s p INNER JOIN %s rp ON rp.permission_id = p.id WHERE rp.role_id IN (%s)', AuthTables::physicalName($connection, $this->tables->permissions()), AuthTables::physicalName($connection, $this->tables->rolePermissions()), $placeholders),
             $roleIds,
-        );
+        ));
+
+        return $this->mapAssignments($rows, $roleIds);
     }
 
     /**
@@ -97,14 +87,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function revokePermissionFromAccount(string $accountId, string $permissionId): void
     {
-        $this->execute(
-            sprintf('DELETE FROM %s WHERE account_id = ? AND permission_id = ?', $this->table('accountPermissions')),
-            [$accountId, $permissionId],
-        );
+        $this->revokeAssignment('accountPermissions', ['account_id' => $accountId, 'permission_id' => $permissionId]);
     }
 
     /**
@@ -112,14 +100,12 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function revokePermissionFromRole(string $roleId, string $permissionId): void
     {
-        $this->execute(
-            sprintf('DELETE FROM %s WHERE role_id = ? AND permission_id = ?', $this->table('rolePermissions')),
-            [$roleId, $permissionId],
-        );
+        $this->revokeAssignment('rolePermissions', ['role_id' => $roleId, 'permission_id' => $permissionId]);
     }
 
     /**
@@ -128,6 +114,7 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(Permission $permission): void
@@ -137,6 +124,25 @@ final readonly class DBLayerPermissionStore extends ClockedDBLayerStore implemen
             'name' => $permission->name,
             'metadata' => DBLayerJson::encode($permission->metadata),
         ]);
+    }
+
+    /**
+     * @param list<array<string,mixed>> $rows
+     * @param list<string> $owners
+     * @return list<Permission>
+     */
+    private function mapAssignments(array $rows, array $owners): array
+    {
+        $ownerSet = array_fill_keys($owners, true);
+        $permissions = [];
+        foreach ($rows as $row) {
+            $id = $this->string($row['id'] ?? null);
+            if ($id !== '' && ($row['assigned_permission'] ?? null) === $id && is_string($row['assigned_owner'] ?? null) && isset($ownerSet[$row['assigned_owner']]) && !isset($permissions[$id])) {
+                $permissions[$id] = $this->mapPermission($row);
+            }
+        }
+
+        return array_values($permissions);
     }
 
     /**

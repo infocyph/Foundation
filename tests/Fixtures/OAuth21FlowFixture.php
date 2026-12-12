@@ -32,13 +32,13 @@ use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
 use Infocyph\Epicrypt\Token\Jwt\DpopProof;
 use Infocyph\Epicrypt\Token\Jwt\Enum\JweKeyManagementAlgorithm;
 use Infocyph\Epicrypt\Token\Opaque\OpaqueToken;
-use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAccessTokenStatusStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptAuthorizationCodeStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptRefreshTokenStore;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthAuthorizationStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthClientStore;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerOAuthConsentStore;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
@@ -66,9 +66,8 @@ use Infocyph\Foundation\Auth\OAuth\Token\OAuthSigningKeySet;
 use Infocyph\Foundation\Auth\OAuth\Token\OAuthTokenManager;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
+use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
@@ -79,7 +78,6 @@ final class OAuth21FlowFixture
 {
     public readonly AccountProviderInterface $accounts;
     public readonly OAuth21AccessTokenHarness $accessTokens;
-    public readonly DBLayerOAuthAuthorizationStore $authorizationStore;
     public readonly DBLayerEpicryptOAuthAuthorizationStore $epicryptAuthorizations;
     public readonly OAuthAccessTokenValidator $accessValidator;
     public readonly OAuthClientManager $clients;
@@ -98,6 +96,12 @@ final class OAuth21FlowFixture
     public readonly AuthTables $tables;
     public readonly OAuthTokenManager $tokens;
     /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     * @throws \Throwable
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
@@ -115,26 +119,6 @@ final class OAuth21FlowFixture
         $this->clock = new OAuth21FlowClock($resolvedNow);
         $psrClock = new EpicryptClockAdapter($this->clock);
 
-        $this->accounts = new class implements AccountProviderInterface {
-            #[\Override]
-            public function findById(string $id): ?AccountInterface
-            {
-                return $id === 'account-1' ? new OAuth21FlowAccount($id) : null;
-            }
-
-            /**
-             * @throws \Infocyph\Foundation\Exception\ConfigurationException
-             * @throws \InvalidArgumentException
-             * @throws \LogicException
-             * @throws \Psr\Container\ContainerExceptionInterface
-             * @throws \Psr\Container\NotFoundExceptionInterface
-             */
-            #[\Override]
-            public function findByIdentifier(string $identifier): ?AccountInterface
-            {
-                return $identifier === 'account@example.test' ? new OAuth21FlowAccount('account-1') : null;
-            }
-        };
 
         $issuer = 'https://issuer.example.test';
         $config = new ConfigRepository([
@@ -160,14 +144,16 @@ final class OAuth21FlowFixture
         );
         $this->tables = new AuthTables();
         new MigrationRunner($this->factory->connection(), [
+            new AuthSchema($this->tables),
             new AuthOAuthRevisionSchema($this->tables),
-            new AuthOAuthEpicryptRevisionSchema($this->tables),
-            new AuthOAuthEpicryptProtocolSchema($this->tables),
         ])->run();
+
+        $accounts = new DBLayerAccountStore(new RuntimeStateContainer([DBLayerFactory::class => $this->factory]), $this->tables);
+        $accounts->save(new Account('account-1', 'account@example.test'));
+        $this->accounts = $accounts;
 
         $clientStore = new DBLayerOAuthClientStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);
         $consentStore = new DBLayerOAuthConsentStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);
-        $this->authorizationStore = new DBLayerOAuthAuthorizationStore(new \Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer([\Infocyph\Foundation\Database\DBLayerFactory::class => $this->factory]), $this->tables);
 
         $this->clients = new OAuthClientManager(
             $clientStore,
@@ -210,6 +196,8 @@ final class OAuth21FlowFixture
             $codeConsumer,
             $authorizer,
             $this->clock,
+            $this->epicryptAuthorizations,
+            $this->accounts,
             audit: $audit,
         );
 
@@ -329,6 +317,8 @@ final class OAuth21FlowFixture
         $this->introspection = new OAuthIntrospectionManager(
             new OAuthIntrospectionEndpoint($nativeAccess, $this->refreshTokens),
             $authentication,
+            $this->epicryptAuthorizations,
+            $this->clock,
         );
         $this->accessTokens = new OAuth21AccessTokenHarness($nativeAccess);
     }
@@ -411,6 +401,9 @@ final class OAuth21FlowFixture
         };
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
     private static function protectionKeys(KeyPurpose $purpose, string $issuer, string $id): KeyRing
     {
         return new KeyRing([

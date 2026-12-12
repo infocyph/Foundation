@@ -11,7 +11,6 @@ use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Http\Response\AuthExceptionMapper;
 use Infocyph\Foundation\Http\Response\AuthResponseFactory;
 use Infocyph\Foundation\Http\Response\ExceptionRenderer;
-use Infocyph\Foundation\Http\Response\ValidationExceptionMapper;
 use Infocyph\Foundation\Operations\MaintenanceManager;
 use Infocyph\Foundation\Operations\MaintenanceRuntimeState;
 use Infocyph\Foundation\Routing\WebrickRouterFactory;
@@ -29,6 +28,11 @@ use Psr\Container\ContainerInterface;
  */
 final class HttpServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -43,15 +47,9 @@ final class HttpServiceProvider extends ServiceProvider
             AuthExceptionMapper::class,
             [new ServiceReference(AuthResponseFactory::class)],
         ));
-        $builder->factory(ValidationExceptionMapper::class, FactoryDefinition::construct(
-            ValidationExceptionMapper::class,
-        ));
         $builder->factory(ExceptionRenderer::class, FactoryDefinition::construct(
             ExceptionRenderer::class,
-            [
-                new ServiceReference(AuthExceptionMapper::class),
-                new ServiceReference(ValidationExceptionMapper::class),
-            ],
+            [new ServiceReference(AuthExceptionMapper::class)],
         ));
 
         $builder->factory(MaintenanceManager::class, FactoryDefinition::construct(
@@ -83,12 +81,7 @@ final class HttpServiceProvider extends ServiceProvider
             'routerKernel',
             [new ServiceReference(WebrickRouterFactory::class), new ServiceReference(ErrorHandler::class)],
         ));
-        $builder->factory(HttpKernel::class, FactoryDefinition::construct(
-            HttpKernel::class,
-            [new ServiceReference(RouterKernel::class)],
-        ));
-
-        $builder->alias('foundation.http', HttpKernel::class);
+        $builder->alias('foundation.http', RouterKernel::class);
     }
 
     private function nonNegativeInt(mixed $value, int $default): int

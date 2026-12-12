@@ -9,11 +9,13 @@ use Infocyph\DBLayer\Connection\ConnectionConfig;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Exceptions\MigrationException;
+use Infocyph\DBLayer\Exceptions\QueryException;
 use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Migration\SeedContext;
 use Infocyph\DBLayer\Migration\Seeder;
+use Infocyph\DBLayer\Query\ConnectionRepository;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\SchemaManager;
 use Infocyph\Foundation\Application\FoundationBuildContext;
@@ -32,8 +34,26 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use PDO;
 use RuntimeException;
 
+final class FoundationExampleRepository extends ConnectionRepository
+{
+    #[\Override]
+    protected function table(): string
+    {
+        return 'users';
+    }
+}
+
 final class FoundationExampleMigration implements Migration
 {
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -47,6 +67,15 @@ final class FoundationExampleMigration implements Migration
         return '20260730000000_create_foundation_examples';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -60,6 +89,11 @@ final class FoundationExampleMigration implements Migration
 
 final class FoundationExampleSeeder implements Seeder
 {
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     */
     #[\Override]
     public function run(Connection $connection, SeedContext $context): void
     {
@@ -256,6 +290,8 @@ it('exposes scoped DBLayer connections while Foundation keeps composition policy
                 static fn(): array => $connection->select('SELECT * FROM users WHERE id = ?', [1]),
             );
             $plan = $connection->explain('SELECT * FROM users WHERE id = ?', [1]);
+            $repository = $app->make(FoundationExampleRepository::class);
+            expect($repository->find(1)['email'] ?? null)->toBe('ada@example.test');
             \PHPUnit\Framework\Assert::assertIsArray($fetched);
             if (!is_array($fetched[0] ?? null)) {
                 throw new \UnexpectedValueException('Expected a database result row.');
@@ -268,6 +304,57 @@ it('exposes scoped DBLayer connections while Foundation keeps composition policy
                 ->and($plan)->not->toBeEmpty()
                 ->and($connection->getDriverName())->toBe('sqlite')
                 ->and($connection->getDatabaseName())->toEndWith('foundation.sqlite');
+        });
+    } finally {
+        DB::purge();
+        foundationDatabaseRemove($basePath);
+    }
+});
+
+it('uses native signed cursor pagination without losing query scope or ordering', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-cursor-' . bin2hex(random_bytes(6));
+    mkdir($basePath . '/database', 0775, true);
+    $app = Foundation::web([
+        'app' => ['base_path' => $basePath],
+        'database' => [
+            'default' => 'main',
+            'connections' => [
+                'main' => [
+                    'driver' => 'sqlite',
+                    'database' => 'database/cursor.sqlite',
+                    'security' => ['cursor_signing_key' => str_repeat('test-cursor-key-', 3)],
+                ],
+            ],
+        ],
+    ]);
+
+    try {
+        $app->container()->withinScope('webrick.request', static function () use ($app): void {
+            $db = $app->make(Connection::class);
+            $db->statement('CREATE TABLE entries (id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, priority INTEGER NOT NULL)');
+            foreach ([[1, 1, 10], [2, 1, 10], [3, 1, 20], [4, 2, 10]] as $row) {
+                $db->statement('INSERT INTO entries (id, tenant_id, priority) VALUES (?, ?, ?)', $row);
+            }
+
+            $query = $db->table('entries')->where('tenant_id', '=', 1)->orderBy('priority');
+            $first = $query->cursorPaginate(2);
+            $cursor = $first->nextCursor();
+            \PHPUnit\Framework\Assert::assertIsString($cursor);
+            expect($first->items())->toHaveCount(2)
+                ->and($first->hasMorePages())->toBeTrue()
+                ->and($first->total())->toBeNull();
+
+            $second = $query->cursorPaginate(2, $cursor);
+            $previous = $second->previousCursor();
+            \PHPUnit\Framework\Assert::assertIsString($previous);
+            expect($second->items())->toHaveCount(1)
+                ->and($second->items())->not->toBe($first->items())
+                ->and($query->cursorPaginate(2, $previous)->items())->toBe($first->items())
+                ->and($second->hasMorePages())->toBeFalse()
+                ->and(fn(): mixed => $db->table('entries')->where('tenant_id', '=', 2)->orderBy('priority')->cursorPaginate(2, $cursor))
+                ->toThrow(QueryException::class)
+                ->and(fn(): mixed => $query->cursorPaginate(2, 'A' . $cursor))
+                ->toThrow(QueryException::class);
         });
     } finally {
         DB::purge();

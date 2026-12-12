@@ -77,11 +77,11 @@ final readonly class OAuthScopeResolver
         foreach ($scopes as $scope) {
             $permission = $configured[$scope] ?? null;
             if (is_string($permission) && $permission !== '') {
-                $permissions[$permission] = true;
+                $permissions[$permission] = $permission;
             }
         }
 
-        return array_keys($permissions);
+        return array_values($permissions);
     }
 
     /**
@@ -102,9 +102,9 @@ final readonly class OAuthScopeResolver
             if ($value === '' || !isset($allowedSet[$value]) || isset($selected[$value])) {
                 throw new \InvalidArgumentException(sprintf('OAuth %s request exceeds client policy.', $name));
             }
-            $selected[$value] = true;
+            $selected[$value] = $value;
         }
 
-        return array_keys($selected);
+        return array_values($selected);
     }
 }

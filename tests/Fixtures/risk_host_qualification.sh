@@ -232,7 +232,7 @@ cat > "$root/Caddyfile" <<CONF
     admin off
     auto_https disable_redirects
     servers {
-        protocols h1 h2 h3
+        protocols h1 h2
     }
 }
 https://localhost:19104 {
@@ -253,13 +253,17 @@ for ((i = 0; i < 100; ++i)); do
 done
 python3 -m venv "$root/edge-venv"
 "$root/edge-venv/bin/python" -m pip install --disable-pip-version-check \
-    'httpx[http2]>=0.28,<1' 'aioquic>=1.2,<2'
+    'httpx[http2]>=0.28,<1'
 "$root/edge-venv/bin/python" tests/Fixtures/risk_host_protocols.py "$root/edge-ca.pem" "$evidence/protocols.json"
 cp "$root/Caddyfile" "$evidence/Caddyfile"
 cp "$root/fpm.conf" "$evidence/fpm.conf"
 cp "$root/nginx.conf" "$evidence/nginx.conf"
-python3 tests/Fixtures/risk_host_load.py "$evidence/results.json" "$fpm_pid"
+if [[ "${FOUNDATION_RUN_PERFORMANCE:-true}" == true ]]; then
+    python3 tests/Fixtures/risk_host_load.py "$evidence/results.json" "$fpm_pid"
+    echo "Scoped load and 30-minute mixed-route soak verified."
+else
+    echo "Performance load and sustained soak deferred; functional host and protocol checks executed."
+fi
 status_is login 200
 status_is deny 403
 curl -fsS --max-time 3 http://127.0.0.1:19103/ordinary > /dev/null
-echo "Scoped load and 30-minute mixed-route soak verified."

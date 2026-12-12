@@ -5,6 +5,11 @@ declare(strict_types=1);
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Notifications\EmailProfiles;
+use Infocyph\Foundation\Notifications\Mailer;
+use Infocyph\Foundation\Notifications\MailNotificationChannel;
+use Infocyph\Foundation\Notifications\Notification;
+use Infocyph\Foundation\Notifications\NotificationRecipient;
+use Infocyph\TalkingBytes\Core\Result\CommunicationResult;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
@@ -187,6 +192,47 @@ MAIL;
     } finally {
         talkingBytesRemoveDirectory($temporaryRoot);
     }
+});
+
+it('uses native email messages for direct and profile-selected application notifications', function (): void {
+    $app = Foundation::web([
+        'notifications' => ['email' => [
+            'default_sender' => 'default',
+            'default_from' => 'sender@example.test',
+            'senders' => [
+                'default' => ['transport' => 'fake'],
+                'selected' => ['transport' => 'fake'],
+            ],
+            'transports' => ['fake' => ['driver' => 'fake']],
+        ]],
+    ]);
+    $message = EmailMessage::new()->to('user@example.test')->subject('Native mail')->text('Body');
+    expect($app->make(Mailer::class)->send($message)->successful)->toBeTrue();
+
+    $notification = new class implements Notification, NotificationRecipient {
+        /** @return array<string, mixed> */
+        #[\Override]
+        public function channels(NotificationRecipient $recipient): array
+        {
+            unset($recipient);
+
+            return [];
+        }
+
+        #[\Override]
+        public function routeNotificationFor(string $channel, Notification $notification): string
+        {
+            unset($channel, $notification);
+
+            return 'recipient@example.test';
+        }
+    };
+    $channel = $app->make(MailNotificationChannel::class);
+    $result = $channel->send($notification, $notification, ['message' => $message, 'profile' => 'selected']);
+    \PHPUnit\Framework\Assert::assertInstanceOf(CommunicationResult::class, $result);
+    expect($result->successful)->toBeTrue()
+        ->and(fn(): mixed => $channel->send($notification, $notification, ['message' => $message, 'profile' => 1]))
+        ->toThrow(InvalidArgumentException::class);
 });
 
 function talkingBytesRemoveDirectory(string $directory): void

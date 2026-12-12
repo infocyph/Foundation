@@ -215,6 +215,7 @@ final class ApplicationSystemCommand extends SystemCommand
     }
 
     /**
+     * @throws \LogicException
      * @throws \RuntimeException
      */
     private function install(): int
@@ -245,6 +246,7 @@ final class ApplicationSystemCommand extends SystemCommand
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function optimize(): int
     {
@@ -327,6 +329,7 @@ final class ApplicationSystemCommand extends SystemCommand
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \InvalidArgumentException
      * @throws \LogicException
+     * @throws \RuntimeException
      */
     private function ready(): int
     {
@@ -380,6 +383,8 @@ final class ApplicationSystemCommand extends SystemCommand
     /**
      * @return array<string, mixed>
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function releaseConfig(): array
     {
@@ -469,14 +474,11 @@ final class ApplicationSystemCommand extends SystemCommand
         }
         $driver = RuntimeDriver::tryFrom($this->option('runtime') ?? RuntimeDriver::AUTO->value)
             ?? throw new \InvalidArgumentException('Invalid --runtime; see serve --help for supported Runwire runtimes.');
-        $workerOption = $this->option('workers');
-        if ($workerOption !== null && preg_match('/^\d+$/D', $workerOption) !== 1) {
-            throw new \InvalidArgumentException('--workers must be a non-negative integer.');
-        }
+        $workers = $this->unsignedInt('workers', $this->option('workers') ?? '0');
 
         return new RuntimeOptions(
             driver: $driver,
-            swoole: new SwooleOptions(host: trim($host, '[]'), port: $port, workerCount: (int) ($workerOption ?? 0)),
+            swoole: new SwooleOptions(host: trim($host, '[]'), port: $port, workerCount: $workers),
         );
     }
 

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
+use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\PasswordResetStoreInterface;
 
 final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore implements PasswordResetStoreInterface
@@ -14,6 +17,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function consume(string $requestId): void
@@ -26,23 +30,42 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     #[\Override]
     public function consumeAndApply(string $requestId, callable $apply): bool
     {
-        return $this->connection()->transaction(function () use ($requestId, $apply): bool {
-            $now = $this->now();
-            $updated = $this->query('passwordResets')
-                ->whereRaw('id = ? AND consumed_at IS NULL AND expires_at > ?', [$requestId, $now])
-                ->update(['consumed_at' => $now]);
-            if ($updated !== 1) {
+        return $this->consumeRequestAndApply('passwordResets', $requestId, $apply);
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function consumeAtEpoch(PasswordResetRequest $request, int $epoch, #[\SensitiveParameter] string $passwordHash, AccountProviderInterface $accounts): bool
+    {
+        if (!$accounts instanceof DBLayerAccountStore) {
+            throw new \LogicException('Password reset requires the owning account store.');
+        }
+
+        return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $passwordHash, $accounts): bool {
+            $this->lockAccountWrites($connection, $request->accountId);
+            $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
+            if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
+                || $this->epoch($account['security_epoch'] ?? null) !== $epoch
+                || AccountStatus::tryFrom($this->string($account['status'] ?? null))?->allowsPasswordReset() !== true
+            ) {
                 return false;
             }
 
-            $apply();
+            $row = $connection->table($this->table('passwordResets'))->where('id', '=', $request->id)->lockForUpdate()->first();
+            if ($row === null || !$this->mapRequest($row)->matchesEpoch($request, $epoch)) {
+                return false;
+            }
 
-            return true;
-        }, attempts: 3) === true;
+            return $this->consumeRequestAndApply('passwordResets', $request->id, fn() => $accounts->updatePasswordHash($request->accountId, $passwordHash));
+        }, 3) === true;
     }
 
     /**
@@ -50,6 +73,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function find(string $requestId): ?PasswordResetRequest
@@ -63,11 +87,12 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(PasswordResetRequest $request): void
     {
-        $this->upsertRecord('passwordResets', 'id', [
+        $this->insertRecord('passwordResets', [
             'id' => $request->id,
             'account_id' => $request->accountId,
             'requested_at' => $request->requestedAt,
@@ -82,6 +107,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function wasConsumed(string $requestId): bool

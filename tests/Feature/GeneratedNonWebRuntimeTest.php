@@ -15,6 +15,7 @@ use Infocyph\Foundation\Messaging\InterMixExecutionScope;
 use Infocyph\Foundation\Runtime\ExecutionId;
 use Infocyph\Foundation\Runtime\GeneratedRuntime;
 use Infocyph\Foundation\Runtime\GeneratedRuntimeCompiler;
+use Infocyph\Foundation\Runtime\GeneratedRuntimeMetadata;
 use Infocyph\Foundation\Runtime\NonWebGraphFactory;
 use Infocyph\Foundation\Worker\WorkerRuntime;
 use Infocyph\InterMix\DI\ContainerBuilder;
@@ -50,6 +51,9 @@ final class FoundationGeneratedRuntimeScopedProbe
 
 final class FoundationGeneratedRuntimeDynamicProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -60,6 +64,11 @@ final class FoundationGeneratedRuntimeDynamicProvider extends ServiceProvider
 
 final class FoundationGeneratedRuntimeProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -569,5 +578,55 @@ it('treats feature selection as trusted immutable generated-runtime identity', f
         ))->toThrow(RuntimeException::class);
     } finally {
         foundationGeneratedRuntimeRemove($project);
+    }
+});
+
+it('uses the same mixed capability precedence for compiled and trusted runtime identities', function (): void {
+    $digest = str_repeat('a', 64);
+    $metadata = [
+        'schema_version' => 2,
+        'runtime' => 'cli',
+        'capabilities' => ['cache' => false, 'logging' => true],
+        'intermix_digest' => $digest,
+        'provider_boot_order' => [],
+    ];
+
+    GeneratedRuntimeMetadata::assertPrevalidatedIdentity(
+        $metadata,
+        RuntimeMode::Cli,
+        ['cache', 'logging' => true, 'cache' => false],
+        $digest,
+    );
+
+    expect(fn() => GeneratedRuntimeMetadata::assertPrevalidatedIdentity(
+        $metadata,
+        RuntimeMode::Cli,
+        ['cache' => false, 'logging' => true, 'cache'],
+        $digest,
+    ))->toThrow(RuntimeException::class, 'identity does not match');
+});
+
+it('rejects non-object and oversized generated runtime metadata before loading artifacts', function (): void {
+    $artifact = sys_get_temp_dir() . '/foundation-metadata-boundary-' . bin2hex(random_bytes(8));
+    $path = GeneratedRuntimeMetadata::path($artifact);
+
+    try {
+        file_put_contents($path, '[]');
+        expect(fn() => GeneratedRuntimeMetadata::read($artifact))
+            ->toThrow(\UnexpectedValueException::class, 'must decode to an object');
+
+        GeneratedRuntimeMetadata::write($artifact, ['runtime' => 'cli']);
+        expect(GeneratedRuntimeMetadata::read($artifact))->toBe(['runtime' => 'cli'])
+            ->and(fn() => GeneratedRuntimeMetadata::write($artifact, ['oversized' => str_repeat('x', 4 * 1024 * 1024)]))
+            ->toThrow(\RuntimeException::class, 'exceeds 4 MiB')
+            ->and(GeneratedRuntimeMetadata::read($artifact))->toBe(['runtime' => 'cli']);
+
+        file_put_contents($path, str_repeat(' ', 4 * 1024 * 1024 + 1));
+        expect(fn() => GeneratedRuntimeMetadata::read($artifact))
+            ->toThrow(\RuntimeException::class, 'exceeds 4 MiB');
+    } finally {
+        if (is_file($path)) {
+            unlink($path);
+        }
     }
 });
