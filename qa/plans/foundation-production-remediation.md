@@ -3619,3 +3619,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Architecture/PortableResponseOutputBoundaryTest.php` (input blob `759c899aaddb9e54d8e3649c742485e5479a7991`).
 - Reviewed `tests/Architecture/ConsoleBoundaryTest.php` (input blob `c9996f066887b87a00751948dee0fccd0f5ab42f`).
 - FLOW-02 / CORE-01: portable-output scan already rejects unreadable source and direct php://output; console scan previously skipped unreadable source and an absent required src root. Require src directory and fail on unreadable entries without changing the forbidden symbols or optional stub-root handling. Test-only gate integrity correction; no production contract or relaxed detector. 2 additional baseline files; total 570/1,115, 545 remaining. Hosted verification pending. No dependency changes.
+
+### FS50b — Review native symbol and private-method architecture checks
+
+- Reviewed `tests/Architecture/NativeInternalSymbolReachabilityTest.php` (input blob `fcbc129188f7cdaba0bddea69170c1e204b2c0cc`).
+- Reviewed `tests/Architecture/NativePrivateMethodUseTest.php` (input blob `1cf6fa4c6dff4a9af8c462da94f2c21c1eaef91a`).
+- STRUCT-03/07 / FLOW-02: preserve fail-closed file reads, trait-consumer exception and private magic method exception. Both checks use textual symbol counts, which are structural heuristics rather than proof of actual reachability; comments, substrings and same-name symbols can create false positives/negatives. Do not weaken or replace existing gates without a separately validated token-level control and parity evidence. Review-only. 2 additional baseline files; total 572/1,115, 543 remaining. Hosted verification pending. No dependency changes.
