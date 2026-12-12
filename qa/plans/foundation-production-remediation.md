@@ -3693,3 +3693,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/OptionalCapabilityIsolationTest.php` (input blob `4ff972b49739110b11f560e2d71885ea41dc831b`).
 - Reviewed `tests/Feature/ModuleSpecialistExecutionGraphTest.php` (input blob `12218305ad2841b098ec89533e946bb65855b3dc`).
 - CORE-01 / CONFIG-04 / FLOW-02: independent subprocess returned an array of services but an empty map could vacuously satisfy the per-service assertions. Require exactly six expected service keys and eight unloaded specialist markers (from OptionalCapabilityProbe, inspected as caller only). Retain no-autoload assertions, actual negative messages, explicit DBLayer ownership for durable Omnibus and mandatory Runwire. This strengthens existing gate without changing production behavior. 2 additional baseline files; total 588/1,115, 527 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS54b — Review provider public contract and canonical module selectors
+
+- Reviewed `tests/Feature/Foundation4PublicContractTest.php` (input blob `2c828833703663f2238f5b71e72f56a5094ed20c`).
+- Reviewed `tests/Feature/ModuleFeatureCommandCatalogTest.php` (input blob `f38067008e3d9d74dac3cb329e5e9e2747b3f67b`).
+- CORE-01 / COMPAT-02 / CONFIG-04: retain native InterMix builder signature, provider contribution before boot, four runtime modes, Core Runwire, exact three groups/eight features, all and mixed selectors, canonical ordering, invalid and retired aliases. Selector tests are pre-effect policy, not proof of transactional install/remove or 256-mask no-dev lifecycle. Historical class/test naming does not imply old Foundation compatibility. Review-only. 2 additional baseline files; total 590/1,115, 525 remaining. Hosted verification pending. No dependency changes or gate relaxation.
