@@ -160,7 +160,7 @@ it('clears stale request identity projection when no credential resolves', funct
             ->and($request->getAttribute('auth.principal_id'))->toBeNull()
             ->and($request->getAttribute('auth.principal_type'))->toBeNull();
 
-        return Response::plaintext('ok');
+        return Response::plaintext('ok', 200);
     });
 
     expect($response->getStatusCode())->toBe(200)
