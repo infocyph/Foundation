@@ -3196,3 +3196,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS32b — Preserve native monotonic clock units
 
 - OPS/PERF/COMPAT: hrtime(true) already yields nanoseconds whether represented as integer or float. Remove the conversion wrapper that multiplied float nanoseconds by a billion and narrowed the result to int; compare native monotonic differences directly and use integer multiplication for the bounded millisecond interval (PHP may promote on narrow integer platforms). No new class or method; existing worker/cancellation tests retained. Full contents reviewed of TalkingBytesGrpcWorkerIntegrationTest.php (one newly counted baseline file). Total 393/1,115, 722 remaining. The 32-bit clock representation is not exercised by the hosted 64-bit matrix; blocked native accepts, idle sleep and lease expiry remain follow-ups. No dependency/gate changes; hosted acceptance pending.
+
+### FS31e — Require ordered schedule argument lists
+
+- TYPE/CONFIG/SEC: enforce list shape before retaining command arguments, rejecting associative keys rather than allowing them to become named unpacking arguments in processCommand. Manifest loader also rejects non-list input instead of silently normalizing it; omitted arguments remain empty. Preserve positional string order and empty-argument-list support. Regression covers direct and manifest rejection and valid lists. Source and test previously counted; total 393/1,115. No dependency/gate changes; hosted acceptance pending. Existing invalid-manifest fallback policy is unchanged.

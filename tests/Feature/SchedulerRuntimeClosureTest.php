@@ -217,6 +217,15 @@ it('validates cron steps independently of field values', function (): void {
         ->and(fn() => new CronExpression('60/1 * * * *'))->toThrow(InvalidArgumentException::class);
 });
 
+it('rejects associative schedule argument maps in source and manifests', function (): void {
+    expect(fn() => new ScheduledCommand('sched:ok')->arguments(['named' => 'value']))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn() => ScheduledCommand::fromManifest(['command' => 'sched:ok', 'arguments' => ['named' => 'value']]))
+        ->toThrow(UnexpectedValueException::class)
+        ->and(ScheduledCommand::fromManifest(['command' => 'sched:ok'])->commandArguments())->toBe([])
+        ->and(new ScheduledCommand('sched:ok')->arguments(['first', 'second'])->commandArguments())->toBe(['first', 'second']);
+});
+
 it('rejects an empty schedule timezone and keeps explicit DateTimeZone objects', function (): void {
     $scheduled = new ScheduledCommand('scheduler:probe');
     expect(fn() => $scheduled->timezone(''))
