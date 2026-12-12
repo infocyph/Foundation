@@ -6,6 +6,7 @@ namespace Infocyph;
 
 use Infocyph\DBLayer\DB;
 use Infocyph\Foundation\Auth\AuthPruner;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\OAuth\DBLayerEpicryptJwtReplayStore;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
@@ -145,6 +146,19 @@ it('prunes OAuth expiry state idempotently without deleting active authorization
             ->and($authorizationRows)->toHaveCount(1)
             ->and($replayRows)->toHaveCount(1)
             ->and($expiredRows)->toBe([]);
+
+        $replay = new DBLayerEpicryptJwtReplayStore(new RuntimeStateContainer([DBLayerFactory::class => $factory]), $tables);
+        $expires = $now + 3600;
+        expect($replay->isRevoked('test-namespace', 'test-jti', $expires))->toBeFalse()
+            ->and($replay->consume('test-namespace', 'test-jti', $expires))->toBeTrue()
+            ->and($replay->consume('test-namespace', 'test-jti', $expires + 1))->toBeFalse()
+            ->and($replay->isRevoked('test-namespace', 'test-jti', $expires))->toBeTrue()
+            ->and($replay->isRevoked('test-namespace', 'test-jti', $expires + 1))->toBeFalse();
+
+        $connection->table($tables->oauthReplayStates())->where('token_id', '=', 'test-jti')
+            ->update(['namespace_hash' => hash('sha256', 'corrupt-namespace')]);
+        expect($replay->isRevoked('test-namespace', 'test-jti', $expires))->toBeTrue()
+            ->and($replay->isRevoked('test-namespace', 'test-jti', $expires + 1))->toBeTrue();
     } finally {
         DB::purge();
     }
