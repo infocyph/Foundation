@@ -9,9 +9,8 @@ exist in ``vendor/``. Foundation 4 separates **Composer package
 installation**, **optional feature selection**, **application
 configuration** and **runtime capability activation**.
 
-This tutorial applies to the **Foundation 4 candidate** only.
-The current Infbyte ``main`` skeleton still uses Foundation 3's
-older optional-module names.
+This tutorial applies to **Foundation 4 and compatible Infbyte 4**.
+Infbyte 3 installations use older optional-module names.
 
 Know what is already Core
 -------------------------
@@ -66,9 +65,10 @@ Optional public modules are grouped by purpose. The exact
      - TalkingBytes
      - HTTP, email, webhook and gRPC composition
 
-No generic ``module:install data`` means “enable every data
-feature.” Groups are read-only views unless specific features
-are explicitly named.
+A group selector such as ``module:install data`` selects every feature
+in that group for installation, not activation. Prefer qualified feature
+IDs when you need only one feature; ``module:enable`` explicitly activates
+the selected features.
 
 Step 1 — start from the use case
 --------------------------------

@@ -5,8 +5,7 @@ Command reference
 
 This is a task-oriented **Foundation 4 development** command reference
 for compatible Infbyte applications. All commands use the root
-``php infbyte`` executable. The currently published Infbyte
-3 skeleton may expose different module names and flags.
+``php infbyte`` executable. Infbyte 3 installations may expose different module names and flags.
 
 Inspect
 -------
@@ -36,6 +35,7 @@ Manage optional modules
    php infbyte module:doctor data.database
    php infbyte module:plan data.database
    php infbyte module:install data.database
+   php infbyte module:enable data.database
    php infbyte module:config:publish data.database
    php infbyte module:schema:status data.database
    php infbyte module:schema:sync

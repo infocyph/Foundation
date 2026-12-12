@@ -8,7 +8,7 @@ application configuration (Infbyte/Foundation), generated release
 identity (Foundation), native routing (Webrick), dependency resolution
 (InterMix), transport/storage (native packages), or the external host.
 
-Never disable release signature validation, authentication checks or
+Never disable trusted release digest validation, authentication checks or
 queue ownership merely to get traffic flowing.
 
 Establish a safe diagnostic baseline

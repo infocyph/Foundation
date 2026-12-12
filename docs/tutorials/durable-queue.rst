@@ -43,7 +43,6 @@ For a compatible Foundation 4 application:
 
    php infbyte module:plan execution.messaging
    php infbyte module:install execution.messaging
-   php infbyte module:doctor execution.messaging
 
 Choose a transport according to your durability goal:
 
@@ -64,8 +63,15 @@ Choose a transport according to your durability goal:
      - Selected SQL durable message store
      - Requires ``data.database`` and Omnibus native schema
 
-For a durable SQL-backed queue, select ``data.database``
-as well and verify both modules' backend readiness.
+For a durable SQL-backed queue, also install and enable ``data.database``
+and configure the selected SQL connection and durable messaging policy.
+Enable messaging only after its selected prerequisites are ready:
+
+.. code-block:: bash
+
+   php infbyte module:enable execution.messaging
+   php infbyte module:doctor execution.messaging
+
 The transport name in your application configuration must match
 an actually configured Omnibus transport.
 
@@ -340,6 +346,5 @@ Further reading
 
 See :doc:`../services/events-jobs`,
 :doc:`../services/queues-workers`,
-:doc:`../console/workers`,
-:doc:`../testing/persistent-runtimes`, and the
-:doc:`../services/queues-workers` application integration guide.
+:doc:`../console/workers`, and
+:doc:`../testing/persistent-runtimes`.

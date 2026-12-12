@@ -4160,3 +4160,71 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Screened (test contract only) `tests/Feature/TalkingBytesRuntimeIsolationTest.php` (input blob `f4c230bb35b694ce97fdebad32f977df9c535b17`).
 - Screened (test contract only) `tests/Feature/UidFoundationIntegrationTest.php` (input blob `773e905f1679fd27242b604ce0f3ee77e026b0b4`).
 - Screened (test contract only) `tests/Feature/UidIntegrationTest.php` (input blob `97c7d975515e17e3cafa51ccd275af6252181c0e`).
+
+### FS63 — Documentation contract and lifecycle audit (59 paths; 15 full-file credits)
+
+- Incoming head `c163e41b5f3b81ec84f0f66d19487ec8e33ce591`; FS62 run [49008746573](https://github.com/infocyph/Foundation/actions/runs/49008746573) observed jobs {"success":16,"skipped":5,"in_progress":9} (empty means jobs not yet returned), HTTP qualification skipped. FS61 had 24 successful, five deferred and one running on initial inspection; exact completion not established in this batch. No claim of hosted acceptance.
+- DOC / COMPAT / PERF: full-text targeted screening of 58 unreferenced task-oriented RST pages for older package/host vocabulary, unsafe flags, lifecycle examples and public API references; full body inspection of 14 pages and public contract verifier. Only those 15 earn full-file ledger credit, 44 screened only. This does not establish correctness of every example, installed-version specialist contract or independent production qualification. Preserve Sphinx, command catalog and PHP block guards.
+- Verify current Infbyte main composer requires Foundation ^4.0; latest public Infbyte release 4.0 dated 2026-11-24. Remove obsolete currently-published Infbyte 3 claims from advanced modules, CLI reference and capability tutorial. Correct contradictory group selector guidance against current ModuleSystemCommand and existing catalog/CLI integration coverage: group selects all constituent features, installation does not activate by default; qualified selectors preferred for minimal topology. CLI reference now includes explicit activation.
+- Fix durable queue walkthrough to activate messaging after choosing/configuring prerequisites and enabling data.database for durable SQL. Remove repeated cross-reference. Fix validation walkthrough to explicitly enable security.validation and obtain typed data from the already executed result using throw()->typed() (FormRequest's existing validated implementation), avoiding redundant validation. Keep safe failure mapping guidance. Align DBLayer version wording with current ^6.4 manifest; retain uncertain commit reconciliation. Clarify trusted release digest rather than signature validation in troubleshooting.
+- No runtime source, tests, dependency, gate, suppression or release changes. Exact-head documentation/CI verification pending. Ledger: 321 explicit, 207 unreferenced, 587 legacy references; conservative provisional 889/1,115 (321 explicit + 568 historical), 226 remaining including 19 historical reconciliation credits. 44 screened paths intentionally remain unreferenced. No duplicate review credit.
+
+- Reviewed `docs/advanced/modules.rst` (input blob `7b5e7dc48065583a7d29ec832ec8fb4bcda5505c`).
+- Reviewed `docs/advanced/performance.rst` (input blob `12af10e5a4e037790325e866645a69e1f2695bb8`).
+- Reviewed `docs/advanced/runtime-modes.rst` (input blob `9f41ee051cb837bbcef72222784ea8ecca1c1c03`).
+- Screened (documentation contract only) `docs/architecture/application-lifecycle.rst` (input blob `ce441ae4d9027e0b6aa5367b783492e613dc9f51`).
+- Screened (documentation contract only) `docs/architecture/request-lifecycle.rst` (input blob `37f8d75a7d94623028a0e22484bb6da6f4921d0c`).
+- Screened (documentation contract only) `docs/architecture/service-providers.rst` (input blob `648bf054d8bf86ff1539472db1d154296f69ff2b`).
+- Screened (documentation contract only) `docs/console/commands.rst` (input blob `e642549638d75b6bb0de1dec8a189e3e86fd0e06`).
+- Screened (documentation contract only) `docs/console/overview.rst` (input blob `32adeb1e177177c809142b039cbe228516b867bc`).
+- Screened (documentation contract only) `docs/console/scheduling.rst` (input blob `c574068b5e19e58b0aaebd6965aa7dfd20d9c22d`).
+- Screened (documentation contract only) `docs/console/workers.rst` (input blob `0834e2362c460f535a04b9a77bac0b0c5fffcc70`).
+- Screened (documentation contract only) `docs/data/cache.rst` (input blob `80696dd4ceb5aa0c7ef85fb3a5cad1f5b37e261f`).
+- Reviewed `docs/data/database.rst` (input blob `4742944c67a48cc20af03c4bac1a2aa60465152d`).
+- Screened (documentation contract only) `docs/data/filesystem.rst` (input blob `b7365818d9dfdf7fb34dc7574dbbed717435f20b`).
+- Screened (documentation contract only) `docs/deployment/hosting.rst` (input blob `990f96acdea6f7eee6ae61d121f5664e50bc0fff`).
+- Reviewed `docs/deployment/operations.rst` (input blob `f9210cef874f236fa9316fb81184bf965eb3bfa9`).
+- Reviewed `docs/deployment/overview.rst` (input blob `a57972da46861345082e84640935f7f855634d53`).
+- Screened (documentation contract only) `docs/deployment/releases.rst` (input blob `00a35b5ebe8bbd468e8ec3c28b532dd53ea1bbda`).
+- Reviewed `docs/deployment/troubleshooting.rst` (input blob `256c87d3feb9b4de1762f28b9dfe824c86e47f5f`).
+- Screened (documentation contract only) `docs/http/controllers.rst` (input blob `d5928ccdc065dceb6df30dec3469c59b603a78fd`).
+- Screened (documentation contract only) `docs/http/middleware.rst` (input blob `afb309147bfbb87eb4db5b064685baae82b8dfd8`).
+- Screened (documentation contract only) `docs/http/requests-responses.rst` (input blob `15a7b4f05ba8108bfb810dd5d1510c2013e5ac99`).
+- Screened (documentation contract only) `docs/http/routing.rst` (input blob `d0d55993e9b0c10a2cf36ef2b8a1e4fb65dd0645`).
+- Screened (documentation contract only) `docs/http/validation.rst` (input blob `63eb5803f2d3f12c97df0706cd623bc54ea19e0c`).
+- Screened (documentation contract only) `docs/reference/application-api.rst` (input blob `501f5053a6d0eca110a6f5b767e1e155b54105cb`).
+- Reviewed `docs/reference/cli.rst` (input blob `5f0430d68989e51343634b127cf2fb7ad7b49915`).
+- Screened (documentation contract only) `docs/reference/configuration.rst` (input blob `a389cf92049442ca684e670a9dfa2634b49ee516`).
+- Screened (documentation contract only) `docs/reference/console-testing-api.rst` (input blob `4486803a3272cea3a82e252b7cc5bfef3617b1fa`).
+- Screened (documentation contract only) `docs/reference/http-security-api.rst` (input blob `78aae30a5d8b8797d1fdf4e8d8cfa0321457622f`).
+- Screened (documentation contract only) `docs/security/advanced-authentication.rst` (input blob `3d5345d0a333943465e0227787dd941942fe6628`).
+- Screened (documentation contract only) `docs/security/authentication.rst` (input blob `91676d50abb726e34dfbdbaa6c7449e9d2cb24e1`).
+- Screened (documentation contract only) `docs/security/authorization.rst` (input blob `6ffd8f67826b42d39b1ec36b621373f580f58938`).
+- Screened (documentation contract only) `docs/security/production.rst` (input blob `a0f9507c51620c2876db2485a4e32a761ff3c4a6`).
+- Screened (documentation contract only) `docs/security/risk-admission.rst` (input blob `4591e5d49ae8401ba3b81b06e0f987b127d7323b`).
+- Screened (documentation contract only) `docs/security/sessions-csrf.rst` (input blob `80de56c74bbea2d4f60e0114bdbba91e0d0cf3e5`).
+- Screened (documentation contract only) `docs/services/communication.rst` (input blob `99c9599dd50dc88cab1553d4fddd54af56f4c0b4`).
+- Screened (documentation contract only) `docs/services/events-jobs.rst` (input blob `4af2bc31cb34dc722d96501aadf4203a8cf656ef`).
+- Screened (documentation contract only) `docs/services/notifications.rst` (input blob `831b6ae94beb6f0aea9a1834ebc537254bd5a7a2`).
+- Screened (documentation contract only) `docs/services/queues-workers.rst` (input blob `7407dfc0f10b207443e14193fbb7cf7e79ef3df0`).
+- Screened (documentation contract only) `docs/start/configuration.rst` (input blob `b384ff6bb05a0a9a9a0d8b89caa3906d4520fd31`).
+- Screened (documentation contract only) `docs/start/development-server.rst` (input blob `7a42f819d2c3d21c6d6e12fb9aa15a4d8002afc7`).
+- Screened (documentation contract only) `docs/start/directory-structure.rst` (input blob `0c3cade28cd749f01dcb2708521ccf01d3f744b6`).
+- Screened (documentation contract only) `docs/start/first-application.rst` (input blob `4971ca0e75bf3d424a3da347f486192ab77f479d`).
+- Reviewed `docs/start/first-route.rst` (input blob `11cdefa9705796c4a1a48a32b46564b7a4013473`).
+- Screened (documentation contract only) `docs/start/installation.rst` (input blob `baeab5501689e4055c383dce92aa05ce4c80aeac`).
+- Reviewed `docs/start/overview.rst` (input blob `6f5ec94ba1fceff41209d2accd36ca2a1f990de0`).
+- Reviewed `docs/testing/database.rst` (input blob `4cf97a8b332b15f6841d14d7583a20636d02ad11`).
+- Screened (documentation contract only) `docs/testing/fakes.rst` (input blob `dd45c41f21f13dcf51e1d0bca0e459ee45ae6f07`).
+- Screened (documentation contract only) `docs/testing/http.rst` (input blob `e1024a59125a2a5368c892d79716f7331feba63f`).
+- Screened (documentation contract only) `docs/testing/overview.rst` (input blob `d648eaa93f39083d5f6b399bc4064a4146242aea`).
+- Screened (documentation contract only) `docs/testing/persistent-runtimes.rst` (input blob `4a9a1d8f45f9d55693c21539ebf27c72bfa6add1`).
+- Reviewed `docs/tools/check_public_contracts.py` (input blob `ee4d9413ea60ab76717f4c26bc0e223a82bd922d`).
+- Reviewed `docs/tutorials/choose-capabilities.rst` (input blob `f22f04e3375f416ec548338398c1871aa7b6dd4f`).
+- Screened (documentation contract only) `docs/tutorials/database-migrations.rst` (input blob `50aac0e602dc3583e12dc924ba0d1389aca11514`).
+- Reviewed `docs/tutorials/durable-queue.rst` (input blob `7b81c54cae83d6d120cd0248441c6e35c79d6b07`).
+- Screened (documentation contract only) `docs/tutorials/json-api-responses.rst` (input blob `a8e4eb5ad68f03daa1389526f9cb44d27032c957`).
+- Screened (documentation contract only) `docs/tutorials/release-and-rollback.rst` (input blob `94b1cc5c008bb0d43e9e8918acdadcb8c7e8b680`).
+- Screened (documentation contract only) `docs/tutorials/secure-browser-session.rst` (input blob `03f11f891c569afe05a019db85b2a0b97b83b69d`).
+- Screened (documentation contract only) `docs/tutorials/test-an-application.rst` (input blob `b580b1f27b2df5ba2e05a27e17a70dfeccb77e29`).
+- Reviewed `docs/tutorials/validate-an-api-request.rst` (input blob `bf7faeac6bde0e94b7f12042987a434f3df24702`).

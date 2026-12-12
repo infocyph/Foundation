@@ -5,8 +5,8 @@ Optional modules and capability topology
 
 Foundation 4 provides **prebuilt Core** and exactly three public
 optional module groups. Each of the eight features is selected
-individually. This is a breaking change from the published Infbyte 3
-skeleton, which still uses older feature identifiers.
+individually. This is a breaking change from Infbyte 3, which uses older feature
+identifiers. Infbyte 4 uses the qualified feature catalog.
 
 The Foundation 4 catalog
 ------------------------

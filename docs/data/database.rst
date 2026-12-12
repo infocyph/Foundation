@@ -250,7 +250,7 @@ handler throws or is cancelled. A transaction
 from one user must not remain visible to
 the next request or queue message.
 
-DBLayer 6.2 distinguishes an ambiguous top-level COMMIT from
+The supported DBLayer 6.4 series distinguishes an ambiguous top-level COMMIT from
 a retryable pre-commit transaction failure. The native transaction
 engine discards uncertain connection state and does not retry the
 callback after entering commit. An exception at that boundary is not
