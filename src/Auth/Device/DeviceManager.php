@@ -68,7 +68,14 @@ final readonly class DeviceManager
 
         $this->devices->revoke($deviceId);
 
-        return new DeviceResult(DeviceStatus::REVOKED, device: $device, code: 'device_revoked');
+        $device = $this->devices->find($deviceId);
+        if ($device === null) {
+            return new DeviceResult(DeviceStatus::NOT_FOUND, code: 'device_not_found');
+        }
+
+        return $device->isRevoked()
+            ? new DeviceResult(DeviceStatus::REVOKED, device: $device, code: 'device_revoked')
+            : new DeviceResult(DeviceStatus::REJECTED, device: $device, code: 'device_revocation_not_applied');
     }
 
     public function touch(string $deviceId, ?int $seenAt = null): DeviceResult
@@ -83,9 +90,19 @@ final readonly class DeviceManager
             return new DeviceResult(DeviceStatus::REJECTED, device: $device, code: 'device_revoked');
         }
 
-        $this->devices->touch($deviceId, $seenAt ?? $this->clock->now());
+        $seenAt ??= $this->clock->now();
+        $this->devices->touch($deviceId, $seenAt);
+        $device = $this->devices->find($deviceId);
+        if ($device === null) {
+            return new DeviceResult(DeviceStatus::NOT_FOUND, code: 'device_not_found');
+        }
+        if ($device->isRevoked()) {
+            return new DeviceResult(DeviceStatus::REJECTED, device: $device, code: 'device_revoked');
+        }
 
-        return new DeviceResult(DeviceStatus::TOUCHED, device: $this->devices->find($deviceId), code: 'device_touched');
+        return $device->lastSeenAt !== null && $device->lastSeenAt >= $seenAt
+            ? new DeviceResult(DeviceStatus::TOUCHED, device: $device, code: 'device_touched')
+            : new DeviceResult(DeviceStatus::REJECTED, device: $device, code: 'device_touch_not_applied');
     }
 
     public function trust(string $deviceId): DeviceResult
@@ -102,6 +119,16 @@ final readonly class DeviceManager
 
         $this->devices->markTrusted($deviceId, true);
 
-        return new DeviceResult(DeviceStatus::TRUSTED, device: $this->devices->find($deviceId), code: 'device_trusted');
+        $device = $this->devices->find($deviceId);
+        if ($device === null) {
+            return new DeviceResult(DeviceStatus::NOT_FOUND, code: 'device_not_found');
+        }
+        if ($device->isRevoked()) {
+            return new DeviceResult(DeviceStatus::REJECTED, device: $device, code: 'device_revoked');
+        }
+
+        return $device->trusted
+            ? new DeviceResult(DeviceStatus::TRUSTED, device: $device, code: 'device_trusted')
+            : new DeviceResult(DeviceStatus::REJECTED, device: $device, code: 'device_trust_not_applied');
     }
 }
