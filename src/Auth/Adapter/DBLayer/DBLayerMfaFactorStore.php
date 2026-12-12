@@ -164,6 +164,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         bool $completeRequiredEnrollment = false,
     ): MfaEnrollmentResult {
         $connection = $this->recoveryConnection($accounts, $recovery);
+
         return $this->recordResult($connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch, $recovery, $count, $completeRequiredEnrollment): MfaEnrollmentResult {
             $status = $completeRequiredEnrollment ? AccountStatus::MFA_ENROLLMENT_REQUIRED : AccountStatus::ACTIVE;
             if (!$this->lockEnrollmentAccount($transaction, $expected->accountId, $securityEpoch, $status)
