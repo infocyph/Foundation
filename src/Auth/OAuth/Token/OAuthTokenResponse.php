@@ -31,7 +31,13 @@ final readonly class OAuthTokenResponse
             'expires_in' => $this->expiresIn,
             'scope' => implode(' ', $this->scopes),
             ...($this->refreshToken === null ? [] : ['refresh_token' => $this->refreshToken]),
-            ...$this->additionalParameters,
+            ...array_diff_key($this->additionalParameters, [
+                'access_token' => true,
+                'token_type' => true,
+                'expires_in' => true,
+                'scope' => true,
+                'refresh_token' => true,
+            ]),
         ];
     }
 }
