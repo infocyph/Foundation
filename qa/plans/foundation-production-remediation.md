@@ -3589,3 +3589,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS48d — Review OAuth persistent scope and authorization code success tests
 
 - Full contents reviewed: tests/Feature/{OAuth21PersistentWorkerSoakTest,OAuth21ProtocolSuccessTest}.php. SEC/MEM: retain 1,000 alternating OAuth/session principal reset pairs, exact absence of stale OAuth metadata, public PKCE S256 code exchange, consent, subject/client/scope/audience and authorization binding. No native persistent server throughput claim. 2 additional baseline files; total 555/1,115, 560 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS48e — Review OAuth schema and key readiness audit tests
+
+- Full contents reviewed: tests/Feature/{OAuth21SchemaCompatibilityTest,OAuth21SigningKeySelectionAuditTest}.php. DATA/SEC: retain independent prefixed/unprefixed OAuth migration and reset, exact table set isolation, active-key selection failure and path non-disclosure. The signing fixture catches Throwable including its own sentinel; failure-event assertion still gates success, but narrow expected failure type in later fixture hardening. SQLite rollback evidence is not multi-engine migration proof. 2 additional baseline files; total 557/1,115, 558 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
