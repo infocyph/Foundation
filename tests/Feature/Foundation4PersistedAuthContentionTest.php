@@ -960,6 +960,11 @@ it('resolves native JSON permissions once across overlapping roles and honors re
         $grantStore->create($grant);
         expect($grantStore->grantsForPrincipal('GRANT-OWNER'))->toBe([])
             ->and($grantStore->grantsForPrincipal('grant-owner'))->toEqual([$grant]);
+        $scopedGrant = new \Infocyph\Foundation\Auth\Authorization\Grant\AccessGrant('grant-scoped', 'scoped-owner', 'reports:read', '', '');
+        $grantStore->create($scopedGrant);
+        expect($grantStore->grantsForPrincipal('scoped-owner'))->toEqual([$scopedGrant])
+            ->and(new GrantResolver($grantStore, $clock)->forPrincipal('scoped-owner', new \Infocyph\Foundation\Auth\Authorization\Gate\Ability('reports:read')))->toBe([]);
+
         $grantStore->revoke('GRANT-EXACT');
         expect($grantStore->grantsForPrincipal('grant-owner'))->toEqual([$grant]);
         $grantStore->revoke('grant-exact');

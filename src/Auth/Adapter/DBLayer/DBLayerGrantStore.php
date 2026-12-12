@@ -74,15 +74,24 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
 
     /**
      * @param array<string, mixed> $row
+     * @throws \RuntimeException
      */
     private function mapGrant(array $row): AccessGrant
     {
+        $resourceType = $row['resource_type'] ?? null;
+        $resourceId = $row['resource_id'] ?? null;
+        if (($resourceType !== null && !is_string($resourceType))
+            || ($resourceId !== null && !is_string($resourceId))
+            || !$this->validUnsignedFields($row, [], ['expires_at', 'revoked_at'])) {
+            throw new \RuntimeException('Stored grant resource or timeline is malformed.');
+        }
+
         return new AccessGrant(
             id: $this->string($row['id'] ?? ''),
             principalId: $this->string($row['principal_id'] ?? ''),
             permission: $this->string($row['permission'] ?? ''),
-            resourceType: $this->stringOrNull($row['resource_type'] ?? null),
-            resourceId: $this->stringOrNull($row['resource_id'] ?? null),
+            resourceType: $resourceType,
+            resourceId: $resourceId,
             expiresAt: $this->intOrNull($row['expires_at'] ?? null),
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
