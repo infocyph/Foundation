@@ -3297,3 +3297,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40a — review CLI interfaces and execution status
 
 - Full contents reviewed: src/Command/CommandHandlerInterface.php, src/Command/CommandIO.php, src/Command/ExitCode.php, src/Command/OverlapMode.php, src/Command/CommandStatus.php. CORE/COMPAT: retain public command handler and IO contracts, distinct usage/process exit constants, overlap modes and native Runwire termination mapping. Verify signaled/non-exited ProcessResult mapping at the existing ProcessRunner boundary; do not introduce duplicate native termination policy. 5 additional baseline files; total 446/1,115, 669 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40b — review CLI parsed input and handler context
+
+- Full contents reviewed: src/Command/ParsedInput.php, src/Command/CommandContext.php. TYPE/REQUEST: retain immutable parsed tokens, explicit argument count checks, global option metadata, clustered short flags and end-of-options handling. Potential follow-ups: empty long-option names can be ignored during preliminary parse; value-taking options accept subsequent option-like tokens (negative values may be intentional); required positional ordering depends on CommandDefinition validation. Verify preliminary versus definition-bound parse and actual dispatcher before altering behavior. 2 additional baseline files; total 448/1,115, 667 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
