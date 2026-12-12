@@ -3376,3 +3376,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40m — review operational command boundaries
 
 - Full contents reviewed: src/Command/System/OperationsSystemCommand.php. OPS/OBS: retain explicit history-clear authorization, bounded history/tail limits, native runtime signaling and auth pruning. Follow up log follow cancellation, retention conversion overflow, and consistent path resolution/redacted operational output. No gate changes. 1 additional baseline files; total 473/1,115, 642 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40ha — Restore progress regression namespace ownership
+
+- TYPE/EXEC: exact head 43acffd run 48994090309 reports three analysis failures; PHP 8.5 job 150695134667 has a single Psalm InternalClass finding for NoopCommandIO accessed by a root-namespace test. Place the regression in the established Infocyph test namespace and qualify the global exception. Preserve all assertions and analyzer rules. No additional baseline coverage; 473/1,115, 642 remaining. Hosted verification pending.
