@@ -31,10 +31,10 @@ final readonly class RiskContext
      * An authorized edge must overwrite these fields and isolate origin access.
      *
      * @param list<IpCidr> $trustedEdges
-     * @param list<string> $clientIps
-     * @param list<string> $fingerprints
-     * @param list<string> $autonomousSystems
-     * @param list<string> $userAgents
+     * @param array<array-key,mixed> $clientIps
+     * @param array<array-key,mixed> $fingerprints
+     * @param array<array-key,mixed> $autonomousSystems
+     * @param array<array-key,mixed> $userAgents
      * @throws \InvalidArgumentException
      */
     public static function fromTransport(
@@ -103,9 +103,9 @@ final readonly class RiskContext
     }
 
     /**
-     * @param list<string> $clientIps
-     * @param list<string> $fingerprints
-     * @param list<string> $autonomousSystems
+     * @param array<array-key,mixed> $clientIps
+     * @param array<array-key,mixed> $fingerprints
+     * @param array<array-key,mixed> $autonomousSystems
      * @return array{string,?string,?string}
      * @throws \InvalidArgumentException
      */
@@ -131,7 +131,7 @@ final readonly class RiskContext
     }
 
     /**
-     * @param list<string> $values
+     * @param array<array-key,mixed> $values
      * @throws \InvalidArgumentException
      */
     private static function single(array $values, int $maximum, bool $allowComma = false): ?string
@@ -142,8 +142,8 @@ final readonly class RiskContext
         if (count($values) !== 1) {
             throw new \InvalidArgumentException('Ambiguous risk signal.');
         }
-        $value = $values[0];
-        if ($value === '' || strlen($value) > $maximum
+        $value = $values[0] ?? null;
+        if (!is_string($value) || $value === '' || strlen($value) > $maximum
             || preg_match('/[\x00-\x1f\x7f]/', $value) !== 0
             || (!$allowComma && str_contains($value, ','))
         ) {

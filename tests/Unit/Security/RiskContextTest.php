@@ -70,3 +70,13 @@ it('keeps risk scopes isolated across interleaved fibers', function (): void {
         ->and($other->purpose)->toBe('oauth')
         ->and($first->prefix)->not->toBe($other->prefix);
 });
+
+it('rejects malformed signal arrays at the public transport boundary', function (): void {
+    $edges = [IpCidr::from('10.0.0.0/8')];
+    expect(fn() => RiskContext::fromTransport('tenant', 'login', '10.0.0.1', $edges, ['named' => '192.0.2.1']))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn() => RiskContext::fromTransport('tenant', 'login', '10.0.0.1', $edges, [123]))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn() => RiskContext::fromTransport('tenant', 'login', '192.0.2.1', userAgents: [false]))
+        ->toThrow(InvalidArgumentException::class);
+});
