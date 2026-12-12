@@ -4037,3 +4037,64 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/EpicryptPersonalAccessTokenConcurrencyTest.php` (input blob `9887a6b179a903a27845a79b53f3e5da9ce7bcdf`).
 - Reviewed `tests/Feature/EpicryptPersonalAccessTokenTest.php` (input blob `a883c15f11bf0c089b006187449cedce5b77ab66`).
 - Reviewed `tests/Feature/OAuth21ConfigValidationTest.php` (input blob `154a53f171bac8032375430e81a83745f2ceb76f`).
+
+### FS61 — Generated artifact, contributor and documentation infrastructure sweep (52 additional baseline paths)
+
+- Incoming head `2a455acefdbcdb331187681a5ea8e14ff64683a7`: Security & Standards [49006889079](https://github.com/infocyph/Foundation/actions/runs/49006889079) completed successfully (25 successful mandatory jobs, five deferred native/consumer jobs); application HTTP qualification 49006888754 skipped. FS60 exact-head mandatory verification accepted, extended qualification remains open.
+- COMPAT / CORE / DOC: inspected 23 previously unreferenced create stubs and cross-checked ArtifactGenerator, ServiceProviderInterface, ServiceProvider, FoundationBuildContext, Command, ExitCode, WorkerProvider, PolicyInterface, Notification, Job, FormRequest and JsonResource. Provider scaffold still implemented obsolete register(Application) rather than required contribute(ContainerBuilder, FoundationBuildContext); replace with current graph contract and explicit Override. Add actual generated-provider instantiation/contribution regression to existing DocumentationCommandContractTest; no extra baseline credit for revisited implementation/tests. Native DBLayer, ReqShield and TalkingBytes stub contracts require further installed-version verification; migration/seeder example table and permissive rule/request/resource defaults require explicit consumer customization. ArtifactGenerator's existing identifier/path checks and atomic rename retained; concurrent no-clobber and directory symlink checks remain separate review candidates.
+- SEC / DOC: read all 14 unreferenced GitHub issue/PR templates. Add private security-reporting guidance to documentation and feature forms to match bug/CI/question forms; retain focused validation, benchmark evidence and compatibility disclosures. Read SECURITY.md for cross-reference; no disclosure-policy changes. Code of conduct and MIT license unchanged. Existing PHPForge command lists preserved; verify command availability against installed PHPForge before claiming full template execution parity.
+- DOC / EXEC: reviewed Sphinx Makefile, theme, configuration, requirements, index, PHP block linter and all six previously unreferenced runnable/copyable examples. CLI mode and Runwire request ownership, graph contribution, command and schedule contracts inspected; compiled-release smoke checks four runtime modes and cleans temporary resources. Fixture setup before try and unchecked writes remain follow-up candidates; syntax-only linter does not establish runtime correctness. Historical 4.0.1 Composer-mode plan retained as historical evidence, not current qualification. No benchmark or hosted configuration changes. No dependency, suppression, gate, merge or release changes.
+- 52 additional explicit path credits, 302 total explicit; raw baseline inventory: 226 unreferenced, 587 legacy path/name references (not independently verified), 302 explicit, 1,115 total. Continue conservative prior tracker arithmetic: 870/1,115 provisionally covered (302 explicit + 568 historical), 245 remaining including 19 historical reconciliation credits. Raw historical references are not release acceptance. Exact-head hosted QA pending for FS61.
+
+- Reviewed `.github/ISSUE_TEMPLATE/bug_report.yml` (input blob `59072677d448e4b45a749edc3e4fa61384e7ed26`).
+- Reviewed `.github/ISSUE_TEMPLATE/ci_failure.yml` (input blob `9c3883fe7ff8281e1c5759da5b6b0ca77614d543`).
+- Reviewed `.github/ISSUE_TEMPLATE/config.yml` (input blob `3ba13e0cec6cbbfd462e9ebf529dd2093148cd69`).
+- Reviewed `.github/ISSUE_TEMPLATE/docs_improvement.yml` (input blob `2ea49e919f3115f41ae7f76862fcd41d90e91d83`).
+- Reviewed `.github/ISSUE_TEMPLATE/feature_request.yml` (input blob `bbee6d00463319efe56399f383ff723b297225fc`).
+- Reviewed `.github/ISSUE_TEMPLATE/question.yml` (input blob `62e91a7270bae141c1d78e1ca9267b2b2df98ae8`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE.md` (input blob `dcab1f57a27cddbd3e8d2d88a316a4ebb492dce3`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/bug_fix.md` (input blob `66759b4842722970ac5e3e580ddad7f3a0d174ec`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/documentation.md` (input blob `f983b852529bdeed64f6c46d20cd2b9dcdedf16c`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/feature.md` (input blob `f6ce9c644d6670a3baa5371ee5dfbf8029267981`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/maintenance.md` (input blob `a4cab0afa7045b286e8998716f51d4a7efe05065`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/performance.md` (input blob `ce2d10d55276800da234cfc6478e1538aedf52c6`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/refactor.md` (input blob `588be4fa4829d58b00e0ab39f22bd11948e4c910`).
+- Reviewed `.github/PULL_REQUEST_TEMPLATE/security_reliability.md` (input blob `ef2ca2860dcac6ef7662c54a0f53c1bc365502ac`).
+- Reviewed `CODE_OF_CONDUCT.md` (input blob `eff64bbcd67de3d1aa31430ecb9d9a9c266265e7`).
+- Reviewed `LICENSE` (input blob `d3488d87732cc572610345d2c95890a76a2b9412`).
+- Reviewed `docs/Makefile` (input blob `ca46ddbee9c2f8fad3b6453e0bfc0f172df99828`).
+- Reviewed `docs/_static/theme.css` (input blob `15ad4b4ad52b976ac8752cc0dd9ee213da509d32`).
+- Reviewed `docs/conf.py` (input blob `d96403f5dcc31814cdb4cf2cb11dc029e59f09ce`).
+- Reviewed `docs/examples/foundation-4-compiled-release.php` (input blob `3a2e7d548f5a0f6a440d55d6588410512f42849b`).
+- Reviewed `docs/examples/foundation-4-core.php` (input blob `1371a489105308cfce7762a3d0682ada62ee6e7e`).
+- Reviewed `docs/examples/foundation-4-runwire-worker.php` (input blob `21b5e7621996dfb84dbcbad9c805d4f3b4497ab2`).
+- Reviewed `docs/examples/infbyte-clock-provider.php.txt` (input blob `8f480e398e03f403f6ee7af9ea247f9fcf475517`).
+- Reviewed `docs/examples/infbyte-report-command.php.txt` (input blob `3b73547d82787f8beb3783e40b6df1b0b01bcac8`).
+- Reviewed `docs/examples/infbyte-schedule.php.txt` (input blob `6e5a46659e2cbd4f81cd982aa74793cc82fd3f58`).
+- Reviewed `docs/index.rst` (input blob `7cf565afec3caec6c496a2b95ec998c85337287e`).
+- Reviewed `docs/requirements.txt` (input blob `e7ab7ec5fca67072dddf3dafc0bbbc51a62e14eb`).
+- Reviewed `docs/tools/lint_php_blocks.py` (input blob `f4744cc039eff875e9e90ee6b35bb1c596164029`).
+- Reviewed `qa/release-baseline/foundation-4.0.1-module-composer-plan.md` (input blob `5fd926d97ed18750c0548ef3ef43858504d70a9e`).
+- Reviewed `resources/stubs/create/class.stub` (input blob `d1c90dfb6610e20489970fa7902f3e1406baf4a0`).
+- Reviewed `resources/stubs/create/command.stub` (input blob `043ee5378222df59edb42d834bdb742e96d0a215`).
+- Reviewed `resources/stubs/create/config.stub` (input blob `1f6a841dc03b587e0a4b9f938435414209ef0d48`).
+- Reviewed `resources/stubs/create/enum.stub` (input blob `86c2b3d4f2260d5905c6bd4acb84ea20df1844b4`).
+- Reviewed `resources/stubs/create/event.stub` (input blob `33d257e238ce6c096ad7f77efa95f15bc614f515`).
+- Reviewed `resources/stubs/create/exception.stub` (input blob `1d117108345ce48aa24f14c00262850a4d537dce`).
+- Reviewed `resources/stubs/create/handler.stub` (input blob `fbb2283441dfb38e4e334fcf4910e85779bbc9de`).
+- Reviewed `resources/stubs/create/interface.stub` (input blob `91ad346f2526e0a0791b2a35b09be95da6929265`).
+- Reviewed `resources/stubs/create/job.stub` (input blob `3c1fe811a5ecba34bcfe6e808b112a5e501377bf`).
+- Reviewed `resources/stubs/create/listener.stub` (input blob `2ce42131deeb51eebd4274a0beb5e0eccf751d26`).
+- Reviewed `resources/stubs/create/mail.stub` (input blob `12eb0d3915af5629d5582f7dac9d60ce33d8e065`).
+- Reviewed `resources/stubs/create/migration.stub` (input blob `c9cf80d16887b899a549d38c9dec0582c9d0a216`).
+- Reviewed `resources/stubs/create/notification.stub` (input blob `2f7ad9adf803897f2ce1c56f68cf739d6a2f7bd3`).
+- Reviewed `resources/stubs/create/policy.stub` (input blob `4d1a69a3f5fd687b0d9dadfad84326a3f66eb011`).
+- Reviewed `resources/stubs/create/provider.stub` (input blob `30a8ee766164f736082cc8b595fbb55dbda3b5d6`).
+- Reviewed `resources/stubs/create/repository.stub` (input blob `7641805c2a24cfe80b21338e211e6cea3f6647d1`).
+- Reviewed `resources/stubs/create/request.stub` (input blob `563b830d22523392540c8fac07f2b096bd235043`).
+- Reviewed `resources/stubs/create/resource.stub` (input blob `8423799020fea133402daad5eb1c7d3bd11e1fce`).
+- Reviewed `resources/stubs/create/rule.stub` (input blob `6bb14f2a1011eb98fb9e201879b47096e77a83e9`).
+- Reviewed `resources/stubs/create/seeder.stub` (input blob `de407d1f2653454aef2cecc4fda1326cbfce1b4c`).
+- Reviewed `resources/stubs/create/service.stub` (input blob `d1c90dfb6610e20489970fa7902f3e1406baf4a0`).
+- Reviewed `resources/stubs/create/test.stub` (input blob `24335bb97b3382923c1836709d435f83a9dc29b7`).
+- Reviewed `resources/stubs/create/worker.stub` (input blob `e12a2bf0becb426e9567f0e8f128bf966d521f2f`).

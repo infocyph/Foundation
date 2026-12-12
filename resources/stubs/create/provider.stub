@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
-use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
+use Infocyph\InterMix\DI\ContainerBuilder;
 
 final class {{ class }} extends ServiceProvider
 {
-    public function register(Application $app): void {}
+    #[\Override]
+    public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void {}
 }

@@ -10,6 +10,8 @@ body:
 
         For substantial public API, architectural or compatibility changes, discussion may be requested before implementation.
 
+        Do not report security vulnerabilities here. Follow `SECURITY.md` and use private vulnerability reporting.
+
   - type: textarea
     id: problem
     attributes:
