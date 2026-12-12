@@ -156,10 +156,17 @@ final readonly class MessagingRuntimeResolver
         return $service;
     }
 
-    /** @return array<array-key, mixed> */
+    /**
+     * @return array<array-key, mixed>
+     * @throws \InvalidArgumentException
+     */
     private function map(mixed $value): array
     {
-        return is_array($value) ? $value : [];
+        if (!is_array($value)) {
+            throw new \InvalidArgumentException('Messaging definitions must be an explicit map.');
+        }
+
+        return $value;
     }
 
     /**

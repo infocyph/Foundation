@@ -164,11 +164,8 @@ final class MessagingGraphFactory
      */
     public static function routeMap(mixed $configured, mixed $default): RouteMap
     {
-        if (!is_array($configured)) {
-            $configured = [];
-        }
-        if (!is_array($default)) {
-            $default = [];
+        if (!is_array($configured) || !is_array($default)) {
+            throw new \InvalidArgumentException('Messaging routes and default route must be arrays.');
         }
 
         $routes = [];
@@ -265,7 +262,9 @@ final class MessagingGraphFactory
      */
     private static function route(mixed $definition): Route
     {
-        $definition = is_array($definition) ? $definition : [];
+        if (!is_array($definition)) {
+            throw new \InvalidArgumentException('Messaging route definitions must be arrays.');
+        }
         $delay = $definition['delay_seconds'] ?? null;
 
         return new Route(
