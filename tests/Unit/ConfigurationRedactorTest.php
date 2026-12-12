@@ -74,3 +74,19 @@ it('projects non-serializable diagnostic values without exposing resource handle
         fclose($resource);
     }
 });
+
+it('bounds diagnostic nesting and aggregate output without exposing sensitive values', function (): void {
+    $redactor = new ConfigurationRedactor();
+    $nested = ['password' => 'must-not-appear'];
+    for ($depth = 0; $depth < 70; ++$depth) {
+        $nested = ['child' => $nested];
+    }
+
+    $projected = json_encode($redactor->redact($nested), JSON_THROW_ON_ERROR);
+    expect($projected)->toContain('[TRUNCATED]')
+        ->not->toContain('must-not-appear')
+        ->and($redactor->redact(str_repeat('x', 1_048_576)))->toBe('[TRUNCATED]')
+        ->and($redactor->redact(array_fill(0, 10_000, 'value')))->toBe('[TRUNCATED]')
+        ->and($redactor->redact(['password' => str_repeat('x', 1_048_576), 'public' => 'visible']))
+        ->toBe(['password' => '[REDACTED]', 'public' => 'visible']);
+});

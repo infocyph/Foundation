@@ -6,6 +6,10 @@ namespace Infocyph\Foundation\Config;
 
 final readonly class ConfigurationRedactor
 {
+    private const int MAX_DEPTH = 64;
+
+    private const int MAX_BUDGET = 1_048_576;
+
     /** @var list<string> */
     private const array SENSITIVE_KEYS = [
         'authorization', 'cookie', 'cookies', 'credential', 'credentials', 'key', 'keys',
@@ -15,8 +19,28 @@ final readonly class ConfigurationRedactor
     /** @return array<array-key,mixed>|bool|float|int|string|null */
     public function redact(mixed $value, ?string $key = null): array|bool|float|int|string|null
     {
+        $remaining = self::MAX_BUDGET;
+
+        return $this->project($value, $key, 0, $remaining);
+    }
+
+    /** @return array<array-key,mixed>|bool|float|int|string|null */
+    private function project(mixed $value, ?string $key, int $depth, int &$remaining): array|bool|float|int|string|null
+    {
+        $remaining -= 128 + strlen($key ?? '');
+        if ($remaining <= 0) {
+            return '[TRUNCATED]';
+        }
         if ($key !== null && $this->sensitive($key)) {
             return '[REDACTED]';
+        }
+        if ($depth >= self::MAX_DEPTH) {
+            return '[TRUNCATED]';
+        }
+        if (is_string($value)) {
+            $remaining -= strlen($value);
+
+            return $remaining <= 0 ? '[TRUNCATED]' : $value;
         }
         if (!is_array($value)) {
             return match (true) {
@@ -28,8 +52,16 @@ final readonly class ConfigurationRedactor
 
         $redacted = [];
         foreach ($value as $itemKey => $item) {
+            if (strlen((string) $itemKey) >= $remaining) {
+                $remaining = 0;
+
+                return '[TRUNCATED]';
+            }
             $path = $key === null ? (string) $itemKey : $key . '.' . $itemKey;
-            $redacted[$itemKey] = $this->redact($item, $path);
+            $redacted[$itemKey] = $this->project($item, $path, $depth + 1, $remaining);
+            if ($remaining <= 0) {
+                return '[TRUNCATED]';
+            }
         }
 
         return $redacted;
