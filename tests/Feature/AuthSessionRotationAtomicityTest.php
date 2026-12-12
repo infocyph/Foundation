@@ -491,3 +491,28 @@ it('retains exact indexed passkey identity ownership after revocation', function
         ->and(fn() => $store->save($duplicate))->toThrow(\LogicException::class)
         ->and($store->findByCredentialId('0123'))->toBe($second);
 });
+
+it('rejects malformed passkey numeric state instead of coercing persisted credentials', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'auth-passkey-invalid-state',
+        'connections' => ['auth-passkey-invalid-state' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $connection = $factory->connection();
+    $tables = new AuthTables();
+    new MigrationRunner($connection, [new AuthSchema($tables)])->run();
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $store = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasskeyCredentialStore(
+        $state, $tables, new \Infocyph\Foundation\Testing\FrozenClock(200),
+    );
+    $credential = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('internal', 'owner', 'opaque', null, 'key', 0, [], 100);
+    expect($store->compareAndSwap(null, $credential))->toBeTrue();
+    $connection->table($tables->passkeyCredentials())->where('id', '=', 'internal')->update(['sign_count' => '0.5']);
+    expect(fn() => $store->findByCredentialId('opaque'))->toThrow(\RuntimeException::class, 'sign_count is malformed');
+    $connection->table($tables->passkeyCredentials())->where('id', '=', 'internal')->update(['sign_count' => 0, 'revision' => '0.5']);
+    expect(fn() => $store->findByCredentialId('opaque'))->toThrow(\RuntimeException::class, 'revision is malformed')
+        ->and($store->compareAndSwap($credential, $credential->used(1, 200)))->toBeFalse()
+        ->and(fn() => $store->revoke('opaque'))->toThrow(\RuntimeException::class, 'revision is malformed');
+    $connection->table($tables->passkeyCredentials())->where('id', '=', 'internal')->update(['revision' => 0]);
+    expect($store->compareAndSwap($credential, $credential->used(1, 200)))->toBeTrue();
+});

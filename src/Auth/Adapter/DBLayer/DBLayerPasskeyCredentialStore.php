@@ -9,6 +9,7 @@ use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\LockoutStoreInterface;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredential;
 use Infocyph\Foundation\Auth\Passkey\PasskeyCredentialCompareAndSwapStoreInterface;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore implements PasskeyCredentialCompareAndSwapStoreInterface
 {
@@ -100,8 +101,13 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
                     continue;
                 }
 
+                $revision = $this->unsignedField($row, 'revision');
+                if ($revision === PHP_INT_MAX) {
+                    throw new \RuntimeException('Passkey credential revision is exhausted.');
+                }
+
                 $connection->table($table)->where('id', '=', $id)->whereNull('revoked_at')
-                    ->update(['revoked_at' => $now, 'revision' => $this->int($row['revision'] ?? null) + 1]);
+                    ->update(['revoked_at' => $now, 'revision' => $revision + 1]);
             }
         }, 3);
     }
@@ -137,7 +143,10 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
         }
     }
 
-    /** @param array<string, mixed> $row */
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
     private function mapCredential(array $row): PasskeyCredential
     {
         return new PasskeyCredential(
@@ -146,13 +155,13 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             credentialId: $this->string($row['credential_id'] ?? ''),
             credentialRecordJson: $this->stringOrNull($row['credential_record'] ?? null),
             publicKey: $this->string($row['public_key'] ?? ''),
-            signCount: $this->int($row['sign_count'] ?? 0),
+            signCount: $this->unsignedField($row, 'sign_count'),
             transports: DBLayerJson::decodeStringList($row['transports'] ?? null),
-            createdAt: $this->int($row['created_at'] ?? 0),
+            createdAt: $this->unsignedField($row, 'created_at'),
             lastUsedAt: $this->intOrNull($row['last_used_at'] ?? null),
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
-            revision: $this->int($row['revision'] ?? 0),
+            revision: $this->unsignedField($row, 'revision'),
         );
     }
 
@@ -197,10 +206,26 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
         $query = $connection->table($this->table('passkeyCredentials'))
             ->where('id', '=', $expected->id)->where('revision', '=', $expected->revision)->whereNull('revoked_at');
         $row = $query->cloneBuilder()->lockForUpdate()->first();
-        if ($row === null || !$this->mapCredential($row)->matchesIdentity($expected)) {
+        if ($row === null || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
+            || !$this->mapCredential($row)->matchesIdentity($expected)
+        ) {
             return false;
         }
 
         return $query->update($record) === 1;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
+    private function unsignedField(array $row, string $name): int
+    {
+        $value = ValueNormalizer::unsignedInt($row[$name] ?? null);
+        if ($value === null) {
+            throw new \RuntimeException(sprintf('Stored passkey credential %s is malformed.', $name));
+        }
+
+        return $value;
     }
 }
