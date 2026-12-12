@@ -3445,3 +3445,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS41d — Review command runtime and terminal tests
 
 - Full contents reviewed: tests/Unit/Command/{CommandResolverRuntimeBoundaryTest,TerminalIOTest}.php. CORE/REQUEST: retain generated-container dispatch and exact exit status, closed standard input and structured JSON negative test. Terminal subprocess fixture currently uses Symfony Process from dev tooling; assess native Runwire substitution separately, without changing established hosted evidence. 2 additional baseline files; total 490/1,115, 625 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS41e — Review cleanup failure ordering tests
+
+- Full contents reviewed: tests/Unit/Runtime/CleanupGuardTest.php. FLOW/OPS: tests assert all callbacks execute despite failures, original work failure is preserved, and first cleanup failure wins only when no primary failure exists. Keep callback ordering and typed failure evidence; no new source changes. 1 additional baseline files; total 491/1,115, 624 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
