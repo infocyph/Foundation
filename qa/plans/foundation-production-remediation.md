@@ -3380,3 +3380,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40ha — Restore progress regression namespace ownership
 
 - TYPE/EXEC: exact head 43acffd run 48994090309 reports three analysis failures; PHP 8.5 job 150695134667 has a single Psalm InternalClass finding for NoopCommandIO accessed by a root-namespace test. Place the regression in the established Infocyph test namespace and qualify the global exception. Preserve all assertions and analyzer rules. No additional baseline coverage; 473/1,115, 642 remaining. Hosted verification pending.
+
+### FS40n — review application administration and native serving
+
+- Full contents reviewed: src/Command/System/ApplicationSystemCommand.php. CORE/OPS: retain explicit release capabilities, native Runwire selector and dry-run before build. Follow up optimize:clear approval contract, config show redaction and host-specific option validation parity. Cache clear failure remains propagated. One additional baseline file; total 474/1,115, 641 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
