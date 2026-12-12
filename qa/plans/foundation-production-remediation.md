@@ -3437,3 +3437,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS41b — Review path and fork configuration tests
 
 - Full contents reviewed: tests/Unit/CorePathSyntaxTest.php and tests/Unit/ForkConfigurationBoundaryTest.php. SEC/CONFIG/MEM: retain platform-neutral syntax distinct from trust, non-exportable object rejection, 65-level depth control and first process-bound identity only. Follow up native path wrapper cases with existing PathManager tests; no assertion weakening. 2 additional baseline files; total 486/1,115, 629 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS41c — Review native communication and messaging guard tests
+
+- Full contents reviewed: tests/Unit/GrpcHandlerMapTest.php and tests/Unit/OmnibusCodecConfigurationTest.php. COMPAT/TYPE: preserve normalized gRPC method collision rejection before service resolution in both direct and configured dispatchers, and ordered-list codec validation. These are construction-boundary controls, not wire delivery qualification. 2 additional baseline files; total 488/1,115, 627 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
