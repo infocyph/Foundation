@@ -3223,3 +3223,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS36a — review execution history and retention
 
 - Full contents reviewed: src/Operations/ExecutionHistory.php and src/Operations/Internal/ExecutionHistoryStorage.php. MEM/OBS: bounded recent ring and lazy per-file reader retained. One oversized line can exceed rotation size and fgets has no line bound; find accumulates all matching entries. Review explicit record-size policy and read-error visibility; rotation/append stat-cache freshness and lock scope need contention regression. 2 additional baseline files; total 413/1,115, 702 remaining. Review-only batch; no dependency or gate changes. Exact-head hosted acceptance pending.
+
+
+### FS36b — review maintenance and runtime coordination
+
+- Full contents reviewed: src/Operations/{MaintenanceManager,MaintenanceRuntimeState,RuntimeControl,RuntimeProcessRegistry}.php. OPS/DATA: retain atomic staged publication, cooperative control tokens, native cache coordination and bounded worker-local maintenance view. Follow-ups: malformed state map normalization may appear disabled; future heartbeat timestamps can appear fresh, registry reads materialize unbounded files; runtime-control lock lease is not a fencing token. Confirm deployment trust, typed persisted state and clock skew policy before changes. Operations source 6/6. 4 additional baseline files; total 417/1,115, 698 remaining. Review-only batch; no dependency or gate changes. Exact-head hosted acceptance pending.
