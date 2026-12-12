@@ -1027,3 +1027,21 @@ it('does not persist or reinitialize a browser session after a failed initial re
         $session->release();
     }
 });
+
+it('finalizes every owned browser session when scopes are left out of order', function (): void {
+    [, $manager, , , $container] = browserSessionStack();
+
+    browserSessionWithinScope($container, static function () use ($manager): void {
+        $outer = $manager->open(null);
+        $inner = $manager->open(null);
+        $manager->enter($outer);
+        $manager->enter($inner);
+        $outer->put('outer', true);
+        $inner->put('inner', true);
+
+        expect(fn() => $manager->leave($outer))->toThrow(LogicException::class, 'left out of order')
+            ->and(fn() => $outer->all())->toThrow(LogicException::class, 'finalized')
+            ->and(fn() => $inner->all())->toThrow(LogicException::class, 'finalized')
+            ->and(fn() => $manager->current())->toThrow(LogicException::class, 'No browser session');
+    });
+});
