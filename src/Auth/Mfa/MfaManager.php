@@ -21,6 +21,7 @@ use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class MfaManager
 {
@@ -412,18 +413,7 @@ final readonly class MfaManager
 
     private function challenge(mixed $payload): ?MfaChallenge
     {
-        if (!is_array($payload)) {
-            return null;
-        }
-
-        $normalized = [];
-        foreach ($payload as $key => $value) {
-            if (is_string($key)) {
-                $normalized[$key] = $value;
-            }
-        }
-
-        return MfaChallenge::fromArray($normalized);
+        return MfaChallenge::fromArray(ValueNormalizer::associativeArray($payload));
     }
 
     private function challengeAccepted(MfaChallenge $challenge, ?AuthSession $session): bool

@@ -131,12 +131,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
             $accounts->updateStatus($expected->accountId, AccountStatus::ACTIVE);
         }
 
-        return new MfaEnrollmentResult(
-            $completeRequiredEnrollment ? MfaStatus::ENROLLMENT_COMPLETED : MfaStatus::RECOVERY_CODES_REGENERATED,
-            $expected,
-            $codes,
-            $completeRequiredEnrollment ? 'mfa_enrollment_completed' : 'mfa_recovery_regenerated',
-        );
+        return MfaEnrollmentResult::recoveryGeneration($expected, $codes, $completeRequiredEnrollment);
     }
 
     #[\Override]

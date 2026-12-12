@@ -3028,3 +3028,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS22b — Harden passkey revision exhaustion and persisted nullable timestamps (implemented; hosted QA pending)
 
 - DATA-01, SEC-01: share successor validation across passkey stores; refuse revoked/negative/exhausted expected revisions, and make immutable credential updates fail explicitly at revision exhaustion. In-memory opaque lookup verifies exact identity. DBLayer maps nullable last-use/revocation timestamps using canonical unsigned decoding rather than coercion (invalid non-null values fail closed). Propagate explicit overflow contract through manager/HTTP. Add exhaustion regression. No counter monotonicity policy invented beyond native WebAuthn verification, no new classes/dependencies/gate changes. Baseline review count unchanged (250/1,115).
+
+### FS21za — Restore MFA completion analysis and shared normalization (implemented; hosted QA pending)
+
+- Exact e106cc8 sampled analysis job 150553847962 reported DBLayerMfaFactorStore::regenerateForAccount complexity 14/12 and MfaManager class complexity 83/80. Reuse existing ValueNormalizer::associativeArray for challenge payloads (empty/non-array still fails MfaChallenge::fromArray), eliminating the duplicate filtering loop. Share recovery-generation outcome construction in MfaEnrollmentResult across both stores; no change to result codes or transaction semantics. No gates or dependencies changed. Baseline review count unchanged (250/1,115). Exact-head acceptance pending.

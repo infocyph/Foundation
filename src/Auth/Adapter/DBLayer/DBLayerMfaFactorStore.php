@@ -180,12 +180,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
                 $this->completeRequiredAccount($transaction, $expected->accountId, $securityEpoch, $epoch);
             }
 
-            return new MfaEnrollmentResult(
-                $completeRequiredEnrollment ? MfaStatus::ENROLLMENT_COMPLETED : MfaStatus::RECOVERY_CODES_REGENERATED,
-                $expected,
-                $codes,
-                $completeRequiredEnrollment ? 'mfa_enrollment_completed' : 'mfa_recovery_regenerated',
-            );
+            return MfaEnrollmentResult::recoveryGeneration($expected, $codes, $completeRequiredEnrollment);
         });
 
         return $result instanceof MfaEnrollmentResult
