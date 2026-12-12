@@ -191,3 +191,21 @@ function oauth21AuditStub(string $class): object
 {
     return (new ReflectionClass($class))->newInstanceWithoutConstructor();
 }
+
+it('bounds OAuth audit metadata while retaining valid diagnostic list entries', function (): void {
+    $capture = new OAuthAuditCapture();
+    $oversized = str_repeat('é', 2048);
+    $capture->recorder()->record(AuthEventType::OAUTH_INVALID_REQUEST, metadata: [
+        'reason' => $oversized,
+        'scopes' => [null, '', $oversized, ...array_fill(0, 100, 'profile.read')],
+        'audiences' => [...array_fill(0, 256, null), 'outside-scan-budget'],
+        'client_secret' => 'credential-sentinel',
+    ]);
+
+    expect($capture->events)->toHaveCount(1);
+    $metadata = $capture->events[0]->metadata;
+    expect($metadata['reason'] ?? null)->toBe(str_repeat('é', 1024))
+        ->and($metadata['scopes'] ?? null)->toBe([str_repeat('é', 1024), ...array_fill(0, 63, 'profile.read')])
+        ->and($metadata['audiences'] ?? null)->toBe([])
+        ->and($metadata)->not->toHaveKey('client_secret');
+});

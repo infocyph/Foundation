@@ -19,6 +19,7 @@ final readonly class AuthEvent
         public ?string $deviceId,
         public string $correlationId,
         public int $occurredAt,
+        #[\SensitiveParameter]
         public array $metadata = [],
     ) {}
 }
