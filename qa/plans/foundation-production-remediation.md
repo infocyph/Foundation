@@ -2976,3 +2976,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21q — Reject factor activation for ineligible account owners (implemented; hosted QA pending)
 
 - SEC-01, DATA-01: reuse the enrollment account eligibility policy at activation before any factor lookup or revision mutation; permit explicit MFA_ENROLLMENT_REQUIRED accounts and refuse disabled/missing/other ineligible owners. Extend the enrollment eligibility regression with successful required-state activation and a disabled owner's existing factor that must remain unchanged. This is a manager preflight, not account-row locking or an account-epoch-bound verification/CAS transaction. Native enrollment proof side effects, activation races and atomic factor/recovery generation remain open. No dependencies/gates changed. Review count unchanged (250/1,115).
+
+### FS21r — Restore native TOTP enrollment fixture ownership (implemented; hosted QA pending)
+
+- Exact e125272 run 48946572894: 19 successes, six QA failures and nine skipped including dependent jobs. Sampled QA 150543868163 and 150543868179 show the same missing account in OtpIntegrationTest (1,342 other tests passed); one sampled lane additionally reached the existing 300-second duplicate-code timeout. Seed the actual active account before beginEnrollment, retaining all enrollment, confirmation and replay assertions. No production relaxation, gate changes or suppressions. Review count unchanged (250/1,115); exact-head acceptance pending.

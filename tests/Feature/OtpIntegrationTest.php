@@ -59,6 +59,7 @@ it('exposes the otp enrollment lifecycle through foundation', function (): void 
 
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-otp-1', 'ada@example.com'));
         $enrollment = $otp->beginEnrollment(
             accountId: 'acct-otp-1',
             label: 'ada@example.com',
