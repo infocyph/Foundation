@@ -79,15 +79,22 @@ final class ScheduledCommand
     }
 
     /**
-     * @param list<string> $arguments
+     * @param array<array-key,mixed> $arguments
      * @throws \InvalidArgumentException
      */
     public function arguments(array $arguments): self
     {
-        if (!array_is_list($arguments) || array_any($arguments, static fn(mixed $argument): bool => !is_string($argument) || $argument === '')) {
+        if (!array_is_list($arguments)) {
             throw new \InvalidArgumentException('Scheduled command arguments must be a list of non-empty strings.');
         }
-        $this->arguments = $arguments;
+        $validated = [];
+        foreach ($arguments as $argument) {
+            if (!is_string($argument) || $argument === '') {
+                throw new \InvalidArgumentException('Scheduled command arguments must be a list of non-empty strings.');
+            }
+            $validated[] = $argument;
+        }
+        $this->arguments = $validated;
 
         return $this;
     }
