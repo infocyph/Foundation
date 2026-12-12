@@ -3384,3 +3384,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40n — review application administration and native serving
 
 - Full contents reviewed: src/Command/System/ApplicationSystemCommand.php. CORE/OPS: retain explicit release capabilities, native Runwire selector and dry-run before build. Follow up optimize:clear approval contract, config show redaction and host-specific option validation parity. Cache clear failure remains propagated. One additional baseline file; total 474/1,115, 641 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40o — review native messaging administration
+
+- Full contents reviewed: src/Command/System/MessagingSystemCommand.php. CORE/DATA: retain native Omnibus failure manager, receiver inspection, bounded listing and explicit bulk-flush approval. Follow up configured-route and failure-reason diagnostic redaction, transport selection consistency and pruning time semantics. One additional baseline file; total 475/1,115, 640 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
