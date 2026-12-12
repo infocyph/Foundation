@@ -3413,3 +3413,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40t — review complete system command catalog
 
 - Full contents reviewed: src/Command/CommandCatalog.php. STRUCT/COMPAT: retain canonical command descriptors and native enum-derived options. Follow up module schema applicable-only option and metadata/handler parity. Correct earlier inventory reporting: actual command source is 31 files; seven were unreviewed at batch start, 24 previously reviewed. All 31 now have recorded full-content review. One additional baseline file; total 480/1,115, 635 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40ga — Handle preliminary CLI parsing failure
+
+- FLOW/REQUEST: the initial ParsedInput::fromArgv previously executed before the invalid-usage boundary. Catch its InvalidArgumentException and return INVALID_USAGE without application boot. Preserve injected IO; default noninteractive error IO is used when no valid input could be parsed. Add regression to the existing CLI integration suite for malformed global flag value. No additional baseline coverage; 480/1,115, 635 remaining. No dependencies/gate changes; hosted acceptance pending.

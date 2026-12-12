@@ -426,6 +426,10 @@ it('parses descriptor and global options and preserves machine-readable command 
         expect($dispatcher->run(['infbyte', 'cli:probe', 'target', '--bogus'], $unknown))->toBe(ExitCode::INVALID_USAGE)
             ->and(implode("\n", $unknown->errors))->toContain('Unknown option "--bogus"');
 
+        $malformed = new FoundationCliRuntimeIO();
+        expect($dispatcher->run(['infbyte', 'cli:probe', 'target', '--help=invalid'], $malformed))->toBe(ExitCode::INVALID_USAGE)
+            ->and(implode("\n", $malformed->errors))->toContain('Flag option "--help" does not accept a value');
+
         $excess = new FoundationCliRuntimeIO();
         expect($dispatcher->run(['infbyte', 'cli:probe', 'first', 'second'], $excess))->toBe(ExitCode::INVALID_USAGE)
             ->and(implode("\n", $excess->errors))->toContain('Too many command arguments');
