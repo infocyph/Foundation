@@ -3485,3 +3485,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS45b — Review durable release carryover fixtures
 
 - Full contents reviewed: tests/Fixtures/FoundationReleaseCarryover{Handler,Message,MessageCodec}.php. DATA/COMPAT: retain stable historical codec alias deliberately for persisted-message evidence, exact string decoding and explicit dead-letter failure. Do not rename a persisted identity merely because the fixture name references an older Omnibus release. 3 additional baseline files; total 510/1,115, 605 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS45c — Review managed pool delivery fixtures
+
+- Full contents reviewed: tests/Fixtures/ManagedPoolProbe{Codec,Handler,Message}.php. DATA/OPS: retain native codec type checking, recorded child PID, append-locked delivery journal and explicit stop signal on second message. Follow up complete byte-count verification in delivery journal and signal result handling; this fixture is not exactly-once proof. 3 additional baseline files; total 513/1,115, 602 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
