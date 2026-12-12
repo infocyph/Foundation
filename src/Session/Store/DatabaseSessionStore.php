@@ -49,25 +49,13 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
 
         $expiresAt = ValueNormalizer::unsignedInt($row['expires_at'] ?? null);
         $payload = $row['payload'] ?? null;
-        if ($expiresAt === null || !is_string($payload)) {
-            $this->delete($id);
-
-            return null;
-        }
-        if ($expiresAt <= $now) {
-            $this->delete($id);
-
+        if ($expiresAt === null || !is_string($payload) || $expiresAt <= $now) {
             return null;
         }
 
         $decoded = SessionPayload::fromJson($payload);
-        if ($decoded === null) {
-            $this->delete($id);
 
-            return null;
-        }
-
-        return $decoded->expiresAt === $expiresAt ? $decoded : null;
+        return $decoded !== null && $decoded->expiresAt === $expiresAt ? $decoded : null;
     }
 
     /**

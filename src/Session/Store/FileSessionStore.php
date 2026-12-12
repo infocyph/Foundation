@@ -23,6 +23,7 @@ final readonly class FileSessionStore implements SessionStoreInterface
             return;
         }
         $lock = $this->lock($path);
+
         try {
             $this->deletePath($path);
         } finally {
@@ -41,6 +42,7 @@ final readonly class FileSessionStore implements SessionStoreInterface
             return null;
         }
         $lock = $this->lock($path);
+
         try {
             return $this->loadPath($path, $now);
         } finally {

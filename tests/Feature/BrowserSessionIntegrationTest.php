@@ -451,6 +451,8 @@ it('creates and uses the portable DBLayer session schema on SQLite', function ()
             expect($store->load($mismatched, time()))->toBeNull();
             $store->delete($mismatched);
             $store->save(str_repeat('e', 64), new \Infocyph\Foundation\Session\SessionPayload([], [], time() - 1));
+            expect($store->load(str_repeat('e', 64), time()))->toBeNull()
+                ->and($connection->table('browser_sessions')->where('id', '=', str_repeat('e', 64))->first())->not->toBeNull();
             expect($store->prune(time(), 0))->toBe(0)
                 ->and($store->prune(time(), -1))->toBe(0)
                 ->and($store->prune(time(), 1))->toBe(1)
@@ -1093,4 +1095,13 @@ it('does not prune a file session while its cooperating mutation lock is held', 
         fclose($lock);
         browserSessionRemoveDirectory($directory);
     }
+});
+
+it('does not delete cache state based on an expired session read', function (): void {
+    $now = time();
+    $cache = $this->createMock(CacheInterface::class);
+    $cache->method('get')->willReturn(new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1)->toArray());
+    $cache->expects($this->never())->method('delete');
+
+    expect(new CacheSessionStore($cache)->load(str_repeat('a', 64), $now))->toBeNull();
 });

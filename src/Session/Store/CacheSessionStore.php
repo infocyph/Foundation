@@ -42,13 +42,7 @@ final readonly class CacheSessionStore implements SessionStoreInterface
         $value = $this->cache->get($this->key($id));
         $payload = is_array($value) ? SessionPayload::fromArray($value) : null;
 
-        if ($payload !== null && $payload->expiresAt <= $now) {
-            $this->delete($id);
-
-            return null;
-        }
-
-        return $payload;
+        return $payload !== null && $payload->expiresAt > $now ? $payload : null;
     }
 
     #[\Override]
