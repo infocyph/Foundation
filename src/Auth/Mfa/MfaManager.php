@@ -240,6 +240,10 @@ final readonly class MfaManager
         if (!$this->challengeAccepted($challenge, $session) || $this->lockouts->isLocked($challenge->accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
+        if ($this->activeChallengeFactor($challenge) === null) {
+            return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_factor_not_available', context: $context);
+        }
+
         $verification = $this->verifier->verify($challenge, $code);
 
         if (!$verification->verified) {
@@ -268,13 +272,17 @@ final readonly class MfaManager
         ) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
+        $factor = $this->activeChallengeFactor($consumed);
+        if ($factor === null || $verification->factorId !== $factor->id) {
+            return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_factor_not_available', context: $context);
+        }
         $this->markSatisfied($session);
 
         return new MfaChallengeResult(
             MfaStatus::VERIFIED,
             $challenge,
             $verification,
-            $challenge->factorId !== null ? $this->factors->findFactor($challenge->accountId, $challenge->factorId) : null,
+            $factor,
             'mfa_verified',
             $context,
             $challenge->accountId,
@@ -337,6 +345,17 @@ final readonly class MfaManager
         $current = $this->sessions->accept($session->id, $this->clock->now(), $this->accounts);
 
         return $current !== null && $current->matchesCredential($session) ? $session->securityEpoch : null;
+    }
+
+    private function activeChallengeFactor(MfaChallenge $challenge): ?MfaFactor
+    {
+        if ($challenge->factorId === null) {
+            return null;
+        }
+        $factor = $this->factors->findFactor($challenge->accountId, $challenge->factorId);
+
+        return $factor !== null && $factor->enabled && $factor->id === $challenge->factorId
+            && $factor->accountId === $challenge->accountId && $this->isPrimaryFactor($factor) ? $factor : null;
     }
 
     private function challenge(mixed $payload): ?MfaChallenge

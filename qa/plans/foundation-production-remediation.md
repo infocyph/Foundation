@@ -2912,3 +2912,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21b — Restore passwordless provider fixture return type (implemented; hosted QA pending)
 
 - Exact 7d46944 run 48942183951 at inspection: 16 mandatory jobs passed, three analysis failures, six QA running, five deferred. Sampled analysis 150529652690 reports one PHPStan return.unusedType on the deliberately mismatched provider fixture; use the narrower covariant non-null return type. No assertion, suppression, dependency or gate changes. Review credit unchanged (203/1,115). MFA review follows FS21c.
+
+### FS21c — Revalidate active MFA factor ownership at challenge acceptance (implemented; hosted QA pending)
+
+- SEC-01, DATA-01: require a current enabled primary factor matching exact account and factor identity before invoking the verifier, then recheck after one-time consumption and require the verifier's returned factor ID to match. This prevents a removed factor from satisfying a previously issued challenge through a verifier that only checks code. Native HOTP counter advancement remains supported; this is not an atomic cross-store factor-generation/account/challenge transaction. Existing challenge and lockout authority retained. Review credit pending complete regression and remaining files; 203/1,115. No dependency/gate changes.
