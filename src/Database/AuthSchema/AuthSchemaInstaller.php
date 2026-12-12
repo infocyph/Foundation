@@ -90,9 +90,9 @@ final readonly class AuthSchemaInstaller
         }
 
         $missingColumns = [];
-        $requiredColumns = $this->requiredColumns();
-        foreach ($requiredColumns as [$table, $column]) {
-            if ($schema->hasTable($table) && !$schema->hasColumn($table, $column)) {
+        $installedLookup = array_fill_keys($installed, true);
+        foreach ($this->requiredColumns() as [$table, $column]) {
+            if (isset($installedLookup[$table]) && !$schema->hasColumn($table, $column)) {
                 $missingColumns[] = $table . '.' . $column;
             }
         }
