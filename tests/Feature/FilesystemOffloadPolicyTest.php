@@ -98,6 +98,16 @@ it('preserves explicit X-Sendfile and X-Accel policy without Foundation body emi
         expect(fn() => $responses->xAccelRedirect($request, '   ', $relativePath, disk: 'uploads'))
             ->toThrow(InvalidArgumentException::class, 'internal path must be non-empty');
 
+        foreach (['X-Sendfile', 'x-sendfile', 'X-Accel-Redirect', 'x-accel-redirect'] as $header) {
+            expect(fn() => $responses->xSendfile(
+                $request,
+                $relativePath,
+                directory: $directory,
+                disk: 'uploads',
+                headers: [$header => '/unvalidated/path'],
+            ))->toThrow(InvalidArgumentException::class, 'File offload headers are owned by the response factory.');
+        }
+
         $etag = $sendfile->getHeaderLine('ETag');
         expect($etag)->not->toBe('');
 

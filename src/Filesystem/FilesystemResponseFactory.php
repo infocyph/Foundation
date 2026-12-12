@@ -370,6 +370,12 @@ final readonly class FilesystemResponseFactory
         array $headers,
         bool $inline,
     ): Response {
+        foreach (array_keys($headers) as $name) {
+            if (in_array(strtolower($name), ['x-sendfile', 'x-accel-redirect'], true)) {
+                throw new \InvalidArgumentException('File offload headers are owned by the response factory.');
+            }
+        }
+
         [, , $manifest, $shortCircuit] = $this->prepareInitialDownload(
             $request,
             $path,
