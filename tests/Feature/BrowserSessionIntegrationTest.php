@@ -1071,3 +1071,26 @@ it('rejects unrepresentable session expiry before mutating persisted or flash st
         }
     });
 });
+
+it('does not prune a file session while its cooperating mutation lock is held', function (): void {
+    $directory = sys_get_temp_dir() . '/foundation-session-prune-lock-' . bin2hex(random_bytes(5));
+    $id = str_repeat('d', 64);
+    $store = new FileSessionStore($directory);
+    $now = time();
+    $store->save($id, new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1));
+    $prefix = substr(hash('sha3-256', "foundation.session.file\0" . $id), 0, 2);
+    $lock = fopen($directory . '/.session-lock-' . $prefix, 'c');
+    \PHPUnit\Framework\Assert::assertIsResource($lock);
+
+    try {
+        expect(flock($lock, LOCK_EX | LOCK_NB))->toBeTrue()
+            ->and($store->prune($now))->toBe(0);
+        flock($lock, LOCK_UN);
+        $store->save($id, new \Infocyph\Foundation\Session\SessionPayload(['renewed' => true], [], $now + 60));
+        expect($store->prune($now))->toBe(0)
+            ->and($store->load($id, $now)?->data)->toBe(['renewed' => true]);
+    } finally {
+        fclose($lock);
+        browserSessionRemoveDirectory($directory);
+    }
+});
