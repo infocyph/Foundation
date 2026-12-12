@@ -3625,3 +3625,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Architecture/NativeInternalSymbolReachabilityTest.php` (input blob `fcbc129188f7cdaba0bddea69170c1e204b2c0cc`).
 - Reviewed `tests/Architecture/NativePrivateMethodUseTest.php` (input blob `1cf6fa4c6dff4a9af8c462da94f2c21c1eaef91a`).
 - STRUCT-03/07 / FLOW-02: preserve fail-closed file reads, trait-consumer exception and private magic method exception. Both checks use textual symbol counts, which are structural heuristics rather than proof of actual reachability; comments, substrings and same-name symbols can create false positives/negatives. Do not weaken or replace existing gates without a separately validated token-level control and parity evidence. Review-only. 2 additional baseline files; total 572/1,115, 543 remaining. Hosted verification pending. No dependency changes.
+
+### FS50c — Fail closed when digest architecture scan cannot read source
+
+- Reviewed `tests/Architecture/FoundationOwnedSha256BoundaryTest.php` (input blob `02ff25126de0bee904103e6f419d9267540c0c69`).
+- SEC-04/06 / FLOW-02: preserve protocol and authenticated-release boundary allowlist, existing direct hash() pattern and all scanned PHP files; unreadable files must throw instead of passing as nonmatches. This is a narrow gate-integrity correction, not an exhaustive cryptographic digest inventory or general algorithm certification. 1 additional baseline files; total 573/1,115, 542 remaining. Hosted verification pending. No dependency changes.
