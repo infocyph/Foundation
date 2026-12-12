@@ -587,11 +587,16 @@ final readonly class FoundationReleaseCompiler
         );
         foreach ($files as $file) {
             /** @var \SplFileInfo $file */
-            $file->isLink() || !$file->isDir()
+            $removed = $file->isLink() || !$file->isDir()
                 ? unlink($file->getPathname())
                 : rmdir($file->getPathname());
+            if (!$removed) {
+                throw new \RuntimeException('Unable to remove a Foundation release entry.');
+            }
         }
-        rmdir($directory);
+        if (!rmdir($directory)) {
+            throw new \RuntimeException('Unable to remove a Foundation release directory.');
+        }
     }
 
     /**

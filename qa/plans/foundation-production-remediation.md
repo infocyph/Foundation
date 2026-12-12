@@ -3521,3 +3521,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37e — Fail closed on corrupt active release during pruning
 
 - SEC/DATA: do not interpret arbitrary pointer/manifest failures as absence. A present invalid active pointer aborts pruning before mutation; test older active and newer generation both survive corrupt pointer. Exact incoming run 48997342150 passed all three analysis lanes at inspection. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS37f — Reject incomplete release directory removal
+
+- DATA/OPS: check every unlink/rmdir result and refuse successful prune/clear reporting on partial failure. Existing lease and symlink boundaries retained. Partial filesystem mutation cannot be rolled back; recovery after lease marker removal remains an explicit follow-up. Permission-failure injection is not yet verified. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
