@@ -35,6 +35,9 @@ it('issues score-relief cookies only for authenticated and currently trusted dev
     $devices->trust($device->id);
     expect($trust->issueCookie($context, $login, 100))->toBeNull()
         ->and($trust->issueCookie($context, $login, 100, 'unverified-device'))->toBeNull();
+    $sessions->create(new AuthSession('session', 'account', $device->id, 100, 100, 1000, securityEpoch: 2));
+    expect($trust->issueCookie($context, $login, 100, $device->id))->toBeNull();
+    $sessions->create($session->seenAt(101));
     $cookie = $trust->issueCookie($context, $login, 100, $device->id);
     \PHPUnit\Framework\Assert::assertInstanceOf(Cookie::class, $cookie);
     $header = (string) $cookie;
