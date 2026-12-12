@@ -18,11 +18,11 @@ use Infocyph\Foundation\Auth\Passkey\PasskeyCredentialCompareAndSwapStoreInterfa
  */
 final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAndSwapStoreInterface
 {
-    /** @var array<string, PasskeyCredential> */
-    private array $credentials = [];
-
     /** @var array<string, string> */
     private array $credentialIds = [];
+
+    /** @var array<string, PasskeyCredential> */
+    private array $credentials = [];
 
     public function __construct(
         private readonly ClockInterface $clock = new SystemClock(),

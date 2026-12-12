@@ -2960,3 +2960,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21n — Reject invalid enrollment before factor persistence (implemented; hosted QA pending)
 
 - SEC-01, DATA-01: reject empty account identity and counts above the native/fallback 100-code boundary before ID generation or primary-factor CAS. Preserve documented nonpositive count selection of the configured default. Regression proves oversized or empty-owner enrollment neither changes existing factor state nor invalidates an existing recovery code. This preflight does not guarantee atomic publication if the provider fails after factor CAS; multi-artifact enrollment ownership remains explicitly open. Intermediate exact a91dd2f run 48943796015 and 00e1705 run 48944366421 passed all three analysis lanes before concurrency cancellation; latest exact-head mandatory acceptance remains pending. Review count unchanged (249/1,115). No dependency/gate changes.
+
+### FS21o — Restore passkey property ordering gate (implemented; hosted QA pending)
+
+- Exact 954df49 run 48944873231: 19 successful mandatory jobs, six QA failures, six deferred before dependent release jobs. Sampled QA job 150538352571 reports one Pint ordered_class_elements finding in InMemoryPasskeyCredentialStore; PHPCS and all three analysis lanes passed. Reorder the two private properties alphabetically; no behavioral change, no gate or dependency changes. Review count unchanged (249/1,115). Exact-head hosted acceptance pending.
