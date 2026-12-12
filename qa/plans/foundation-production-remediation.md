@@ -3288,3 +3288,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39g — review module catalog validation boundaries
 
 - Full contents reviewed: src/Module/Internal/ModuleArchitectureValidator.php, src/Module/Internal/ModuleCatalogValidator.php. CONFIG/STRUCT: retain static inventory and offline acyclicity/ownership validation; both catalogs have distinct current contracts. Verify explicit schema/config ownership, package role and alias policy against actual internal consumers before removing overlap. No new abstractions. 2 additional baseline files; total 439/1,115, 676 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS39h — review module introspection and schema integration
+
+- Full contents reviewed: src/Module/ModuleManager.php, src/Module/ModuleSchemaManager.php. DATA/CORE: retain native schema installers, status reporting and non-destructive provisioning. Messaging applicability casts config to bool whereas feature executor requires true; verify canonical validated config and CLI scope before changing. Unknown schema status currently reports not-applicable, and diagnostic exception messages require provenance review. 2 additional baseline files; total 441/1,115, 674 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
