@@ -133,3 +133,32 @@ it('refuses secret rotation and installation through a linked environment file',
         rmdir($root);
     }
 });
+
+it('uses native environment semantics when inspecting and replacing the token secret', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-secret-parser-' . bin2hex(random_bytes(8));
+    mkdir($root, 0700);
+    $path = $root . '/.env';
+    $original = "APP_ENV=testing\r\n  export AUTH_TOKEN_SECRET='existing' # retained secret\r\nOTHER=unchanged\r\n";
+    file_put_contents($path, $original);
+
+    try {
+        $app = Foundation::cli(['app' => ['base_path' => $root, 'load_env' => false], '_config_cache' => false]);
+        $manager = new EnvironmentSecretManager($app, new ConfigCacheManager($app));
+        $manager->install();
+        expect(file_get_contents($path))->toBe($original)
+            ->and(fn() => $manager->generate())->toThrow(RuntimeException::class, 'already exists');
+
+        $manager->generate(force: true);
+        $parsed = \Infocyph\ArrayKit\Config\EnvParser::parseFileRaw($path);
+        expect($parsed['AUTH_TOKEN_SECRET'] ?? null)->toMatch('/^[a-f0-9]{64}$/D')
+            ->and($parsed['OTHER'] ?? null)->toBe('unchanged');
+
+        $ambiguous = "AUTH_TOKEN_SECRET=one\nexport AUTH_TOKEN_SECRET=two\n";
+        file_put_contents($path, $ambiguous);
+        expect(fn() => $manager->generate(force: true))->toThrow(RuntimeException::class, 'declared only once')
+            ->and(file_get_contents($path))->toBe($ambiguous);
+    } finally {
+        unlink($path);
+        rmdir($root);
+    }
+});

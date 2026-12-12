@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Security;
 
+use Infocyph\ArrayKit\Config\EnvParser;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Config\ConfigCacheManager;
 
@@ -20,6 +21,7 @@ final readonly class EnvironmentSecretManager
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \RuntimeException
+     * @throws \UnexpectedValueException
      */
     public function generate(bool $force = false): string
     {
@@ -42,6 +44,7 @@ final readonly class EnvironmentSecretManager
 
     /**
      * @throws \RuntimeException
+     * @throws \UnexpectedValueException
      */
     public function install(): string
     {
@@ -83,20 +86,22 @@ final readonly class EnvironmentSecretManager
 
     /**
      * @throws \RuntimeException
+     * @throws \UnexpectedValueException
      */
     private function withGeneratedSecret(string $contents, bool $force, bool $preserveExisting): ?string
     {
-        $pattern = '/^' . self::VARIABLE . '=(.*)$/m';
-        $occurrences = preg_match_all($pattern, $contents, $matches);
+        $parsed = EnvParser::parseRaw($contents);
+        $pattern = '/(?:^|(?<=[\r\n]))[ \t]*(?:export[ \t]+)?' . self::VARIABLE . '(?:=[^\r\n]*)?(?=[\r\n]|$)/';
+        $occurrences = preg_match_all($pattern, $contents);
         if ($occurrences === false) {
             throw new \RuntimeException('Unable to inspect the authentication token secret.');
         }
-        if ($occurrences > 1) {
+        $exists = array_key_exists(self::VARIABLE, $parsed);
+        if ($occurrences > 1 || $exists !== ($occurrences === 1)) {
             throw new \RuntimeException(self::VARIABLE . ' must be declared only once in .env.');
         }
 
-        $exists = $occurrences === 1;
-        $current = $exists ? trim($matches[1][0], " \t\r\n\"'") : '';
+        $current = $parsed[self::VARIABLE] ?? '';
         if ($current !== '' && $preserveExisting) {
             return null;
         }
@@ -106,16 +111,19 @@ final readonly class EnvironmentSecretManager
 
         $secret = bin2hex(random_bytes(32));
         $line = self::VARIABLE . '=' . $secret;
-        if ($exists) {
-            $updated = preg_replace($pattern, $line, $contents, 1, $replacements);
-            if (!is_string($updated) || $replacements !== 1) {
-                throw new \RuntimeException('Unable to replace the authentication token secret.');
-            }
-
-            return $updated;
+        $updated = $exists
+            ? preg_replace($pattern, $line, $contents, 1)
+            : rtrim($contents, "\r\n") . PHP_EOL . $line . PHP_EOL;
+        if (!is_string($updated)) {
+            throw new \RuntimeException('Unable to replace the authentication token secret.');
         }
 
-        return rtrim($contents, "\r\n") . PHP_EOL . $line . PHP_EOL;
+        $parsed[self::VARIABLE] = $secret;
+        if (EnvParser::parseRaw($updated) !== $parsed) {
+            throw new \RuntimeException('Secret rotation would change unrelated environment declarations.');
+        }
+
+        return $updated;
     }
 
     /**
