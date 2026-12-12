@@ -1104,3 +1104,22 @@ it('does not activate a revised MFA factor using a stale enrollment snapshot', f
             ->and($mfa->activateFactor($account->id(), $factor->id, expectedRevision: $updated->revision)->successful())->toBeTrue();
     });
 });
+
+it('rejects invalid MFA enrollment arguments before changing factor or recovery state', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('mfa-preflight@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $mfa = $services->mfa();
+        $store = $app->make(\Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface::class);
+        $enrolled = $mfa->enrollFactor($account->id(), MfaFactorType::TOTP, 'Primary', enabled: true, recoveryCodeCount: 1);
+        expect($enrolled->successful())->toBeTrue()
+            ->and($enrolled->recoveryCodes)->toHaveCount(1);
+        $before = $store->findForAccount($account->id());
+        expect(fn() => $mfa->enrollFactor($account->id(), MfaFactorType::TOTP, 'Oversized', recoveryCodeCount: 101))->toThrow(\InvalidArgumentException::class)
+            ->and(fn() => $mfa->enrollFactor('', MfaFactorType::TOTP, 'No owner'))->toThrow(\InvalidArgumentException::class)
+            ->and($store->findForAccount($account->id()))->toEqual($before)
+            ->and($mfa->verifyRecoveryCode($account->id(), $enrolled->recoveryCodes[0])->successful())->toBeTrue();
+    });
+});

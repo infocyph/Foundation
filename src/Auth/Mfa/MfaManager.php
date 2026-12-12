@@ -87,6 +87,10 @@ final readonly class MfaManager
         bool $enabled = false,
         int $recoveryCodeCount = 0,
     ): MfaEnrollmentResult {
+        if ($accountId === '' || $recoveryCodeCount > 100) {
+            throw new \InvalidArgumentException('Invalid MFA account identity or recovery code count.');
+        }
+
         $securityEpoch = $this->currentEpoch($accountId) ?? 0;
         $resolvedType = $type instanceof MfaFactorType ? $type->value : $type;
         $safeContext = $this->safeEnrollmentContext($metadata);
