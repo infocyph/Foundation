@@ -752,11 +752,11 @@ it('matches exact and colon-delimited wildcard abilities without widening other 
 it('does not replace a newer in-memory account credential from a stale password snapshot', function (): void {
     $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
     $accounts->save(new Account('owner', 'owner@example.test', passwordHash: 'original'));
-    expect($accounts->compareAndSwapPasswordHash('OWNER', 'original', 'wrong'))->toBeFalse()
-        ->and($accounts->compareAndSwapPasswordHash('owner', 'original', 'changed'))->toBeTrue()
-        ->and($accounts->compareAndSwapPasswordHash('owner', 'original', 'stale'))->toBeFalse();
+    expect($accounts->compareAndSwapPasswordHash('OWNER', 'original', 'wrong', 1))->toBeFalse()
+        ->and($accounts->compareAndSwapPasswordHash('owner', 'original', 'changed', 1))->toBeTrue()
+        ->and($accounts->compareAndSwapPasswordHash('owner', 'original', 'stale', 1))->toBeFalse();
     $accounts->updatePasswordHash('owner', 'reset');
-    expect($accounts->compareAndSwapPasswordHash('owner', 'changed', 'rehash'))->toBeFalse()
+    expect($accounts->compareAndSwapPasswordHash('owner', 'changed', 'rehash', 2))->toBeFalse()
         ->and($accounts->findById('owner')?->passwordHash())->toBe('reset');
 });
 

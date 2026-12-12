@@ -401,3 +401,16 @@ it('rejects noncanonical persisted account and session security epochs', functio
     expect($sessions->find('bound')?->securityEpoch)->toBe(0)
         ->and($sessions->accept('bound', $now, $accounts))->toBeNull();
 });
+
+it('rejects password changes after account eligibility or credential epoch changes', function (string $backend): void {
+    [, $accounts] = atomicAuthSessionOwners($backend);
+    $accounts->updatePasswordHash('owner', 'original');
+    $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::DISABLED);
+    expect($accounts->compareAndSwapPasswordHash('owner', 'original', 'changed', 3))->toBeFalse();
+    $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::ACTIVE);
+    expect($accounts->compareAndSwapPasswordHash('owner', 'original', 'changed', 2))->toBeFalse()
+        ->and($accounts->compareAndSwapPasswordHash('owner', 'original', 'changed', 4))->toBeTrue()
+        ->and($accounts->findById('owner')?->securityEpoch())->toBe(5);
+    $accounts->updateStatus('owner', \Infocyph\Foundation\Auth\Account\AccountStatus::PASSWORD_CHANGE_REQUIRED);
+    expect($accounts->compareAndSwapPasswordHash('owner', 'changed', 'new', 6))->toBeTrue();
+})->with(['memory', 'sqlite']);

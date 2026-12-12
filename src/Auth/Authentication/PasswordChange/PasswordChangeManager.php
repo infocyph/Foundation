@@ -45,7 +45,7 @@ final readonly class PasswordChangeManager
         $account = $this->accounts->findById($accountId);
 
         $passwordHash = $account?->passwordHash();
-        if ($passwordHash === null) {
+        if ($account === null || $passwordHash === null) {
             return new PasswordChangeResult(PasswordChangeStatus::ACCOUNT_NOT_FOUND, 'account_not_found', $context);
         }
 
@@ -55,7 +55,7 @@ final readonly class PasswordChangeManager
             return new PasswordChangeResult(PasswordChangeStatus::INVALID_CREDENTIALS, 'invalid_credentials', $context);
         }
 
-        if (!$this->accountStore->compareAndSwapPasswordHash($accountId, $passwordHash, $newPasswordHash)) {
+        if (!$this->accountStore->compareAndSwapPasswordHash($accountId, $passwordHash, $newPasswordHash, $account->securityEpoch())) {
             return new PasswordChangeResult(PasswordChangeStatus::INVALID_CREDENTIALS, 'invalid_credentials', $context);
         }
 

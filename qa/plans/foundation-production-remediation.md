@@ -2892,3 +2892,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS20c — Restore regression fixture contracts (implemented; hosted acceptance pending)
 
 - Exact 6030273 run 48941388471: 16 mandatory passes, three analysis failures, six QA still running at inspection, five deferred. Job 150527131934 identifies one PHPStan and two Psalm findings: missing clock in the password-reset store fixture and missing Override attribute on JsonSerializable. Inject the existing deterministic clock and add the attribute. No assertions, dependencies, suppressions or gates changed. No additional review credit (190/1,115). Password change CAS follows in FS20d.
+
+### FS20d — Bind password-change CAS to authoritative epoch and status (implemented; hosted QA pending)
+
+- SEC-01, DATA-01: make expected security epoch a required CAS argument and validate it inside the owning DBLayer transaction/in-memory mutation. Permit ordinary password change only for ACTIVE and PASSWORD_CHANGE_REQUIRED; other states use their explicit recovery/administration policy. Manager passes the verified snapshot epoch; existing exact hash and identity comparison remains. Update known direct caller fixtures and cover disable/re-enable races in memory/SQLite, preserving forced-password-change eligibility. This intentionally changes the account-store interface; remaining external implementations must migrate. No dependency/gate changes. Existing files re-reviewed; 190/1,115.

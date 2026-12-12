@@ -52,11 +52,13 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
 
     /** @throws \OverflowException */
     #[\Override]
-    public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash): bool
+    public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash, int $expectedEpoch): bool
     {
         $account = $this->accounts[$accountId] ?? null;
         $stored = $account?->passwordHash();
-        if (!$account instanceof Account || $stored === null || !hash_equals($stored, $expectedHash)) {
+        if (!$account instanceof Account || $stored === null || !hash_equals($stored, $expectedHash)
+            || $expectedEpoch < 1 || $account->securityEpoch() !== $expectedEpoch || !$account->status()->allowsPasswordChange()
+        ) {
             return false;
         }
 

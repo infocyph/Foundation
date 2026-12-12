@@ -553,13 +553,13 @@ it('commits one persisted auth transition across independent competing processes
             ->and($accounts->findById('login-cas')?->securityEpoch())->toBe(5);
 
         $accounts->save(new Account('password-cas', 'password-cas@example.test', passwordHash: 'before'));
-        expect($accounts->compareAndSwapPasswordHash('PASSWORD-CAS', 'before', 'wrong'))->toBeFalse()
-            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'before'))->toBeTrue()
-            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'changed'))->toBeTrue()
-            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'stale'))->toBeFalse()
+        expect($accounts->compareAndSwapPasswordHash('PASSWORD-CAS', 'before', 'wrong', 1))->toBeFalse()
+            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'before', 1))->toBeTrue()
+            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'changed', 2))->toBeTrue()
+            ->and($accounts->compareAndSwapPasswordHash('password-cas', 'before', 'stale', 1))->toBeFalse()
             ->and($accounts->findById('password-cas')?->passwordHash())->toBe('changed');
         $accounts->updatePasswordHash('password-cas', 'reset');
-        expect($accounts->compareAndSwapPasswordHash('password-cas', 'changed', 'rehash'))->toBeFalse()
+        expect($accounts->compareAndSwapPasswordHash('password-cas', 'changed', 'rehash', 3))->toBeFalse()
             ->and($accounts->findById('password-cas')?->passwordHash())->toBe('reset');
 
         $accounts->save(new Account('email-cas-direct', 'direct-cas@example.test', AccountStatus::PENDING_VERIFICATION));

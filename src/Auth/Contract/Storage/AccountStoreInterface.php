@@ -17,8 +17,8 @@ interface AccountStoreInterface
      */
     public function commitLogin(AccountInterface $expected, AuthSession $session, SessionStoreInterface $sessions, LockoutStoreInterface $locks, ?string $rehash = null): bool;
 
-    /** Replace a password only if the previously verified credential is still authoritative. */
-    public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash): bool;
+    /** Replace a password only if the previously verified credential and security epoch are still authoritative. */
+    public function compareAndSwapPasswordHash(string $accountId, string $expectedHash, string $passwordHash, int $expectedEpoch): bool;
 
     /** Create a new account without overwriting an existing ID or identifier. */
     public function createIfAbsent(AccountInterface $account): bool;
