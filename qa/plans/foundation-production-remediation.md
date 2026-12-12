@@ -2799,3 +2799,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS15 — Native environment secret inspection (implemented; hosted QA pending)
 
 - SEC-01, TYPE-01, CORE-01: inspect existing and proposed environment declarations with public ArrayKit EnvParser::parseRaw; recognize exported/indented declarations and CR/LF boundaries, reject ambiguous physical declaration candidates and any mutation that changes unrelated parsed values. Preserve install/no-force semantics and staged permissions. Multiline declarations that cannot safely be replaced are refused; no general editable dotenv AST or concurrent rotation/cache invalidation claim. Regression covers exported declarations, CRLF, forced rotation, unrelated values and duplicate rejection. No dependency or gate changes. Existing files re-reviewed, no new baseline file credit: 114/1,115; 1,001 remaining.
+
+### FS15a — Mandatory QA formatting correction
+
+- Exact 0868268 run 48936307859 completed with 6 QA failures and 5 deferred jobs; sampled PHP 8.5 lowest job 150510507683 reports a single Pint finding in ExceptionReporter. Restore the blank line before the signature-admission return; no semantic, dependency or gate change. Exact new-head acceptance remains pending. No additional file-review credit.

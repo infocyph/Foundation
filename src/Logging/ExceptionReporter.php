@@ -108,6 +108,7 @@ final class ExceptionReporter
         $file = $exception instanceof \Throwable ? $exception->getFile() : '';
         $line = $exception instanceof \Throwable ? $exception->getLine() : 0;
         $signature = $class . ':' . $file . ':' . $line . ':' . $status;
+
         return $this->admitSignature($signature, time());
     }
 }
