@@ -3343,3 +3343,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40i — review terminal IO and prompt behavior
 
 - Full contents reviewed: src/Command/TerminalIO.php. REQUEST/OBS: structured JSON, noninteractive EOF failure, quiet/silent semantics and Unicode display widths retained. Duplicate table headers collapse keys in JSON mode; verify supported table contract. Password prompt currently restores echo rather than exact prior terminal settings; inspect native terminal ownership and failure handling before changing. 1 additional baseline files; total 462/1,115, 653 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40j — review shell completion metadata
+
+- Full contents reviewed: src/Command/CompletionGenerator.php. COMPAT/STRUCT: bash and zsh option maps include aliases; fish command list only canonical names. Global options differ from preflight and parser. Verify shell-specific escaping and parity using fixtures rather than introducing a new parser or generator. 1 additional baseline files; total 463/1,115, 652 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
