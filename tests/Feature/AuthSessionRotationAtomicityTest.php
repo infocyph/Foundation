@@ -474,3 +474,20 @@ it('rejects malformed persisted MFA revision without replacing or removing the f
     expect($store->findFactor('owner', 'factor'))->toEqual($factor)
         ->and($store->compareAndSwap($factor, $factor->activated()))->toBeTrue();
 });
+
+it('retains exact indexed passkey identity ownership after revocation', function (): void {
+    $store = new \Infocyph\Foundation\Auth\Support\InMemoryPasskeyCredentialStore();
+    $first = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('internal', 'owner', '123', null, 'key', 0, [], 100);
+    $second = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('other', 'owner', '0123', null, 'key', 0, [], 100);
+    $duplicate = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('duplicate', 'other', '123', null, 'key', 0, [], 100);
+    expect($store->compareAndSwap(null, $first))->toBeTrue();
+    $store->save($second);
+    expect($store->findByCredentialId('123'))->toBe($first)
+        ->and($store->findByCredentialId('0123'))->toBe($second)
+        ->and($store->compareAndSwap(null, $duplicate))->toBeFalse();
+    $store->revoke('123');
+    expect($store->findByCredentialId('123'))->toBeNull()
+        ->and($store->compareAndSwap(null, $duplicate))->toBeFalse()
+        ->and(fn() => $store->save($duplicate))->toThrow(\LogicException::class)
+        ->and($store->findByCredentialId('0123'))->toBe($second);
+});

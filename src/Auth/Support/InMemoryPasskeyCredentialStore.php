@@ -21,6 +21,9 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
     /** @var array<string, PasskeyCredential> */
     private array $credentials = [];
 
+    /** @var array<string, string> */
+    private array $credentialIds = [];
+
     public function __construct(
         private readonly ClockInterface $clock = new SystemClock(),
     ) {}
@@ -36,6 +39,7 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
             }
 
             $this->credentials[$updated->id] = $updated;
+            $this->credentialIds[$updated->credentialId] = $updated->id;
 
             return true;
         }
@@ -76,13 +80,10 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
     #[\Override]
     public function findByCredentialId(string $credentialId): ?PasskeyCredential
     {
-        foreach ($this->credentials as $credential) {
-            if ($credential->credentialId === $credentialId && !$credential->isRevoked()) {
-                return $credential;
-            }
-        }
+        $id = $this->credentialIds[$credentialId] ?? null;
+        $credential = $id === null ? null : ($this->credentials[$id] ?? null);
 
-        return null;
+        return $credential !== null && !$credential->isRevoked() ? $credential : null;
     }
 
     #[\Override]
@@ -113,6 +114,7 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         }
 
         $this->credentials[$credential->id] = $credential;
+        $this->credentialIds[$credential->credentialId] = $credential->id;
     }
 
     /**
@@ -133,6 +135,6 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
 
     private function hasCredentialId(string $credentialId): bool
     {
-        return array_any($this->credentials, static fn(PasskeyCredential $credential): bool => $credential->credentialId === $credentialId);
+        return isset($this->credentialIds[$credentialId]);
     }
 }
