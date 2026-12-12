@@ -831,6 +831,7 @@ it('releases CacheLayer session locks when request handling fails', function ():
             }) implements \JsonSerializable {
                 public function __construct(private Closure $loseLock) {}
 
+                #[\Override]
                 public function jsonSerialize(): int
                 {
                     ($this->loseLock)();
