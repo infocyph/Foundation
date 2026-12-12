@@ -97,8 +97,6 @@ final class BrowserSession
             }
         }
 
-        $this->assertLockOwned();
-
         $id = $this->id ?? self::generateId();
         $payload = new SessionPayload(
             $this->data,
@@ -112,7 +110,9 @@ final class BrowserSession
             ));
         }
 
-        ($this->store)()->save($id, $payload);
+        $store = ($this->store)();
+        $this->assertLockOwned();
+        $store->save($id, $payload);
 
         return new SessionCommit(true, $id);
     }

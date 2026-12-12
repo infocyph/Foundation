@@ -820,6 +820,27 @@ it('releases CacheLayer session locks when request handling fails', function ():
             }
         });
     }
+
+    $locks->owned = true;
+    expect(fn() => $run(
+        Request::fake(headers: ['Host' => 'example.test'], uri: 'https://example.test/serialization-lock')
+            ->withCookieParams(['infbyte_session' => $id]),
+        static function (Request $request) use ($locks): Response {
+            BrowserSession::fromRequest($request)->put('value', new class(static function () use ($locks): void { $locks->owned = false; }) implements \JsonSerializable {
+                public function __construct(private Closure $loseLock) {}
+
+                public function jsonSerialize(): int
+                {
+                    ($this->loseLock)();
+
+                    return 2;
+                }
+            });
+
+            return Response::json([]);
+        },
+    ))->toThrow(RuntimeException::class, 'lock lease was lost')
+        ->and($store->load($id, time())?->data)->toBe(['value' => 1]);
 });
 
 it('isolates active sessions between concurrent fibers', function (): void {
