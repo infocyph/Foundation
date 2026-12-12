@@ -3200,3 +3200,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS31e — Require ordered schedule argument lists
 
 - TYPE/CONFIG/SEC: enforce list shape before retaining command arguments, rejecting associative keys rather than allowing them to become named unpacking arguments in processCommand. Manifest loader also rejects non-list input instead of silently normalizing it; omitted arguments remain empty. Preserve positional string order and empty-argument-list support. Regression covers direct and manifest rejection and valid lists. Source and test previously counted; total 393/1,115. No dependency/gate changes; hosted acceptance pending. Existing invalid-manifest fallback policy is unchanged.
+
+### FS33a — review notification contracts and dispatch
+
+- Full contents reviewed: src/Notifications/{Notification,NotificationRecipient,NotificationChannel,NotificationChannelRegistry,NotificationDispatcher,NotificationTemplateRegistry}.php. CORE/STRUCT: retain public notification and recipient contracts, lazy channel lookup and auth template registry. TYPE/SEC: dispatcher trims channel keys without runtime type validation; numeric keys and normalized aliases can fail after earlier delivery; review preflight validation versus partial delivery contract. Template override fallback and auth token interpolation must be traced at rendering boundary, not changed speculatively. Six additional baseline files; total 399/1,115, 716 remaining. Review-only batch; no source, dependency or gate changes. Exact-head hosted acceptance pending.
