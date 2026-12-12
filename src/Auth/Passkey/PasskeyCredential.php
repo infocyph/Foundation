@@ -26,6 +26,14 @@ final readonly class PasskeyCredential
         public int $revision = 0,
     ) {}
 
+    public function hasValidState(): bool
+    {
+        return $this->id !== '' && $this->accountId !== '' && $this->credentialId !== ''
+            && $this->signCount >= 0 && $this->revision >= 0 && $this->createdAt >= 0
+            && ($this->lastUsedAt === null || $this->lastUsedAt >= 0)
+            && ($this->revokedAt === null || $this->revokedAt >= 0);
+    }
+
     public function isRevoked(): bool
     {
         return $this->revokedAt !== null;
@@ -33,7 +41,7 @@ final readonly class PasskeyCredential
 
     public function isSuccessorOf(self $expected): bool
     {
-        return !$expected->isRevoked() && $this->matchesIdentity($expected)
+        return $this->hasValidState() && !$expected->isRevoked() && $this->matchesIdentity($expected)
             && $expected->revision >= 0 && $expected->revision < PHP_INT_MAX
             && $this->revision === $expected->revision + 1;
     }

@@ -123,6 +123,9 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     #[\Override]
     public function save(PasskeyCredential $credential): void
     {
+        if (!$credential->hasValidState()) {
+            throw new \LogicException('Invalid passkey credential state.');
+        }
         $this->insertRecord('passkeyCredentials', $this->record($credential));
     }
 
@@ -198,7 +201,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     private function swapLocked(Connection $connection, ?PasskeyCredential $expected, PasskeyCredential $updated): bool
     {
         if ($expected === null) {
-            if ($updated->revision !== 0) {
+            if (!$updated->hasValidState() || $updated->revision !== 0) {
                 return false;
             }
 

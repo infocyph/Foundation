@@ -1206,3 +1206,15 @@ it('rejects exhausted passkey revisions without wrapping or mutating the stored 
         ->and(fn() => $store->revoke($credential->credentialId))->toThrow(OverflowException::class)
         ->and($store->findByCredentialId($credential->credentialId))->toBe($credential);
 });
+
+it('refuses malformed passkey state at the in-memory persistence boundary', function (): void {
+    $store = new \Infocyph\Foundation\Auth\Support\InMemoryPasskeyCredentialStore();
+    $credential = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('valid', 'owner', 'opaque-valid', null, '', 0, [], 100);
+    $invalid = new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('invalid', 'owner', 'opaque-invalid', null, '', -1, [], 100);
+    expect($store->compareAndSwap(null, $invalid))->toBeFalse()
+        ->and(fn() => $store->save($invalid))->toThrow(LogicException::class)
+        ->and($store->compareAndSwap(null, $credential))->toBeTrue()
+        ->and($store->compareAndSwap($credential, $credential->used(-1, 101)))->toBeFalse()
+        ->and($store->compareAndSwap($credential, $credential->used(1, -1)))->toBeFalse()
+        ->and($store->findByCredentialId('opaque-valid'))->toBe($credential);
+});

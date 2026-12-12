@@ -37,7 +37,7 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
         }
 
         $credential = $this->credentials->findByCredentialId($result->credentialId);
-        if ($credential === null || $credential->isRevoked()) {
+        if ($credential === null || $credential->credentialId !== $result->credentialId || $credential->isRevoked()) {
             return new PasskeyVerificationResult(false, reason: 'passkey_credential_not_found');
         }
 
@@ -52,6 +52,9 @@ final class InMemoryPasskeyService implements PasskeyServiceInterface
             return new PasskeyVerificationResult(false, reason: 'passkey_account_ineligible');
         }
 
+        if ($credential->signCount < 0 || $credential->signCount === PHP_INT_MAX) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_counter_invalid');
+        }
         $record = $credential->credentialRecordJson ?? $this->memoryRecord($credential->credentialId);
 
         return new PasskeyVerificationResult(

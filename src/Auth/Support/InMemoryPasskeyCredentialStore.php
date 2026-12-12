@@ -34,7 +34,7 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
         $current = $this->credentials[$updated->id] ?? null;
 
         if ($expected === null) {
-            if ($updated->revision !== 0 || $current !== null || $this->hasCredentialId($updated->credentialId)) {
+            if (!$updated->hasValidState() || $updated->revision !== 0 || $current !== null || $this->hasCredentialId($updated->credentialId)) {
                 return false;
             }
 
@@ -108,6 +108,9 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
     #[\Override]
     public function save(PasskeyCredential $credential): void
     {
+        if (!$credential->hasValidState()) {
+            throw new \LogicException('Invalid passkey credential state.');
+        }
         if (isset($this->credentials[$credential->id]) || $this->hasCredentialId($credential->credentialId)) {
             throw new \LogicException('Duplicate passkey credential identity.');
         }
