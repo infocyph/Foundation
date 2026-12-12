@@ -3403,3 +3403,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40r — review OAuth administration output contracts
 
 - Full contents reviewed: src/Command/System/OAuthSystemCommand.php. SEC/OBS: retain explicit revoke approval, bounded listing and native authorization result. Follow up human-readable confidential registration/rotation output (emit with message omits returned secret) and quiet-mode mutation behavior; no secret logging or disclosure changes in this review batch. One additional baseline file; total 478/1,115, 637 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40s — review command supervisor ownership
+
+- Full contents reviewed: src/Command/CommandExecutionCoordinator.php. OPS/FLOW: retain native process lifecycle and primary exception preservation. Follow up heartbeat minimum versus short leases, finite interval conversion, inherited execution context and release return-value semantics. No changes to native process policy. One additional baseline file; total 479/1,115, 636 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
