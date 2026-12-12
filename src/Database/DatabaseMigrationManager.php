@@ -80,7 +80,7 @@ final readonly class DatabaseMigrationManager
     private function definitions(string $key): array
     {
         $configured = $this->config->get($key, []);
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new \InvalidArgumentException($key . ' must be an explicit class list.');
         }
 
