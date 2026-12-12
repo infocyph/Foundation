@@ -3497,3 +3497,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS46a — Review native read and maintenance benchmark fixtures
 
 - Full contents reviewed: benchmarks/Phase9NativeReadHandler.php, benchmarks/Support/{FoundationMaintenanceBenchmarkAdapter,FoundationMaintenanceBenchmarkHandler}.php. PERF/DATA: retain actual native SQLite query, cache lookup, password verification and exact successful-response validation. Maintenance adapter measures lazy request materialization with synthetic host capabilities; no production throughput or authentication-transaction claim. Native read fixture intentionally includes connection construction and disconnect. 3 additional baseline files; total 522/1,115, 593 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS46b — Review Omnibus and DI benchmark support
+
+- Full contents reviewed: benchmarks/Support/{OmnibusBenchmarkCodec,OmnibusBenchmarkMessage,OmnibusStopLifecycle,Phase9DiLeaf,Phase9DiNode,Phase9DiProvider,Phase9DiScopedProbe}.php. PERF/CORE: preserve native codec/worker lifecycle and controlled singleton/transient/scoped InterMix graph; synthetic graph is not a representative application. Follow up missing-field default in benchmark-only codec if malformed fixture behavior can affect successful-workload counts. 7 additional baseline files; total 529/1,115, 586 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
