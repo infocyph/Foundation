@@ -101,7 +101,8 @@ final readonly class OtpChallengeFactorService
     public function verifyAotpResponse(
         MfaFactor $factor,
         AotpChallenge $challenge,
-        #[\SensitiveParameter] AotpResponse $response,
+        #[\SensitiveParameter]
+        AotpResponse $response,
     ): MfaVerificationResult {
         $config = $this->otpMetadata($factor);
         $result = new AOTP(
@@ -143,7 +144,8 @@ final readonly class OtpChallengeFactorService
     public function verifyGridResponse(
         MfaFactor $factor,
         GridChallenge $challenge,
-        #[\SensitiveParameter] string $response,
+        #[\SensitiveParameter]
+        string $response,
     ): MfaVerificationResult {
         return $this->verification(
             $factor,

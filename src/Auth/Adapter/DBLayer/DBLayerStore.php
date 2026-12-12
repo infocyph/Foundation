@@ -78,6 +78,11 @@ abstract readonly class DBLayerStore
         return $database->connection($this->connection);
     }
 
+    protected function epoch(mixed $value): int
+    {
+        return ValueNormalizer::unsignedInt($value) ?? 0;
+    }
+
     /**
      * @param array<string, mixed> $record
      * @throws \LogicException
@@ -91,11 +96,6 @@ abstract readonly class DBLayerStore
         if (!$this->query($table)->insert($record)) {
             throw new \RuntimeException('Required authentication record was not inserted.');
         }
-    }
-
-    protected function epoch(mixed $value): int
-    {
-        return ValueNormalizer::unsignedInt($value) ?? 0;
     }
 
     protected function int(mixed $value, int $default = 0): int

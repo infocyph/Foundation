@@ -272,8 +272,8 @@ final readonly class MfaManager
         ) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_account_invalid', context: $context);
         }
-        $factor = $this->activeChallengeFactor($consumed);
-        if ($factor === null || $verification->factorId !== $factor->id) {
+        $factor = $this->verifiedChallengeFactor($consumed, $verification);
+        if ($factor === null) {
             return new MfaChallengeResult(MfaStatus::INVALID, $challenge, code: 'mfa_factor_not_available', context: $context);
         }
         $this->markSatisfied($session);
@@ -492,5 +492,12 @@ final readonly class MfaManager
         );
 
         return hash('sha3-256', $identity);
+    }
+
+    private function verifiedChallengeFactor(MfaChallenge $challenge, MfaVerificationResult $verification): ?MfaFactor
+    {
+        $factor = $this->activeChallengeFactor($challenge);
+
+        return $factor !== null && $verification->factorId === $factor->id ? $factor : null;
     }
 }

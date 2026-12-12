@@ -79,8 +79,10 @@ final readonly class PasswordResetManager
      * @param array<string, mixed> $context
      */
     public function completeWithPlainPassword(
-        #[\SensitiveParameter] string $token,
-        #[\SensitiveParameter] string $plainPassword,
+        #[\SensitiveParameter]
+        string $token,
+        #[\SensitiveParameter]
+        string $plainPassword,
         PasswordHasherInterface $hasher,
         ?PasswordPolicyInterface $policy = null,
         array $context = [],

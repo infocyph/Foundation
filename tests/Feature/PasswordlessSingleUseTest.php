@@ -268,13 +268,13 @@ it('refuses passwordless issuance when an account provider returns a different e
         #[\Override]
         public function findById(string $id): ?\Infocyph\Foundation\Auth\Account\AccountInterface
         {
-            return null;
+            return $id === 'owner' ? new Account($id, 'owner@example.test') : null;
         }
 
         #[\Override]
         public function findByIdentifier(string $identifier): \Infocyph\Foundation\Auth\Account\AccountInterface
         {
-            return new Account('owner', 'owner@example.test');
+            return new Account('owner', strtolower($identifier));
         }
     };
     $notifier = new CollectingAuthNotifier();

@@ -2928,3 +2928,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21f — Reject malformed persisted MFA revision and creation timestamps (implemented; hosted QA pending)
 
 - SEC-01, TYPE-01, DATA-01: reuse ValueNormalizer::unsignedInt for factor revision and immutable creation timestamp comparisons and mapping. Reject corrupt row mapping rather than silently coercing to a legitimate revision zero; refuse CAS and removal if the authoritative numeric identity is invalid. Regression injects a fractional SQLite revision, checks read refusal and no mutation, restores canonical revision, and proves normal CAS. Existing files re-reviewed, no additional baseline credit (228/1,115, 887 remaining). Passkey and recovery epoch boundaries remain open. No dependency or gate changes.
+
+### FS21g — Restore mandatory analyzer and formatting gates (implemented; hosted QA pending)
+
+- Exact fb556ee run 48942971860: 16 passes, nine failures and five deferred. Sampled analysis 150532207349 reports MFA verifyChallenge complexity 13/12; isolate the verified factor projection without changing checks. Sampled QA 150532207356 reports Pest passed, four Pint source files and two PHPCS unused fixture arguments; restore alphabetical epoch helper order, multiline attribute formatting and use fixture parameters to simulate case-insensitive lookup. No suppression, assertion or gate changes. Exact-head acceptance pending; review count unchanged (228/1,115). Recovery epoch work follows FS21h.

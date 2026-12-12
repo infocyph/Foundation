@@ -78,8 +78,10 @@ final readonly class PasswordChangeManager
      */
     public function changeWithPlainPassword(
         string $accountId,
-        #[\SensitiveParameter] string $currentPassword,
-        #[\SensitiveParameter] string $newPlainPassword,
+        #[\SensitiveParameter]
+        string $currentPassword,
+        #[\SensitiveParameter]
+        string $newPlainPassword,
         PasswordHasherInterface $hasher,
         ?PasswordPolicyInterface $policy = null,
         array $context = [],
