@@ -17,6 +17,8 @@ use Infocyph\Foundation\Config\Internal\CacheTopologyValidator;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 use Infocyph\Foundation\Config\Internal\TokenSecretConfigValidator;
 use Infocyph\Foundation\Config\Internal\WebAuthnConfigValidator;
+use Infocyph\Foundation\Database\DatabaseConnectionResolver;
+use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class ConfigValidator
@@ -43,23 +45,6 @@ final readonly class ConfigValidator
     public function validateForProduction(): ConfigValidationResult
     {
         return $this->runChecks(true);
-    }
-
-    private function databaseDefault(): ?string
-    {
-        $configured = $this->config->get('database.default');
-        if (is_string($configured) && $configured !== '') {
-            return $configured;
-        }
-
-        $connections = $this->config->get('database.connections', []);
-        if (!is_array($connections) || $connections === []) {
-            return null;
-        }
-
-        $first = array_key_first($connections);
-
-        return is_string($first) && $first !== '' ? $first : null;
     }
 
     /** @return array<string,mixed>|null */
@@ -181,8 +166,11 @@ final readonly class ConfigValidator
     /** @param list<ConfigIssue> $issues */
     private function validateDatabaseStorage(array &$issues): void
     {
-        $connectionName = $this->databaseDefault();
-        if ($connectionName === null) {
+        $resolver = new DatabaseConnectionResolver($this->config);
+
+        try {
+            $connectionName = $resolver->connectionName();
+        } catch (ConfigurationException) {
             $issues[] = new ConfigIssue(
                 'database.default must be configured when auth.drivers.storage uses database.',
                 'database.default',
@@ -191,8 +179,7 @@ final readonly class ConfigValidator
             return;
         }
 
-        $connection = $this->config->get('database.connections.' . $connectionName);
-        if (!is_array($connection) || $connection === []) {
+        if (($resolver->connections()[$connectionName] ?? []) === []) {
             $issues[] = new ConfigIssue(
                 sprintf('database.connections.%s must exist when auth.drivers.storage uses database.', $connectionName),
                 'database.connections.' . $connectionName,

@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Config;
 use Infocyph\Foundation\Auth\Driver\AuthCacheDriver;
 use Infocyph\Foundation\Auth\Driver\AuthStorageDriver;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
+use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
@@ -137,8 +138,14 @@ final readonly class ProductionSecurityValidator
             return;
         }
 
-        $connection = $this->string($this->config->get('database.default'));
-        if ($connection === null || !$this->config->has('database.connections.' . $connection)) {
+        $resolver = new DatabaseConnectionResolver($this->config);
+
+        try {
+            $connection = $resolver->connectionName();
+        } catch (ConfigurationException) {
+            return;
+        }
+        if (($resolver->connections()[$connection] ?? []) === []) {
             return;
         }
 

@@ -152,6 +152,26 @@ it('rejects host-local auth persistence cache coordination and OTP replay in dis
         ->and($otpIssues[0]->message)->toContain('cluster-visible');
 });
 
+it('validates the actual fallback database connection in distributed production', function (): void {
+    $config = new \Infocyph\Foundation\Config\ConfigRepository([
+        'app' => ['env' => 'production', 'topology' => 'distributed'],
+        'auth' => ['drivers' => ['storage' => 'database']],
+        'database' => [
+            'default' => null,
+            'connections' => [
+                'invalid' => false,
+                'primary' => ['driver' => 'sqlite', 'database' => 'auth.sqlite'],
+            ],
+        ],
+    ]);
+
+    expect(new \Infocyph\Foundation\Database\DatabaseConnectionResolver($config)->connectionName())->toBe('primary')
+        ->and(array_column(new ProductionSecurityValidator($config)->validate(), 'key'))
+        ->toContain('database.connections.primary')
+        ->and(array_column(new ConfigValidator($config)->validateForProduction()->issues(), 'key'))
+        ->not->toContain('database.default', 'database.connections.invalid');
+});
+
 it('rejects non-atomic fail-open unsigned or object-enabled production auth state', function (): void {
     $config = new ConfigLoader()->load([
         '_config_cache' => false,
