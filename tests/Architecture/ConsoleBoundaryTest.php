@@ -5,7 +5,8 @@ declare(strict_types=1);
 it('does not restore a Console package or namespace boundary', function (): void {
     $root = dirname(__DIR__, 2);
 
-    expect(is_dir($root . '/src/Console'))->toBeFalse();
+    expect(is_dir($root . '/src'))->toBeTrue()
+        ->and(is_dir($root . '/src/Console'))->toBeFalse();
 
     $forbidden = [
         'Infocyph\\Console\\',
@@ -33,7 +34,7 @@ it('does not restore a Console package or namespace boundary', function (): void
 
             $contents = file_get_contents($file->getPathname());
             if ($contents === false) {
-                continue;
+                throw new RuntimeException(sprintf('Unable to read source file "%s".', $file->getPathname()));
             }
 
             foreach ($forbidden as $needle) {

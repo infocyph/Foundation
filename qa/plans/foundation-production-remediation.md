@@ -3609,3 +3609,13 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS49c — Review independent-process contention fixtures
 
 - Full contents reviewed: tests/Fixtures/{auth_contention_worker,module_activation_race_worker,passwordless_worker}.php. DATA/SEC: preserve independent worker barriers, stale module snapshot and real package mutation/activation path, explicit request scope for passwordless acceptance. Follow up checked full result writes, malformed clock input and explicit phase validation; no new contention qualification claim. 3 additional baseline files; total 568/1,115, 547 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS continuation ledger protocol (2026-12-12)
+
+- Incoming exact head `5865e5e14581be7e6e096725a2b0a88586017f66`: [Security & Standards run 48999551513](https://github.com/infocyph/Foundation/actions/runs/48999551513), 25 mandatory successes, five deferred; separate HTTP qualification skipped. Carry forward 568/1,115 recorded baseline reviews, not independently reconstructed. Expand prior grouped path expressions including prefix{A,B}suffix before selecting files. FS45b/c already cover the six carryover and managed-pool message/codec/handler files; do not count them again. Baseline tree comparison: three additions, no removals (src/Auth/Mfa/MfaEnrollmentStoreInterface.php, tests/Unit/Command/CommandManifestListTest.php, tests/Unit/Command/ProgressIndicatorBoundTest.php). Track new files separately from denominator. Record every newly reviewed full path and inspected blob SHA; revisit only for concrete findings or changed blobs without extra baseline credit. Prior prose tally still requires independent full reconciliation. One logical batch = one commit; publish fast-forward only, no gate relaxation, merge, tag or release. Hosted exact-head verification pending for new commits; superseded intermediate revisions are not separately certified.
+
+### FS50a — Harden portable-output and console ownership scans
+
+- Reviewed `tests/Architecture/PortableResponseOutputBoundaryTest.php` (input blob `759c899aaddb9e54d8e3649c742485e5479a7991`).
+- Reviewed `tests/Architecture/ConsoleBoundaryTest.php` (input blob `c9996f066887b87a00751948dee0fccd0f5ab42f`).
+- FLOW-02 / CORE-01: portable-output scan already rejects unreadable source and direct php://output; console scan previously skipped unreadable source and an absent required src root. Require src directory and fail on unreadable entries without changing the forbidden symbols or optional stub-root handling. Test-only gate integrity correction; no production contract or relaxed detector. 2 additional baseline files; total 570/1,115, 545 remaining. Hosted verification pending. No dependency changes.
