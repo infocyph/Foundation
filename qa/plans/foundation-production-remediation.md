@@ -3699,3 +3699,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/Foundation4PublicContractTest.php` (input blob `2c828833703663f2238f5b71e72f56a5094ed20c`).
 - Reviewed `tests/Feature/ModuleFeatureCommandCatalogTest.php` (input blob `f38067008e3d9d74dac3cb329e5e9e2747b3f67b`).
 - CORE-01 / COMPAT-02 / CONFIG-04: retain native InterMix builder signature, provider contribution before boot, four runtime modes, Core Runwire, exact three groups/eight features, all and mixed selectors, canonical ordering, invalid and retired aliases. Selector tests are pre-effect policy, not proof of transactional install/remove or 256-mask no-dev lifecycle. Historical class/test naming does not imply old Foundation compatibility. Review-only. 2 additional baseline files; total 590/1,115, 525 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS55a — Isolate Epicrypt token integration environment and review generated artifacts
+
+- Reviewed `tests/Feature/EpicryptIntegrationTest.php` (input blob `40711315449e9447d46c26d92d1a146e02b999bb`).
+- Reviewed `tests/Feature/EpicryptGeneratedSecretIsolationTest.php` (input blob `bf926a5e3af21a10a66eaa3ef52ed8df06944a92`).
+- SEC-01/09 / CONFIG-05 / OPS-07: use a unique synthetic environment variable for each Epicrypt token integration invocation so its finally cleanup cannot delete a fixed inherited variable. Preserve native password/rehash and real access-token account epoch checks, generated-runtime sentinel exclusion and successful token issuance. Generated artifact test checks three named artifacts, not exhaustive secret scanning; its fixed environment names and unchecked cleanup remain explicit follow-ups. No production contract changes. 2 additional baseline files; total 592/1,115, 523 remaining. Hosted verification pending. No dependency changes or gate relaxation.

@@ -31,7 +31,7 @@ it('uses Epicrypt for configured Foundation password security', function (): voi
 });
 
 it('uses Epicrypt for configured Foundation token security', function (): void {
-    $environment = 'FOUNDATION_TEST_EPICRYPT_TOKEN_SECRET';
+    $environment = 'FOUNDATION_TEST_EPICRYPT_TOKEN_SECRET_' . strtoupper(bin2hex(random_bytes(8)));
     $secret = str_repeat('k', 64);
     $_ENV[$environment] = $secret;
 
