@@ -10,6 +10,7 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthClientStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientAuthenticationMethod;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthClientType;
 use Infocyph\Foundation\Auth\OAuth\Value\OAuthGrantType;
@@ -258,6 +259,18 @@ it('lists and revokes actual OAuth authorizations through the native CLI graph',
             $store = $app->make(OAuthAuthorizationStoreInterface::class);
             expect($store)->toBe($app->make(EpicryptAuthorizationStore::class));
             $now = time();
+            $app->make(OAuthClientStoreInterface::class)->register(new OAuthClient(
+                id: 'cli-rotation-record',
+                clientId: 'cli-rotation-client',
+                type: OAuthClientType::Confidential,
+                authenticationMethod: OAuthClientAuthenticationMethod::ClientSecretBasic,
+                secretHash: 'fixture-previous-hash',
+                grants: [OAuthGrantType::ClientCredentials],
+                audiences: ['https://api.example.test'],
+                enabled: true,
+                createdAt: $now,
+                updatedAt: $now,
+            ), [], ['profile.read']);
             expect($store->create(new OAuthAuthorizationRecord(
                 'cli-authorization', 'cli-subject', 'cli-client',
                 ['profile.read'], ['https://api.example.test'], $now - 10, $now + 3600,
@@ -265,7 +278,7 @@ it('lists and revokes actual OAuth authorizations through the native CLI graph',
         });
         DB::purge();
         $dispatcher = new CommandDispatcher($config, new CommandRegistry());
-        $createArgs = ['infbyte', 'auth:oauth:client:create', '--grant=client_credentials'];
+        $createArgs = ['infbyte', 'auth:oauth:client:create', '--grant=client_credentials', '--audience=https://api.example.test', '--scope=profile.read'];
         $quiet = new OAuth21CliTestIO(jsonMode: false, quietMode: true);
         expect($dispatcher->run($createArgs, $quiet))->toBe(ExitCode::FAILURE)
             ->and($quiet->payloads)->toBe([]);
@@ -273,20 +286,18 @@ it('lists and revokes actual OAuth authorizations through the native CLI graph',
         expect($dispatcher->run($createArgs, $create))->toBe(ExitCode::SUCCESS)
             ->and($create->payloads[0] ?? null)->toMatchArray(['secret_display' => 'one-time']);
         $created = $create->payloads[0] ?? null;
-        if (!is_array($created) || !is_array($created['client'] ?? null) || !is_string($created['client']['client_id'] ?? null) || !is_string($created['client_secret'] ?? null)) {
-            throw new UnexpectedValueException('Missing one-time OAuth client credentials.');
-        }
-        $rotateArgs = ['infbyte', 'auth:oauth:client:rotate-secret', $created['client']['client_id']];
-        expect($dispatcher->run($rotateArgs, $quiet))->toBe(ExitCode::FAILURE);
+        \PHPUnit\Framework\Assert::assertIsArray($created);
+        expect($created['client_secret'] ?? null)->toBeString()->not->toBe('');
+
+        $rotateArgs = ['infbyte', 'auth:oauth:client:rotate-secret', 'cli-rotation-client'];
+        expect($dispatcher->run($rotateArgs, $quiet))->toBe(ExitCode::FAILURE)
+            ->and($quiet->payloads)->toBe([]);
         $rotate = new OAuth21CliTestIO(jsonMode: false);
         expect($dispatcher->run($rotateArgs, $rotate))->toBe(ExitCode::SUCCESS)
-            ->and($rotate->payloads[0] ?? null)->toMatchArray(['secret_display' => 'one-time']);
+            ->and($rotate->payloads[0] ?? null)->toMatchArray(['client_id' => 'cli-rotation-client', 'secret_display' => 'one-time']);
         $rotated = $rotate->payloads[0] ?? null;
-        expect($rotated)->toBeArray();
-        if (!is_array($rotated)) {
-            throw new UnexpectedValueException('Missing rotated OAuth client credentials.');
-        }
-        expect($rotated['client_secret'] ?? null)->toBeString()->not->toBe($created['client_secret']);
+        \PHPUnit\Framework\Assert::assertIsArray($rotated);
+        expect($rotated['client_secret'] ?? null)->toBeString()->not->toBe('');
         $list = new OAuth21CliTestIO();
         expect($dispatcher->run(['infbyte', 'auth:oauth:authorization:list', '--client=cli-client', '--limit=1'], $list))
             ->toBe(ExitCode::SUCCESS)

@@ -3469,3 +3469,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS44a — Review architectural ownership reference documents
 
 - Full contents reviewed: docs/internals/native-boundaries.rst, docs/architecture/ownership-boundaries.rst, docs/reference/technical-guides.rst. CORE/CONFIG/OPS: retain native-engine ownership, four runtime graphs, six required core libraries, optional module isolation and build/runtime separation. Reference index still points to historical Foundation 4 migration and retained-data materials; reconcile historical vs current clean-break guidance when release version is assigned, without deleting historical evidence. No public compatibility promise inferred from historical documentation. 3 additional baseline files; total 504/1,115, 611 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40rb — Isolate OAuth CLI regression inputs from output
+
+- EXEC/TYPE/SEC: run 48995730955 at f6b65b5 had three failed analysis lanes; PHP 8.5 job 150700557142 passed PHPStan but Psalm reported 12 taint flows from generic captured CLI output back into dispatcher argv and one redundant array guard. Seed an independent literal confidential client for rotation, supply mandatory create audience/scope, assert structured one-time output via PHPUnit array checks and retain quiet rejection for both mutations. No taint suppression, production gate change or dependency update. This is fixture-only; hosted acceptance pending. Audit coverage remains 504/1,115, 611 remaining.
