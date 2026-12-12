@@ -272,7 +272,7 @@ it('refuses passwordless issuance when an account provider returns a different e
         }
 
         #[\Override]
-        public function findByIdentifier(string $identifier): ?\Infocyph\Foundation\Auth\Account\AccountInterface
+        public function findByIdentifier(string $identifier): \Infocyph\Foundation\Auth\Account\AccountInterface
         {
             return new Account('owner', 'owner@example.test');
         }

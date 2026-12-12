@@ -2908,3 +2908,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21a — Hosted malformed token-family epoch regression (implemented; hosted QA pending)
 
 - SEC-01, DATA-01: add SQLite persistence regression for refresh and remember token families, verifying successful bound acceptance/usage before corrupting stored epochs to fractional values; corrupted rows map to unbound epoch zero, reject acceptance and preserve existing last-used state. No weakening of native store contracts. Full review of src/Auth/Authentication/TokenAuth/RefreshTokenRecord.php, src/Auth/Authentication/RememberMe/RememberTokenRecord.php, src/Auth/Support/AbstractFamilyTokenRecord.php and src/Auth/Adapter/DBLayer/ClockedDBLayerStore.php. Total 203/1,115 baseline files reviewed, 912 remaining. PAT/OAuth dedicated corruption regressions and MFA/OTP remain open. No dependency/gate changes.
+
+### FS21b — Restore passwordless provider fixture return type (implemented; hosted QA pending)
+
+- Exact 7d46944 run 48942183951 at inspection: 16 mandatory jobs passed, three analysis failures, six QA running, five deferred. Sampled analysis 150529652690 reports one PHPStan return.unusedType on the deliberately mismatched provider fixture; use the narrower covariant non-null return type. No assertion, suppression, dependency or gate changes. Review credit unchanged (203/1,115). MFA review follows FS21c.
