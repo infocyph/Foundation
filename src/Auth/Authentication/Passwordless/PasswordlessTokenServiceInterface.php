@@ -13,5 +13,5 @@ interface PasswordlessTokenServiceInterface
      */
     public function issue(string $identifier, array $context = []): string;
 
-    public function verify(string $token): TokenVerificationResult;
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult;
 }

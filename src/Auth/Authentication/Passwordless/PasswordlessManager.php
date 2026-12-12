@@ -36,7 +36,7 @@ final readonly class PasswordlessManager
     {
         $account = $this->accounts->findByIdentifier($identifier);
         $destination = $account === null ? null : $this->destination($account);
-        if ($account === null || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1 || $destination === null || $this->locks->isLocked($account->id())) {
+        if ($account === null || $account->identifier() !== $identifier || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1 || $destination === null || $this->locks->isLocked($account->id())) {
             return new PasswordlessResult(PasswordlessStatus::INVALID, code: 'passwordless_invalid_account', context: $context);
         }
 
@@ -62,7 +62,7 @@ final readonly class PasswordlessManager
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    public function verify(string $token, array $context = []): PasswordlessResult
+    public function verify(#[\SensitiveParameter] string $token, array $context = []): PasswordlessResult
     {
         $verification = $this->tokens->verify($token);
         $account = null;
@@ -93,7 +93,7 @@ final readonly class PasswordlessManager
      * @throws \InvalidArgumentException
      * @throws \LogicException
      */
-    private function key(string $token): string
+    private function key(#[\SensitiveParameter] string $token): string
     {
         return FoundationCacheKey::security('pl', 'foundation.auth.passwordless.redemption.v2', $token);
     }

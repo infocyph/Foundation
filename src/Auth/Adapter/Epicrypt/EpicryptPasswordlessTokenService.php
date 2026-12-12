@@ -35,7 +35,7 @@ final readonly class EpicryptPasswordlessTokenService extends AbstractEpicryptTi
      * @throws \JsonException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $claims = $this->verifyTimedToken($token, self::CONTEXT, 'passwordless');
         if ($claims instanceof TokenVerificationResult) {

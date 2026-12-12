@@ -261,3 +261,28 @@ it('binds single-use passwordless redemption to the original account epoch and d
             ->and($manager->verify($fresh)->status)->toBe(PasswordlessStatus::INVALID);
     });
 })->with(['simple', 'security']);
+
+it('refuses passwordless issuance when an account provider returns a different exact identifier', function (): void {
+    $tokens = Foundation::web()->make(PasswordlessTokenServiceInterface::class);
+    $accounts = new class implements \Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface {
+        #[\Override]
+        public function findById(string $id): ?\Infocyph\Foundation\Auth\Account\AccountInterface
+        {
+            return null;
+        }
+
+        #[\Override]
+        public function findByIdentifier(string $identifier): ?\Infocyph\Foundation\Auth\Account\AccountInterface
+        {
+            return new Account('owner', 'owner@example.test');
+        }
+    };
+    $notifier = new CollectingAuthNotifier();
+    $manager = new PasswordlessManager(
+        $tokens, $notifier, new ArrayTtlStore(), 60, $accounts,
+        new \Infocyph\Foundation\Auth\Support\InMemoryLockoutStore(),
+    );
+
+    expect($manager->issue('OWNER@example.test')->status)->toBe(PasswordlessStatus::INVALID)
+        ->and($notifier->notifications())->toBe([]);
+});
