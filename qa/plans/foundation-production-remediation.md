@@ -3705,3 +3705,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/EpicryptIntegrationTest.php` (input blob `40711315449e9447d46c26d92d1a146e02b999bb`).
 - Reviewed `tests/Feature/EpicryptGeneratedSecretIsolationTest.php` (input blob `bf926a5e3af21a10a66eaa3ef52ed8df06944a92`).
 - SEC-01/09 / CONFIG-05 / OPS-07: use a unique synthetic environment variable for each Epicrypt token integration invocation so its finally cleanup cannot delete a fixed inherited variable. Preserve native password/rehash and real access-token account epoch checks, generated-runtime sentinel exclusion and successful token issuance. Generated artifact test checks three named artifacts, not exhaustive secret scanning; its fixed environment names and unchecked cleanup remain explicit follow-ups. No production contract changes. 2 additional baseline files; total 592/1,115, 523 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS55b — Review direct native factory ownership boundaries
+
+- Reviewed `tests/Feature/NativeFactoryOwnershipTest.php` (input blob `dfe0d46b941586c8c229931257d2e8d76d43d962`).
+- STRUCT-05/15 / CORE-01: retain exact native Pathwise operator/upload/download factory signatures, auth notification registrar ownership, Webrick registrar/collection provider bindings, and absence of retired forwarding types. Factory metadata checks do not establish all runtime construction effects or throughput. Review-only. 1 additional baseline files; total 593/1,115, 522 remaining. Hosted verification pending. No dependency changes or gate relaxation.
