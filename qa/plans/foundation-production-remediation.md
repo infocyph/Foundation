@@ -3330,3 +3330,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40f — review CLI scope and capability resolution
 
 - Full contents reviewed: src/Command/CommandResolver.php. CORE/OPS: retain runtime-mode matching, explicit execution-scope boundary, handler resolution and exit code bounds. Unknown capability names currently map to null, and communication maps to notifications; verify catalog contract and graph ownership before tightening. Persistent worker and scheduler own their per-unit scopes. 1 additional baseline files; total 457/1,115, 658 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40h — Check progress bound before executing callbacks
+
+- FLOW/DATA: fully reviewed src/Command/ProgressIndicator.php. Move the declared-total overflow check before invocation so excess items do not cause additional application side effects. Preserve iteration of unknown totals, exact totals and existing failure reporting. New regression exercises zero and nonzero bounds; new file excluded from original baseline count. One additional baseline file; total 458/1,115, 657 remaining. No dependency/gate changes. Hosted acceptance pending.
