@@ -3581,3 +3581,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS48b — Review OAuth audit security and resolver precedence tests
 
 - Full contents reviewed: tests/Feature/{OAuth21AuditSecurityTest,OAuth21BaselineCompatibilityTest}.php. SEC/TYPE: retain allowlisted audit metadata, sentinel non-disclosure, signing-key locator redaction, required application credential epoch claims and exact short-circuit resolver ordering. Baseline naming does not imply older Foundation compatibility. 2 additional baseline files; total 551/1,115, 564 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS48c — Review client credentials and endpoint throttle tests
+
+- Full contents reviewed: tests/Feature/{OAuth21ClientCredentialsTest,OAuth21HttpThrottleTest}.php. SEC/CONFIG: retain service subject/client identity, no refresh or authorization record for client credentials, exact numeric-looking scope/audience identities, bounded endpoint policies and disabled-feature inertness. Factory policy evidence is not distributed quota enforcement. 2 additional baseline files; total 553/1,115, 562 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
