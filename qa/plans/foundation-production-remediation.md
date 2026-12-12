@@ -3513,3 +3513,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS47b — Review documentation dispatch and process lifecycle tests
 
 - Full contents reviewed: tests/Feature/{DocumentationCommandContractTest,InteractiveProcessLifecycleTest}.php. OPS/COMPAT: preserve command-example catalog verification and hyphenated completion naming, subprocess termination on either heartbeat or cancellation callback failure, exact exception and POSIX child liveness check where supported. Follow up docs regex coverage and bounded subprocess execution; no host portability claim. 2 additional baseline files; total 537/1,115, 578 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS47c — Review application boot and provider finalization integration tests
+
+- Full contents reviewed: tests/Feature/{FoundationSmokeTest,ProviderBeforeRuntimeFinalizationTest,WebPrebuildProviderCompositionTest}.php. CORE/CONFIG: preserve preset/runtime separation, WebAuthn metadata, readiness path assertions, provider contribution before graph materialization and no partially resolved Application during web registration. Temporary directory cleanup error reporting remains a fixture follow-up. No production changes. 3 additional baseline files; total 540/1,115, 575 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
