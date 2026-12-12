@@ -3371,3 +3371,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40l — review database CLI administration
 
 - Full contents reviewed: src/Command/System/DatabaseSystemCommand.php. DATA/SEC: retain explicit destructive-operation approval, native DBLayer migration/schema/monitor operations and rollback option exclusivity. Follow up monitoring output redaction, option validation before connection acquisition and native wipe completion evidence; no changes to destructive authorization. 1 additional baseline files; total 472/1,115, 643 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40m — review operational command boundaries
+
+- Full contents reviewed: src/Command/System/OperationsSystemCommand.php. OPS/OBS: retain explicit history-clear authorization, bounded history/tail limits, native runtime signaling and auth pruning. Follow up log follow cancellation, retention conversion overflow, and consistent path resolution/redacted operational output. No gate changes. 1 additional baseline files; total 473/1,115, 642 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
