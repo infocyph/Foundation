@@ -3710,3 +3710,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Feature/NativeFactoryOwnershipTest.php` (input blob `dfe0d46b941586c8c229931257d2e8d76d43d962`).
 - STRUCT-05/15 / CORE-01: retain exact native Pathwise operator/upload/download factory signatures, auth notification registrar ownership, Webrick registrar/collection provider bindings, and absence of retired forwarding types. Factory metadata checks do not establish all runtime construction effects or throughput. Review-only. 1 additional baseline files; total 593/1,115, 522 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS56a — Reject ambiguous non-web isolation probe boot modes
+
+- Reviewed `tests/Fixtures/NonWebIsolationProbe.php` (input blob `ed3c31dfc18e80aa96781fa32af81ff928de932c`).
+- TYPE-01 / OPS-12 / FLOW-02: use existing ProbeInput::argument for required CLI positions and reject unsupported boot variants rather than silently testing prevalidated mode for a typo. Preserve explicit development/validated/prevalidated graph modes, native cache operation, two independent execution IDs and strict absence of Webrick load/HTTP services. Fixture-only correction; caller verification and hosted analysis pending. 1 additional baseline files; total 594/1,115, 521 remaining. Hosted verification pending. No dependency changes or gate relaxation.
