@@ -396,17 +396,21 @@ final readonly class AuthContentionFixture
 
         $factor = new MfaFactor($kind . '-primary', $kind, 'totp', $worker, false, 100);
         $result = $factors->enrollForAccount($factor, $expected->securityEpoch(), $accounts, $recovery, 2);
-        if ($kind === 'mfa-enroll-claim') {
-            touch($directory . '/done-' . $worker);
-            if ($result->successful()) {
-                self::waitFor($directory . '/done-' . ($worker === 'first' ? 'second' : 'first'));
-                if (!isset($result->recoveryCodes[0]) || !$recovery->verify($kind, $result->recoveryCodes[0], $expected->securityEpoch())->verified) {
-                    throw new RuntimeException('Winning enrollment recovery generation did not survive the competing claim.');
-                }
-            }
+        if ($kind !== 'mfa-enroll-claim') {
+            return $result->successful();
         }
 
-        return $result->successful();
+        touch($directory . '/done-' . $worker);
+        if (!$result->successful()) {
+            return false;
+        }
+
+        self::waitFor($directory . '/done-' . ($worker === 'first' ? 'second' : 'first'));
+        if (!isset($result->recoveryCodes[0]) || !$recovery->verify($kind, $result->recoveryCodes[0], $expected->securityEpoch())->verified) {
+            throw new RuntimeException('Winning enrollment recovery generation did not survive the competing claim.');
+        }
+
+        return true;
     }
 
     /** @throws \Throwable */

@@ -3016,3 +3016,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21y — Independent-process MFA enrollment contention regression (implemented; hosted QA pending)
 
 - DATA-01, SEC-01: extend the existing bounded process-barrier harness across all five database engines. Competing claims for the same primary identity must produce exactly one winner; the winner verifies a recovery code only after both attempts finish, without writing plaintext codes to fixture files. Race enrollment at the old account epoch against a password reset: either the old-epoch pair commits before reset or neither factor commits; current-epoch recovery state must remain absent. Reuse existing worker and cleanup helpers. This adds qualification coverage, not a claim that external concurrency has passed. Different primary IDs can legitimately enroll sequentially and replace earlier recovery generations; latest generation wins. Required-enrollment status transition remains open. No production classes, dependencies or gate changes. Review count unchanged (250/1,115).
+
+### FS21ya — Restore contention fixture complexity gate (implemented; hosted QA pending)
+
+- Exact 114ef27 run 48949167253: three analysis failures; sampled 150552182072 reports one PHPStan function complexity violation (13/12) in competeMfaEnrollment. Flatten the claim/winner branches with early returns; preserve the barrier, losing outcome and winner-only recovery verification. No production behavior or gate changes. Review count unchanged (250/1,115). Fresh hosted verification required.
