@@ -417,6 +417,8 @@ jobs:
     with:
       php_extensions: "mbstring, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite, pdo_sqlsrv, redis, memcached"
       fail_on_skipped_tests: true
+      # The full duplicate-code scan can exceed 300 seconds on shared runners.
+      quality_task_timeout_seconds: 600
       integration_services: '["mysql","mariadb","postgres","mssql","sqlite","redis","valkey","memcached"]'
       service_topologies: '{}'
       run_benchmark: false
