@@ -128,6 +128,7 @@ abstract readonly class DBLayerStore
     /** @throws \Throwable */
     protected function lockEligibleAccount(Connection $connection, string $accountId, int $securityEpoch): bool
     {
+        $this->lockAccountWrites($connection, $accountId);
         $row = $connection->table($this->table('accounts'))
             ->where('id', '=', $accountId)->lockForUpdate()->first();
 
