@@ -240,9 +240,9 @@ function oauth21RejectCorruptSignature(string $token): string
         throw new RuntimeException('JWT must have three segments.');
     }
     [$header, $payload, $signature] = $segments;
-    $replacement = str_ends_with($signature, 'A') ? 'B' : 'A';
+    $replacement = str_starts_with($signature, 'A') ? 'B' : 'A';
 
-    return $header . '.' . $payload . '.' . substr($signature, 0, -1) . $replacement;
+    return $header . '.' . $payload . '.' . $replacement . substr($signature, 1);
 }
 
 function oauth21RejectBase64UrlDecode(string $value): string

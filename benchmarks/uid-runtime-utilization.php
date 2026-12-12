@@ -25,6 +25,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
  *     concurrency:int,
  *     result:array<string,mixed>
  * }
+ * @throws \InvalidArgumentException
  */
 function uidRuntimeMeasure(
     string $name,
@@ -52,7 +53,7 @@ function uidRuntimeMeasure(
     }
 
     sort($samples, SORT_NUMERIC);
-    $median = $samples[intdiv(count($samples), 2)];
+    $median = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::sortedMedian($samples);
     $minimum = $samples[0];
     $maximum = $samples[array_key_last($samples) ?? throw new RuntimeException('UID benchmark has no samples.')];
     $spread = (($maximum - $minimum) / max(0.000001, $median)) * 100.0;
@@ -64,6 +65,7 @@ function uidRuntimeMeasure(
         'metadata' => [
             'operation' => $name,
             'operations_per_repetition' => $operations,
+            'latency_sample_unit' => 'repetition-mean-ns-per-operation',
             'median_ns' => round($median, 2),
             'minimum_ns' => round($minimum, 2),
             'maximum_ns' => round($maximum, 2),
@@ -81,7 +83,7 @@ function uidRuntimeMeasure(
             'error_rate' => 0.0,
             'latency_ms' => [
                 'minimum' => $minimum / 1_000_000.0,
-                'average' => $median / 1_000_000.0,
+                'average' => array_sum($samples) / count($samples) / 1_000_000.0,
                 'p50' => $median / 1_000_000.0,
                 'p95' => uidRuntimePercentile($samples, 0.95) / 1_000_000.0,
                 'p99' => uidRuntimePercentile($samples, 0.99) / 1_000_000.0,

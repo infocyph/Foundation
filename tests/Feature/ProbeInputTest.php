@@ -110,3 +110,12 @@ it('rejects remote native benchmark roots before opening data stores', function 
         putenv($previous === false ? $name : $name . '=' . $previous);
     }
 });
+
+it('computes benchmark medians for odd and even sample counts', function (): void {
+    $median = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::sortedMedian(...);
+
+    expect($median([1.0]))->toBe(1.0)
+        ->and($median([1.0, 3.0, 7.0]))->toBe(3.0)
+        ->and($median([1.0, 3.0, 7.0, 9.0]))->toBe(5.0)
+        ->and(fn() => $median([]))->toThrow(InvalidArgumentException::class);
+});

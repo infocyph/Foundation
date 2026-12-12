@@ -50,8 +50,10 @@ Install the MFA implementation and its crypto prerequisite:
 
 .. code-block:: bash
 
-   php infbyte module:install security.mfa
    php infbyte module:install security.crypto
+   php infbyte module:enable security.crypto
+   php infbyte module:install security.mfa
+   php infbyte module:enable security.mfa
 
 
 OTP MFA and WebAuthn passkeys are independently selectable. TOTP/HOTP/OCRA do

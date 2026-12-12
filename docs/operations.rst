@@ -91,12 +91,13 @@ Environment-file protection
 ---------------------------
 
 
-Epicrypt-backed environment protection is available when the ``security`` module
-is installed:
+Epicrypt-backed environment protection is available when ``security.crypto``
+is installed and enabled:
 
 .. code-block:: bash
 
    php infbyte module:install security.crypto
+   php infbyte module:enable security.crypto
    php infbyte env:encrypt --key-file=/secure/env.key
    php infbyte env:decrypt --key-file=/secure/env.key
 
@@ -283,6 +284,7 @@ Install the filesystem module when required:
 .. code-block:: bash
 
    php infbyte module:install data.filesystem
+   php infbyte module:enable data.filesystem
    php infbyte storage:status
    php infbyte storage:link
    php infbyte storage:unlink
@@ -384,8 +386,10 @@ by the newer generation.
 
 Key/secret rotation must also tolerate the rolling window: one active key writes
 new state while bounded fallback/verification keys let the prior generation read
-or verify state as documented by the owning security domain. Generated artifacts
-store locators/policy, never plaintext deployment secrets.
+or verify state as documented by the owning security domain. Prefer secret
+locators and runtime resolution. Compiled configuration or native containers
+can contain resolved scalar credentials; restrict access to release artifacts
+and follow :doc:`release privacy guidance </deployment/releases>`.
 
 The application source image may be read-only at runtime. Build/deploy needs
 write permission only for the configured release-generation root, and runtime

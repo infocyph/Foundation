@@ -108,10 +108,7 @@ PHP);
     }
 
     sort($samples);
-    $middle = intdiv(count($samples), 2);
-    $medianNs = count($samples) % 2 === 0
-        ? ($samples[$middle - 1] + $samples[$middle]) / 2.0
-        : $samples[$middle];
+    $medianNs = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::sortedMedian($samples);
 
     return [
         'mode' => $mode,

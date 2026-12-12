@@ -4412,3 +4412,65 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Screened (targeted only) `tests/Feature/EpicryptOidcIntegrationTest.php` (input blob `2dddb7f6a023cfe6606ea5a68abee7274d309681`).
 - Screened (targeted only) `tests/Feature/Foundation4AuthAuditPersistenceTest.php` (input blob `d93ea3ee0b40a6d47c378e0b3299bbc3cecb45dd`).
 - Screened (targeted only) `tests/Feature/MessagingNativeReleaseClosureTest.php` (input blob `ecdbdabf594444c5963ea54a628f6cff4d443d18`).
+
+### FS67 — Close screened contracts, benchmark correctness and lifecycle guidance (52 full-file reviews)
+
+- Incoming head `6ea7877f61637a14f37af316ead587c45c53f637`; FS66 mandatory [49012988881](https://github.com/infocyph/Foundation/actions/runs/49012988881) observed {"success":22,"skipped":5,"failure":3}. PHPStan reported maintenance benchmark mode cognitive complexity 13 versus maximum 12; prior Psalm exception finding cleared. Extract the duplicated sorted-median operation into BenchmarkSupport::sortedMedian, retaining conventional even-count median, explicit empty-input rejection and regression for single/odd/even/empty inputs. No analyzer suppression or threshold change. Reuse in UID measurements and distinguish mean from median; label repetition-mean latency sample unit. Actual native per-request percentile and capacity measurements are not implied.
+- Full-content review of 52 previously unreferenced paths, selected by ascending size; closes all 41 FS66 screened-only paths and 11 more. Exact incoming blobs below. Read native release, runtime/fiber/worker/HTTP, auth/OIDC, cache and DBLayer contracts, module/Composer lifecycle, benchmark/reporting, host qualification and operator documentation. No duplicate ledger credit for revisited BenchmarkSupport, maintenance script or ProbeInputTest.
+- TEST/SEC: strengthen generated/non-generated runtime scope parity with a positive same-scope and cross-scope isolation assertion; mutate significant signature bits rather than possible Base64URL trailing padding bits in OAuth rejection matrix. Preserve negative-path coverage. PERF/EVIDENCE: phase9 HTTP benchmark rejects unexpected status/body instead of ignoring a boolean return. Align ReqShield direct construction nested flattening with compiled and Foundation comparison policy; check evidence write length for ReqShield, Omnibus and ArrayKit reports. Keep historical report filenames for existing consumers. No performance acceptance claims or execution of these benchmark scripts.
+- DOC/SEC: OTP MFA instructions enable crypto before MFA, operations instructions explicitly enable crypto and filesystem; clarify that compiled containers/configuration can contain resolved scalar credentials and require private release storage. Preserve historical release-note version and failure evidence; current Composer floors remain authoritative. No dependency or public runtime API changes.
+- Follow-up candidates: phase9 HTTP and maintenance raw subprocess pipe/deadline handling, benchmark setup/cleanup and shared temp-root isolation, direct UID aggregate RPM versus median RPM semantics, stronger module graph binding assertion, partial fixture writes and cleanup on assertion failure, exact OIDC cryptographic verification versus claims-only unit validation, host readiness and complete selected service qualification. These need targeted evidence rather than speculative changes. Final historical release-note wording and native-host/qualification workflow parity require reconciliation; full-content inspection is not execution or independent release proof.
+- Ledger: 487 explicit, 41 unreferenced, 587 legacy references; conservative provisional 1,055/1,115 (487 explicit + 568 historical), 60 remaining including 19 conservative historical reconciliation items. Historical references must still be reconciled independently. Exact-head hosted QA pending. No merge or release.
+
+- Reviewed `tests/Feature/WebRuntimeEmissionTest.php` (input blob `6997b03865af70a6287fd957c5deeca294e3b7b7`).
+- Reviewed `tests/Feature/Phase10ReleaseSourceIsolationTest.php` (input blob `4ef94cf47cb6edcc30d2c83060e730f460b0fae2`).
+- Reviewed `tests/Fixtures/risk_host_load.py` (input blob `98f34220bff0894fbca41c800e116929b6de0742`).
+- Reviewed `tests/Architecture/NativeProductionSymbolOwnerInventoryTest.php` (input blob `f9f59364f36da22f6443969f972d1eac32fd7c7f`).
+- Reviewed `benchmarks/reqshield-utilization.php` (input blob `3174cf767c064cb3d912ef34d766c758934bad0e`).
+- Reviewed `tests/Feature/ModuleCatalogModelTest.php` (input blob `d9ad3ad7227697556ebae90fc34699e4d9a1771f`).
+- Reviewed `tests/Feature/DBLayerRetainedFailureIntegrationTest.php` (input blob `e6b5fb32fe0774f35a39e3e47b4003acc5474239`).
+- Reviewed `tests/Feature/Phase9RuntimeParityTest.php` (input blob `f2ea45706b44825b2ba77801d18f44e9e1d2f644`).
+- Reviewed `tests/Fixtures/risk_host_qualification.sh` (input blob `70f051975a09079a6551d0104813b227a55f9fc1`).
+- Reviewed `tests/Feature/ModuleFeatureCommandSnapshotTest.php` (input blob `f3edc57797c7de63aff84b24d8f4f63da2c8fe00`).
+- Reviewed `tests/Feature/WorkerPoolForkSafetyTest.php` (input blob `b54eae2f8c967dece6623796a211f15580c57ccd`).
+- Reviewed `tests/Feature/WorkerLifecycleClosureTest.php` (input blob `c1e172e5e9e396561e12d56e4f6eaea1561aec45`).
+- Reviewed `tests/Feature/OAuth21ResourceRejectionMatrixTest.php` (input blob `19ad858a455df4a5084c34215993976812b697b3`).
+- Reviewed `benchmarks/uid-runtime-utilization.php` (input blob `a0f596ae44465d5a3e3246415212a297be8545be`).
+- Reviewed `tests/Feature/OAuth21BearerPrincipalIntegrationTest.php` (input blob `4178f51f75ada2696664e71d4feb92bfec3caeea`).
+- Reviewed `tests/Feature/CacheLayerSelectedBackendIntegrationTest.php` (input blob `4619851e2865bbd4bdb766034e79af2d2e5b800e`).
+- Reviewed `tests/Feature/ArrayKitConfigIntegrationTest.php` (input blob `f007384124d9f524ee8d56aa393d99ac1d138207`).
+- Reviewed `tests/Feature/TalkingBytesIntegrationTest.php` (input blob `08114114b42fb47ad49fc1bffa976bce77041025`).
+- Reviewed `tests/Feature/PersistentExecutionStateIsolationTest.php` (input blob `369f8bfa4ea9c465cfd195d7076c67b362fece1e`).
+- Reviewed `tests/Feature/OidcConsentInteractionBoundaryTest.php` (input blob `eff37ade32429b902c29853fdc99933d51e2c49b`).
+- Reviewed `tests/Feature/Foundation4NativeRunwireOperationTest.php` (input blob `af6cbdd20b8d76065da2523d358fa1b743d78b0f`).
+- Reviewed `tests/Feature/DBLayerQueryCacheIntegrationTest.php` (input blob `fe11c39f6ffec34611c3193c87dc87f5c10ed78d`).
+- Reviewed `benchmarks/omnibus-utilization.php` (input blob `a0d042ad63961819334d005ef19e3c184cdeec75`).
+- Reviewed `tests/Feature/ModuleArchitectureCatalogTest.php` (input blob `78adf6c2bb94d25236854295443cbc4268d18fe4`).
+- Reviewed `tests/Feature/ProcessInputDeadlineTest.php` (input blob `b6266236cfa7858eb18bb7830cd81b2a754f4356`).
+- Reviewed `tests/Feature/RunwireNonWebScopeTest.php` (input blob `628acf37191158eeaf59d6b3f4b609286d1c211d`).
+- Reviewed `tests/Feature/ModuleFeatureCapabilityPolicyTest.php` (input blob `f3d71b7ec0563f2680d80909e211124894ef7327`).
+- Reviewed `tests/Feature/OAuth21PrincipalCompatibilityTest.php` (input blob `e7615d742d3cd5e5b2b338e78667d7143d7d9170`).
+- Reviewed `tests/Feature/Foundation4CacheIdentityRegressionTest.php` (input blob `181de28f7738700ac98e3cc8fd37fb4014dbd8d8`).
+- Reviewed `tests/Feature/OAuth21EpicryptAuthorizationStateTest.php` (input blob `4c6270b11e3736bcb40ad023e98a0fa9ae9dd5fa`).
+- Reviewed `docs/otp.rst` (input blob `51bb088cb32dc62f09b251e490bcb50bce68f30e`).
+- Reviewed `tests/Feature/ServeCommandIntegrationTest.php` (input blob `858982f2fd141a9b21aff39086cd68284c07cbaf`).
+- Reviewed `tests/Feature/DBLayerRuntimeIntegrationTest.php` (input blob `aaf0d7ad4d58e264d52e50ec89179abb9adf433f`).
+- Reviewed `tests/Feature/OAuth21CliAdministrationTest.php` (input blob `21f36a71e97186144484df4a90d6338690a95540`).
+- Reviewed `tests/Feature/ReleaseWorkflowGuardTest.php` (input blob `fadcfa3d08cc230253b3974f05af63d1e411fe5a`).
+- Reviewed `tests/Feature/AdvancedCapabilityIntegrationTest.php` (input blob `acbf81bd551f57a6321aacd94fada87401128a6b`).
+- Reviewed `tests/Feature/RunwireCoroutineScopeIntegrationTest.php` (input blob `f3b737ce8f18daf389a37ef851d820752e622913`).
+- Reviewed `benchmarks/arraykit-config-utilization.php` (input blob `3da449a6d1ae165af3d420814677309fafa9738a`).
+- Reviewed `tests/Feature/EpicryptOidcIntegrationTest.php` (input blob `2dddb7f6a023cfe6606ea5a68abee7274d309681`).
+- Reviewed `tests/Feature/Foundation4AuthAuditPersistenceTest.php` (input blob `d93ea3ee0b40a6d47c378e0b3299bbc3cecb45dd`).
+- Reviewed `tests/Feature/MessagingNativeReleaseClosureTest.php` (input blob `ecdbdabf594444c5963ea54a628f6cff4d443d18`).
+- Reviewed `benchmarks/phase9-http-attribution.php` (input blob `8c119a3857ebf90aeff81beaffa82189a2f11dfd`).
+- Reviewed `tests/Feature/CacheIntegrationTest.php` (input blob `f89d2289e54540a575fcae8bcec54f629f5bf588`).
+- Reviewed `tests/Feature/ModuleFeatureComposerExecutorTest.php` (input blob `fd3f2299f8d978e20628d24ca4ab943e110392a8`).
+- Reviewed `docs/runtime-hosting.rst` (input blob `6735ec71485d79a3281911c087d1899f93320af5`).
+- Reviewed `tests/Feature/ExecutionScopeIsolationTest.php` (input blob `e851110cc161cb75e3a468e78ccd42d8fb36efc5`).
+- Reviewed `tests/Feature/OperationsReleaseClosureTest.php` (input blob `56be763de2a21d31874d308c3c3c03cffd6b9cf7`).
+- Reviewed `benchmarks/AuthBench.php` (input blob `ad5f8ed3b6048fa7efcf321d292fedb1f6ff9fac`).
+- Reviewed `docs/foundation-4.0-release-notes.rst` (input blob `ed671d859cfe711f8898cee74939d50a7e240498`).
+- Reviewed `tests/Feature/FoundationReleaseWorkerReplacementTest.php` (input blob `9a03cdf7e74fe8ad2cb8272c66dd62b2f69af841`).
+- Reviewed `docs/operations.rst` (input blob `c16dcd7cb8b603d76420e18b84c26bd5074f8270`).
+- Reviewed `docs/modules.rst` (input blob `668e5e0fa8464834a1c9fd1b6f4ddf9ac45685b5`).

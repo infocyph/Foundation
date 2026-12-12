@@ -247,7 +247,9 @@ try {
     }
 
     $encoded = json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    file_put_contents($build . '/omnibus-benchmark.json', $encoded . PHP_EOL);
+    if (file_put_contents($build . '/omnibus-benchmark.json', $encoded . PHP_EOL) !== strlen($encoded . PHP_EOL)) {
+        throw new RuntimeException('Unable to persist benchmark evidence.');
+    }
     fwrite(STDOUT, $encoded . PHP_EOL);
 } finally {
     $directConnection->disconnect();

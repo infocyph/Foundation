@@ -196,11 +196,11 @@ PHP);
         }
 
         $warmRequest = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::throughputMeasure(
-            static function () use ($kernel, $request): bool {
+            static function () use ($kernel, $request): void {
                 $response = $kernel->handle($request);
-
-                return $response->getStatusCode() === 200
-                    && (string) $response->getBody() === '{"ok":true}';
+                if ($response->getStatusCode() !== 200 || (string) $response->getBody() !== '{"ok":true}') {
+                    throw new RuntimeException('HTTP attribution received an unexpected response.');
+                }
             },
             $operations,
             $repetitions,

@@ -44,10 +44,7 @@ final class BenchmarkSupport
         } while ($repeat < $repetitions);
 
         sort($samples, SORT_NUMERIC);
-        $middle = intdiv(count($samples), 2);
-        $median = count($samples) % 2 === 0
-            ? ($samples[$middle - 1] + $samples[$middle]) / 2.0
-            : $samples[$middle];
+        $median = self::sortedMedian($samples);
         $minimum = $samples[0];
         $maximum = $samples[count($samples) - 1];
 
@@ -111,6 +108,26 @@ final class BenchmarkSupport
     }
 
     /**
+     * Calculate the median of numerically sorted samples.
+     *
+     * @param list<float> $samples
+     * @throws \InvalidArgumentException
+     */
+    public static function sortedMedian(array $samples): float
+    {
+        if ($samples === []) {
+            throw new \InvalidArgumentException('Benchmark median requires at least one sample.');
+        }
+
+        $count = count($samples);
+        $middle = intdiv($count, 2);
+
+        return $count % 2 === 0
+            ? ($samples[$middle - 1] + $samples[$middle]) / 2.0
+            : $samples[$middle];
+    }
+
+    /**
      * @return array{median_ns:float,ops_per_second:float,min_ns:float,max_ns:float,samples_ns:list<float>}
      * @throws \InvalidArgumentException
      */
@@ -141,10 +158,7 @@ final class BenchmarkSupport
         } while ($repeat < $repetitions);
 
         sort($samples, SORT_NUMERIC);
-        $middle = intdiv(count($samples), 2);
-        $median = count($samples) % 2 === 0
-            ? ($samples[$middle - 1] + $samples[$middle]) / 2.0
-            : $samples[$middle];
+        $median = self::sortedMedian($samples);
 
         return [
             'median_ns' => round($median, 2),
