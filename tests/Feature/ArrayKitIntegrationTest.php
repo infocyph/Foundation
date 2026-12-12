@@ -49,12 +49,18 @@ it('extends foundation config repository with arraykit config capabilities', fun
 
     $cachePath = sys_get_temp_dir() . '/foundation-config-cache-' . uniqid('', true) . '.php';
 
-    expect($repository->exportCache($cachePath))->toBeTrue();
+    try {
+        expect($repository->exportCache($cachePath))->toBeTrue();
 
-    $cached = new ConfigRepository();
+        $cached = new ConfigRepository();
 
-    expect($cached->loadCache($cachePath))->toBeTrue()
-        ->and($cached->getString('app.name'))->toBe('Infbyte');
+        expect($cached->loadCache($cachePath))->toBeTrue()
+            ->and($cached->getString('app.name'))->toBe('Infbyte');
+    } finally {
+        if (is_file($cachePath)) {
+            expect(unlink($cachePath))->toBeTrue();
+        }
+    }
 });
 
 it('uses arraykit collections dto hydration and lazy config caching directly', function (): void {

@@ -3720,3 +3720,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Feature/AuthReleaseClosureTest.php` (input blob `095743a41fb166c8f097f3367603dca6eab73ef7`).
 - SEC-01/03 / OBS-02: retain exact one verification notification, account/recipient/token binding, actual verification, recent versus stale authentication and explicit action satisfaction. Collecting notifier intentionally captures synthetic token in memory; does not establish production log redaction or external email delivery. Wall-clock boundary remains fixture follow-up; review-only. 1 additional baseline files; total 595/1,115, 520 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS57a — Clean up ArrayKit configuration cache round-trip fixture
+
+- Reviewed `tests/Feature/ArrayKitIntegrationTest.php` (input blob `beb9b1e9fbedf272fb280c9cff95e8b48c1e3e44`).
+- CONFIG-04 / DATA-01 / OPS-06: place exported temporary cache round-trip assertions inside finally-owned cleanup and require successful unlink if file exists. Retain native ArrayKit config snapshot/restore, collection filtering, nested DTO hydration and lazy cache controls. Second test's generation-directory cleanup and old-layout fallback remain tracked for caller/native contract review; no production cache layout change. 1 additional baseline files; total 596/1,115, 519 remaining. Hosted verification pending. No dependency changes or gate relaxation.
