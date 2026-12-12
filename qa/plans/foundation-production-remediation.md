@@ -3635,3 +3635,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Architecture/FoundationDeptracPolicyTest.php` (input blob `db9fa2183ee7e15a1d15b20ff5e6fe016b382e33`).
 - CORE-01 / FLOW-02 / OPS-06: retain real Deptrac executable, injected application/native interfaces, 30-second supervised timeout, explicit unsuccessful result and forbidden AppContract evidence. Fixture setup currently does not independently check full writes; separate checked-write and positive native-only control remain follow-ups, not assumed evidence of a production defect. Review-only. 1 additional baseline files; total 574/1,115, 541 remaining. Hosted verification pending. No dependency changes.
+
+### FS50e — Review retired runtime path architecture guard
+
+- Reviewed `tests/Architecture/LegacyRuntimePathBoundaryTest.php` (input blob `9a4a2d03f3ca2e65f9b52608ee00b3c0f70bc668`).
+- CORE-01 / FLOW-02 / STRUCT-05: retain full recursive PHP scan, explicit retired wrapper and cache API needles, diagnostics and fail-closed file reads. Textual needle detection is a deliberately limited regression guard rather than proof of all dynamic call edges. No scope change; review-only. 1 additional baseline file; total 575/1,115, 540 remaining. Hosted verification pending. No dependency changes or gate relaxation.
