@@ -12,6 +12,7 @@ use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Config\ConfigValidator;
 use Infocyph\Foundation\Exception\ConfigurationException;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Security\SecurityServiceProvider;
 
 it('normalizes crypto-owned Epicrypt authentication configuration', function (): void {
     $application = Foundation::cli([
@@ -77,4 +78,14 @@ it('preserves canonical decimal and integer JWT policy values', function (): voi
 
     expect($resolver->maximumLifetimeSeconds())->toBe(3600)
         ->and($resolver->leewaySeconds())->toBe(0);
+});
+
+it('rejects overflowing password hash policy integers before native option construction', function (string $key): void {
+    expect(fn() => SecurityServiceProvider::passwordOptions([$key => (string) PHP_INT_MAX . '0']))
+        ->toThrow(InvalidArgumentException::class, 'security.password.' . $key . ' must be a positive integer.');
+})->with(['memory_cost', 'time_cost', 'threads', 'cost']);
+
+it('accepts canonical decimal password hash policy options', function (): void {
+    $options = SecurityServiceProvider::passwordOptions(['algorithm' => 'bcrypt', 'cost' => '13']);
+    expect($options->bcryptCost)->toBe(13);
 });

@@ -10,6 +10,7 @@ use Infocyph\Epicrypt\Password\PasswordHasher;
 use Infocyph\Epicrypt\Password\PasswordHashOptions;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\ServiceReference;
@@ -93,11 +94,9 @@ final class SecurityServiceProvider extends ServiceProvider
             return $default;
         }
 
-        if (is_int($config[$key]) && $config[$key] > 0) {
-            return $config[$key];
-        }
-        if (is_string($config[$key]) && preg_match('/^[1-9]\d*$/D', $config[$key]) === 1) {
-            return (int) $config[$key];
+        $value = ValueNormalizer::unsignedInt($config[$key]);
+        if ($value !== null && $value > 0) {
+            return $value;
         }
 
         throw new \InvalidArgumentException(sprintf(
