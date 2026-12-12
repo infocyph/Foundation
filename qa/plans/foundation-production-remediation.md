@@ -3670,3 +3670,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Feature/RepresentativeBenchmarkTest.php` (input blob `b88fac6fb1868603e1c45e2025fc0a34a33bb86d`).
 - PERF-03/05/07 / FLOW-02: retain four complete request workloads in fixed order, PHPForge result validation, exact five successful and zero failed operations, temporary artifact cleanup. Tiny deterministic smoke sample validates result shape only; it does not establish A/A variance, sustained RPM, p95/p99 or production-equivalent acceptance. No benchmark invocation in this batch; review-only. 1 additional baseline file; total 581/1,115, 534 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS52b — Harden native risk-provider request fixture
+
+- Reviewed `tests/Fixtures/risk_provider_peer.py` (input blob `af0364183f79c0c382ea8a24d628fcd03795ba35`).
+- Reviewed `tests/Fixtures/risk_provider_probe.php` (input blob `86f9d003bf0d9b298343756b5f62b98ad07c91ff`).
+- TYPE-01 / REQUEST / DATA-05 / OPS-06: reject negative chunk sizes before read (negative length could otherwise request unbounded stream read); require full chunk and fixed-length body reads rather than accepting truncated body. Preserve 8 KiB bound, independent TLS peer evidence, strict query/form assertions, cancellation and pending dial counts. Synthetic peer only, no production parser change. 2 additional baseline files; total 583/1,115, 532 remaining. Hosted verification pending. No dependency changes or gate relaxation.
