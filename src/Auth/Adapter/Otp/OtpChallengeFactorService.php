@@ -52,9 +52,9 @@ final readonly class OtpChallengeFactorService
      * @throws \Psr\SimpleCache\InvalidArgumentException
      * @throws \Throwable
      */
-    public function issueGrid(MfaFactor $factor): GridChallenge
+    public function issueGrid(MfaFactor $factor, ?string $binding = null): GridChallenge
     {
-        return $this->grid($factor)->issue($factor->id, runwire: CacheRunwire::current());
+        return $this->grid($factor)->issue($binding ?? $factor->id, runwire: CacheRunwire::current());
     }
 
     public function stateCache(): AuthenticationStateCacheInterface
@@ -146,10 +146,11 @@ final readonly class OtpChallengeFactorService
         GridChallenge $challenge,
         #[\SensitiveParameter]
         string $response,
+        ?string $binding = null,
     ): MfaVerificationResult {
         return $this->verification(
             $factor,
-            $this->grid($factor)->verifyWithResult($factor->id, $challenge, $response, runwire: CacheRunwire::current()),
+            $this->grid($factor)->verifyWithResult($binding ?? $factor->id, $challenge, $response, runwire: CacheRunwire::current()),
         );
     }
 

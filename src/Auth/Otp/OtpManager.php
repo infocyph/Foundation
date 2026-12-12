@@ -97,6 +97,9 @@ final readonly class OtpManager
             return $this->unsupportedFactorConfirmation($factor, $context);
         }
 
+        if (!hash_equals($this->enrollmentBinding($factor, $epoch), $challenge->context)) {
+            return $this->invalidEnrollmentConfirmation($context, 'mfa_enrollment_challenge_invalid');
+        }
         $verification = $this->verifier->challengeFactors()->verifyAotpResponse(
             $factor,
             $challenge,
@@ -172,6 +175,7 @@ final readonly class OtpManager
             $factor,
             $challenge,
             $response,
+            $this->enrollmentBinding($factor, $epoch),
         );
 
         return $this->activateVerifiedFactor($accountId, $factor, $verification, $context, $epoch);
@@ -329,9 +333,12 @@ final readonly class OtpManager
         int $ttlSeconds = 120,
     ): AotpChallenge {
         $factor = $this->requireFactor($accountId, $factorId, MfaFactorType::AOTP);
-        $context = 'foundation:aotp:enrollment:v1:' . hash('sha3-256', $accountId . "\0" . $factorId);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            throw new \InvalidArgumentException('MFA enrollment account is ineligible.');
+        }
 
-        return $this->verifier->challengeFactors()->issueAotp($factor, $context, $ttlSeconds);
+        return $this->verifier->challengeFactors()->issueAotp($factor, $this->enrollmentBinding($factor, $epoch), $ttlSeconds);
     }
 
     /**
@@ -366,9 +373,13 @@ final readonly class OtpManager
      */
     public function issueGridEnrollmentChallenge(string $accountId, string $factorId): GridChallenge
     {
-        return $this->verifier->challengeFactors()->issueGrid(
-            $this->requireFactor($accountId, $factorId, MfaFactorType::GRID_OTP),
-        );
+        $factor = $this->requireFactor($accountId, $factorId, MfaFactorType::GRID_OTP);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            throw new \InvalidArgumentException('MFA enrollment account is ineligible.');
+        }
+
+        return $this->verifier->challengeFactors()->issueGrid($factor, $this->enrollmentBinding($factor, $epoch));
     }
 
     /**
@@ -424,6 +435,19 @@ final readonly class OtpManager
             && $factor->type === $type->value && $factor->enabled
             ? $factor
             : null;
+    }
+
+    private function enrollmentBinding(MfaFactor $factor, int $securityEpoch): string
+    {
+        return 'foundation:otp:enrollment:v2:' . hash('sha3-256', sprintf(
+            '%d:%d:%d:%s%d:%s',
+            $securityEpoch,
+            $factor->revision,
+            strlen($factor->accountId),
+            $factor->accountId,
+            strlen($factor->id),
+            $factor->id,
+        ));
     }
 
     /** @param array<string, mixed> $context */

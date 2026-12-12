@@ -101,11 +101,15 @@ it('keeps AOTP private keys device-owned and composes native challenges', functi
             $enrollmentChallenge->audience,
             $enrollmentChallenge->context,
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->updatePasswordHash('acct-aotp-1', 'reset');
+        expect($otp->completeAotpEnrollment('acct-aotp-1', $factor->id, $enrollmentChallenge, $enrollmentResponse)->successful())->toBeFalse();
+        $freshChallenge = $otp->issueAotpEnrollmentChallenge('acct-aotp-1', $factor->id);
+        $freshResponse = AOTP::respond($keys->privateKey, $freshChallenge, $freshChallenge->audience, $freshChallenge->context);
         $confirmed = $otp->completeAotpEnrollment(
             'acct-aotp-1',
             $factor->id,
-            $enrollmentChallenge,
-            $enrollmentResponse,
+            $freshChallenge,
+            $freshResponse,
         );
 
         expect($confirmed->successful())->toBeTrue();
@@ -154,11 +158,14 @@ it('enrolls GridOTP without exposing its secret through generic enrollment conte
             ->and($enrollment->enrollment->context['otp']['secret'] ?? null)->toBe('[redacted]');
 
         $enrollmentChallenge = $otp->issueGridEnrollmentChallenge('acct-grid-1', $factor->id);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->updatePasswordHash('acct-grid-1', 'reset');
+        expect($otp->completeGridEnrollment('acct-grid-1', $factor->id, $enrollmentChallenge, GridOTP::respond($enrollmentChallenge, $enrollment->secret))->successful())->toBeFalse();
+        $freshChallenge = $otp->issueGridEnrollmentChallenge('acct-grid-1', $factor->id);
         $confirmed = $otp->completeGridEnrollment(
             'acct-grid-1',
             $factor->id,
-            $enrollmentChallenge,
-            GridOTP::respond($enrollmentChallenge, $enrollment->secret),
+            $freshChallenge,
+            GridOTP::respond($freshChallenge, $enrollment->secret),
         );
         expect($confirmed->successful())->toBeTrue();
 
