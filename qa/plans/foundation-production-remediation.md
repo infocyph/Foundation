@@ -3255,3 +3255,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS38aa — Restore generator formatting gate
 
 - EXEC/STRUCT: exact 466b1be [run 48990684124](https://github.com/infocyph/Foundation/actions/runs/48990684124) completed 19 successes, six QA failures and nine skips; all three analysis lanes passed. Sampled PHP 8.6 stable job 150684486440 reports one Pint issue in ArtifactGenerator; Pest, PHPCS and Rector passed in the sampled 8.5 lowest job 150684486463. Restore the required blank line before the new try statement. Pint output also abbreviates brace/body rule names; exact-head retest required before declaring the style gate restored. No behavior, dependency, gate or coverage change. Total 423/1,115 baseline files, 692 remaining.
+
+### FS39a — review feature selection and capability ownership
+
+- Full contents reviewed: src/Module/ModuleFeatureCapabilityPolicy.php, src/Module/ModuleFeatureCommandCatalog.php. SEC/CONFIG: explicit empty feature map remains deny-by-default for optional capabilities; dependency flags are validated. Group/all selector ordering is canonical. Direct public array shape versus CLI parser guarantees requires caller regression; no alias or selection behavior changes. 2 additional baseline files; total 425/1,115, 690 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
