@@ -3557,3 +3557,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS47f — Review Omnibus failure contract and scoped runtime soak
 
 - Full contents reviewed: tests/Feature/{OmnibusFailureContractTest,PersistentRuntimeSoakTest}.php. DATA/MEM: preserve retry/removal, retention, forget and flush evidence; 1,000-iteration scope soak checks weak-reference release and deliberate failures. In-memory queue fixture is not durable contention evidence. Omnibus 3 wording is historical; update labels during docs/test naming reconciliation without changing assertions. 2 additional baseline files; total 546/1,115, 569 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS47g — Review application testing integration boundary
+
+- Full contents reviewed: tests/Feature/TestingIntegrationTest.php. CORE/TYPE: retain native cache/HTTP/notification fakes, clock replacement, isolation of two application graphs and rejection of incompatible service replacement. Native filesystem operator identity preserved. Follow up temporary fixture cleanup where filesystem materialization occurs. 1 additional baseline files; total 547/1,115, 568 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
