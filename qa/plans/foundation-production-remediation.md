@@ -3325,3 +3325,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40e — enforce compiled command metadata list shape
 
 - Full contents reviewed: src/Command/CommandDefinition.php. TYPE/CONFIG: argument, option, alias and capability metadata previously accepted associative arrays despite documented list contracts. Require list shape at the existing mixed-value validators, retain element validation and add isolated malformed-map cases. New test not counted toward baseline. Required positional ordering already enforced; post-registration definition mutability remains a separate follow-up. 1 additional baseline files; total 456/1,115, 659 remaining. Production correction with regression; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40f — review CLI scope and capability resolution
+
+- Full contents reviewed: src/Command/CommandResolver.php. CORE/OPS: retain runtime-mode matching, explicit execution-scope boundary, handler resolution and exit code bounds. Unknown capability names currently map to null, and communication maps to notifications; verify catalog contract and graph ownership before tightening. Persistent worker and scheduler own their per-unit scopes. 1 additional baseline files; total 457/1,115, 658 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
