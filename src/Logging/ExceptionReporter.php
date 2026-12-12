@@ -57,6 +57,27 @@ final class ExceptionReporter
         );
     }
 
+    private function admitSignature(string $signature, int $now): bool
+    {
+        $window = $this->throttleWindows[$signature] ?? null;
+        if ($window === null || $now - $window['started_at'] >= $this->throttleSeconds) {
+            if ($window === null && count($this->throttleWindows) >= 256) {
+                unset($this->throttleWindows[array_key_first($this->throttleWindows)]);
+            }
+            $this->throttleWindows[$signature] = ['count' => 1, 'started_at' => $now];
+
+            return true;
+        }
+
+        if ($window['count'] >= $this->throttleLimit) {
+            return false;
+        }
+
+        ++$this->throttleWindows[$signature]['count'];
+
+        return true;
+    }
+
     private function ignored(\Throwable $exception): bool
     {
         return array_any(
@@ -87,23 +108,6 @@ final class ExceptionReporter
         $file = $exception instanceof \Throwable ? $exception->getFile() : '';
         $line = $exception instanceof \Throwable ? $exception->getLine() : 0;
         $signature = $class . ':' . $file . ':' . $line . ':' . $status;
-        $now = time();
-        $window = $this->throttleWindows[$signature] ?? null;
-        if ($window === null || $now - $window['started_at'] >= $this->throttleSeconds) {
-            if ($window === null && count($this->throttleWindows) >= 256) {
-                unset($this->throttleWindows[array_key_first($this->throttleWindows)]);
-            }
-            $this->throttleWindows[$signature] = ['count' => 1, 'started_at' => $now];
-
-            return true;
-        }
-
-        if ($window['count'] >= $this->throttleLimit) {
-            return false;
-        }
-
-        ++$this->throttleWindows[$signature]['count'];
-
-        return true;
+        return $this->admitSignature($signature, time());
     }
 }

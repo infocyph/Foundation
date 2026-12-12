@@ -149,7 +149,7 @@ final readonly class LogTailer
         $newlines = 0;
         $remaining = self::MAX_READ_BYTES;
         while ($position > 0 && $newlines <= $lines) {
-            if ($remaining === 0) {
+            if ($remaining <= 0) {
                 throw new \RuntimeException('Requested log tail exceeds the maximum readable size of 8 MiB.');
             }
 
