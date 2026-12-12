@@ -3283,3 +3283,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39f — reject dangling activation config symlinks
 
 - Full contents reviewed: src/Module/ModuleActivationManager.php. SEC/OPS: load previously tested is_file before is_link, permitting a dangling symlink to be treated as absent with a caller-supplied context lacking fingerprints. Reject link first, before reading or publication. Add regression using a missing target, verify link and target remain unchanged. Activation fixture targeted, not counted as fully reviewed. Current parent-directory trust and check-to-use limitations remain. 1 additional baseline files; total 437/1,115, 678 remaining. Production correction with targeted regression; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS39g — review module catalog validation boundaries
+
+- Full contents reviewed: src/Module/Internal/ModuleArchitectureValidator.php, src/Module/Internal/ModuleCatalogValidator.php. CONFIG/STRUCT: retain static inventory and offline acyclicity/ownership validation; both catalogs have distinct current contracts. Verify explicit schema/config ownership, package role and alias policy against actual internal consumers before removing overlap. No new abstractions. 2 additional baseline files; total 439/1,115, 676 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
