@@ -3338,3 +3338,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40g — review command discovery and preflight
 
 - Full contents reviewed: src/Command/CommandCacheManager.php, src/Command/CliPreflight.php, src/Command/CommandDispatcher.php. CONFIG/OPS: retain atomic complete command manifest staging and no-boot metadata commands. Ordinary mutable CLI source fallback is intentional. Follow up preliminary parse before usage-error catch, malformed option shape and canonical name parity for release supervisor dispatch. Cache publication and clear lack shared ownership coordination; verify intended administrative concurrency. 3 additional baseline files; total 461/1,115, 654 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40i — review terminal IO and prompt behavior
+
+- Full contents reviewed: src/Command/TerminalIO.php. REQUEST/OBS: structured JSON, noninteractive EOF failure, quiet/silent semantics and Unicode display widths retained. Duplicate table headers collapse keys in JSON mode; verify supported table contract. Password prompt currently restores echo rather than exact prior terminal settings; inspect native terminal ownership and failure handling before changing. 1 additional baseline files; total 462/1,115, 653 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
