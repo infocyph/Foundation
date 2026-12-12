@@ -1202,8 +1202,8 @@ it('rejects exhausted passkey revisions without wrapping or mutating the stored 
     $store->save($credential);
     expect($candidate->isSuccessorOf($credential))->toBeFalse()
         ->and($store->compareAndSwap($credential, $candidate))->toBeFalse()
-        ->and(fn() => $credential->used(1, 101))->toThrow(OverflowException::class)
-        ->and(fn() => $store->revoke($credential->credentialId))->toThrow(OverflowException::class)
+        ->and(fn() => $credential->used(1, 101))->toThrow(\OverflowException::class)
+        ->and(fn() => $store->revoke($credential->credentialId))->toThrow(\OverflowException::class)
         ->and($store->findByCredentialId($credential->credentialId))->toBe($credential);
 });
 

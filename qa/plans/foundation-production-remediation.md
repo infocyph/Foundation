@@ -3036,3 +3036,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS22c — Reject invalid passkey state before persistence (implemented; hosted QA pending)
 
 - SEC-01, DATA-01: share credential state validation for exact nonempty identities, nonnegative counters/revisions/timestamps across creation, save and revision replacement. Native OTP record-only credentials may retain empty public-key projection. The memory-only simulated verifier rejects mismatched lookup identity and negative/exhausted simulated counters; inspected AuthProductionGuard confirms the simulated passkey driver is explicitly forbidden in production. No invented WebAuthn counter monotonicity policy. Add memory persistence regressions for invalid creation and usage without mutation. No new classes/dependencies/gates. Review count unchanged (250/1,115), because these source inspections have not been reconciled against the baseline register. Exact-head hosted acceptance pending.
+
+### FS22ca — Correct passkey exhaustion regression exception identity (implemented; hosted QA pending)
+
+- Exact 89fe652 run 48950246245 sampled PHP 8.6 analysis job 150555655174: PHPStan and Psalm both report two undefined Infocyph\\OverflowException references in the new passkey regression. Qualify the actual PHP global exception. No production or gate changes; hosted acceptance pending.
