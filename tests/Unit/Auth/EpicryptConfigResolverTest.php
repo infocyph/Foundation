@@ -89,3 +89,23 @@ it('accepts canonical decimal password hash policy options', function (): void {
     $options = SecurityServiceProvider::passwordOptions(['algorithm' => 'bcrypt', 'cost' => '13']);
     expect($options->bcryptCost)->toBe(13);
 });
+
+it('rejects malformed configured auth drivers instead of silently selecting defaults', function (string $driver, mixed $value): void {
+    $config = new ConfigRepository(['auth' => ['drivers' => [$driver => $value]]]);
+    $key = 'auth.drivers.' . $driver;
+
+    expect(array_column(new ConfigValidator($config)->validate()->toArray()['issues'], 'key'))->toContain($key)
+        ->and(fn() => new AuthDriverResolver($config))->toThrow(ConfigurationException::class);
+})->with(['cache', 'mfa', 'notifications', 'passkey', 'passwords', 'storage', 'tokens'])->with([false, 42, ['invalid']]);
+
+it('retains auth driver defaults when configuration is absent', function (): void {
+    expect(new AuthDriverResolver(new ConfigRepository())->summary())->toBe([
+        'cache' => 'array',
+        'mfa' => 'simple',
+        'notifications' => 'collect',
+        'passkey' => 'memory',
+        'passwords' => 'native',
+        'storage' => 'memory',
+        'tokens' => 'simple',
+    ]);
+});

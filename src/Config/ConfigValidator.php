@@ -84,21 +84,14 @@ final readonly class ConfigValidator
             return new ConfigValidationResult($issues);
         }
 
-        $cacheDriver = $this->config->getString('auth.drivers.cache', 'array') ?? 'array';
-        $mfaDriver = $this->config->getString('auth.drivers.mfa', 'simple') ?? 'simple';
-        $notificationDriver = $this->config->getString('auth.drivers.notifications', 'collect') ?? 'collect';
-        $passkeyDriver = $this->config->getString('auth.drivers.passkey', 'memory') ?? 'memory';
-        $passwordDriver = $this->config->getString('auth.drivers.passwords', 'native') ?? 'native';
-        $storageDriver = $this->config->getString('auth.drivers.storage', 'memory') ?? 'memory';
-        $tokenDriver = $this->config->getString('auth.drivers.tokens', 'simple') ?? 'simple';
+        $cacheDriver = $this->validateDriver($issues, 'auth.drivers.cache', 'array', AuthCacheDriver::class);
+        $mfaDriver = $this->validateDriver($issues, 'auth.drivers.mfa', 'simple', AuthMfaDriver::class);
+        $notificationDriver = $this->validateDriver($issues, 'auth.drivers.notifications', 'collect', AuthNotificationDriver::class);
+        $passkeyDriver = $this->validateDriver($issues, 'auth.drivers.passkey', 'memory', AuthPasskeyDriver::class);
+        $passwordDriver = $this->validateDriver($issues, 'auth.drivers.passwords', 'native', AuthPasswordDriver::class);
+        $storageDriver = $this->validateDriver($issues, 'auth.drivers.storage', 'memory', AuthStorageDriver::class);
+        $tokenDriver = $this->validateDriver($issues, 'auth.drivers.tokens', 'simple', AuthTokenDriver::class);
 
-        $this->validateDriver($issues, 'auth.drivers.cache', $cacheDriver, AuthCacheDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.mfa', $mfaDriver, AuthMfaDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.notifications', $notificationDriver, AuthNotificationDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.passkey', $passkeyDriver, AuthPasskeyDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.passwords', $passwordDriver, AuthPasswordDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.storage', $storageDriver, AuthStorageDriver::class);
-        $this->validateDriver($issues, 'auth.drivers.tokens', $tokenDriver, AuthTokenDriver::class);
         $issues = [...$issues, ...new OAuthConfigValidator($this->config)->validate($assumeProduction)];
         $this->validateLockoutPolicy($issues);
 
@@ -191,16 +184,16 @@ final readonly class ConfigValidator
      * @param list<ConfigIssue> $issues
      * @param class-string<\BackedEnum> $enumClass
      */
-    private function validateDriver(array &$issues, string $key, string $value, string $enumClass): void
+    private function validateDriver(array &$issues, string $key, string $default, string $enumClass): string
     {
-        if ($enumClass::tryFrom($value) !== null) {
-            return;
+        $value = $this->config->get($key, $default);
+        if (is_string($value) && $enumClass::tryFrom($value) !== null) {
+            return $value;
         }
 
-        $issues[] = new ConfigIssue(
-            sprintf('Invalid driver "%s" configured for %s.', $value, $key),
-            $key,
-        );
+        $issues[] = new ConfigIssue(sprintf('Invalid driver configured for %s.', $key), $key);
+
+        return '';
     }
 
     /** @param list<ConfigIssue> $issues */
