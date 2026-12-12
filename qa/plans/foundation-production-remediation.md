@@ -3188,3 +3188,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS26e — Correct native plaintext success fixture
 
 - COMPAT/REQUEST/EXEC: exact head 2e93e0b run [48988654851](https://github.com/infocyph/Foundation/actions/runs/48988654851) concluded 19 successful, 6 failed, 9 skipped. Inspected PHP 8.4/8.5 prefer-lowest logs: 1,353 passing tests each, only stale-principal fixture failed at response status (400 versus 200); identity-clearing assertions had passed. Webrick 6.2 Response::plaintext defaults to 400. Supply explicit 200 in the success fixture, retaining every identity assertion and outer-context restoration. No production behavior, dependency or gate change. Previously counted fixture; coverage remains 391/1,115. Exact-head hosted acceptance pending.
+
+### FS31d — Separate cron step and field value bounds
+
+- TYPE/COMPAT: validate step against positive field width independently of base values. Minute */60 and hour */24 now accepted and match the first value; zero/oversized steps and invalid base still rejected. Preserve existing weekday alias, range and day matching behavior; single-value slash and wildcard day semantics remain explicit follow-ups. Full contents reviewed of SchedulerRuntimeClosureTest.php (one newly counted baseline file); CronExpression previously counted. Total 392/1,115, 723 remaining. No dependency or gate change; hosted acceptance pending.

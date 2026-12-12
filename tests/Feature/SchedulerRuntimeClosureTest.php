@@ -13,6 +13,7 @@ use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Operations\RuntimeControl;
 use Infocyph\Foundation\Operations\RuntimeProcessRegistry;
+use Infocyph\Foundation\Scheduling\CronExpression;
 use Infocyph\Foundation\Scheduling\ScheduledCommand;
 use Infocyph\Foundation\Scheduling\ScheduleManager;
 use Infocyph\Foundation\Scheduling\SchedulerRuntime;
@@ -202,6 +203,18 @@ final class FoundationSchedulerScheduledMessageHandler
 
 beforeEach(function (): void {
     FoundationSchedulerScheduledMessageHandler::$handled = [];
+});
+
+it('validates cron steps independently of field values', function (): void {
+    $minute = new CronExpression('*/60 * * * *');
+    $hour = new CronExpression('0 */24 * * *');
+    expect($minute->matches(new DateTimeImmutable('2026-08-25 10:00:00 UTC')))->toBeTrue()
+        ->and($minute->matches(new DateTimeImmutable('2026-08-25 10:01:00 UTC')))->toBeFalse()
+        ->and($hour->matches(new DateTimeImmutable('2026-08-25 00:00:00 UTC')))->toBeTrue()
+        ->and($hour->matches(new DateTimeImmutable('2026-08-25 01:00:00 UTC')))->toBeFalse();
+    expect(fn() => new CronExpression('*/0 * * * *'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new CronExpression('*/61 * * * *'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new CronExpression('60/1 * * * *'))->toThrow(InvalidArgumentException::class);
 });
 
 it('rejects an empty schedule timezone and keeps explicit DateTimeZone objects', function (): void {
