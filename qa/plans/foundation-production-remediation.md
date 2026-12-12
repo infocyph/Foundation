@@ -3204,3 +3204,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS33a — review notification contracts and dispatch
 
 - Full contents reviewed: src/Notifications/{Notification,NotificationRecipient,NotificationChannel,NotificationChannelRegistry,NotificationDispatcher,NotificationTemplateRegistry}.php. CORE/STRUCT: retain public notification and recipient contracts, lazy channel lookup and auth template registry. TYPE/SEC: dispatcher trims channel keys without runtime type validation; numeric keys and normalized aliases can fail after earlier delivery; review preflight validation versus partial delivery contract. Template override fallback and auth token interpolation must be traced at rendering boundary, not changed speculatively. Six additional baseline files; total 399/1,115, 716 remaining. Review-only batch; no source, dependency or gate changes. Exact-head hosted acceptance pending.
+
+
+### FS33b — review native email integration
+
+- Full contents reviewed: src/Notifications/{MailNotificationChannel,Mailer,EmailProfiles,NotificationServiceProvider}.php. CORE/OPS: retain native TalkingBytes sender/receiver/mailbox factories and borrowed Runwire context. SEC/CONFIG: verify optional capability ownership, configured transport fallback list strictness, DKIM key path trust and recipient replacement against actual native behavior. Mailer resolves profile per send; measure before caching contextual native factories. Four additional baseline files; notification source 10/10; total 403/1,115, 712 remaining. Review-only batch; no source, dependency or gate changes. Exact-head hosted acceptance pending.
