@@ -3278,3 +3278,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39e — review Composer execution and config publication
 
 - Full contents reviewed: src/Module/ModuleFeatureComposerExecutor.php, src/Module/ModuleFeatureLifecycleExecutor.php, src/Module/Internal/ModuleConfigPublisher.php. OPS/DATA: retain native Runwire subprocess arguments, installed no-dev mode, phase reconciliation and non-destructive repair. Composer lock covers package mutation rather than whole multi-phase lifecycle; concurrent non-cooperating mutations remain a documented trust boundary. Publisher stages and rolls back cooperating changes; no-force target check/rename race and cleanup diagnostics require follow-up. 3 additional baseline files; total 436/1,115, 679 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS39f — reject dangling activation config symlinks
+
+- Full contents reviewed: src/Module/ModuleActivationManager.php. SEC/OPS: load previously tested is_file before is_link, permitting a dangling symlink to be treated as absent with a caller-supplied context lacking fingerprints. Reject link first, before reading or publication. Add regression using a missing target, verify link and target remain unchanged. Activation fixture targeted, not counted as fully reviewed. Current parent-directory trust and check-to-use limitations remain. 1 additional baseline files; total 437/1,115, 678 remaining. Production correction with targeted regression; no dependency/gate changes; hosted acceptance pending.

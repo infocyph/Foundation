@@ -266,3 +266,21 @@ it('rejects an enabled feature removed from the authoritative on-disk snapshot',
         featureActivationCleanup($path);
     }
 });
+
+it('rejects dangling module activation configuration links without replacing them', function (): void {
+    $path = featureActivationBasePath();
+
+    try {
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $config = $path . '/config/modules.php';
+        $missing = $path . '/missing.php';
+        symlink($missing, $config);
+
+        expect(fn() => new ModuleActivationManager($app)->applyFeatures('enable', ['security.passkey'], featureActivationContext()))
+            ->toThrow(RuntimeException::class, 'Refusing to mutate symbolic-linked module activation config')
+            ->and(is_link($config))->toBeTrue()
+            ->and(file_exists($missing))->toBeFalse();
+    } finally {
+        featureActivationCleanup($path);
+    }
+});

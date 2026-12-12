@@ -143,11 +143,11 @@ final readonly class ModuleActivationManager
      */
     private function load(string $path): array
     {
-        if (!is_file($path)) {
-            return [];
-        }
         if (is_link($path)) {
             throw new \RuntimeException('Refusing to mutate symbolic-linked module activation config.');
+        }
+        if (!is_file($path)) {
+            return [];
         }
 
         $configured = require $path;
