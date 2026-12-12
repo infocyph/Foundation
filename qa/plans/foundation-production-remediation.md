@@ -3334,3 +3334,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40h — Check progress bound before executing callbacks
 
 - FLOW/DATA: fully reviewed src/Command/ProgressIndicator.php. Move the declared-total overflow check before invocation so excess items do not cause additional application side effects. Preserve iteration of unknown totals, exact totals and existing failure reporting. New regression exercises zero and nonzero bounds; new file excluded from original baseline count. One additional baseline file; total 458/1,115, 657 remaining. No dependency/gate changes. Hosted acceptance pending.
+
+### FS40g — review command discovery and preflight
+
+- Full contents reviewed: src/Command/CommandCacheManager.php, src/Command/CliPreflight.php, src/Command/CommandDispatcher.php. CONFIG/OPS: retain atomic complete command manifest staging and no-boot metadata commands. Ordinary mutable CLI source fallback is intentional. Follow up preliminary parse before usage-error catch, malformed option shape and canonical name parity for release supervisor dispatch. Cache publication and clear lack shared ownership coordination; verify intended administrative concurrency. 3 additional baseline files; total 461/1,115, 654 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
