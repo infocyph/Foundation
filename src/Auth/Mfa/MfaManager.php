@@ -84,6 +84,7 @@ final readonly class MfaManager
         bool $enabled = false,
         int $recoveryCodeCount = 0,
     ): MfaEnrollmentResult {
+        $securityEpoch = $this->currentEpoch($accountId) ?? 0;
         $resolvedType = $type instanceof MfaFactorType ? $type->value : $type;
         $safeContext = $this->safeEnrollmentContext($metadata);
         if ($resolvedType === MfaFactorType::RECOVERY_CODE->value) {
@@ -113,7 +114,7 @@ final readonly class MfaManager
             );
         }
 
-        $recoveryCodes = $this->recoveryCodes->generate($accountId, $recoveryCodeCount);
+        $recoveryCodes = $this->recoveryCodes->generate($accountId, $recoveryCodeCount, $securityEpoch);
         $this->record(
             AuthEventType::MFA_ENROLLED,
             $accountId,
@@ -306,7 +307,7 @@ final readonly class MfaManager
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'recovery_code_unavailable', context: $context);
         }
 
-        $verification = $this->recoveryCodes->verify($accountId, $code);
+        $verification = $this->recoveryCodes->verify($accountId, $code, $epoch);
 
         if (!$verification->verified) {
             return new MfaChallengeResult(

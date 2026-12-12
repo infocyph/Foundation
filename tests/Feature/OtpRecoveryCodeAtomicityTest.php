@@ -261,3 +261,18 @@ it('rejects oversized recovery generations without replacing valid recovery stat
         ->and($codes->metadata('account:owner'))->toMatchArray(['total' => 1, 'remaining' => 1])
         ->and($codes->consume('account:owner', $digest, $issued)['consumed'])->toBeTrue();
 });
+
+it('binds native recovery codes to an account epoch without creating extra factor identities', function (): void {
+    $factors = new InMemoryMfaFactorStore();
+    $service = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService(
+        new \Infocyph\OTP\RecoveryCodes(new OtpRecoveryCodeStore($factors), str_repeat('k', 32)),
+    );
+    $old = $service->generate('owner:one', 1, 1)[0];
+    expect($service->verify('owner:one', $old, 2)->verified)->toBeFalse()
+        ->and($service->verify('owner:one', $old, 0)->verified)->toBeFalse()
+        ->and($service->verify('owner:one', $old, 1)->verified)->toBeTrue();
+    $fresh = $service->generate('owner:one', 1, 2)[0];
+    expect($factors->findForAccount('owner:one'))->toHaveCount(1)
+        ->and($service->verify('owner:one', $fresh, 1)->verified)->toBeFalse()
+        ->and($service->verify('owner:one', $fresh, 2)->verified)->toBeTrue();
+});

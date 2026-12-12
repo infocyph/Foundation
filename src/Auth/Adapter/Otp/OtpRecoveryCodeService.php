@@ -25,12 +25,12 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
      * @throws \RuntimeException
      */
     #[\Override]
-    public function generate(string $accountId, int $count = 0): array
+    public function generate(string $accountId, int $count = 0, int $securityEpoch = 0): array
     {
         RunwireState::checkpoint(CacheRunwire::current());
 
         $result = $this->recoveryCodes->generate(
-            $this->binding($accountId),
+            $this->binding($accountId, $securityEpoch),
             $count > 0 ? $count : $this->defaultCount,
             $this->codeLength,
         );
@@ -45,11 +45,11 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
      * @throws \RuntimeException
      */
     #[\Override]
-    public function verify(string $accountId, #[\SensitiveParameter] string $code): RecoveryCodeVerificationResult
+    public function verify(string $accountId, #[\SensitiveParameter] string $code, int $securityEpoch = 0): RecoveryCodeVerificationResult
     {
         RunwireState::checkpoint(CacheRunwire::current());
 
-        $result = $this->recoveryCodes->consume($this->binding($accountId), $code);
+        $result = $this->recoveryCodes->consume($this->binding($accountId, $securityEpoch), $code);
 
         return new RecoveryCodeVerificationResult(
             verified: $result->consumed,
@@ -57,8 +57,15 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
         );
     }
 
-    private function binding(string $accountId): string
+    /** @throws \InvalidArgumentException */
+    private function binding(string $accountId, int $securityEpoch): string
     {
-        return 'account:' . $accountId;
+        if ($accountId === '' || $securityEpoch < 0) {
+            throw new \InvalidArgumentException('Invalid recovery account identity or epoch.');
+        }
+
+        return $securityEpoch === 0
+            ? 'account:' . $accountId
+            : 'account-epoch:' . $securityEpoch . ':' . $accountId;
     }
 }

@@ -18,8 +18,11 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
 
     /** @throws \InvalidArgumentException */
     #[\Override]
-    public function generate(string $accountId, int $count = 0): array
+    public function generate(string $accountId, int $count = 0, int $securityEpoch = 0): array
     {
+        if ($accountId === '' || $securityEpoch < 0) {
+            throw new \InvalidArgumentException('Invalid recovery account identity or epoch.');
+        }
         $count = $count > 0 ? $count : 10;
         if ($count > 100) {
             throw new \InvalidArgumentException('Recovery code count must not exceed 100.');
@@ -32,7 +35,7 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
         for ($i = 0; $i < $count; $i++) {
             do {
                 $code = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
-                $digest = hash_hmac('sha3-256', $code, $key);
+                $digest = hash_hmac('sha3-256', $securityEpoch . "\0" . $code, $key);
             } while (isset($digests[$digest]));
 
             $plain[] = $code;
@@ -45,13 +48,13 @@ final class InMemoryRecoveryCodeService implements RecoveryCodeServiceInterface
     }
 
     #[\Override]
-    public function verify(string $accountId, #[\SensitiveParameter] string $code): RecoveryCodeVerificationResult
+    public function verify(string $accountId, #[\SensitiveParameter] string $code, int $securityEpoch = 0): RecoveryCodeVerificationResult
     {
-        if ($this->key === null || strlen($code) !== 10) {
+        if ($this->key === null || $accountId === '' || $securityEpoch < 0 || strlen($code) !== 10) {
             return new RecoveryCodeVerificationResult(false, 'recovery_code_invalid');
         }
 
-        $digest = hash_hmac('sha3-256', $code, $this->key);
+        $digest = hash_hmac('sha3-256', $securityEpoch . "\0" . $code, $this->key);
         if (!isset($this->codes[$accountId][$digest])) {
             return new RecoveryCodeVerificationResult(false, 'recovery_code_invalid');
         }

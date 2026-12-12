@@ -9,6 +9,7 @@ use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorType;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\OTP\Contracts\RecoveryCodeStoreInterface;
 use Infocyph\OTP\Support\RunwireState;
 use RuntimeException;
@@ -156,6 +157,16 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
      */
     private function accountId(string $binding): string
     {
+        if (str_starts_with($binding, 'account-epoch:')) {
+            $parts = explode(':', $binding, 3);
+            $epoch = ValueNormalizer::unsignedInt($parts[1] ?? null);
+            $accountId = $parts[2] ?? '';
+            if ($epoch === null || $epoch < 1 || $accountId === '') {
+                throw new RuntimeException('Invalid epoch-bound OTP recovery identity.');
+            }
+
+            return $accountId;
+        }
         if (!str_starts_with($binding, 'account:')) {
             throw new RuntimeException('Foundation OTP recovery bindings must use account:<id>.');
         }

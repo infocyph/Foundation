@@ -34,3 +34,11 @@ it('bounds recovery fallback issuance and preserves the previous generation afte
         ->and($service->verify('alpha', str_repeat('A', 1000))->verified)->toBeFalse()
         ->and($service->verify('alpha', $codes[0])->verified)->toBeTrue();
 });
+
+it('does not accept a recovery code from a different account security epoch', function (): void {
+    $service = new InMemoryRecoveryCodeService();
+    $code = $service->generate('owner', 1, 1)[0];
+    expect($service->verify('owner', $code, 2)->verified)->toBeFalse()
+        ->and($service->verify('owner', $code, 0)->verified)->toBeFalse()
+        ->and($service->verify('owner', $code, 1)->verified)->toBeTrue();
+});
