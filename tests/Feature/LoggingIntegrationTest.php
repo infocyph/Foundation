@@ -298,3 +298,16 @@ it('tails long log lines across chunk boundaries without changing ordering or fr
         unlink($path);
     }
 });
+
+it('refuses oversized log reads instead of returning a partial record', function (): void {
+    $path = sys_get_temp_dir() . '/foundation-log-tail-limit-' . bin2hex(random_bytes(6)) . '.log';
+    file_put_contents($path, str_repeat('x', 8 * 1024 * 1024 + 1) . "\nlast\n");
+
+    try {
+        $tailer = new LogTailer();
+        expect($tailer->tail($path, 1))->toBe(['last'])
+            ->and(fn() => $tailer->tail($path, 2))->toThrow(RuntimeException::class, 'maximum readable size');
+    } finally {
+        unlink($path);
+    }
+});
