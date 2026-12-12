@@ -3449,3 +3449,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS41e — Review cleanup failure ordering tests
 
 - Full contents reviewed: tests/Unit/Runtime/CleanupGuardTest.php. FLOW/OPS: tests assert all callbacks execute despite failures, original work failure is preserved, and first cleanup failure wins only when no primary failure exists. Keep callback ordering and typed failure evidence; no new source changes. 1 additional baseline files; total 491/1,115, 624 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS42a — Review local auth state tests
+
+- Full contents reviewed: tests/Unit/Auth/{ArrayTtlStoreTest,InMemoryCounterStoreTest}.php. MEM/DATA: preserve fixed-window deadline, overflow before mutation, permanent counters, expiry at boundary, single consumption and actual retained-storage checks. Reflection checks are deliberate test-only evidence; they do not establish distributed provider guarantees. 2 additional baseline files; total 493/1,115, 622 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
