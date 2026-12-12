@@ -66,20 +66,13 @@ final readonly class GrpcInboundWorker implements WorkerProvider
         return 0;
     }
 
-    private static function monotonicNanoseconds(): int
-    {
-        $value = hrtime(true);
-
-        return is_int($value) ? $value : (int) ($value * 1_000_000_000.0);
-    }
-
     /**
      * @throws \InvalidArgumentException
      */
     private function cancellationSignal(WorkerRuntime $runtime): CancellationSignal
     {
-        $lastHeartbeat = self::monotonicNanoseconds();
-        $heartbeatInterval = (int) round((float) $this->heartbeatIntervalMilliseconds() * 1_000_000.0);
+        $lastHeartbeat = hrtime(true);
+        $heartbeatInterval = $this->heartbeatIntervalMilliseconds() * 1_000_000;
 
         return CancellationSignal::fromCallable(
             function () use ($runtime, &$lastHeartbeat, $heartbeatInterval): bool {
@@ -87,7 +80,7 @@ final readonly class GrpcInboundWorker implements WorkerProvider
                     return true;
                 }
 
-                $now = self::monotonicNanoseconds();
+                $now = hrtime(true);
                 if (($now - $lastHeartbeat) < $heartbeatInterval) {
                     return false;
                 }

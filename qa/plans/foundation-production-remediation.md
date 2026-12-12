@@ -3192,3 +3192,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS31d — Separate cron step and field value bounds
 
 - TYPE/COMPAT: validate step against positive field width independently of base values. Minute */60 and hour */24 now accepted and match the first value; zero/oversized steps and invalid base still rejected. Preserve existing weekday alias, range and day matching behavior; single-value slash and wildcard day semantics remain explicit follow-ups. Full contents reviewed of SchedulerRuntimeClosureTest.php (one newly counted baseline file); CronExpression previously counted. Total 392/1,115, 723 remaining. No dependency or gate change; hosted acceptance pending.
+
+### FS32b — Preserve native monotonic clock units
+
+- OPS/PERF/COMPAT: hrtime(true) already yields nanoseconds whether represented as integer or float. Remove the conversion wrapper that multiplied float nanoseconds by a billion and narrowed the result to int; compare native monotonic differences directly and use integer multiplication for the bounded millisecond interval (PHP may promote on narrow integer platforms). No new class or method; existing worker/cancellation tests retained. Full contents reviewed of TalkingBytesGrpcWorkerIntegrationTest.php (one newly counted baseline file). Total 393/1,115, 722 remaining. The 32-bit clock representation is not exercised by the hosted 64-bit matrix; blocked native accepts, idle sleep and lease expiry remain follow-ups. No dependency/gate changes; hosted acceptance pending.
