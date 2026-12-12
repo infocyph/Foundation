@@ -3593,3 +3593,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS48e — Review OAuth schema and key readiness audit tests
 
 - Full contents reviewed: tests/Feature/{OAuth21SchemaCompatibilityTest,OAuth21SigningKeySelectionAuditTest}.php. DATA/SEC: retain independent prefixed/unprefixed OAuth migration and reset, exact table set isolation, active-key selection failure and path non-disclosure. The signing fixture catches Throwable including its own sentinel; failure-event assertion still gates success, but narrow expected failure type in later fixture hardening. SQLite rollback evidence is not multi-engine migration proof. 2 additional baseline files; total 557/1,115, 558 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS48f — Review proof-bound tokens and remote JOSE cancellation
+
+- Full contents reviewed: tests/Feature/{EpicryptDpopIntegrationTest,EpicryptRemoteJoseCancellationTest}.php. SEC/OPS: retain proof-key binding, replay rejection and wrong-key denial, borrowed host cancellation both thrown and returned, no stale cached key fallback and no outbound request after cancellation. Mock transport evidence is not real network qualification. 2 additional baseline files; total 559/1,115, 556 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
