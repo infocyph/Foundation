@@ -98,10 +98,9 @@ final class InMemoryPasskeyCredentialStore implements PasskeyCredentialCompareAn
     #[\Override]
     public function revoke(string $credentialId): void
     {
-        foreach ($this->credentials as $id => $credential) {
-            if (($credential->credentialId === $credentialId || $credential->id === $credentialId) && !$credential->isRevoked()) {
-                $this->credentials[$id] = $credential->revokedAt($this->clock->now());
-            }
+        $credential = $this->findByCredentialId($credentialId);
+        if ($credential !== null) {
+            $this->credentials[$credential->id] = $credential->revokedAt($this->clock->now());
         }
     }
 

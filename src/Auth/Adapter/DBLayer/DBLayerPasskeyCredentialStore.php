@@ -92,12 +92,12 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
             $table = $this->table('passkeyCredentials');
             $rows = $connection->table($table)
                 ->addSelectAs('id', 'id')->addSelectAs('credential_id', 'credential_id')->addSelectAs('revision', 'revision')
-                ->whereRaw('(credential_id_hash = ? OR id = ?)', [hash('sha3-256', $credentialId), $credentialId])
+                ->where('credential_id_hash', '=', hash('sha3-256', $credentialId))
                 ->whereNull('revoked_at')->orderBy('id', 'asc')->lockForUpdate()->get();
             $now = $this->now();
             foreach ($rows as $row) {
                 $id = $this->string($row['id'] ?? null);
-                if ($id !== $credentialId && ($row['credential_id'] ?? null) !== $credentialId) {
+                if (($row['credential_id'] ?? null) !== $credentialId) {
                     continue;
                 }
 

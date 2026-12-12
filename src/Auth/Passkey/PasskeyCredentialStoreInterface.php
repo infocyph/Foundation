@@ -13,6 +13,7 @@ interface PasskeyCredentialStoreInterface
      */
     public function findForAccount(string $accountId): array;
 
+    /** Revoke only the exact opaque credential ID, never the internal record ID. */
     public function revoke(string $credentialId): void;
 
     /** Insert a new credential without replacing existing or revoked identities. */

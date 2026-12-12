@@ -1139,3 +1139,14 @@ it('rejects MFA enrollment for missing or ineligible accounts without persisting
         expect($mfa->enrollFactor('required-mfa', MfaFactorType::TOTP, 'Required', recoveryCodeCount: 1)->successful())->toBeTrue();
     });
 });
+
+it('revokes only the exact opaque passkey identity at the low-level store boundary', function (): void {
+    $store = new \Infocyph\Foundation\Auth\Support\InMemoryPasskeyCredentialStore();
+    $store->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('collision', 'owner', 'first-opaque', null, 'key', 0, [], 100));
+    $store->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('second-internal', 'other', 'collision', null, 'key', 0, [], 100));
+    $store->revoke('second-internal');
+    expect($store->findByCredentialId('collision'))->not->toBeNull();
+    $store->revoke('collision');
+    expect($store->findByCredentialId('collision'))->toBeNull()
+        ->and($store->findByCredentialId('first-opaque'))->not->toBeNull();
+});

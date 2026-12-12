@@ -1793,6 +1793,12 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and(fn() => $factors->save($factor))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->mfaFactors())->where('id', '=', $factor->id)->value('metadata'))->toBeNull();
 
+        $passkeys->save(new PasskeyCredential('passkey-alias', 'owner', $credential->id, null, 'other-key', 0, [], 100));
+        $passkeys->revoke('passkey-alias');
+        expect($passkeys->findByCredentialId($credential->id))->not->toBeNull();
+        $passkeys->revoke($credential->id);
+        expect($passkeys->findByCredentialId($credential->id))->toBeNull()
+            ->and($passkeys->findByCredentialId($credential->credentialId)?->revision)->toBe(1);
         $passkeys->revoke('PASSKEY-1');
         $passkeys->revoke('CREDENTIAL-1');
         expect($passkeys->findForAccount('OWNER'))->toBe([])
