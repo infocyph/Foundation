@@ -172,7 +172,7 @@ final readonly class TokenAuthManager
     /**
      * @param array<string, mixed> $context
      */
-    public function verifyAccessToken(string $token, array $context = []): TokenAuthResult
+    public function verifyAccessToken(#[\SensitiveParameter] string $token, array $context = []): TokenAuthResult
     {
         $verification = $this->accessTokens->verify($token);
         if ($verification->verified && AccessTokenClaims::resolveVerifiedAccount($verification, $this->accounts) === null) {
@@ -191,7 +191,7 @@ final readonly class TokenAuthManager
     /**
      * @param array<string, mixed> $metadata
      */
-    public function verifyRefreshToken(string $token, array $metadata = []): TokenAuthResult
+    public function verifyRefreshToken(#[\SensitiveParameter] string $token, array $metadata = []): TokenAuthResult
     {
         $verification = $this->refreshTokenService->verify($token);
         if ($verification->verified && !$this->refreshTokenIsActive($token, $verification)) {

@@ -32,7 +32,7 @@ final readonly class OtpProvisioningService
      *
      * @return array<string, mixed>
      */
-    public function factorMetadata(string $secret, string $label): array
+    public function factorMetadata(#[\SensitiveParameter] string $secret, string $label): array
     {
         return $this->totpMetadata($secret, $label);
     }
@@ -160,7 +160,7 @@ final readonly class OtpProvisioningService
     }
 
     /** @return array<string, mixed> */
-    private function totpMetadata(string $secret, string $label): array
+    private function totpMetadata(#[\SensitiveParameter] string $secret, string $label): array
     {
         return [
             'otp' => [

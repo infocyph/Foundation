@@ -128,3 +128,24 @@ it('rejects insecure issuer and protocol downgrade configuration', function (): 
 
     expect($keys)->toContain('auth.oauth.issuer', 'auth.oauth.grants', 'auth.oauth.pkce_methods');
 });
+
+it('requires local OAuth and OpenID endpoint paths without query or fragment components', function (string $path, bool $valid): void {
+    $config = AuthDefaults::all();
+    \PHPUnit\Framework\Assert::assertIsArray($config['auth'] ?? null);
+    $config['auth']['oauth'] = array_replace_recursive(foundationStringMap($config['auth']['oauth']), [
+        'enabled' => true,
+        'routes' => ['authorization' => $path],
+        'oidc' => ['enabled' => true, 'userinfo_route' => $path],
+    ]);
+    $issues = new OAuthConfigValidator(new ConfigRepository($config))->validate(false);
+    $keys = array_map(static fn($issue): string => $issue->key, $issues);
+
+    expect(in_array('auth.oauth.routes.authorization', $keys, true))->toBe(!$valid)
+        ->and(in_array('auth.oauth.oidc.userinfo_route', $keys, true))->toBe(!$valid);
+})->with([
+    'local path' => ['/oauth/endpoint', true],
+    'query only' => ['/oauth/endpoint?x=1', false],
+    'fragment only' => ['/oauth/endpoint#part', false],
+    'query and fragment' => ['/oauth/endpoint?x=1#part', false],
+    'network path' => ['//example.test/oauth', false],
+]);

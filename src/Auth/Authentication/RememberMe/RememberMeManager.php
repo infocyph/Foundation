@@ -100,7 +100,7 @@ final readonly class RememberMeManager
     /**
      * @param array<string, mixed> $context
      */
-    public function verify(string $token, array $context = []): RememberMeResult
+    public function verify(#[\SensitiveParameter] string $token, array $context = []): RememberMeResult
     {
         $verification = $this->tokens->verify($token);
         $record = $verification->record;

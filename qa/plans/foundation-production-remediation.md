@@ -3973,3 +3973,67 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - FS59k exact-head run 49005546268: 19 successful jobs, six failed QA jobs and five deferred; all three analysis jobs passed. Sampled PHP 8.5 stable QA job 150732237082 reports Pint issues in WebAuthnConfig and OAuthAuditRecorder; Pest, PHPCS and remaining sampled quality gates passed.
 - Remove trailing class-body blank line and alphabetize private constants in the existing owners. No behavior, test, gate, dependency or review-credit change. Exact-head hosted verification pending.
+
+### FS60 — Authentication, OAuth/OIDC and native adapter sweep (52 additional baseline paths)
+
+- Incoming head `60db19f2d10d689ef9d4bde7a93eda677514909f`; full source inspection of 47 previously unreferenced Auth paths and five feature tests, including unchanged input blobs fully inspected during preceding work. AuthDomainIntegrationTest screened but not credited. Input blobs recorded below and in the ledger. Review credit denotes source inspection, not resolution of all findings or hosted acceptance.
+- CONFIG-05 / SEC-01: both OAuth and OpenID route validators used negated multi-argument isset, which rejects only when every listed component exists. Reject each scheme, host, query and fragment individually, preserving existing local-path and network-path checks. Add five parameterized controls covering valid local, query-only, fragment-only, combined and network paths at both configuration boundaries. Runtime graph validation and issuer/userinfo constraints remain separate follow-up questions.
+- SEC-01: add eight SensitiveParameter annotations across Epicrypt token verification, native OAuth access-token verification, OTP metadata generation, email and remember-token verification, and access/refresh manager entrypoints. Preserve native protocol semantics and signatures apart from parameter attributes; no claim of complete stack-trace or logging redaction.
+- DATA-01/06: reviewed DBLayer family, refresh, email, lockout, consent, client and OAuth authorization stores; retain exact identity and native contracts. Follow-up candidates: checked/bounded family revocation mirrors and account ownership, cross-engine no-op row-count semantics for client secret/enable changes, and consent grant ordering relative to authorization approval. No speculative mutation changes.
+- SEC-01 / COMPAT-02: signing/protection resolvers may normalize malformed validity timestamps to null; OIDC readiness lacks matching validity-window checks. Verify installed native KeyRing contracts, optional bounds and key policy before changing. Review legacy MFA plaintext policy against clean-break and migration requirements. Preserve native SHA-256 identifiers and AAD binding. Check actual consumers before removing unbound-looking OAuth access-token service.
+- FLOW / TYPE / SEC: token manager TTL overflow and injected-clock behavior; AuthActions fallback metadata and direct logout/session identity; HTTP raw-body and assertion bounds, numeric parameter keys, credential-bearing helper arguments; notification transport error redaction; step-up TTL write/current snapshot; remember-family reuse and email result snapshot. Trace callers and add focused regressions before declaring defects or changing behavior. AuthServices and registrars preserve native ownership, scoped composition and optional-module checks; verify wrong-service and config integer behavior separately.
+- Tests inspected: prebuild graph composition; real SQLite destination-race rollback and changed/restored address; persisted PAT epoch, exact identity and token absence controls; PAT process concurrency (stream timeout/cleanup candidate); OAuth configuration regression. No claim of cross-engine or extended-host qualification from source review.
+- No dependency, gate, suppression, release or merge changes. FS59l exact-head verification not yet accepted; FS60 requires its own exact-head hosted QA. Provisional cumulative total 818/1,115, 297 remaining; explicit ledger credits 250, historical provisional credits 568. No duplicate credit.
+
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerEmailVerificationStore.php` (input blob `408e48de9f5eb3844bbe77a976e09ca640202a33`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerFamilyTokenStore.php` (input blob `930dd6fd43acd92b6056158eecfd5a0258050b9a`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerLockoutStore.php` (input blob `259c6d4a9fa5c2c43084c1f2aa2ca6b116d93057`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerRefreshTokenStore.php` (input blob `1460c5df03f717bfaacdd90c9c58d69a3c65ec3d`).
+- Reviewed `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptOAuthAuthorizationStore.php` (input blob `132d98ad21f5891be152a80d8a27015b8d4dd3fd`).
+- Reviewed `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptRefreshTokenStore.php` (input blob `d7e5ed0310a117b53c064c203fae8be03e6e54a8`).
+- Reviewed `src/Auth/Adapter/DBLayer/OAuth/DBLayerOAuthClientStore.php` (input blob `c4cde7a7d12802da54fe9e6d884ad299b7f99c7d`).
+- Reviewed `src/Auth/Adapter/DBLayer/OAuth/DBLayerOAuthConsentStore.php` (input blob `7f96832e4ce4e0f3cfd25ac4351fd91b913da6bd`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptAsymmetricSigningKeyResolver.php` (input blob `80cf9c62dab0038abc6665ede394fb115d94fda4`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptTokenFactory.php` (input blob `acf3e9c72e8f7da0cd6c9e572146e1494edcb30b`).
+- Reviewed `src/Auth/Adapter/Epicrypt/MfaSecretProtector.php` (input blob `eebe2d3ca05a629288fbb2a7f5ed3afffc66cf03`).
+- Reviewed `src/Auth/Adapter/Epicrypt/OAuth/EpicryptOAuthAccessTokenService.php` (input blob `03a6930d59c1523c9b0f4aae6c1e4ac1331d0327`).
+- Reviewed `src/Auth/Adapter/Epicrypt/OAuth/OAuthProtectionKeyResolver.php` (input blob `6fe06dc64357370628c3bd96faf4b7a88f1a2bcf`).
+- Reviewed `src/Auth/Adapter/Otp/OtpProvisioningService.php` (input blob `a331f810adb6e8280266a3d7766a579ec7f27f85`).
+- Reviewed `src/Auth/Adapter/TalkingBytes/TalkingBytesAuthNotifier.php` (input blob `e2a5b2a8dc51f2e4f62f7facd0a165942ddbdfb7`).
+- Reviewed `src/Auth/AuthServices.php` (input blob `1788f559073104de4694a2e8c4c7a27a0f80d22c`).
+- Reviewed `src/Auth/Authentication/EmailVerification/EmailVerificationManager.php` (input blob `b5f5fb2a6bb6134cee222f96c0f563e61888c0fb`).
+- Reviewed `src/Auth/Authentication/Impersonation/ImpersonationManager.php` (input blob `ddb21f2d92741db44e015430b539d0a957efe1bc`).
+- Reviewed `src/Auth/Authentication/Lockout/LockoutManager.php` (input blob `56d37514d32dfdc9a0e9c8bc363b6baac38baab4`).
+- Reviewed `src/Auth/Authentication/Login/Authenticator.php` (input blob `e54a5090b043fe9a25c7482603d7cf018071029d`).
+- Reviewed `src/Auth/Authentication/RememberMe/RememberMeManager.php` (input blob `f375c91134eaa0b109fb060a5ce1b48d47790257`).
+- Reviewed `src/Auth/Authentication/StepUp/StepUpManager.php` (input blob `0b803616e486e8da46297cc78c89c7334046bfef`).
+- Reviewed `src/Auth/Authentication/TokenAuth/AccessTokenClaims.php` (input blob `524a0fa2eb7ad375f955ca87b1a3e6613a30f523`).
+- Reviewed `src/Auth/Authentication/TokenAuth/TokenAuthManager.php` (input blob `d2d948ca13d836cf88116ac96588e39325dc5550`).
+- Reviewed `src/Auth/Http/AuthActions.php` (input blob `75a38c34ea47ed5bf98b42bf84e8689413f695a6`).
+- Reviewed `src/Auth/Internal/AuthManagerRegistrar.php` (input blob `57c01217e6735f15dbc6a6660950fa04e6a0a399`).
+- Reviewed `src/Auth/Internal/AuthMfaKeyResolver.php` (input blob `9065a5ccad7daa80c1388e98e62b1dd9e067f453`).
+- Reviewed `src/Auth/Internal/AuthOAuthRegistrar.php` (input blob `63d2ff0f8e66f36c9ce1055eec1a49fec19f8555`).
+- Reviewed `src/Auth/Internal/AuthPersonalAccessTokenRegistrar.php` (input blob `53e4671dfded18266500704f38fbdb553f0cf1dd`).
+- Reviewed `src/Auth/Internal/AuthTokenRegistrar.php` (input blob `b396cf212e783d97c6df2ec685d9586a162c8afd`).
+- Reviewed `src/Auth/OAuth/Authorization/AuthorizationCodeManager.php` (input blob `4aa1831f8181d739eefa81ce464007317c97f537`).
+- Reviewed `src/Auth/OAuth/Authorization/AuthorizationRequestValidator.php` (input blob `0bbc70763aca25c24c83b797957c360b5edf7ba6`).
+- Reviewed `src/Auth/OAuth/Authorization/OAuthAuthorizationCode.php` (input blob `935cadf6a19fa06529f111f8f0884368bab3c9de`).
+- Reviewed `src/Auth/OAuth/Client/OAuthClient.php` (input blob `9b3a658fe5bfbf847bd2c22cda7393caea8e674a`).
+- Reviewed `src/Auth/OAuth/Client/OAuthClientManager.php` (input blob `f9dcfee41f1f3a3bd9aba2ee6e7e56a1f3715b14`).
+- Reviewed `src/Auth/OAuth/Configuration/OAuthConfigValidator.php` (input blob `f38515bd9d248419989e2359d4db9da06a1eb7be`).
+- Reviewed `src/Auth/OAuth/Configuration/OAuthSigningConfigValidator.php` (input blob `2beb1226acc1a5eb97dc47f505a29e9859546c8e`).
+- Reviewed `src/Auth/OAuth/Configuration/OpenIdConfigValidator.php` (input blob `7b2a8cafac842cd5b9afae0ffaa312789c849a80`).
+- Reviewed `src/Auth/OAuth/Consent/ConsentManager.php` (input blob `92ffb09d1a85f9659b17a90d38a8f10042c6c5ca`).
+- Reviewed `src/Auth/OAuth/Http/OAuthAuthorizationController.php` (input blob `2f1972262373de979f4f3543502ae14a7b5e9478`).
+- Reviewed `src/Auth/OAuth/Http/OAuthHttpHandler.php` (input blob `6a4fe2e913cc3e7b0c39089d9daa3dcfbf242686`).
+- Reviewed `src/Auth/OAuth/Http/OAuthHttpInput.php` (input blob `13053e8b5ea0cad5110563850d8a6fe607bdc070`).
+- Reviewed `src/Auth/OAuth/Metadata/AuthorizationServerMetadata.php` (input blob `450aaa955b130cd2c1fd0fbabb1e2156de03329d`).
+- Reviewed `src/Auth/OAuth/OAuthManager.php` (input blob `084244b06ee7f83e8c5d1061737adb8ee1c076a0`).
+- Reviewed `src/Auth/OAuth/Token/OAuthAccessTokenValidator.php` (input blob `5e40423e17b0de79c9f019850ef4cb317395a5fe`).
+- Reviewed `src/Auth/OAuth/Token/OAuthClientAuthentication.php` (input blob `30705ddbb608b4aa3b9f584dffd21807635e3299`).
+- Reviewed `src/Auth/OAuth/Token/OAuthSigningKeyResolver.php` (input blob `99b4e764eee453bfe8afef698e14a484b09d9320`).
+- Reviewed `tests/Feature/AuthPrebuildGraphCompositionTest.php` (input blob `05d18b71bf7658e5451d1fe1f60217f30c5daabf`).
+- Reviewed `tests/Feature/EmailVerificationDestinationRaceTest.php` (input blob `766c795bf0611e114a644efbf3882956468ca5eb`).
+- Reviewed `tests/Feature/EpicryptPersonalAccessTokenConcurrencyTest.php` (input blob `9887a6b179a903a27845a79b53f3e5da9ce7bcdf`).
+- Reviewed `tests/Feature/EpicryptPersonalAccessTokenTest.php` (input blob `a883c15f11bf0c089b006187449cedce5b77ab66`).
+- Reviewed `tests/Feature/OAuth21ConfigValidationTest.php` (input blob `154a53f171bac8032375430e81a83745f2ceb76f`).

@@ -90,7 +90,7 @@ final readonly class EpicryptOAuthAccessTokenService implements OAuthAccessToken
      * @throws \Infocyph\Epicrypt\Exception\Token\UnsupportedAlgorithmException
      */
     #[\Override]
-    public function verify(string $token, string $expectedAudience): OAuthAccessTokenClaims
+    public function verify(#[\SensitiveParameter] string $token, string $expectedAudience): OAuthAccessTokenClaims
     {
         if ($token === '' || $expectedAudience === '') {
             throw new OAuthTokenException('OAuth access token verification failed.');

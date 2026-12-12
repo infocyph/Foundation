@@ -66,7 +66,7 @@ final readonly class EmailVerificationManager
      * @param array<string, mixed> $context
      * @throws \RuntimeException
      */
-    public function verify(string $token, array $context = []): EmailVerificationResult
+    public function verify(#[\SensitiveParameter] string $token, array $context = []): EmailVerificationResult
     {
         $now = $this->clock->now();
         $verification = $this->tokens->verify($token);

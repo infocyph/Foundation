@@ -228,6 +228,10 @@ final readonly class OpenIdConfigValidator
 
         $parts = parse_url($path);
 
-        return is_array($parts) && !isset($parts['scheme'], $parts['host'], $parts['query'], $parts['fragment']);
+        return is_array($parts)
+            && !isset($parts['scheme'])
+            && !isset($parts['host'])
+            && !isset($parts['query'])
+            && !isset($parts['fragment']);
     }
 }

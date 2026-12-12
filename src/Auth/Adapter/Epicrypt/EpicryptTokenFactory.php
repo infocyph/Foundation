@@ -102,7 +102,7 @@ final readonly class EpicryptTokenFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
-    public function verify(string $token, string $type, string $purpose): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token, string $type, string $purpose): TokenVerificationResult
     {
         $result = $this->jwtVerifier($type)->verifyResult($token);
         if (!$result->valid) {
