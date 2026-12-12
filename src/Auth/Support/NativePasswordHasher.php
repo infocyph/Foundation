@@ -27,7 +27,7 @@ final class NativePasswordHasher implements PasswordHasherInterface, PasswordVer
 
     /** @throws \InvalidArgumentException */
     #[\Override]
-    public function verify(#[\SensitiveParameter] string $plainPassword, string $storedHash): PasswordVerificationResult
+    public function verify(#[\SensitiveParameter] string $plainPassword, #[\SensitiveParameter] string $storedHash): PasswordVerificationResult
     {
         $supported = $this->supportsBcrypt($plainPassword);
         if (str_starts_with($storedHash, '$2') && !$supported) {

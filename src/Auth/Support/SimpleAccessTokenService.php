@@ -52,7 +52,7 @@ final readonly class SimpleAccessTokenService implements AccessTokenServiceInter
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $verification = $this->tokens
             ->forPurpose(self::PURPOSE, 3600)

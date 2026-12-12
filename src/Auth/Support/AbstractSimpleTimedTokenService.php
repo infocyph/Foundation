@@ -53,7 +53,7 @@ abstract readonly class AbstractSimpleTimedTokenService
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
-    protected function verifyTimedToken(string $token, string $purpose): PurposeTokenVerificationResult|TokenVerificationResult
+    protected function verifyTimedToken(#[\SensitiveParameter] string $token, string $purpose): PurposeTokenVerificationResult|TokenVerificationResult
     {
         $verification = $this->tokens
             ->forPurpose($purpose, $this->ttlSeconds)

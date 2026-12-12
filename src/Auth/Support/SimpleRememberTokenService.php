@@ -64,7 +64,7 @@ final readonly class SimpleRememberTokenService implements RememberTokenServiceI
      * @throws \JsonException
      */
     #[\Override]
-    public function verify(string $token): RememberTokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): RememberTokenVerificationResult
     {
         $parts = explode('.', $token, 2);
         if (count($parts) !== 2) {

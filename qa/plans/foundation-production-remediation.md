@@ -3857,3 +3857,62 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - CORE-01 / STRUCT-06/14 / COMPAT-02: preserve explicit status distinctions (successful state operation versus verified authentication), typed application access versus native OAuth access service contracts, genuine PSR clock adapter, application subject policy, optional specialist registration, native password adapter shared across verifier/hasher aliases. No blanket class-count reduction. DATA-01/06: retain duplicate-rejecting insert, exact epoch acceptance, compare-and-swap and atomic consume contracts, authoritative lockout mutation and counter TTL semantics. Implementations and caller paths need separate proof; interface documentation is not transaction evidence. DBLayer audit store preserves identity and metadata fields; forwarding store orders durable record before callback (not exactly-once).
 - Follow-up candidates, not certified defects: OAuthTokenResponse additionalParameters spread can overwrite reserved fields; trace producer and enforce ownership if applicable. WebAuthnConfigResolver silently discards non-string keys; compare config validation and caller path. OAuthConsent fingerprint uses SHA-256 with delimited canonical scopes/audiences; do not alter persisted identity without coordinated current-layout policy and tests. InMemoryAuditEventStore and CollectingAuthNotifier accumulate until flush; confirm lifespan and production policy rather than adding silent eviction. JWK provider delegates native public-key projection and rejects duplicate key IDs; verify native contract and empty-ID negative control. Audience extension relies on Epicrypt final registration/bounds enforcement; trace malformed value controls. No claims of complete security or cross-driver qualification.
 - 51 additional baseline paths recorded; provisional total 702/1,115, 413 remaining, plus three non-baseline paths. Exact-head hosted verification pending; no dependency, gate, merge, tag or release changes.
+
+### FS59d — Review 51 authentication adapters, runtime recipes and credential stores
+
+- Reviewed `src/Auth/OAuth/Http/OAuthRateLimitMiddleware.php` (input blob `d85b4b61df75198037286c0e8e8b0ec05a46f4d7`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptPasswordResetTokenService.php` (input blob `91bc058423b7ad8abb65e02bab1243728effe487`).
+- Reviewed `src/Auth/Support/SimplePasswordResetTokenService.php` (input blob `d8ecb721091e752192f83c94f001ebae1ff25d94`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptAccessTokenService.php` (input blob `784894f4631979b1f40f59d92786faf6b25684fc`).
+- Reviewed `src/Auth/Device/DeviceRecord.php` (input blob `c1fc88ec9fdc28b3140a3ac12a65dd5d418b9f49`).
+- Reviewed `src/Auth/OAuth/Exception/OAuthProtocolException.php` (input blob `45c020c3c972e3381395b2316149d57b3ccad7ba`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptPurposeTokenFactory.php` (input blob `a442995353b2c36a47aaacb1c71e092f8fc9dfbc`).
+- Reviewed `src/Auth/AuthOtpServiceProvider.php` (input blob `84a5ace167ca824fe3510f91e466e2d9c198e593`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptEmailVerificationTokenService.php` (input blob `8e3fb3f65824aae92cc5886583d157aae8d038ef`).
+- Reviewed `src/Auth/Support/SimpleEmailVerificationTokenService.php` (input blob `1cfecbca00d54e8e2f653b4a954ff24ddf64e8e4`).
+- Reviewed `src/Auth/Adapter/Epicrypt/OAuth/EpicryptOAuthErrorMapper.php` (input blob `5cd857245dc375069193c4327ea86647bc96f44c`).
+- Reviewed `src/Auth/Support/NativePasswordHasher.php` (input blob `fd5980862c27be58b19fe139297277caef6c5fa7`).
+- Reviewed `src/Auth/Adapter/Uid/UidAuthIdGenerator.php` (input blob `2183a815679656d2f1bc631f8f63441728a3ef50`).
+- Reviewed `src/Auth/Internal/AuthCoreRegistrar.php` (input blob `640ea6a20b522cc1ece43191df8e898dcd9f57be`).
+- Reviewed `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptJwtReplayStore.php` (input blob `55a8230361b0a67e593da60bcd0aed923e691e53`).
+- Reviewed `src/Auth/Authentication/Lockout/LockoutConfig.php` (input blob `8446e13a23af680553b783bdeaef47f89a8f5172`).
+- Reviewed `src/Auth/Adapter/Epicrypt/EpicryptRefreshTokenService.php` (input blob `306b2f03b50ccba4701da9f2b265338eacc340ac`).
+- Reviewed `src/Auth/Support/InMemoryEmailVerificationStore.php` (input blob `1fe7facf49a4085618e27871d92378e7f40a5595`).
+- Reviewed `src/Auth/Adapter/Epicrypt/Oidc/FoundationOpenIdClaimsProvider.php` (input blob `8d18a8e61aa0e58e3f36337dc99aa482b9821125`).
+- Reviewed `src/Auth/Adapter/Epicrypt/AbstractEpicryptTimedTokenService.php` (input blob `304e24478cfa070deaae1018503e336a5b1b93eb`).
+- Reviewed `src/Auth/OAuth/Http/OAuthHttpThrottleFactory.php` (input blob `047cbf5521d3298fa3e1b9a146c69fde22d1ca63`).
+- Reviewed `src/Auth/Adapter/Epicrypt/OAuth/EpicryptOAuthScopeAudienceResolver.php` (input blob `6a62eecab7f23e12f48f9f415134ddcf27631ad9`).
+- Reviewed `src/Auth/Adapter/Epicrypt/OAuth/EpicryptOAuthClientAuthenticationAdapter.php` (input blob `3b3d2cce8a25744ca9bbda82503436d864f9ef5e`).
+- Reviewed `src/Auth/Support/AbstractSimpleTimedTokenService.php` (input blob `8684b3bbfef9a7404ad3e49634c8d70d46007f90`).
+- Reviewed `src/Auth/OAuth/Audit/OAuthAuditRecorder.php` (input blob `d6925485c529960ad75e9919c576da84dbe81ee5`).
+- Reviewed `src/Auth/Support/InMemoryDeviceStore.php` (input blob `68a2869ebde9bd4c96005a702cfb4af163ec63bb`).
+- Reviewed `src/Auth/Support/InMemoryRefreshTokenStore.php` (input blob `93f4dfb9d29ad782ff5bdb7033b5f71f29d724f3`).
+- Reviewed `src/Auth/AuthManager.php` (input blob `b49091e348ba9f0e9178443c555a646005d2f02d`).
+- Reviewed `src/Auth/Adapter/Epicrypt/OAuth/EpicryptOAuthAuthorizationClientStore.php` (input blob `9ee480f03f3e81d9e1ee80d469ec7f48fcf0a75c`).
+- Reviewed `src/Auth/Audit/AuthEventType.php` (input blob `52ed77a580dd1ea73c5c0fa590fa0d75ce288a41`).
+- Reviewed `src/Auth/Adapter/CacheLayer/CacheLayerTtlStore.php` (input blob `ce64e8e16a69e2edb2a2a99baf3f9b1769a95980`).
+- Reviewed `src/Auth/Internal/AbstractAuthRegistrar.php` (input blob `18d4211f77a3bf0ea02a0f294cc8828b57a0fb72`).
+- Reviewed `src/Auth/Internal/EpicryptTokenPolicyResolver.php` (input blob `815908909e6f1e945b9c5b7d2d9ea80038eb6a4e`).
+- Reviewed `src/Auth/OAuth/Scope/OAuthScopeResolver.php` (input blob `d9057dbe5fa2f1784245379a036a12de61c0feb3`).
+- Reviewed `src/Auth/Internal/AuthRuntimeRegistrar.php` (input blob `4dbbce15fb33520bfa2677cfb949534b76daa7d2`).
+- Reviewed `src/Auth/Support/InMemoryRememberTokenStore.php` (input blob `df5eace0ce2e076e350ea968ee601cf48f426dc2`).
+- Reviewed `src/Auth/Device/DeviceManager.php` (input blob `8f16558760589fc84d514871df41948e59a17867`).
+- Reviewed `src/Auth/Internal/AuthOAuthGraphFactory.php` (input blob `e541d040f10b3e0178cff745c1d84248bee54350`).
+- Reviewed `src/Auth/Support/AbstractInMemoryFamilyTokenStore.php` (input blob `9fedeb39bff1c33d1d444649f6fc13a3a72b0607`).
+- Reviewed `src/Auth/Driver/AuthDriverResolver.php` (input blob `86b67d930a00ed00487c56df6ab56210d8faeebd`).
+- Reviewed `src/Auth/OAuth/Metadata/OpenIdMetadataProvider.php` (input blob `ce6f717e175a5a7eab7757103e932a17d3835879`).
+- Reviewed `src/Auth/Internal/AuthNotificationRegistrar.php` (input blob `022e37b87ed38abfb22c34aa9272992def9f3a00`).
+- Reviewed `src/Auth/Support/SimpleRememberTokenService.php` (input blob `0b954f77dbc306da97a4c4b662418c59fcfb57a4`).
+- Reviewed `src/Auth/Support/AuthEventRecorder.php` (input blob `6cb390e45a20fd54cedaff4153dafcd3bdcff391`).
+- Reviewed `src/Auth/OAuth/Token/OAuthRevocationManager.php` (input blob `fcb6a9bd7d20283c7244d08b978576c463f52d26`).
+- Reviewed `src/Auth/Support/SimpleAccessTokenService.php` (input blob `3cadf6c1fbc5b556ea1fbc390bd7365d26daea75`).
+- Reviewed `src/Auth/Adapter/TalkingBytes/AuthNotificationMapper.php` (input blob `3c3fc22b95e17d008da8a09288a01a5dd0c60f78`).
+- Reviewed `src/Auth/OAuth/Token/OAuthIntrospectionManager.php` (input blob `1b6fe2da31ca0f052b0ba893d420214337d0632a`).
+- Reviewed `src/Auth/Support/InMemoryLockoutStore.php` (input blob `eb076febb29d36344fb4c719b0b16133e796f53a`).
+- Reviewed `src/Auth/Internal/AuthAuthorizationRegistrar.php` (input blob `0d396f97df463403bd7da0728bb4637271cf22fb`).
+- Reviewed `src/Auth/Support/SimpleRefreshTokenService.php` (input blob `ac1883dc61841f87d48b4647dd64ab3ad7cd506c`).
+- SEC-01 / COMPAT-03: mark raw token arguments on nine concrete access/refresh/remember/password-reset/email-verification services and both timed-token base verification methods; mark native password stored hash. Match the prior Epicrypt password adapter protection. Preserve native verification, expiry/purpose/type and claims, hashes, return types and failure codes. Direct argument redaction only; outer callers and logs need separate review.
+- CORE-01 / STRUCT-05/15 / CONFIG-04: retain native UID generation, InterMix recipes and scoped principal/notifier ownership, separate native Epicrypt payload/purpose/JWT contracts, explicit optional OTP and TalkingBytes policy. Review uuid alias (not automatically legacy), duplicated OAuth HTTPS endpoint assembly in AuthOAuthGraphFactory and client authentication adapter, and pass-through graph methods against actual generated recipe consumers before consolidation. AuthDriverResolver non-string values silently default; compare ConfigValidator and boot behavior and add negative regression before changing. OIDC subject provider explicitly public principal identity; verify supported metadata subject types against that policy.
+- DATA-01/06 / SEC-01: preserve CacheLayer atomic get-and-delete and checked writes, native DBLayer replay insert-if-absent and identity corruption rejection, account-epoch and device/client/family checks in process-local stores, lockout positive integer and deadline guards. Review mismatched replay expiry semantics against Epicrypt native contract, in-memory selector uniqueness/retention, device trust mutation result and state re-read, and expired lockout behavior with independent controls. No distributed atomicity claim from memory fixtures. Timed-token deadline overflow and TTL policy need independent tests; do not change protocol digest or persisted identity blindly.
+- OBS-02/04 / MEM-05: OAuthAuditRecorder bounds scalar length and number of list entries but filters the full input and does not bound list item bytes; AuthEventRecorder limits nesting but not total size. Record bounded-work/aggregate-payload follow-up preserving safe diagnostics. CollectingAuthNotifier is scoped (AuthNotificationRegistrar); no reason to silently evict notifications in that scope. InMemoryAuditEventStore lifetime remains separate. AuthNotificationMapper uses native renderer; review configured HTML escaping, canonical variable precedence and payload-only exposure in its actual templates. OAuth revocation and introspection retain native auth/endpoint policy and application authorization checks; confirm effective mutation before audit and epoch validation under native contract with negative tests. All candidates require source/caller or hosted regression evidence before closure.
+- 51 additional baseline paths recorded; provisional total 753/1,115, 362 remaining, plus three non-baseline paths. No dependency, production algorithm, gate, merge, tag or publication changes. Hosted exact-head verification pending.

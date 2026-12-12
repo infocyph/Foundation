@@ -35,7 +35,7 @@ final readonly class EpicryptPasswordResetTokenService extends AbstractEpicryptT
      * @throws \JsonException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $claims = $this->verifyTimedToken($token, self::CONTEXT, 'password_reset');
         if ($claims instanceof TokenVerificationResult) {

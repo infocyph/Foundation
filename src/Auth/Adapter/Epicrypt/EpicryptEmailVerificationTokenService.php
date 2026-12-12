@@ -36,7 +36,7 @@ final readonly class EpicryptEmailVerificationTokenService extends AbstractEpicr
      * @throws \JsonException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $claims = $this->verifyTimedToken($token, self::CONTEXT, 'email_verification');
         if ($claims instanceof TokenVerificationResult) {

@@ -35,7 +35,7 @@ final readonly class SimplePasswordResetTokenService extends AbstractSimpleTimed
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $verification = $this->verifyTimedToken($token, self::PURPOSE);
         if ($verification instanceof TokenVerificationResult) {

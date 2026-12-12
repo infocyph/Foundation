@@ -49,7 +49,7 @@ final readonly class EpicryptAccessTokenService implements AccessTokenServiceInt
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         return $this->factory->verify($token, self::TYPE, 'access');
     }

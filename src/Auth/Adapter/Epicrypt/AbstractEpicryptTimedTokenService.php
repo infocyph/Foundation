@@ -50,7 +50,7 @@ abstract readonly class AbstractEpicryptTimedTokenService
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      * @throws \JsonException
      */
-    protected function verifyTimedToken(string $token, string $context, string $purpose): array|TokenVerificationResult
+    protected function verifyTimedToken(#[\SensitiveParameter] string $token, string $context, string $purpose): array|TokenVerificationResult
     {
         $result = $this->factory->payload($context)->verifyResult($token, $this->factory->key());
         if (!$result->verified) {
