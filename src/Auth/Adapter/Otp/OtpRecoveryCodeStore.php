@@ -159,6 +159,11 @@ final readonly class OtpRecoveryCodeStore implements RecoveryCodeStoreInterface
         throw new RuntimeException('Unable to atomically replace recovery state after concurrent updates.');
     }
 
+    public function usesFactorStore(MfaFactorCompareAndSwapStoreInterface $factors): bool
+    {
+        return $this->factors === $factors;
+    }
+
     /** @param list<string> $hashes */
     private function digestIndex(array $hashes, #[\SensitiveParameter] string $candidate): ?int
     {

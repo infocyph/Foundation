@@ -2980,3 +2980,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS21r — Restore native TOTP enrollment fixture ownership (implemented; hosted QA pending)
 
 - Exact e125272 run 48946572894: 19 successes, six QA failures and nine skipped including dependent jobs. Sampled QA 150543868163 and 150543868179 show the same missing account in OtpIntegrationTest (1,342 other tests passed); one sampled lane additionally reached the existing 300-second duplicate-code timeout. Seed the actual active account before beginEnrollment, retaining all enrollment, confirmation and replay assertions. No production relaxation, gate changes or suppressions. Review count unchanged (250/1,115); exact-head acceptance pending.
+
+### FS21s — Establish native recovery persistence owner (implemented; hosted QA pending)
+
+- SEC-01, DATA-01: construct the native OTP RecoveryCodes instance from its actual OtpRecoveryCodeStore and configured key, rather than accepting an opaque independently constructed instance. The service can now prove the exact factor-store object identity used for recovery writes. Keep the separately exposed native OTP recipe for callers; both use the same configured storage. Update known direct constructors and assert same/different store identity in the recovery regression. Clean-break constructor change; no dependency/gate changes. This is transaction ownership preparation, not atomic enrollment yet. Review count unchanged (250/1,115).

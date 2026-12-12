@@ -265,8 +265,11 @@ it('rejects oversized recovery generations without replacing valid recovery stat
 it('binds native recovery codes to an account epoch without creating extra factor identities', function (): void {
     $factors = new InMemoryMfaFactorStore();
     $service = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService(
-        new \Infocyph\OTP\RecoveryCodes(new OtpRecoveryCodeStore($factors), str_repeat('k', 32)),
+        new OtpRecoveryCodeStore($factors),
+        str_repeat('k', 32),
     );
+    expect($service->usesFactorStore($factors))->toBeTrue()
+        ->and($service->usesFactorStore(new InMemoryMfaFactorStore()))->toBeFalse();
     $old = $service->generate('owner:one', 1, 1)[0];
     expect($service->verify('owner:one', $old, 2)->verified)->toBeFalse()
         ->and($service->verify('owner:one', $old, 0)->verified)->toBeFalse()

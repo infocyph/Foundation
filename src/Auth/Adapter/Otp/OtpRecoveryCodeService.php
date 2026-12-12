@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Otp;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
+use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\RecoveryCodeServiceInterface;
 use Infocyph\Foundation\Auth\Mfa\RecoveryCodeVerificationResult;
 use Infocyph\OTP\RecoveryCodes;
@@ -12,11 +13,17 @@ use Infocyph\OTP\Support\RunwireState;
 
 final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterface
 {
+    private RecoveryCodes $recoveryCodes;
+
+    /** @throws \InvalidArgumentException */
     public function __construct(
-        private RecoveryCodes $recoveryCodes,
+        private OtpRecoveryCodeStore $store,
+        #[\SensitiveParameter] string $key,
         private int $defaultCount = 10,
         private int $codeLength = 12,
-    ) {}
+    ) {
+        $this->recoveryCodes = new RecoveryCodes($store, $key);
+    }
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
@@ -55,6 +62,11 @@ final readonly class OtpRecoveryCodeService implements RecoveryCodeServiceInterf
             verified: $result->consumed,
             reason: $result->consumed ? null : 'recovery_code_invalid',
         );
+    }
+
+    public function usesFactorStore(MfaFactorCompareAndSwapStoreInterface $factors): bool
+    {
+        return $this->store->usesFactorStore($factors);
     }
 
     /** @throws \InvalidArgumentException */

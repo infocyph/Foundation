@@ -81,6 +81,25 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
 
     /**
      * @api InterMix generated runtime factory entrypoint.
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
+    public static function recoveryService(
+        RecoveryCodeStoreInterface $store,
+        ConfigRepository $config,
+        int $count,
+        int $length,
+    ): OtpRecoveryCodeService {
+        if (!$store instanceof OtpRecoveryCodeStore) {
+            throw new \LogicException('Foundation recovery codes require the native MFA factor storage owner.');
+        }
+
+        return new OtpRecoveryCodeService($store, new AuthMfaKeyResolver($config)->recoveryHmacKey(), $count, $length);
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
      *
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
@@ -199,11 +218,17 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
             ],
         );
 
-        $this->recipe(OtpRecoveryCodeService::class, OtpRecoveryCodeService::class, [
-            $this->ref(RecoveryCodes::class),
-            $this->intConfig('auth.otp.recovery_codes.count', 10),
-            $this->intConfig('auth.otp.recovery_codes.length', 12),
-        ]);
+        $this->staticRecipe(
+            OtpRecoveryCodeService::class,
+            self::class,
+            'recoveryService',
+            [
+                $this->ref(RecoveryCodeStoreInterface::class),
+                $this->ref(ConfigRepository::class),
+                $this->intConfig('auth.otp.recovery_codes.count', 10),
+                $this->intConfig('auth.otp.recovery_codes.length', 12),
+            ],
+        );
     }
 
     /**

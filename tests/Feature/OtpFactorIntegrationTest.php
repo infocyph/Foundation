@@ -19,7 +19,6 @@ use Infocyph\OTP\AOTP;
 use Infocyph\OTP\GridOTP;
 use Infocyph\OTP\HOTP;
 use Infocyph\OTP\MobileOTP;
-use Infocyph\OTP\RecoveryCodes;
 use Infocyph\OTP\ValueObjects\AotpChallenge;
 use Infocyph\OTP\ValueObjects\GridChallenge;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -313,7 +312,8 @@ it('keeps recovery-code issuance and consumption atomic across cancelled borrowe
     $accountId = 'acct-recovery-cancel-' . bin2hex(random_bytes(6));
     $factors = new InMemoryMfaFactorStore();
     $recovery = new OtpRecoveryCodeService(
-        new RecoveryCodes(new OtpRecoveryCodeStore($factors), str_repeat('k', 32)),
+        new OtpRecoveryCodeStore($factors),
+        str_repeat('k', 32),
         defaultCount: 3,
     );
 
@@ -411,10 +411,10 @@ it('rejects recovery consumption when cancellation arrives after state read but 
             $this->backing->save($factor);
         }
     };
-    $recovery = new OtpRecoveryCodeService(new RecoveryCodes(
+    $recovery = new OtpRecoveryCodeService(
         new OtpRecoveryCodeStore($store),
         str_repeat('k', 32),
-    ));
+    );
     $code = $recovery->generate($accountId)[0];
     $initial = foundationStringMap($backing->findForAccount($accountId)[0]->metadata['otp_recovery'])['hashes'];
     expect($store->writes)->toBe(1);
