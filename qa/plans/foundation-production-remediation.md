@@ -3362,3 +3362,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37d — require complete release metadata staging
 
 - Full contents reviewed: src/Release/FoundationReleaseCompiler.php. DATA/OPS: full compiler reviewed; require complete byte count before metadata publication, preserving prior cleanup/rename behavior. Staging, build lock, active pointer, runtime rebasing and lease-protected prune retained. Follow up unchecked recursive removal results and corruption handling in prune. No partial-write fault injection added. Release source coverage 8/8. 1 additional baseline files; total 468/1,115, 647 remaining. Production correction; no dependency/gate changes; hosted acceptance pending.
+
+### FS40k — review system command output and cache boundaries
+
+- Full contents reviewed: src/Command/System/SystemCommand.php, src/Command/System/ArtifactSystemCommand.php, src/Command/System/CacheSystemCommand.php. TYPE/CORE: retain canonical catalog dispatch, bounded integer parser, structured output and native cache/schema ownership. Validate operator-visible delete-failure semantics against PSR cache/native stores and artifact generator regression; no behavior change without evidence. 3 additional baseline files; total 471/1,115, 644 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
