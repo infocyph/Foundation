@@ -201,7 +201,7 @@ final class WebrickRouterFactory
 
     private function matcher(): MatcherInterface
     {
-        return match ($this->stringConfig('router.matcher', 'fused')) {
+        return match (strtolower($this->stringConfig('router.matcher', 'fused'))) {
             'generated' => GeneratedMatcher::make(),
             'sharded' => ShardedMatcher::make(),
             default => FusedMatcher::make(),
