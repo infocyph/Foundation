@@ -214,15 +214,26 @@ final readonly class MfaManager
 
     /**
      * The caller must authorize credential management with a fresh authentication proof.
+     * Required enrollment completion additionally requires a freshly verified, enabled
+     * primary factor revision, and explicitly opts into the account status transition.
      * @throws \Throwable
      */
-    public function regenerateRecoveryCodes(string $accountId, string $factorId, int $expectedEpoch, int $count = 0): MfaEnrollmentResult
-    {
+    public function regenerateRecoveryCodes(
+        string $accountId,
+        string $factorId,
+        int $expectedEpoch,
+        int $count = 0,
+        ?int $expectedRevision = null,
+        bool $completeRequiredEnrollment = false,
+    ): MfaEnrollmentResult {
         $factor = $this->ownedFactor($accountId, $factorId);
-        if ($factor === null) {
+        if ($factor === null || ($expectedRevision !== null && $factor->revision !== $expectedRevision)) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found');
         }
-        $result = $this->factors->regenerateForAccount($factor, $expectedEpoch, $this->accounts, $this->recoveryCodes, $count);
+        if ($completeRequiredEnrollment && $expectedRevision === null) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_revision_required');
+        }
+        $result = $this->factors->regenerateForAccount($factor, $expectedEpoch, $this->accounts, $this->recoveryCodes, $count, $completeRequiredEnrollment);
         if ($result->successful()) {
             $this->record(AuthEventType::RECOVERY_CODES_REGENERATED, $accountId, ['factor_id' => $factorId], AuthEventSeverity::NOTICE);
         }

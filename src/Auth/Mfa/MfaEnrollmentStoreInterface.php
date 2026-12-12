@@ -21,12 +21,13 @@ interface MfaEnrollmentStoreInterface extends MfaFactorCompareAndSwapStoreInterf
         int $count,
     ): MfaEnrollmentResult;
 
-    /** Replace recovery codes only for a current enabled primary factor and active account. */
+    /** Replace recovery codes for an active account, or explicitly complete required enrollment at a new epoch. */
     public function regenerateForAccount(
         MfaFactor $expected,
         int $securityEpoch,
         AccountProviderInterface $accounts,
         RecoveryCodeServiceInterface $recovery,
         int $count,
+        bool $completeRequiredEnrollment = false,
     ): MfaEnrollmentResult;
 }

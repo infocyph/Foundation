@@ -114,20 +114,28 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
         AccountProviderInterface $accounts,
         RecoveryCodeServiceInterface $recovery,
         int $count,
+        bool $completeRequiredEnrollment = false,
     ): MfaEnrollmentResult {
         $this->requireRecoveryOwner($recovery);
-        if (!$this->eligibleAccount($accounts, $expected->accountId, $securityEpoch, false)
+        $status = $completeRequiredEnrollment ? AccountStatus::MFA_ENROLLMENT_REQUIRED : AccountStatus::ACTIVE;
+        if (!$accounts instanceof InMemoryAccountStore || !$this->eligibleAccount($accounts, $expected->accountId, $securityEpoch, $status)
             || !$expected->enabled || $expected->type === MfaFactorType::RECOVERY_CODE->value
             || $this->findFactor($expected->accountId, $expected->id) !== $expected
         ) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_recovery_unavailable');
         }
 
+        $epoch = $completeRequiredEnrollment ? Account::nextSecurityEpoch($securityEpoch) : $securityEpoch;
+        $codes = $recovery->generate($expected->accountId, $count, $epoch);
+        if ($completeRequiredEnrollment) {
+            $accounts->updateStatus($expected->accountId, AccountStatus::ACTIVE);
+        }
+
         return new MfaEnrollmentResult(
-            MfaStatus::RECOVERY_CODES_REGENERATED,
+            $completeRequiredEnrollment ? MfaStatus::ENROLLMENT_COMPLETED : MfaStatus::RECOVERY_CODES_REGENERATED,
             $expected,
-            $recovery->generate($expected->accountId, $count, $securityEpoch),
-            'mfa_recovery_regenerated',
+            $codes,
+            $completeRequiredEnrollment ? 'mfa_enrollment_completed' : 'mfa_recovery_regenerated',
         );
     }
 
@@ -157,7 +165,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
     }
 
     /** @throws \LogicException */
-    private function eligibleAccount(AccountProviderInterface $accounts, string $accountId, int $securityEpoch, bool $allowRequired = true): bool
+    private function eligibleAccount(AccountProviderInterface $accounts, string $accountId, int $securityEpoch, ?AccountStatus $requiredStatus = null): bool
     {
         if (!$accounts instanceof InMemoryAccountStore) {
             throw new \LogicException('In-memory MFA requires the in-memory account owner.');
@@ -166,7 +174,7 @@ final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
 
         return $account instanceof Account && $account->id() === $accountId
             && $securityEpoch > 0 && $account->securityEpoch() === $securityEpoch
-            && ($account->status() === AccountStatus::ACTIVE || ($allowRequired && $account->status() === AccountStatus::MFA_ENROLLMENT_REQUIRED));
+            && in_array($account->status(), $requiredStatus === null ? [AccountStatus::ACTIVE, AccountStatus::MFA_ENROLLMENT_REQUIRED] : [$requiredStatus], true);
     }
 
     /** @throws \LogicException */

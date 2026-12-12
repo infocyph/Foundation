@@ -12,6 +12,8 @@ enum MfaStatus: string
 
     case ENROLLED = 'enrolled';
 
+    case ENROLLMENT_COMPLETED = 'enrollment_completed';
+
     case EXPIRED = 'expired';
 
     case INVALID = 'invalid';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 
 use Infocyph\DBLayer\Connection\Connection;
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
@@ -162,20 +163,28 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         AccountProviderInterface $accounts,
         RecoveryCodeServiceInterface $recovery,
         int $count,
+        bool $completeRequiredEnrollment = false,
     ): MfaEnrollmentResult {
         $connection = $this->recoveryConnection($accounts, $recovery);
-        $result = $connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
-            if (!$this->lockEligibleAccount($transaction, $expected->accountId, $securityEpoch)
+        $result = $connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch, $recovery, $count, $completeRequiredEnrollment): MfaEnrollmentResult {
+            $status = $completeRequiredEnrollment ? AccountStatus::MFA_ENROLLMENT_REQUIRED : AccountStatus::ACTIVE;
+            if (!$this->lockEnrollmentAccount($transaction, $expected->accountId, $securityEpoch, $status)
                 || !$this->lockActiveFactor($transaction, $expected)
             ) {
                 return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_recovery_unavailable');
             }
 
+            $epoch = $completeRequiredEnrollment ? Account::nextSecurityEpoch($securityEpoch) : $securityEpoch;
+            $codes = $recovery->generate($expected->accountId, $count, $epoch);
+            if ($completeRequiredEnrollment) {
+                $this->completeRequiredAccount($transaction, $expected->accountId, $securityEpoch, $epoch);
+            }
+
             return new MfaEnrollmentResult(
-                MfaStatus::RECOVERY_CODES_REGENERATED,
+                $completeRequiredEnrollment ? MfaStatus::ENROLLMENT_COMPLETED : MfaStatus::RECOVERY_CODES_REGENERATED,
                 $expected,
-                $recovery->generate($expected->accountId, $count, $securityEpoch),
-                'mfa_recovery_regenerated',
+                $codes,
+                $completeRequiredEnrollment ? 'mfa_enrollment_completed' : 'mfa_recovery_regenerated',
             );
         });
 
@@ -224,6 +233,18 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     }
 
     /** @throws \Throwable */
+    private function completeRequiredAccount(Connection $connection, string $accountId, int $expectedEpoch, int $nextEpoch): void
+    {
+        if ($connection->table($this->table('accounts'))->where('id', '=', $accountId)
+            ->where('status', '=', AccountStatus::MFA_ENROLLMENT_REQUIRED->value)
+            ->where('security_epoch', '=', $expectedEpoch)
+            ->update(['status' => AccountStatus::ACTIVE->value, 'security_epoch' => $nextEpoch]) !== 1
+        ) {
+            throw new \RuntimeException('Required MFA enrollment account transition failed.');
+        }
+    }
+
+    /** @throws \Throwable */
     private function lockActiveFactor(Connection $transaction, MfaFactor $expected): bool
     {
         if (!$expected->enabled || $expected->type === MfaFactorType::RECOVERY_CODE->value) {
@@ -236,14 +257,14 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     }
 
     /** @throws \Throwable */
-    private function lockEnrollmentAccount(Connection $connection, string $accountId, int $securityEpoch): bool
+    private function lockEnrollmentAccount(Connection $connection, string $accountId, int $securityEpoch, ?AccountStatus $requiredStatus = null): bool
     {
         $row = $connection->table($this->table('accounts'))
             ->where('id', '=', $accountId)->lockForUpdate()->first();
 
         return $row !== null && ($row['id'] ?? null) === $accountId && $securityEpoch > 0
             && $this->epoch($row['security_epoch'] ?? null) === $securityEpoch
-            && in_array($row['status'] ?? null, [AccountStatus::ACTIVE->value, AccountStatus::MFA_ENROLLMENT_REQUIRED->value], true);
+            && in_array($row['status'] ?? null, $requiredStatus === null ? [AccountStatus::ACTIVE->value, AccountStatus::MFA_ENROLLMENT_REQUIRED->value] : [$requiredStatus->value], true);
     }
 
     /**

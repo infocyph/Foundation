@@ -1771,6 +1771,20 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
             ->and($recovery->verify('mfa-enroll-owner', $regenerated->recoveryCodes[0], 2)->verified)->toBeTrue();
 
 
+        expect($accounts->createIfAbsent(new Account('mfa-required-owner', 'mfa-required@example.test', AccountStatus::MFA_ENROLLMENT_REQUIRED)))->toBeTrue();
+        $requiredFactor = new MfaFactor('mfa-required-primary', 'mfa-required-owner', 'totp', 'Primary', true, 100);
+        $required = $factors->enrollForAccount($requiredFactor, 1, $accounts, $recovery, 1);
+        expect($required->successful())->toBeTrue()
+            ->and($factors->regenerateForAccount($requiredFactor, 1, $accounts, $recovery, 1)->successful())->toBeFalse()
+            ->and(fn() => $factors->regenerateForAccount($requiredFactor, 1, $accounts, $invalid, 1, true))->toThrow(\Infocyph\DBLayer\Exceptions\TransactionException::class)
+            ->and($accounts->findById('mfa-required-owner')?->status())->toBe(AccountStatus::MFA_ENROLLMENT_REQUIRED);
+        $completed = $factors->regenerateForAccount($requiredFactor, 1, $accounts, $recovery, 1, true);
+        expect($completed->successful())->toBeTrue()
+            ->and($accounts->findById('mfa-required-owner')?->securityEpoch())->toBe(2)
+            ->and($accounts->findById('mfa-required-owner')?->status())->toBe(AccountStatus::ACTIVE)
+            ->and($recovery->verify('mfa-required-owner', $required->recoveryCodes[0], 1)->verified)->toBeFalse()
+            ->and($recovery->verify('mfa-required-owner', $completed->recoveryCodes[0], 2)->verified)->toBeTrue();
+
         expect($accounts->createIfAbsent(new Account('mfa-enroll-claim', 'mfa-enroll-claim@example.test')))->toBeTrue();
         $firstWon = runPersistedAuthEpochRace($directory, 'mfa-enroll-claim');
         expect($factors->findFactor('mfa-enroll-claim', 'mfa-enroll-claim-primary')?->label)->toBe($firstWon ? 'first' : 'second')

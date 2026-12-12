@@ -1141,7 +1141,19 @@ it('rejects MFA enrollment for missing or ineligible accounts without persisting
         $required = $mfa->enrollFactor('required-mfa', MfaFactorType::TOTP, 'Required', recoveryCodeCount: 1);
         expect($required->successful())->toBeTrue();
         \PHPUnit\Framework\Assert::assertNotNull($required->factor);
-        expect($mfa->activateFactor('required-mfa', $required->factor->id)->successful())->toBeTrue();
+        $activated = $mfa->activateFactor('required-mfa', $required->factor->id);
+        expect($activated->successful())->toBeTrue();
+        \PHPUnit\Framework\Assert::assertNotNull($activated->factor);
+        $provider = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface::class);
+        expect($provider->findById('required-mfa')?->status())->toBe(AccountStatus::MFA_ENROLLMENT_REQUIRED)
+            ->and($mfa->regenerateRecoveryCodes('required-mfa', $activated->factor->id, 1, 1)->successful())->toBeFalse()
+            ->and($mfa->regenerateRecoveryCodes('required-mfa', $activated->factor->id, 1, 1, completeRequiredEnrollment: true)->successful())->toBeFalse();
+        $completed = $mfa->regenerateRecoveryCodes('required-mfa', $activated->factor->id, 1, 1, $activated->factor->revision, true);
+        expect($completed->successful())->toBeTrue()
+            ->and($provider->findById('required-mfa')?->status())->toBe(AccountStatus::ACTIVE)
+            ->and($provider->findById('required-mfa')?->securityEpoch())->toBe(2)
+            ->and($mfa->verifyRecoveryCode('required-mfa', $required->recoveryCodes[0])->successful())->toBeFalse()
+            ->and($mfa->verifyRecoveryCode('required-mfa', $completed->recoveryCodes[0])->successful())->toBeTrue();
 
         $inactive = new MfaFactor('inactive-factor', 'disabled-mfa', MfaFactorType::TOTP->value, 'Primary', false, 100);
         $factors->save($inactive);
