@@ -260,6 +260,10 @@ it('refuses pruning when the active generation pointer is invalid', function ():
             ->toThrow(UnexpectedValueException::class)
             ->and(is_dir($root . '/generations/older'))->toBeTrue()
             ->and(is_dir($root . '/generations/newer'))->toBeTrue();
+        file_put_contents($root . '/active.json', str_repeat(' ', 16_385));
+        expect(fn() => new FoundationReleaseCompiler()->prune($root, keep: 1))
+            ->toThrow(UnexpectedValueException::class, 'exceeds the supported size')
+            ->and(is_dir($root . '/generations/older'))->toBeTrue();
         unlink($root . '/active.json');
         mkdir($root . '/active.json');
         expect(fn() => new FoundationReleaseCompiler()->prune($root, keep: 1))

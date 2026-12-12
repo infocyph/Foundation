@@ -8,6 +8,8 @@ final class ActiveGeneration
 {
     private const int FORMAT = 1;
 
+    private const int MAX_POINTER_BYTES = 16_384;
+
     private const string POINTER = 'active.json';
 
     /**
@@ -158,9 +160,12 @@ final class ActiveGeneration
             throw new \RuntimeException('Foundation active-generation pointer is unavailable.');
         }
 
-        $contents = file_get_contents($pointerPath);
+        $contents = file_get_contents($pointerPath, length: self::MAX_POINTER_BYTES + 1);
         if (!is_string($contents)) {
             throw new \RuntimeException('Unable to read Foundation active-generation pointer.');
+        }
+        if (strlen($contents) > self::MAX_POINTER_BYTES) {
+            throw new \UnexpectedValueException('Foundation active-generation pointer exceeds the supported size.');
         }
         $pointer = json_decode($contents, true, 16, JSON_THROW_ON_ERROR);
         if (!is_array($pointer) || ($pointer['format'] ?? null) !== self::FORMAT) {

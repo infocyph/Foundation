@@ -3569,3 +3569,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37h — Reject corrupt active pointer before clear
 
 - DATA/SEC: clear must not treat nonregular active.json as absence and then delete all generations. Reuse exists() regular-file validation before unlink and test that clear fails without deleting the older generation. Explicit clear of a regular malformed pointer remains intentional. No additional baseline credit; 547/1,115, 568 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS37i — Bound active release pointer reads
+
+- MEM/SEC: read at most 16 KiB plus one sentinel byte before JSON decoding, reject oversized active metadata and prove pruning retains generation directories. The limit comfortably accommodates supported local filesystem generation identifiers. No additional baseline credit; 547/1,115, 568 remaining. No dependency or gate changes. Hosted verification pending.
