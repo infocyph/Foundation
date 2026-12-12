@@ -3348,3 +3348,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40j — review shell completion metadata
 
 - Full contents reviewed: src/Command/CompletionGenerator.php. COMPAT/STRUCT: bash and zsh option maps include aliases; fish command list only canonical names. Global options differ from preflight and parser. Verify shell-specific escaping and parity using fixtures rather than introducing a new parser or generator. 1 additional baseline files; total 463/1,115, 652 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS37b — review release bootstrap and configuration snapshot
+
+- Full contents reviewed: src/Release/FoundationReleaseBootstrap.php, src/Release/FoundationReleaseConfig.php. SEC/CONFIG: retain operator-authorized release root, process-local environment and authenticated config bytes, private staging and complete-write checks. Confirm platform root normalization and constructor versus environment digest normalization; no digest algorithm changes. 2 additional baseline files; total 465/1,115, 650 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
