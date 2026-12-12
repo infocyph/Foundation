@@ -29,6 +29,7 @@ final readonly class EnvironmentSecretManager
     }
 
     /**
+     * @throws \LogicException
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
      */

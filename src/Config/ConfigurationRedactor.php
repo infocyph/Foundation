@@ -6,9 +6,9 @@ namespace Infocyph\Foundation\Config;
 
 final readonly class ConfigurationRedactor
 {
-    private const int MAX_DEPTH = 64;
-
     private const int MAX_BUDGET = 1_048_576;
+
+    private const int MAX_DEPTH = 64;
 
     /** @var list<string> */
     private const array SENSITIVE_KEYS = [
@@ -50,6 +50,15 @@ final readonly class ConfigurationRedactor
             };
         }
 
+        return $this->projectArray($value, $key, $depth, $remaining);
+    }
+
+    /**
+     * @param array<array-key,mixed> $value
+     * @return array<array-key,mixed>|string
+     */
+    private function projectArray(array $value, ?string $key, int $depth, int &$remaining): array|string
+    {
         $redacted = [];
         foreach ($value as $itemKey => $item) {
             if (strlen((string) $itemKey) >= $remaining) {

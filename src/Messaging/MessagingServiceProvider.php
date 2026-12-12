@@ -128,10 +128,15 @@ final class MessagingServiceProvider extends ServiceProvider
         }
     }
 
-    /** @param array<array-key, mixed> $source */
-    private function configuredValue(array $source, string $key): mixed
+    /**
+     * @param array<array-key, mixed> $source
+     * @return array<array-key,mixed>|bool|float|int|string|null
+     */
+    private function configuredValue(array $source, string $key): array|bool|float|int|string|null
     {
-        return array_key_exists($key, $source) ? $source[$key] : [];
+        $value = array_key_exists($key, $source) ? $source[$key] : [];
+
+        return is_array($value) || is_scalar($value) || $value === null ? $value : false;
     }
 
     /**
