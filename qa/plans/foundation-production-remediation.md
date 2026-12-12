@@ -3433,3 +3433,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS41a — Review application and container parity tests
 
 - Full contents reviewed: tests/Unit/Application/{ApplicationRuntimeBoundaryTest,FoundationBuildContextTest}.php and tests/Unit/Container/{FoundationGraphTest,ProductionRuntimeIdentityTest}.php. CORE/CONFIG/OPS: retain independent PSR container support, immutable build context, explicit empty capability graph, generated/dynamic parity, transient development identity removal and attach-once regression. Follow up cleanup failure masking in artifact fixture finally blocks; no production correction based on test review alone. 4 additional baseline files; total 484/1,115, 631 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS41b — Review path and fork configuration tests
+
+- Full contents reviewed: tests/Unit/CorePathSyntaxTest.php and tests/Unit/ForkConfigurationBoundaryTest.php. SEC/CONFIG/MEM: retain platform-neutral syntax distinct from trust, non-exportable object rejection, 65-level depth control and first process-bound identity only. Follow up native path wrapper cases with existing PathManager tests; no assertion weakening. 2 additional baseline files; total 486/1,115, 629 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
