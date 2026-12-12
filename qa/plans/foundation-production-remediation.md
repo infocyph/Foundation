@@ -3417,3 +3417,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40ga — Handle preliminary CLI parsing failure
 
 - FLOW/REQUEST: the initial ParsedInput::fromArgv previously executed before the invalid-usage boundary. Catch its InvalidArgumentException and return INVALID_USAGE without application boot. Preserve injected IO; default noninteractive error IO is used when no valid input could be parsed. Add regression to the existing CLI integration suite for malformed global flag value. No additional baseline coverage; 480/1,115, 635 remaining. No dependencies/gate changes; hosted acceptance pending.
+
+### FS40ea — Preserve command canonical-name and alias invariant
+
+- TYPE/STRUCT: alias() rejected the canonical name, but name() could later set a previously registered alias as the canonical name, creating a contradictory descriptor and a manifest that fails round-trip. Reject that mutation before assignment and test preservation of the prior definition. Broader post-registration definition ownership remains open. No additional baseline coverage; 480/1,115, 635 remaining. No dependencies/gate changes; hosted acceptance pending.

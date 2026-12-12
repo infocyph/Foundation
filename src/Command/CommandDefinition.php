@@ -260,6 +260,9 @@ final class CommandDefinition
     public function name(string $name): self
     {
         $this->assertCommandName($name, 'name');
+        if (in_array($name, $this->aliases, true)) {
+            throw new \InvalidArgumentException('A command alias cannot equal its canonical name.');
+        }
         $this->name = $name;
 
         return $this;
