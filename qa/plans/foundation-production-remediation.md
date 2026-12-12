@@ -3493,3 +3493,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS45d — Review native HTTP and scoped state fixtures
 
 - Full contents reviewed: tests/Fixtures/{FoundationGrpcFixtureMessage,OAuth21FlowClock,RuntimeStateContainer,RunwireCollectingWriter,RunwireEmptyBody,ServeProbe}.php. TYPE/COMPAT/OPS: retain native wire fixture contracts, deterministic clock, isolated PSR state double, immediate terminal callback and empty-body behavior, runtime PID/request identity probe and private-error control. Follow up clock integer overflow and writer lifecycle fidelity only where required by existing assertions; real InterMix/Runwire acceptance remains separate. 6 additional baseline files; total 519/1,115, 596 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS46a — Review native read and maintenance benchmark fixtures
+
+- Full contents reviewed: benchmarks/Phase9NativeReadHandler.php, benchmarks/Support/{FoundationMaintenanceBenchmarkAdapter,FoundationMaintenanceBenchmarkHandler}.php. PERF/DATA: retain actual native SQLite query, cache lookup, password verification and exact successful-response validation. Maintenance adapter measures lazy request materialization with synthetic host capabilities; no production throughput or authentication-transaction claim. Native read fixture intentionally includes connection construction and disconnect. 3 additional baseline files; total 522/1,115, 593 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
