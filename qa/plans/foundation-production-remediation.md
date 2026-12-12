@@ -3316,3 +3316,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40c — review command descriptor and registry
 
 - Full contents reviewed: src/Command/CommandDescriptor.php, src/Command/CommandRegistry.php. STRUCT/SEC: retain exact registered names, alias collision checks, manifest version and class interface validation. Mutable definition exposed through readonly descriptor may permit post-registration identity drift; trace command definition freeze/ownership before changing. Suggestions scan only on lookup failure. 2 additional baseline files; total 453/1,115, 662 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40d — review command execution contracts
+
+- Full contents reviewed: src/Command/Command.php, src/Command/CommandExecutionPolicy.php. OPS/TYPE: retain reentrant-run rejection, finally-cleared context, finite duration validation and native supervisor decision. Manifest currently permits numeric strings; confirm compiled metadata type policy before tightening. Shared mutable command instances must not be reused concurrently. 2 additional baseline files; total 455/1,115, 660 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
