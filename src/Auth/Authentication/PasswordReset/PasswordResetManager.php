@@ -64,7 +64,7 @@ final readonly class PasswordResetManager
             return new PasswordResetResult(PasswordResetStatus::EXPIRED, $request, code: 'reset_request_expired', context: $context);
         }
 
-        $epoch = ValueNormalizer::nullableInt($request->context['security_epoch'] ?? null);
+        $epoch = ValueNormalizer::unsignedInt($request->context['security_epoch'] ?? null);
         if ($epoch === null || $epoch < 1 || ($verification->claims['security_epoch'] ?? null) !== $epoch
             || !$this->store->consumeAtEpoch($request, $epoch, $passwordHash, $this->accounts)
         ) {
@@ -79,8 +79,8 @@ final readonly class PasswordResetManager
      * @param array<string, mixed> $context
      */
     public function completeWithPlainPassword(
-        string $token,
-        string $plainPassword,
+        #[\SensitiveParameter] string $token,
+        #[\SensitiveParameter] string $plainPassword,
         PasswordHasherInterface $hasher,
         ?PasswordPolicyInterface $policy = null,
         array $context = [],

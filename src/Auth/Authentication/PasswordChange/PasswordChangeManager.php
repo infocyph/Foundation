@@ -40,7 +40,7 @@ final readonly class PasswordChangeManager
     /**
      * @param array<string, mixed> $context
      */
-    public function change(string $accountId, string $currentPassword, string $newPasswordHash, array $context = []): PasswordChangeResult
+    public function change(string $accountId, #[\SensitiveParameter] string $currentPassword, #[\SensitiveParameter] string $newPasswordHash, array $context = []): PasswordChangeResult
     {
         $account = $this->accounts->findById($accountId);
 
@@ -78,8 +78,8 @@ final readonly class PasswordChangeManager
      */
     public function changeWithPlainPassword(
         string $accountId,
-        string $currentPassword,
-        string $newPlainPassword,
+        #[\SensitiveParameter] string $currentPassword,
+        #[\SensitiveParameter] string $newPlainPassword,
         PasswordHasherInterface $hasher,
         ?PasswordPolicyInterface $policy = null,
         array $context = [],

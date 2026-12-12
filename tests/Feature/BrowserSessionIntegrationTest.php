@@ -826,7 +826,9 @@ it('releases CacheLayer session locks when request handling fails', function ():
         Request::fake(headers: ['Host' => 'example.test'], uri: 'https://example.test/serialization-lock')
             ->withCookieParams(['infbyte_session' => $id]),
         static function (Request $request) use ($locks): Response {
-            BrowserSession::fromRequest($request)->put('value', new class(static function () use ($locks): void { $locks->owned = false; }) implements \JsonSerializable {
+            BrowserSession::fromRequest($request)->put('value', new class(static function () use ($locks): void {
+                $locks->owned = false;
+            }) implements \JsonSerializable {
                 public function __construct(private Closure $loseLock) {}
 
                 public function jsonSerialize(): int

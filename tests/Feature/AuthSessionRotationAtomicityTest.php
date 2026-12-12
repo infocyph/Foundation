@@ -388,6 +388,14 @@ it('rejects noncanonical persisted account and session security epochs', functio
     expect($accounts->findById('owner')?->securityEpoch())->toBe(0)
         ->and($sessions->accept('bound', $now, $accounts))->toBeNull();
 
+    $resets = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerPasswordResetStore($state, $tables);
+    $request = new \Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetRequest(
+        'reset', 'owner', $now, $now + 300, context: ['security_epoch' => 1],
+    );
+    $resets->save($request);
+    expect($resets->consumeAtEpoch($request, 1, 'new-hash', $accounts))->toBeFalse()
+        ->and($resets->wasConsumed('reset'))->toBeFalse();
+
     $connection->table($tables->accounts())->where('id', '=', 'owner')->update(['security_epoch' => 1]);
     $connection->table($tables->sessions())->where('id', '=', 'bound')->update(['security_epoch' => '1.5']);
     expect($sessions->find('bound')?->securityEpoch)->toBe(0)
