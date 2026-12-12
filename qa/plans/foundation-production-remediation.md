@@ -3573,3 +3573,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37i — Bound active release pointer reads
 
 - MEM/SEC: read at most 16 KiB plus one sentinel byte before JSON decoding, reject oversized active metadata and prove pruning retains generation directories. The limit comfortably accommodates supported local filesystem generation identifiers. No additional baseline credit; 547/1,115, 568 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS48a — Review native OAuth request and assertion protocol tests
+
+- Full contents reviewed: tests/Feature/{Epicrypt3OAuthAuthorizationProtocolTest,EpicryptPrivateKeyJwtIntegrationTest}.php. SEC/COMPAT: retain native singleton parameter/audience validation, redirect safety distinction, asymmetric client assertion registration, no generated shared secret and exact replay rejection. Test harness is not live remote key transport qualification. 2 additional baseline files; total 549/1,115, 566 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
