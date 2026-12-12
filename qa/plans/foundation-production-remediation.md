@@ -3168,3 +3168,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS30b — Protect native offload header ownership
 
 - SEC/REQUEST: reject caller-supplied X-Sendfile and X-Accel-Redirect headers case-insensitively at the offload response boundary, before preparation or conditional handling; previously caller headers could replace the validated offload destination or add a competing directive. Preserve ordinary custom headers, explicit offload opt-in and native file preparation. Extend FilesystemOffloadPolicyTest with exact/lowercase and competing directive cases. Full contents reviewed of that test (one additional baseline file); production file previously counted. This does not validate web-server internal URI mapping or eliminate concurrent filesystem mutation; those remain deployment responsibilities and targeted follow-ups. Total 370/1,115 baseline files reviewed, 745 remaining. No dependency/gate changes; hosted QA pending.
+
+### FS29c — Migration and seeder configuration regression
+
+- CONFIG/TYPE: extend DatabaseMigrationCapabilityCompositionTest.php with an associative class map rejected by both native runner and seed entry points; close dedicated regression coverage gap recorded in FS29a, subject to hosted acceptance. Full contents reviewed of that fixture. No production or dependency/gate changes. Total 371/1,115 baseline files reviewed, 744 remaining.
