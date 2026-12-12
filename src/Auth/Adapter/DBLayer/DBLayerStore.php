@@ -271,12 +271,6 @@ abstract readonly class DBLayerStore
                 return false;
             }
         }
-        foreach ($nullable as $field) {
-            if (($row[$field] ?? null) !== null && ValueNormalizer::unsignedInt($row[$field]) === null) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($nullable, static fn(string $field): bool => ($row[$field] ?? null) === null || ValueNormalizer::unsignedInt($row[$field]) !== null);
     }
 }

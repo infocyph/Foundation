@@ -294,6 +294,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     /**
      * @param array<string,mixed> $row
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
     private function map(array $row): PersonalAccessTokenRecord
     {

@@ -287,7 +287,7 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
         $foreignService = new OtpPasskeyService(
             $app->make(Passkey::class),
             $foreignStore,
-            $accountOwner,
+            $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface::class),
             $app->make(\Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface::class),
             $app->make(\Infocyph\Foundation\Auth\Contract\Clock\ClockInterface::class),
         );

@@ -274,9 +274,23 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             && $this->int($row['registry_expires_at']) === $this->int($row['expires_at']) ? $row : null;
     }
 
+    /** @throws \Throwable */
+    private function claimReplacement(Connection $transaction, RefreshTokenRecord $replacement): bool
+    {
+        if ($transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($replacement), ['id'])) {
+            return true;
+        }
+        if ($this->findRow($transaction, $replacement->tokenId, true) !== null) {
+            return false;
+        }
+
+        throw new \RuntimeException('OAuth refresh replacement was not inserted.');
+    }
+
     /**
      * @param array<string,mixed> $row
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
     private function mapRecord(array $row): RefreshTokenRecord
     {
@@ -407,12 +421,8 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
         }
         // Claim the replacement before consuming its predecessor. A collision
         // can now return CONFLICT without leaving the predecessor consumed.
-        if (!$transaction->table($this->table('oauthRefreshTokens'))->insertIfAbsent($this->values($replacement), ['id'])) {
-            if ($this->findRow($transaction, $replacement->tokenId, true) !== null) {
-                return RefreshTokenRotationStatus::CONFLICT;
-            }
-
-            throw new \RuntimeException('OAuth refresh replacement was not inserted.');
+        if (!$this->claimReplacement($transaction, $replacement)) {
+            return RefreshTokenRotationStatus::CONFLICT;
         }
 
         $affected = $transaction->execute(

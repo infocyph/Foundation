@@ -177,7 +177,10 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
         );
     }
 
-    /** @param array<string, mixed> $row */
+    /**
+     * @param array<string, mixed> $row
+     * @throws \RuntimeException
+     */
     private function mapConsent(array $row): OAuthConsent
     {
         if (!$this->validUnsignedFields($row, ['granted_at'], ['revoked_at'])) {

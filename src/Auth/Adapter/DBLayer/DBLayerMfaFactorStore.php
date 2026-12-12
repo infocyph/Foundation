@@ -47,6 +47,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
             if (!$expected->enabled) {
                 return $this->compareAndSwap($expected, $expected->activated());
             }
+
             return $this->lockActiveFactor($transaction, $expected);
         }) === true;
     }

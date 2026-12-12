@@ -92,8 +92,9 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
     /**
      * @param array<string,mixed> $row
      * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
-    private function map(array $row, string $issuer, string $tokenId): ?OAuthAccessTokenStatusRecord
+    private function map(array $row, string $issuer, string $tokenId): OAuthAccessTokenStatusRecord
     {
         if (!hash_equals($issuer, $this->string($row['issuer'] ?? ''))
             || !hash_equals($tokenId, $this->string($row['token_id'] ?? ''))) {
