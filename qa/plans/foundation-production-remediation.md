@@ -3274,3 +3274,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39d — review platform and dependency state resolution
 
 - Full contents reviewed: src/Module/Internal/ModulePlatformResolver.php, src/Module/Internal/ModulePackageStateResolver.php, src/Module/Internal/ModuleDependencyResolver.php. CORE/COMPAT: retain InstalledVersions and native extension checks; legacy-shaped internal schema/catalog interfaces may remain current consumers, trace before deletion. Driver alias/case parity, duplicate constraint parser and feature readiness versus transitive module readiness remain cross-boundary review items. 3 additional baseline files; total 433/1,115, 682 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS39e — review Composer execution and config publication
+
+- Full contents reviewed: src/Module/ModuleFeatureComposerExecutor.php, src/Module/ModuleFeatureLifecycleExecutor.php, src/Module/Internal/ModuleConfigPublisher.php. OPS/DATA: retain native Runwire subprocess arguments, installed no-dev mode, phase reconciliation and non-destructive repair. Composer lock covers package mutation rather than whole multi-phase lifecycle; concurrent non-cooperating mutations remain a documented trust boundary. Publisher stages and rolls back cooperating changes; no-force target check/rename race and cleanup diagnostics require follow-up. 3 additional baseline files; total 436/1,115, 679 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
