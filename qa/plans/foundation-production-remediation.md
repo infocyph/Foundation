@@ -3597,3 +3597,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS48f — Review proof-bound tokens and remote JOSE cancellation
 
 - Full contents reviewed: tests/Feature/{EpicryptDpopIntegrationTest,EpicryptRemoteJoseCancellationTest}.php. SEC/OPS: retain proof-key binding, replay rejection and wrong-key denial, borrowed host cancellation both thrown and returned, no stale cached key fallback and no outbound request after cancellation. Mock transport evidence is not real network qualification. 2 additional baseline files; total 559/1,115, 556 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS49a — Review audit and environment publication fixtures
+
+- Full contents reviewed: tests/Fixtures/{AuthAuditSensitiveKeyMatrix,EnvironmentSecretStageObserver,OAuthAuditCapture}.php. SEC/OBS: preserve synthetic sensitive-key casing/alias matrix, first-write file permissions observation, deterministic in-memory audit recorder. Repeated recorder() calls restart synthetic IDs; avoid using fixture as durable audit identity evidence. 3 additional baseline files; total 562/1,115, 553 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
