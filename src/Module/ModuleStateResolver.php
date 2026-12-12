@@ -162,29 +162,22 @@ final readonly class ModuleStateResolver
     public function rootRequirements(): array
     {
         $path = $this->application->basePath('composer.json');
+        if (is_link($path)) {
+            return $this->unknownOwnership('Application composer.json must not be symlinked.');
+        }
         $contents = is_file($path) ? file_get_contents($path) : false;
         if (!is_string($contents)) {
             return $this->unknownOwnership('Application composer.json is missing or unreadable.');
         }
 
-        try {
-            $composer = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException $failure) {
-            return $this->unknownOwnership('Application composer.json is invalid: ' . $failure->getMessage());
-        }
-
-        if (!is_array($composer)) {
-            return $this->unknownOwnership('Application composer.json must decode to an object.');
-        }
-
-        $require = $composer['require'] ?? [];
-        if (!is_array($require)) {
-            return $this->unknownOwnership('Application composer.json require must be an object.');
+        $root = ModuleFeatureCommandSnapshot::rootRequirements($contents);
+        if (!$root['known']) {
+            return $this->unknownOwnership('Application composer.json is invalid or has malformed requirements.');
         }
 
         return [
             'known' => true,
-            'requirements' => $this->stringRequirements($require),
+            'requirements' => $root['requirements'],
             'error' => null,
         ];
     }
@@ -510,22 +503,6 @@ final readonly class ModuleStateResolver
             $installed => 'installed',
             default => 'available',
         };
-    }
-
-    /**
-     * @param array<mixed,mixed> $requirements
-     * @return array<string,string>
-     */
-    private function stringRequirements(array $requirements): array
-    {
-        $normalized = [];
-        foreach ($requirements as $package => $constraint) {
-            if (is_string($package) && is_string($constraint)) {
-                $normalized[$package] = $constraint;
-            }
-        }
-
-        return $normalized;
     }
 
     /** @return array{known:false,requirements:array{},error:string} */

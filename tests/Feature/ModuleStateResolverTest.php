@@ -559,3 +559,19 @@ function moduleStateRemoveDirectory(string $directory): void
     }
     rmdir($directory);
 }
+
+it('reports malformed Composer requirement maps as unknown ownership', function (string $manifest): void {
+    $basePath = moduleStateBasePath('malformed-root');
+
+    try {
+        file_put_contents($basePath . '/composer.json', $manifest);
+        $app = Foundation::cli(['base_path' => $basePath, '_config_cache' => false]);
+        $ownership = new ModuleStateResolver($app, new ModuleCatalog())->rootRequirements();
+
+        expect($ownership['known'])->toBeFalse()
+            ->and($ownership['requirements'])->toBe([])
+            ->and($ownership['error'])->toContain('composer.json is invalid');
+    } finally {
+        moduleStateRemoveDirectory($basePath);
+    }
+})->with(['[]', '{"require":null}', '{"require":["^6.4"]}', '{"require":{"infocyph/dblayer":false}}']);

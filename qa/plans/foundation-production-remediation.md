@@ -3306,3 +3306,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39i — review authoritative module inventories
 
 - Full contents reviewed: src/Module/ModuleArchitectureCatalog.php, src/Module/ModuleCatalog.php. CORE/COMPAT: fixed schema-v2 three-group/eight-feature inventory matches supported first-party floors; internal v1 catalog owns Core readiness and optional external adapters. Keep distinct current consumers; stale cutover comments and duplicated package/platform metadata need final reconciliation. 2 additional baseline files; total 450/1,115, 665 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS39j — unify root Composer ownership validation
+
+- Full contents reviewed: src/Module/ModuleStateResolver.php. CORE/DATA: internal readiness previously interpreted malformed root arrays, null require and malformed entries as known ownership. Reuse existing feature snapshot rootRequirements parser, preserve missing/unreadable diagnostic, reject symlinked manifest, retain error prefix for malformed documents. Add focused malformed-manifest regression. Module source coverage 21/21. 1 additional baseline files; total 451/1,115, 664 remaining. Production correction; targeted regression not counted as full review; no dependency/gate changes; hosted acceptance pending.
