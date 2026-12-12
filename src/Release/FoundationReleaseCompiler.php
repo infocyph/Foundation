@@ -698,7 +698,7 @@ final readonly class FoundationReleaseCompiler
     private function writeAtomic(string $path, string $contents): void
     {
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
-        if (file_put_contents($temporary, $contents, LOCK_EX) === false || !rename($temporary, $path)) {
+        if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents) || !rename($temporary, $path)) {
             if (is_file($temporary)) {
                 unlink($temporary);
             }
