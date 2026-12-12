@@ -260,6 +260,7 @@ final readonly class ArtifactGenerator
         }
 
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
+
         try {
             if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents)) {
                 throw new \RuntimeException(sprintf('Unable to write temporary artifact "%s".', $temporary));
