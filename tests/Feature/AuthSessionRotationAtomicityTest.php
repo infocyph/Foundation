@@ -334,3 +334,20 @@ it('creates sessions only against a current eligible account and preserves exist
         ->and($store->find('disabled'))->toBeNull()
         ->and($store->find('fresh'))->toEqual($fresh);
 })->with(['memory', 'sqlite']);
+
+it('rejects future negative and expired recent-authentication evidence without arithmetic overflow', function (): void {
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    [$store, $accounts] = atomicAuthSessionOwners('memory');
+    $manager = new SessionManager($store, new UidAuthIdGenerator(new ConfigRepository()), $accounts, clock: $clock);
+    $session = static fn(?int $authenticatedAt, int $expiresAt = 200): AuthSession => new AuthSession(
+        'recent', 'owner', null, 50, 50, $expiresAt, recentAuthAt: $authenticatedAt, securityEpoch: 1,
+    );
+
+    expect($manager->isRecentlyAuthenticated($session(90), 10))->toBeTrue()
+        ->and($manager->isRecentlyAuthenticated($session(89), 10))->toBeFalse()
+        ->and($manager->isRecentlyAuthenticated($session(101), 10))->toBeFalse()
+        ->and($manager->isRecentlyAuthenticated($session(-1), PHP_INT_MAX))->toBeFalse()
+        ->and($manager->isRecentlyAuthenticated($session(100), -1))->toBeFalse()
+        ->and($manager->isRecentlyAuthenticated($session(100, 100), 10))->toBeFalse()
+        ->and($manager->isRecentlyAuthenticated($session(null), 10))->toBeFalse();
+});

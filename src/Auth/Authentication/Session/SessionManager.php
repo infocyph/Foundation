@@ -53,7 +53,12 @@ final readonly class SessionManager
 
     public function isRecentlyAuthenticated(AuthSession $session, int $windowSeconds): bool
     {
-        return $session->recentAuthAt !== null && $session->recentAuthAt >= ($this->clock->now() - $windowSeconds);
+        $now = $this->clock->now();
+        $authenticatedAt = $session->recentAuthAt;
+
+        return $windowSeconds >= 0 && $now >= 0 && $authenticatedAt !== null
+            && $authenticatedAt >= 0 && $authenticatedAt <= $now
+            && !$session->isExpiredAt($now) && $now - $authenticatedAt <= $windowSeconds;
     }
 
     public function revoke(string $sessionId): void
