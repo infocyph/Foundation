@@ -38,3 +38,26 @@ it('hides native HTTP API key values and arbitrary default header credentials', 
         'ordinary' => ['value' => 'visible'],
     ]);
 });
+
+it('redacts directly selected nested credentials and credential-bearing resource locators', function (): void {
+    $redactor = new ConfigurationRedactor();
+    expect($redactor->redact('credential', 'communication.http.clients.default.auth.value'))->toBe('[REDACTED]')
+        ->and($redactor->redact('credential', 'communication.http.clients.default.defaultHeaders.X-Custom'))->toBe('[REDACTED]')
+        ->and($redactor->redact('credential', 'communication.http.clients.default.default_headers.X-Custom'))->toBe('[REDACTED]')
+        ->and($redactor->redact('redis://user:credential@localhost', 'cache.connections.redis.dsn'))->toBe('[REDACTED]')
+        ->and($redactor->redact('https://user:credential@localhost', 'communication.http.clients.default.proxy'))->toBe('[REDACTED]')
+        ->and($redactor->redact('visible', 'ordinary.value'))->toBe('visible')
+        ->and($redactor->redact(['driver' => 'api_key', 'value' => 'credential'], 'communication.http.clients.default.auth'))->toBe([
+            'driver' => 'api_key',
+            'value' => '[REDACTED]',
+        ])
+        ->and($redactor->redact([
+            'uri' => 'mongodb://user:credential@localhost',
+            'url' => 'https://localhost?token=credential',
+            'ordinary' => ['value' => 'visible'],
+        ]))->toBe([
+            'uri' => '[REDACTED]',
+            'url' => '[REDACTED]',
+            'ordinary' => ['value' => 'visible'],
+        ]);
+});

@@ -23,13 +23,8 @@ final readonly class ConfigurationRedactor
 
         $redacted = [];
         foreach ($value as $itemKey => $item) {
-            if ($key === 'auth' && $itemKey === 'value') {
-                $redacted[$itemKey] = '[REDACTED]';
-
-                continue;
-            }
-
-            $redacted[$itemKey] = $this->redact($item, is_string($itemKey) ? $itemKey : null);
+            $path = $key === null ? (string) $itemKey : $key . '.' . $itemKey;
+            $redacted[$itemKey] = $this->redact($item, $path);
         }
 
         return $redacted;
@@ -37,7 +32,14 @@ final readonly class ConfigurationRedactor
 
     private function sensitive(string $key): bool
     {
-        if (in_array(strtolower($key), ['defaultheaders', 'default_headers'], true)) {
+        $path = strtolower($key);
+        if (preg_match('/(?:^|\.)auth\.value(?:\.|$)/D', $path) === 1) {
+            return true;
+        }
+        if (array_any(
+            explode('.', $path),
+            static fn(string $part): bool => in_array($part, ['defaultheaders', 'default_headers', 'dsn', 'uri', 'url', 'proxy'], true),
+        )) {
             return true;
         }
 
