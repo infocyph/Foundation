@@ -3655,3 +3655,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Fixtures/risk_host_protocols.py` (input blob `4a151ef67cfb9168f1d802b41c50d68b6fe218c8`).
 - MEM-05 / DATA-05 / COMPAT-02: check remaining allowed bytes before extending body buffer, preserving 8 KiB limit, exact TLS H1/H2 negotiation, protected FPM status/cache policy, native ordinary-route PID and request identity, five-second client timeout. Avoid an unnecessary oversize copy; transport still owns allocation of each yielded chunk. No production change or throughput claim. 1 additional baseline file; total 578/1,115, 537 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS51d — Review secret staging fault injection hooks
+
+- Reviewed `tests/Fixtures/environment_secret_stage_hooks.php` (input blob `55296f92b49bc9c294d5bd53f1da3b5da64eed86`).
+- SEC-01 / DATA-01 / OPS-07: preserve namespace-local native-function hooks, explicit permission fault, stream validation, inspection of initial staged permissions and finally-owned inspection stream cleanup. Hooks delegate to global native functions outside injected conditions; global fixture-state reset depends on owning tests. No production hook introduced. Review-only. 1 additional baseline file; total 579/1,115, 536 remaining. Hosted verification pending. No dependency changes or gate relaxation.
