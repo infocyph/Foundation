@@ -3302,3 +3302,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40b — review CLI parsed input and handler context
 
 - Full contents reviewed: src/Command/ParsedInput.php, src/Command/CommandContext.php. TYPE/REQUEST: retain immutable parsed tokens, explicit argument count checks, global option metadata, clustered short flags and end-of-options handling. Potential follow-ups: empty long-option names can be ignored during preliminary parse; value-taking options accept subsequent option-like tokens (negative values may be intentional); required positional ordering depends on CommandDefinition validation. Verify preliminary versus definition-bound parse and actual dispatcher before altering behavior. 2 additional baseline files; total 448/1,115, 667 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS39i — review authoritative module inventories
+
+- Full contents reviewed: src/Module/ModuleArchitectureCatalog.php, src/Module/ModuleCatalog.php. CORE/COMPAT: fixed schema-v2 three-group/eight-feature inventory matches supported first-party floors; internal v1 catalog owns Core readiness and optional external adapters. Keep distinct current consumers; stale cutover comments and duplicated package/platform metadata need final reconciliation. 2 additional baseline files; total 450/1,115, 665 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
