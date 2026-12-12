@@ -3533,3 +3533,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS37g — Reject nonregular active release pointers
 
 - SEC/DATA: pointer existence now distinguishes an absent entry from a directory or other nonregular object. Extend corrupt-pointer pruning regression to cover directory replacement. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS45ca — Reject partial managed pool journal writes
+
+- DATA/OPS: validate the complete byte count of the append-locked delivery record before proceeding to the stop signal. Native signal returns a token or throws; no boolean status check is required. Test-only correction; no exactly-once claim. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.

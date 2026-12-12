@@ -20,7 +20,7 @@ final readonly class ManagedPoolProbeHandler
             throw new RuntimeException('Unable to identify managed child.');
         }
         $line = json_encode(['pid' => $pid, 'value' => $message->value], JSON_THROW_ON_ERROR) . "\n";
-        if (file_put_contents($this->application->basePath('deliveries.jsonl'), $line, FILE_APPEND | LOCK_EX) === false) {
+        if (file_put_contents($this->application->basePath('deliveries.jsonl'), $line, FILE_APPEND | LOCK_EX) !== strlen($line)) {
             throw new RuntimeException('Unable to record managed delivery.');
         }
 
