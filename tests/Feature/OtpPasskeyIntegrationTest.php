@@ -275,6 +275,38 @@ it('verifies a signed native WebAuthn assertion before accepting method-bound st
         );
         expect($services->passkeys()->finishAuthentication($wrongRpResult)->successful())->toBeFalse()
             ->and($store->findByCredentialId($credentialId)?->revision)->toBe(1);
+
+        // A discoverable assertion can be cryptographically valid for a record
+        // whose native handle belongs to a different Foundation account.
+        $accountOwner = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $accountOwner->save(new \Infocyph\Foundation\Auth\Account\Account('foreign-owner', 'foreign@example.test'));
+        $foreignStore = new \Infocyph\Foundation\Auth\Support\InMemoryPasskeyCredentialStore();
+        $foreignStore->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential(
+            'foreign-record', 'foreign-owner', $credentialId, $serializer->serialize($record, 'json'), '', 0, [], time(),
+        ));
+        $foreignService = new OtpPasskeyService(
+            $app->make(Passkey::class),
+            $foreignStore,
+            $accountOwner,
+            $app->make(\Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface::class),
+            $app->make(\Infocyph\Foundation\Auth\Contract\Clock\ClockInterface::class),
+        );
+        $discoverable = $foreignService->startAuthentication();
+        $foreignClient = json_encode([
+            'type' => 'webauthn.get', 'challenge' => $discoverable->challenge, 'origin' => 'https://foundation.test',
+        ], JSON_THROW_ON_ERROR);
+        $foreignData = hash('sha256', 'foundation.test', true) . "\x05" . pack('N', 2);
+        $foreignSignature = '';
+        \PHPUnit\Framework\Assert::assertTrue(openssl_sign($foreignData . hash('sha256', $foreignClient, true), $foreignSignature, $key, OPENSSL_ALGO_SHA256));
+        $wrongRpPayload['response']['authenticatorData'] = foundationWebauthnBase64Url($foreignData);
+        $wrongRpPayload['response']['clientDataJSON'] = foundationWebauthnBase64Url($foreignClient);
+        $wrongRpPayload['response']['signature'] = foundationWebauthnBase64Url(foundationFixtureString($foreignSignature));
+        $foreignResult = $foreignService->finishAuthentication(new \Infocyph\Foundation\Auth\Passkey\PasskeyAuthenticationResult(
+            $discoverable->id, $credentialId, '', '', '', metadata: ['credential_json' => json_encode($wrongRpPayload, JSON_THROW_ON_ERROR)],
+        ));
+        expect($foreignResult->verified)->toBeFalse()
+            ->and($foreignResult->reason)->toBe('passkey_credential_owner_mismatch')
+            ->and($foreignStore->findByCredentialId($credentialId)?->revision)->toBe(0);
     });
 });
 
