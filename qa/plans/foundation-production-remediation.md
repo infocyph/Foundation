@@ -3269,3 +3269,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39c — review fresh feature snapshot and publication
 
 - Full contents reviewed: src/Module/ModuleFeatureCommandSnapshot.php, src/Module/ModuleFeatureConfigPublisher.php, src/Module/ModuleFeatureSchemaExecutor.php. DATA/OPS: keep fresh CLI-only Composer snapshot, fingerprint revalidation, non-overwrite config publication and feature-owned durable schema scope. Snapshot includes materialized config and all Composer metadata; confirm no secret exposure in output, source/env drift and lock ownership across apply; schema dry-run returns no DDL results by contract. 3 additional baseline files; total 430/1,115, 685 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS39d — review platform and dependency state resolution
+
+- Full contents reviewed: src/Module/Internal/ModulePlatformResolver.php, src/Module/Internal/ModulePackageStateResolver.php, src/Module/Internal/ModuleDependencyResolver.php. CORE/COMPAT: retain InstalledVersions and native extension checks; legacy-shaped internal schema/catalog interfaces may remain current consumers, trace before deletion. Driver alias/case parity, duplicate constraint parser and feature readiness versus transitive module readiness remain cross-boundary review items. 3 additional baseline files; total 433/1,115, 682 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
