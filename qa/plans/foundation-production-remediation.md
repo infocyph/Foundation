@@ -3394,3 +3394,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40p — review module CLI lifecycle and release invalidation
 
 - Full contents reviewed: src/Command/System/ModuleSystemCommand.php. CONFIG/OPS: retain qualified feature selection, fresh snapshot, explicit activation and partial phase results. Follow up schema applicability option parity, doctor exit status and release invalidation failures after config publication; no destructive schema changes. One additional baseline file; total 476/1,115, 639 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40q — review runtime command dispatch boundaries
+
+- Full contents reviewed: src/Command/System/RuntimeSystemCommand.php. OPS/CORE: retain native queue consumer, scheduler, session and worker ownership. Follow up per-schedule history lookup cost, storage operation status and visibility-time bounds; retain distinct skipped/failed scheduler outcomes. One additional baseline file; total 477/1,115, 638 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
