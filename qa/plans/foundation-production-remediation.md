@@ -3242,3 +3242,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS33c — review native notification integration evidence
 
 - Full contents reviewed: tests/Feature/NativeNotificationOwnerTest.php. Existing fixture covers compiled native factory registration and per-execution cancellation/reset. It does not cover generic dispatcher invalid keys, fake notification routing or native recipient replacement; retain those follow-ups. No test behavior change. 1 additional baseline files; total 422/1,115, 693 remaining. Review-only batch; no dependency or gate changes. Exact-head hosted acceptance pending.
+
+
+### FS34b — review native validation integration evidence
+
+- Full contents reviewed: tests/Feature/ValidationIntegrationTest.php. Existing regressions cover canonical schema lookup, numeric key distinctions, malformed/colliding configured schemas, compiled Fiber reuse, profile isolation, lazy database access and foreign Runwire ownership. Preserve native normalization of spaced numeric schema names; do not rewrite schemaMap keys indiscriminately because PHP may coerce numeric keys. Remaining profile map and request precedence questions require actual contract evidence. 1 additional baseline files; total 423/1,115, 692 remaining. Review-only batch; no dependency or gate changes. Exact-head hosted acceptance pending.
