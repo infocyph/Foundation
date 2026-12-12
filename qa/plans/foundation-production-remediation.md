@@ -3457,3 +3457,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS42b — Review auth secret and token family tests
 
 - Full contents reviewed: tests/Unit/Auth/{AuthSecretResolverTest,InMemoryTokenFamilyTest}.php. SEC/DATA: retain production missing-secret rejection, explicit environment locator, raw-secret rejection, forged credential/family binding rejection, revocation and terminal family state. Environment tests clear fixture-specific variables; follow up restoration if test isolation requires it. No claim of independent-process or SQL parity. 2 additional baseline files; total 495/1,115, 620 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS43a — Review remaining selected generator templates
+
+- Full contents reviewed: resources/stubs/create/{controller,job-middleware,notification-channel,trait}.stub. STRUCT/COMPAT: keep minimal generated controller and trait; job middleware delegates to native Omnibus and includes an application-policy placeholder; notification stub returns null as a skeleton, not a working transport. Follow up generated stub native signature/Override parity in full generator acceptance. No new production feature. 4 additional baseline files; total 499/1,115, 616 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
