@@ -31,3 +31,19 @@ it('rejects malformed maps at independently callable messaging factory boundarie
         ->and($resolver->handlers([]))->toBe([])
         ->and($resolver->scheduledMessages([]))->toBe([]);
 });
+
+it('retains malformed messaging maps for diagnostics and refuses native service resolution', function (string $key, string $service): void {
+    $application = \Infocyph\Foundation\Foundation::cli([
+        'messaging' => [$key => false],
+    ]);
+
+    expect(fn() => $application->make($service))
+        ->toThrow(\Infocyph\Foundation\Exception\ServiceResolutionException::class);
+})->with([
+    ['handlers', \Infocyph\Omnibus\Handler\HandlerMap::class],
+    ['listeners', \Infocyph\Omnibus\Event\ListenerMap::class],
+    ['scheduled_messages', \Infocyph\Omnibus\Scheduling\MessageFactoryMap::class],
+    ['handler_middleware', \Infocyph\Omnibus\Handler\HandlerInvoker::class],
+    ['routes', \Infocyph\Omnibus\Routing\RouteMap::class],
+    ['default_route', \Infocyph\Omnibus\Routing\RouteMap::class],
+]);

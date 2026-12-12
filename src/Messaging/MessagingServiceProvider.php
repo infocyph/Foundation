@@ -128,6 +128,12 @@ final class MessagingServiceProvider extends ServiceProvider
         }
     }
 
+    /** @param array<array-key, mixed> $source */
+    private function configuredValue(array $source, string $key): mixed
+    {
+        return array_key_exists($key, $source) ? $source[$key] : [];
+    }
+
     /**
      * @param array<array-key, mixed> $messaging
      * @return array{enabled:bool,failure_driver:string}
@@ -310,7 +316,7 @@ final class MessagingServiceProvider extends ServiceProvider
             'listenerMap',
             [
                 new ServiceReference(MessagingRuntimeResolver::class),
-                $this->arrayValue($messaging, 'listeners'),
+                $this->configuredValue($messaging, 'listeners'),
             ],
         ));
         $builder->alias(ListenerProviderInterface::class, ListenerMap::class);
@@ -379,8 +385,8 @@ final class MessagingServiceProvider extends ServiceProvider
      */
     private function registerHandlerServices(ContainerBuilder $builder, array $messaging): void
     {
-        $handlers = $this->arrayValue($messaging, 'handlers');
-        $handlerMiddleware = $this->arrayValue($messaging, 'handler_middleware');
+        $handlers = $this->configuredValue($messaging, 'handlers');
+        $handlerMiddleware = $this->configuredValue($messaging, 'handler_middleware');
         if (($messaging['job_middleware'] ?? []) !== []) {
             throw new ConfigurationException('messaging.job_middleware has been removed; register native Omnibus HandlerMiddleware in messaging.handler_middleware.');
         }
@@ -432,7 +438,7 @@ final class MessagingServiceProvider extends ServiceProvider
             'messageFactoryMap',
             [
                 new ServiceReference(MessagingRuntimeResolver::class),
-                $this->arrayValue($messaging, 'scheduled_messages'),
+                $this->configuredValue($messaging, 'scheduled_messages'),
             ],
         ));
         $builder->factory(ScheduledMessageDispatcher::class, FactoryDefinition::construct(
@@ -456,8 +462,8 @@ final class MessagingServiceProvider extends ServiceProvider
             MessagingGraphFactory::class,
             'routeMap',
             [
-                $this->arrayValue($messaging, 'routes'),
-                $this->arrayValue($messaging, 'default_route'),
+                $this->configuredValue($messaging, 'routes'),
+                $this->configuredValue($messaging, 'default_route'),
             ],
         ));
         $builder->factory(InMemoryTransport::class, FactoryDefinition::construct(
