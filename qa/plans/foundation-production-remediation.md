@@ -3209,3 +3209,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS33b — review native email integration
 
 - Full contents reviewed: src/Notifications/{MailNotificationChannel,Mailer,EmailProfiles,NotificationServiceProvider}.php. CORE/OPS: retain native TalkingBytes sender/receiver/mailbox factories and borrowed Runwire context. SEC/CONFIG: verify optional capability ownership, configured transport fallback list strictness, DKIM key path trust and recipient replacement against actual native behavior. Mailer resolves profile per send; measure before caching contextual native factories. Four additional baseline files; notification source 10/10; total 403/1,115, 712 remaining. Review-only batch; no source, dependency or gate changes. Exact-head hosted acceptance pending.
+
+
+### FS34a — review native validation boundaries
+
+- Full contents reviewed: src/Validation/{AuthRequestSchemas,FormRequest,ValidationServiceProvider,ValidatorFactory}.php. CORE/TYPE: retain native ReqShield profile, frozen schema registry, DBLayer scoped provider and borrowed Runwire context. CONFIG: schemaMap compares trimmed keys but returns original key; verify native registry normalization and override parity. Defaults/overrides silently normalize malformed maps; trace boot validation before tightening. REQUEST: FormRequest uses native all input; verify input precedence at consumer boundary. Four additional baseline files; validation source 4/4; total 407/1,115, 708 remaining. Review-only batch; no source, dependency or gate changes. Exact-head hosted acceptance pending.
