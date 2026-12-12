@@ -40,6 +40,7 @@ use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
 use Infocyph\Foundation\Auth\Driver\AuthTokenDriver;
 use Infocyph\Foundation\Auth\Mfa\{
+    MfaEnrollmentStoreInterface,
     MfaFactorCompareAndSwapStoreInterface,
     MfaManager,
     MfaVerifierInterface,
@@ -126,7 +127,7 @@ final readonly class AuthManagerRegistrar extends AbstractAuthRegistrar
             ]);
         }
         $this->recipe(MfaManager::class, MfaManager::class, [
-            $this->ref(MfaFactorCompareAndSwapStoreInterface::class), $this->ref(MfaVerifierInterface::class),
+            $this->ref(MfaEnrollmentStoreInterface::class), $this->ref(MfaVerifierInterface::class),
             $this->ref(RecoveryCodeServiceInterface::class), $this->ref(TtlStoreInterface::class),
             $this->ref(AuditEventStoreInterface::class), $this->ref(AuthNotifierInterface::class),
             $this->ref(AuthIdGeneratorInterface::class), $this->ref(AccountProviderInterface::class),

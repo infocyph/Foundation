@@ -281,3 +281,25 @@ it('binds native recovery codes to an account epoch without creating extra facto
         ->and($service->verify('owner:one', $fresh, 1)->verified)->toBeFalse()
         ->and($service->verify('owner:one', $fresh, 2)->verified)->toBeTrue();
 });
+
+it('rolls back an unpublished in-memory primary factor if recovery generation fails', function (): void {
+    $factors = new InMemoryMfaFactorStore();
+    $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
+    $accounts->save(new \Infocyph\Foundation\Auth\Account\Account('memory-enroll-owner', 'memory-enroll@example.test'));
+    $store = new OtpRecoveryCodeStore($factors);
+    $recovery = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService($store, str_repeat('k', 32));
+    $invalid = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService($store, str_repeat('k', 32), codeLength: 5);
+    $old = $recovery->generate('memory-enroll-owner', 1, 1)[0];
+    $factor = new MfaFactor('memory-primary', 'memory-enroll-owner', 'totp', 'Primary', false, 100);
+
+    expect(fn() => $factors->enrollForAccount($factor, 1, $accounts, $invalid, 1))->toThrow(InvalidArgumentException::class)
+        ->and($factors->findFactor('memory-enroll-owner', $factor->id))->toBeNull()
+        ->and($factors->findForAccount('memory-enroll-owner'))->toHaveCount(1)
+        ->and($recovery->verify('memory-enroll-owner', $old, 1)->verified)->toBeTrue();
+
+    $other = new \Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService(new OtpRecoveryCodeStore(new InMemoryMfaFactorStore()), str_repeat('k', 32));
+    expect(fn() => $factors->enrollForAccount($factor, 1, $accounts, $other, 1))->toThrow(LogicException::class)
+        ->and($factors->enrollForAccount($factor, 2, $accounts, $recovery, 1)->successful())->toBeFalse()
+        ->and($factors->enrollForAccount($factor, 1, $accounts, $recovery, 1)->successful())->toBeTrue()
+        ->and($factors->findForAccount('memory-enroll-owner'))->toHaveCount(2);
+});

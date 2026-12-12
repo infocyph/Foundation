@@ -10,14 +10,15 @@ use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
+use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
-use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
+use Infocyph\Foundation\Auth\Mfa\RecoveryCodeServiceInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Psr\Container\ContainerInterface;
 
-final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFactorCompareAndSwapStoreInterface
+final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEnrollmentStoreInterface
 {
     public function __construct(
         ContainerInterface $services,
@@ -29,6 +30,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     }
 
     /** @throws \Throwable */
+    #[\Override]
     public function activateForAccount(MfaFactor $expected, int $securityEpoch, AccountProviderInterface $accounts): bool
     {
         $connection = $this->accountConnection($accounts);
@@ -108,15 +110,16 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaFa
     }
 
     /** @throws \Throwable */
+    #[\Override]
     public function enrollForAccount(
         MfaFactor $factor,
         int $securityEpoch,
         AccountProviderInterface $accounts,
-        OtpRecoveryCodeService $recovery,
+        RecoveryCodeServiceInterface $recovery,
         int $count,
     ): MfaEnrollmentResult {
         $connection = $this->accountConnection($accounts);
-        if (!$recovery->usesFactorStore($this) || $connection->transactionLevel() !== 0) {
+        if (!$recovery instanceof OtpRecoveryCodeService || !$recovery->usesFactorStore($this) || $connection->transactionLevel() !== 0) {
             throw new \LogicException('MFA enrollment requires a fresh transaction with its own recovery storage.');
         }
 

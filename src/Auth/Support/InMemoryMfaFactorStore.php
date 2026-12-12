@@ -4,16 +4,36 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Support;
 
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
+use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
-use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
+use Infocyph\Foundation\Auth\Mfa\MfaStatus;
+use Infocyph\Foundation\Auth\Mfa\RecoveryCodeServiceInterface;
 
-final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterface
+final class InMemoryMfaFactorStore implements MfaEnrollmentStoreInterface
 {
     /** @var array<string, MfaFactor> */
     private array $factors = [];
 
     /** @var array<string, true> */
     private array $removed = [];
+
+    /** @throws \LogicException|\InvalidArgumentException|\OverflowException */
+    #[\Override]
+    public function activateForAccount(MfaFactor $expected, int $securityEpoch, AccountProviderInterface $accounts): bool
+    {
+        if (!$this->eligibleAccount($accounts, $expected->accountId, $securityEpoch)) {
+            return false;
+        }
+
+        return $expected->enabled
+            ? $this->findFactor($expected->accountId, $expected->id) === $expected
+            : $this->compareAndSwap($expected, $expected->activated());
+    }
 
     #[\Override]
     public function compareAndSwap(?MfaFactor $expected, MfaFactor $updated): bool
@@ -46,6 +66,40 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
         $this->factors[$updated->id] = $updated;
 
         return true;
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function enrollForAccount(
+        MfaFactor $factor,
+        int $securityEpoch,
+        AccountProviderInterface $accounts,
+        RecoveryCodeServiceInterface $recovery,
+        int $count,
+    ): MfaEnrollmentResult {
+        if (!$recovery instanceof InMemoryRecoveryCodeService
+            && !($recovery instanceof OtpRecoveryCodeService && $recovery->usesFactorStore($this))
+        ) {
+            throw new \LogicException('In-memory MFA enrollment requires its native recovery storage.');
+        }
+        if (!$this->eligibleAccount($accounts, $factor->accountId, $securityEpoch)) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid');
+        }
+        if (!$this->compareAndSwap(null, $factor)) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_conflict');
+        }
+
+        try {
+            $codes = $recovery->generate($factor->accountId, $count, $securityEpoch);
+        } catch (\Throwable $failure) {
+            // Both built-in generators publish only after successful preparation;
+            // their in-memory write path has no suspension or external callbacks.
+            unset($this->factors[$factor->id]);
+
+            throw $failure;
+        }
+
+        return new MfaEnrollmentResult(MfaStatus::ENROLLED, $factor, $codes, 'mfa_factor_enrolled');
     }
 
     #[\Override]
@@ -93,5 +147,18 @@ final class InMemoryMfaFactorStore implements MfaFactorCompareAndSwapStoreInterf
         }
 
         $this->factors[$factor->id] = $factor;
+    }
+
+    /** @throws \LogicException */
+    private function eligibleAccount(AccountProviderInterface $accounts, string $accountId, int $securityEpoch): bool
+    {
+        if (!$accounts instanceof InMemoryAccountStore) {
+            throw new \LogicException('In-memory MFA requires the in-memory account owner.');
+        }
+        $account = $accounts->findById($accountId);
+
+        return $account instanceof Account && $account->id() === $accountId
+            && $securityEpoch > 0 && $account->securityEpoch() === $securityEpoch
+            && in_array($account->status(), [AccountStatus::ACTIVE, AccountStatus::MFA_ENROLLMENT_REQUIRED], true);
     }
 }

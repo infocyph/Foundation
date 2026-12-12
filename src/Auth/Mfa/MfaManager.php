@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Mfa;
 
 use Infocyph\Foundation\Auth\Account\AccountStatus;
-use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerMfaFactorStore;
-use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager;
@@ -27,7 +25,7 @@ use Infocyph\Foundation\Auth\Support\SystemClock;
 final readonly class MfaManager
 {
     public function __construct(
-        private MfaFactorCompareAndSwapStoreInterface $factors,
+        private MfaEnrollmentStoreInterface $factors,
         private MfaVerifierInterface $verifier,
         private RecoveryCodeServiceInterface $recoveryCodes,
         private TtlStoreInterface $ttl,
@@ -63,8 +61,7 @@ final readonly class MfaManager
         if (!$this->isPrimaryFactor($factor)) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_not_activatable', context: $context);
         }
-        $enabledFactor = $factor->enabled ? $factor : $factor->activated();
-        if (!$this->activateForEpoch($factor, $enabledFactor, $epoch)) {
+        if (!$this->factors->activateForAccount($factor, $epoch, $this->accounts)) {
             return new MfaEnrollmentResult(
                 MfaStatus::INVALID,
                 $factor,
@@ -75,7 +72,7 @@ final readonly class MfaManager
 
         return new MfaEnrollmentResult(
             MfaStatus::ACTIVATED,
-            $enabledFactor,
+            $factor->enabled ? $factor : $factor->activated(),
             code: $factor->enabled ? 'mfa_factor_already_active' : 'mfa_factor_activated',
             context: $context,
         );
@@ -121,7 +118,7 @@ final readonly class MfaManager
             metadata: $metadata,
         );
 
-        $enrollment = $this->persistEnrollment($factor, $securityEpoch, $recoveryCodeCount);
+        $enrollment = $this->factors->enrollForAccount($factor, $securityEpoch, $this->accounts, $this->recoveryCodes, $recoveryCodeCount);
         if (!$enrollment->successful()) {
             return new MfaEnrollmentResult(
                 $enrollment->status,
@@ -374,21 +371,6 @@ final readonly class MfaManager
         return $current !== null && $current->matchesCredential($session) ? $session->securityEpoch : null;
     }
 
-    /** @throws \Throwable */
-    private function activateForEpoch(MfaFactor $factor, MfaFactor $updated, int $securityEpoch): bool
-    {
-        if ($this->factors instanceof DBLayerMfaFactorStore) {
-            return $this->factors->activateForAccount($factor, $securityEpoch, $this->accounts);
-        }
-        if ($this->enrollmentEpoch($factor->accountId) !== $securityEpoch) {
-            return false;
-        }
-
-        return $factor->enabled
-            ? $this->ownedFactor($factor->accountId, $factor->id) == $factor
-            : $this->factors->compareAndSwap($factor, $updated);
-    }
-
     private function activeChallengeFactor(MfaChallenge $challenge): ?MfaFactor
     {
         if ($challenge->factorId === null) {
@@ -480,28 +462,6 @@ final readonly class MfaManager
         $factor = $this->factors->findFactor($accountId, $factorId);
 
         return $factor !== null && $factor->accountId === $accountId && $factor->id === $factorId ? $factor : null;
-    }
-
-    /** @throws \Throwable */
-    private function persistEnrollment(MfaFactor $factor, int $securityEpoch, int $count): MfaEnrollmentResult
-    {
-        if ($this->factors instanceof DBLayerMfaFactorStore) {
-            if (!$this->recoveryCodes instanceof OtpRecoveryCodeService) {
-                throw new \LogicException('Persisted MFA enrollment requires native recovery storage.');
-            }
-
-            return $this->factors->enrollForAccount($factor, $securityEpoch, $this->accounts, $this->recoveryCodes, $count);
-        }
-        if (!$this->factors->compareAndSwap(null, $factor)) {
-            return new MfaEnrollmentResult(MfaStatus::INVALID, $factor, code: 'mfa_factor_conflict');
-        }
-
-        return new MfaEnrollmentResult(
-            MfaStatus::ENROLLED,
-            $factor,
-            $this->recoveryCodes->generate($factor->accountId, $count, $securityEpoch),
-            'mfa_factor_enrolled',
-        );
     }
 
     /** @param array<string, mixed> $metadata */

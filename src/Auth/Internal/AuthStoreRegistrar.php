@@ -43,7 +43,7 @@ use Infocyph\Foundation\Auth\Device\DeviceStoreInterface;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
 use Infocyph\Foundation\Auth\Driver\AuthStorageDriver;
-use Infocyph\Foundation\Auth\Mfa\{MfaFactorCompareAndSwapStoreInterface, MfaFactorStoreInterface};
+use Infocyph\Foundation\Auth\Mfa\{MfaEnrollmentStoreInterface, MfaFactorCompareAndSwapStoreInterface, MfaFactorStoreInterface};
 use Infocyph\Foundation\Auth\Passkey\{
     PasskeyCredentialCompareAndSwapStoreInterface,
     PasskeyCredentialStoreInterface
@@ -151,7 +151,7 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         }
 
         $this->recipe(
-            MfaFactorCompareAndSwapStoreInterface::class,
+            MfaEnrollmentStoreInterface::class,
             DBLayerMfaFactorStore::class,
             $arguments,
         );
@@ -218,7 +218,7 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
             EmailVerificationStoreInterface::class => InMemoryEmailVerificationStore::class,
             RememberTokenStoreInterface::class => InMemoryRememberTokenStore::class,
             RefreshTokenStoreInterface::class => InMemoryRefreshTokenStore::class,
-            MfaFactorCompareAndSwapStoreInterface::class => InMemoryMfaFactorStore::class,
+            MfaEnrollmentStoreInterface::class => InMemoryMfaFactorStore::class,
             PasskeyCredentialCompareAndSwapStoreInterface::class => InMemoryPasskeyCredentialStore::class,
             RoleStoreInterface::class => InMemoryRoleStore::class,
             PermissionStoreInterface::class => InMemoryPermissionStore::class,
@@ -287,7 +287,8 @@ final readonly class AuthStoreRegistrar extends AbstractAuthRegistrar
         }
 
         $this->alias(AccountProviderInterface::class, AccountStoreInterface::class);
-        $this->alias(MfaFactorStoreInterface::class, MfaFactorCompareAndSwapStoreInterface::class);
+        $this->alias(MfaFactorCompareAndSwapStoreInterface::class, MfaEnrollmentStoreInterface::class);
+        $this->alias(MfaFactorStoreInterface::class, MfaEnrollmentStoreInterface::class);
         $this->alias(PasskeyCredentialStoreInterface::class, PasskeyCredentialCompareAndSwapStoreInterface::class);
         $this->alias(RoleAssignmentStoreInterface::class, RoleStoreInterface::class);
         $this->alias(PermissionAssignmentStoreInterface::class, PermissionStoreInterface::class);
