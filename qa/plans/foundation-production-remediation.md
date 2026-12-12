@@ -3549,3 +3549,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS47d — Review module dependency and data graph parity
 
 - Full contents reviewed: tests/Feature/{ModuleExternalDependencyRoleTest,ModuleSpecialistDataGraphTest}.php. CORE/CONFIG: verify Runwire core requirement, optional WebAuthn/OTP/Opis role, extensions and independent data feature selection, schema ownership and native DBLayer/Pathwise constraints. Retain exact manifest assertions and independent minimal dependency verification. 2 additional baseline files; total 542/1,115, 573 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS47e — Review native capability and upload trust integration
+
+- Full contents reviewed: tests/Feature/{NativeCapabilityPolicyIntegrationTest,ReqShieldUntrustedUploadBoundaryTest}.php. SEC/CONFIG: preserve explicit cache/DB dependency requirements for session and webhook replay, reject unsafe file wrappers and embedded nulls, and retain host cancellation rather than converting it into validation failure. SQLite memory fixture does not qualify production persistence. 2 additional baseline files; total 544/1,115, 571 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
