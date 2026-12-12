@@ -84,24 +84,34 @@ final readonly class OAuthAuditRecorder
                 continue;
             }
             if (in_array($key, ['scopes', 'audiences'], true) && is_array($value)) {
-                $items = [];
-                $scanned = 0;
-                foreach ($value as $item) {
-                    if (++$scanned > self::MAX_LIST_SCAN) {
-                        break;
-                    }
-                    if (!is_string($item) || $item === '') {
-                        continue;
-                    }
-                    $items[] = mb_strcut($item, 0, self::MAX_METADATA_BYTES, 'UTF-8');
-                    if (count($items) === self::MAX_LIST_ITEMS) {
-                        break;
-                    }
-                }
-                $safe[$key] = $items;
+                $safe[$key] = $this->sanitizeList($value);
             }
         }
 
         return $safe;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     * @return list<string>
+     */
+    private function sanitizeList(#[\SensitiveParameter] array $value): array
+    {
+        $items = [];
+        $scanned = 0;
+        foreach ($value as $item) {
+            if (++$scanned > self::MAX_LIST_SCAN) {
+                break;
+            }
+            if (!is_string($item) || $item === '') {
+                continue;
+            }
+            $items[] = mb_strcut($item, 0, self::MAX_METADATA_BYTES, 'UTF-8');
+            if (count($items) === self::MAX_LIST_ITEMS) {
+                break;
+            }
+        }
+
+        return $items;
     }
 }

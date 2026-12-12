@@ -88,7 +88,7 @@ final readonly class ConfigValidator
         $mfaDriver = $this->validateDriver($issues, 'auth.drivers.mfa', 'simple', AuthMfaDriver::class);
         $notificationDriver = $this->validateDriver($issues, 'auth.drivers.notifications', 'collect', AuthNotificationDriver::class);
         $passkeyDriver = $this->validateDriver($issues, 'auth.drivers.passkey', 'memory', AuthPasskeyDriver::class);
-        $passwordDriver = $this->validateDriver($issues, 'auth.drivers.passwords', 'native', AuthPasswordDriver::class);
+        $this->validateDriver($issues, 'auth.drivers.passwords', 'native', AuthPasswordDriver::class);
         $storageDriver = $this->validateDriver($issues, 'auth.drivers.storage', 'memory', AuthStorageDriver::class);
         $tokenDriver = $this->validateDriver($issues, 'auth.drivers.tokens', 'simple', AuthTokenDriver::class);
 
