@@ -3601,3 +3601,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS49a — Review audit and environment publication fixtures
 
 - Full contents reviewed: tests/Fixtures/{AuthAuditSensitiveKeyMatrix,EnvironmentSecretStageObserver,OAuthAuditCapture}.php. SEC/OBS: preserve synthetic sensitive-key casing/alias matrix, first-write file permissions observation, deterministic in-memory audit recorder. Repeated recorder() calls restart synthetic IDs; avoid using fixture as durable audit identity evidence. 3 additional baseline files; total 562/1,115, 553 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS49b — Review native host and managed worker fixtures
+
+- Full contents reviewed: tests/Fixtures/{FoundationGrpcFixtureStub,HostLoadProbe,ManagedWorkerPoolProbe}.php. COMPAT/OPS: preserve optional extension isolation via reflection, native deadline conversion and status validation, restoration of fixture-owned gRPC roots, host load evidence and managed queue child restart/stop setup. Probe seen-peer map is intentionally fixture-local; bounded measurement environment required. No native gRPC wire run performed. 3 additional baseline files; total 565/1,115, 550 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
