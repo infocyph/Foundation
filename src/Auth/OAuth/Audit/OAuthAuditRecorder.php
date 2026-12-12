@@ -13,12 +13,6 @@ use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
 
 final readonly class OAuthAuditRecorder
 {
-    private const int MAX_METADATA_BYTES = 2048;
-
-    private const int MAX_LIST_ITEMS = 64;
-
-    private const int MAX_LIST_SCAN = 256;
-
     private const array ALLOWED_METADATA = [
         'active',
         'algorithm',
@@ -33,6 +27,12 @@ final readonly class OAuthAuditRecorder
         'scopes',
         'token_type',
     ];
+
+    private const int MAX_LIST_ITEMS = 64;
+
+    private const int MAX_LIST_SCAN = 256;
+
+    private const int MAX_METADATA_BYTES = 2048;
 
     public function __construct(
         private AuditEventStoreInterface $audit,

@@ -39,5 +39,4 @@ final readonly class WebAuthnConfig
             allowSubdomains: $allowSubdomains,
         );
     }
-
 }

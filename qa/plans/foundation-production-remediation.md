@@ -3968,3 +3968,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Exact incoming HEAD `9aa4ea1f89e4a818b7d0aa8fd9fd59a75c3bb05e`, [run 49004895625](https://github.com/infocyph/Foundation/actions/runs/49004895625): three analysis lanes failed; PHP 8.5 analyzer log reports PHPStan cognitive complexity 27 (limit 12) in OAuthAuditRecorder::sanitize and Psalm UnusedVariable in ConfigValidator.
 - FLOW-08 / STRUCT / TYPE / SEC-01: extract the bounded list sanitizer into one private method of its existing owner; retain allowlist, null/scalar handling, scan and item limits, order, UTF-8 truncation and sensitive parameter marking. Remove the unused password driver assignment while preserving validation side effects. Existing FS59h/FS59f regressions retained. No analyzer suppression, gate, dependency or public API change.
 - Revisited two paths without additional baseline credit; provisional total remains 766/1,115, 349 remaining. Exact-head hosted QA pending. No merge, tag or publication.
+
+### FS59l — Hosted formatter correction
+
+- FS59k exact-head run 49005546268: 19 successful jobs, six failed QA jobs and five deferred; all three analysis jobs passed. Sampled PHP 8.5 stable QA job 150732237082 reports Pint issues in WebAuthnConfig and OAuthAuditRecorder; Pest, PHPCS and remaining sampled quality gates passed.
+- Remove trailing class-body blank line and alphabetize private constants in the existing owners. No behavior, test, gate, dependency or review-credit change. Exact-head hosted verification pending.
