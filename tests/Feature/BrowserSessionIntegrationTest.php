@@ -445,6 +445,11 @@ it('creates and uses the portable DBLayer session schema on SQLite', function ()
             $store->save($id, $payload);
             expect($schema->readiness()['installed'])->toBeTrue()
                 ->and($store->load($id, time())?->data)->toBe(['role' => 'admin']);
+            $mismatched = str_repeat('f', 64);
+            $store->save($mismatched, new \Infocyph\Foundation\Session\SessionPayload(['role' => 'admin'], [], time() - 1));
+            $connection->table('browser_sessions')->where('id', '=', $mismatched)->update(['expires_at' => time() + 60]);
+            expect($store->load($mismatched, time()))->toBeNull();
+            $store->delete($mismatched);
             $store->save(str_repeat('e', 64), new \Infocyph\Foundation\Session\SessionPayload([], [], time() - 1));
             expect($store->prune(time(), 0))->toBe(0)
                 ->and($store->prune(time(), -1))->toBe(0)

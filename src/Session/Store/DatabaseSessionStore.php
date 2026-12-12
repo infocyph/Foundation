@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Session\Store;
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Session\SessionPayload;
 use Infocyph\Foundation\Session\SessionStoreInterface;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DatabaseSessionStore implements SessionStoreInterface
 {
@@ -46,14 +47,14 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
             return null;
         }
 
-        $expiresAt = $row['expires_at'] ?? null;
+        $expiresAt = ValueNormalizer::unsignedInt($row['expires_at'] ?? null);
         $payload = $row['payload'] ?? null;
-        if (!is_numeric($expiresAt) || !is_string($payload)) {
+        if ($expiresAt === null || !is_string($payload)) {
             $this->delete($id);
 
             return null;
         }
-        if ((int) $expiresAt <= $now) {
+        if ($expiresAt <= $now) {
             $this->delete($id);
 
             return null;
@@ -66,7 +67,7 @@ final readonly class DatabaseSessionStore implements SessionStoreInterface
             return null;
         }
 
-        return $decoded;
+        return $decoded->expiresAt === $expiresAt ? $decoded : null;
     }
 
     /**
