@@ -64,7 +64,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             return $query->update([
                 'password_hash' => $passwordHash,
-                'security_epoch' => Account::nextSecurityEpoch($this->int($row['security_epoch'] ?? null)),
+                'security_epoch' => Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null)),
             ]) === 1;
         }, 3) === true;
     }
@@ -264,10 +264,10 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         return new Account(
             id: $this->string($row['id'] ?? ''),
             identifier: $this->string($row['identifier'] ?? ''),
-            status: AccountStatus::from($this->string($row['status'] ?? AccountStatus::ACTIVE->value, AccountStatus::ACTIVE->value)),
+            status: AccountStatus::from($this->string($row['status'] ?? null)),
             passwordHash: $this->stringOrNull($row['password_hash'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
-            securityEpoch: $this->int($row['security_epoch'] ?? null),
+            securityEpoch: $this->epoch($row['security_epoch'] ?? null),
         );
     }
 
@@ -302,7 +302,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
 
             if (($invalidate && ($values['status'] ?? null) !== ($row['status'] ?? null)) || $this->changesRecoveryDestination($row, $values)) {
-                $values['security_epoch'] = Account::nextSecurityEpoch($this->int($row['security_epoch'] ?? null));
+                $values['security_epoch'] = Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null));
             }
             $query->update($values);
         }, 3);

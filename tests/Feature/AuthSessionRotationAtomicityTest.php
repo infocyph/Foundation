@@ -367,3 +367,29 @@ it('maintains exact in-memory account identifier ownership across replacement an
         ->and($accounts->createIfAbsent(new Account('new', 'owner')))->toBeTrue()
         ->and($accounts->findByIdentifier('owner')?->id())->toBe('new');
 });
+
+it('rejects noncanonical persisted account and session security epochs', function (): void {
+    $config = new ConfigRepository(['database' => [
+        'default' => 'auth-invalid-epoch',
+        'connections' => ['auth-invalid-epoch' => ['driver' => 'sqlite', 'database' => ':memory:']],
+    ]]);
+    $factory = new DBLayerFactory(new DatabaseConnectionResolver($config), RuntimeStateContainer::execution());
+    $connection = $factory->connection();
+    $tables = new AuthTables();
+    new MigrationRunner($connection, [new AuthSchema($tables)])->run();
+    $state = new RuntimeStateContainer([DBLayerFactory::class => $factory]);
+    $accounts = new DBLayerAccountStore($state, $tables);
+    $sessions = new DBLayerSessionStore($state, $tables);
+    $accounts->save(new Account('owner', 'owner@example.test'));
+    $now = time();
+    $sessions->create(new AuthSession('bound', 'owner', null, $now, $now, $now + 300, securityEpoch: 1));
+
+    $connection->table($tables->accounts())->where('id', '=', 'owner')->update(['security_epoch' => '1.5']);
+    expect($accounts->findById('owner')?->securityEpoch())->toBe(0)
+        ->and($sessions->accept('bound', $now, $accounts))->toBeNull();
+
+    $connection->table($tables->accounts())->where('id', '=', 'owner')->update(['security_epoch' => 1]);
+    $connection->table($tables->sessions())->where('id', '=', 'bound')->update(['security_epoch' => '1.5']);
+    expect($sessions->find('bound')?->securityEpoch)->toBe(0)
+        ->and($sessions->accept('bound', $now, $accounts))->toBeNull();
+});

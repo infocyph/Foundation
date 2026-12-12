@@ -10,6 +10,7 @@ use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 use Infocyph\Foundation\Database\DBLayerFactory;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Psr\Container\ContainerInterface;
 
 abstract readonly class DBLayerStore
@@ -52,8 +53,8 @@ abstract readonly class DBLayerStore
             return null;
         }
 
-        $securityEpoch = $this->int($row['security_epoch'] ?? null);
-        if ($securityEpoch < 1 || $securityEpoch !== $this->int($row['current_security_epoch'] ?? null)) {
+        $securityEpoch = $this->epoch($row['security_epoch'] ?? null);
+        if ($securityEpoch < 1 || $securityEpoch !== $this->epoch($row['current_security_epoch'] ?? null)) {
             return null;
         }
 
@@ -92,6 +93,11 @@ abstract readonly class DBLayerStore
         }
     }
 
+    protected function epoch(mixed $value): int
+    {
+        return ValueNormalizer::unsignedInt($value) ?? 0;
+    }
+
     protected function int(mixed $value, int $default = 0): int
     {
         return is_numeric($value) ? (int) $value : $default;
@@ -111,7 +117,7 @@ abstract readonly class DBLayerStore
         return $row !== null && ($row['id'] ?? null) === $accountId
             && ($row['status'] ?? null) === AccountStatus::ACTIVE->value
             && $securityEpoch > 0
-            && $this->int($row['security_epoch'] ?? null) === $securityEpoch;
+            && $this->epoch($row['security_epoch'] ?? null) === $securityEpoch;
     }
 
     /**
@@ -128,14 +134,14 @@ abstract readonly class DBLayerStore
         }
 
         $accountId = $this->string($expected['account_id'] ?? null);
-        $epoch = $this->int($expected['security_epoch'] ?? null);
+        $epoch = $this->epoch($expected['security_epoch'] ?? null);
         if ($accountId === '' || $epoch < 1 || !$this->lockEligibleAccount($connection, $accountId, $epoch)) {
             return null;
         }
 
         $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->lockForUpdate()->first();
         if ($row === null || ($row['id'] ?? null) !== $authorizationId
-            || ($row['account_id'] ?? null) !== $accountId || $this->int($row['security_epoch'] ?? null) !== $epoch
+            || ($row['account_id'] ?? null) !== $accountId || $this->epoch($row['security_epoch'] ?? null) !== $epoch
             || ($row['revoked_at'] ?? null) !== null
         ) {
             return null;

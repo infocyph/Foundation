@@ -201,7 +201,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             expiresAt: $this->int($row['expires_at'] ?? 0),
             recentAuthAt: $this->intOrNull($row['recent_auth_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
-            securityEpoch: $this->int($row['security_epoch'] ?? null),
+            securityEpoch: $this->epoch($row['security_epoch'] ?? null),
         );
     }
 
