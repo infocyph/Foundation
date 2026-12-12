@@ -1098,6 +1098,9 @@ it('does not prune a file session while its cooperating mutation lock is held', 
 });
 
 it('does not delete cache state based on an expired session read', function (): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new LogicException('The PHPUnit mock requires PHP CLI.');
+    }
     $now = time();
     $cache = $this->createMock(CacheInterface::class);
     $cache->method('get')->willReturn(new \Infocyph\Foundation\Session\SessionPayload([], [], $now - 1)->toArray());
