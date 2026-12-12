@@ -3529,3 +3529,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40sa — Bound supervised command lease refresh policy
 
 - OPS/DATA: require a minimum one-second overlap lease for the native 50ms heartbeat polling cadence; schedule first refresh immediately and cap refresh interval at 60 seconds before integer conversion. Preserve native CacheLayer token refresh and Runwire termination. This is a safety margin, not a fencing guarantee under arbitrary host suspension or blocking backend I/O. Regression covers minimum lease policy. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS37g — Reject nonregular active release pointers
+
+- SEC/DATA: pointer existence now distinguishes an absent entry from a directory or other nonregular object. Extend corrupt-pointer pruning regression to cover directory replacement. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.

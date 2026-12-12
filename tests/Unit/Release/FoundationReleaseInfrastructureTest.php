@@ -260,6 +260,11 @@ it('refuses pruning when the active generation pointer is invalid', function ():
             ->toThrow(UnexpectedValueException::class)
             ->and(is_dir($root . '/generations/older'))->toBeTrue()
             ->and(is_dir($root . '/generations/newer'))->toBeTrue();
+        unlink($root . '/active.json');
+        mkdir($root . '/active.json');
+        expect(fn() => new FoundationReleaseCompiler()->prune($root, keep: 1))
+            ->toThrow(RuntimeException::class, 'must be a regular file')
+            ->and(is_dir($root . '/generations/older'))->toBeTrue();
     } finally {
         foundationReleaseInfrastructureRemove($root);
     }

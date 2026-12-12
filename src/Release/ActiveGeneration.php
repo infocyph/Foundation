@@ -116,7 +116,12 @@ final class ActiveGeneration
      */
     public function exists(string $releaseRoot): bool
     {
-        return is_file(ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER));
+        $path = ReleasePath::rejectLink(ReleasePath::root($releaseRoot) . DIRECTORY_SEPARATOR . self::POINTER);
+        if (file_exists($path) && !is_file($path)) {
+            throw new \RuntimeException('Foundation active-generation pointer must be a regular file.');
+        }
+
+        return is_file($path);
     }
 
     /**
