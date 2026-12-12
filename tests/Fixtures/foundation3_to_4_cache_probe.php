@@ -93,10 +93,7 @@ try {
             throw new RuntimeException('Dedicated Redis recovery snapshot is missing.');
         }
 
-        $keys = foundationCutoverRedisKeys($redis->keys('*'));
-        if ($keys !== []) {
-            $redis->del(...$keys);
-        }
+        $restore = [];
         foreach ($entries as $key => $entry) {
             if (!is_array($entry)) {
                 throw new \UnexpectedValueException('Expected a structured rehearsal record.');
@@ -105,7 +102,18 @@ try {
                 throw new RuntimeException('Redis recovery snapshot requires encoded bytes and an integer TTL.');
             }
             $bytes = base64_decode($entry['dump'], true);
-            if (!is_string($bytes) || $redis->restore((string) $key, max(0, $entry['ttl_ms']), $bytes) !== true) {
+            if (!is_string($bytes) || $bytes === '' || $entry['ttl_ms'] < -1 || $entry['ttl_ms'] === 0) {
+                throw new RuntimeException('Invalid Redis recovery snapshot bytes or TTL.');
+            }
+            $restore[$key] = ['bytes' => $bytes, 'ttl_ms' => max(0, $entry['ttl_ms'])];
+        }
+
+        $keys = foundationCutoverRedisKeys($redis->keys('*'));
+        if ($keys !== []) {
+            $redis->del(...$keys);
+        }
+        foreach ($restore as $key => $entry) {
+            if ($redis->restore((string) $key, $entry['ttl_ms'], $entry['bytes']) !== true) {
                 throw new RuntimeException('Native Redis recovery failed for stored cache entry.');
             }
         }
@@ -165,7 +173,7 @@ function foundationCutoverRedisKeys(mixed $keys): array
  */
 function foundationCutoverRedisEntry(mixed $bytes, mixed $ttl): array
 {
-    if (!is_string($bytes) || !is_int($ttl) || $ttl < -1) {
+    if (!is_string($bytes) || !is_int($ttl) || $ttl < -1 || $ttl === 0) {
         throw new RuntimeException('Unable to snapshot raw Redis cache entry.');
     }
 

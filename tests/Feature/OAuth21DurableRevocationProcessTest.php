@@ -18,6 +18,7 @@ use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 
 it('persists access and authorization revocation across fresh processes without cache state', function (): void {
     DB::purge();
@@ -138,8 +139,10 @@ PHP;
         expect($authorizations->create($authorization))->toBeTrue()
             ->and($authorizations->bindAccountEpoch($authorization, 1, $accounts))->toBeTrue();
         DB::purge();
-        file_put_contents($writer, $writerScript);
-        file_put_contents($reader, $readerScript);
+        if (file_put_contents($writer, $writerScript) !== strlen($writerScript)
+            || file_put_contents($reader, $readerScript) !== strlen($readerScript)) {
+            throw new RuntimeException('Unable to write OAuth durable-revocation fixture scripts.');
+        }
 
         $writerExit = oauth21RunDurableRevocationProcess([
             PHP_BINARY, $writer, $root, $database, $tokenId, $authorizationId, (string) $now,
@@ -197,22 +200,11 @@ function oauth21CleanupDurableRevocationFiles(array $files, string $directory): 
 
 /**
  * @param list<string> $command
- * @throws \RuntimeException
+ * @throws \Symfony\Component\Process\Exception\RuntimeException
  */
 function oauth21RunDurableRevocationProcess(array $command): int
 {
-    $pipes = [];
-    $process = proc_open($command, [
-        0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
-    ], $pipes);
-    if (!is_resource($process)) {
-        throw new RuntimeException('Unable to start OAuth durable-revocation process.');
-    }
-    foreach ($pipes as $pipe) {
-        fclose($pipe);
-    }
+    $process = new Process($command, timeout: 30);
 
-    return proc_close($process);
+    return $process->run();
 }

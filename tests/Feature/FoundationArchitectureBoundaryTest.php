@@ -144,7 +144,7 @@ it('keeps application-owned named cache consumers on the CacheManager registry',
 });
 
 
-it('keeps TalkingBytes typed HTTP composition on the native 2.3 path', function (): void {
+it('keeps TalkingBytes typed HTTP composition on the native 2.4 path', function (): void {
     $source = file_get_contents(
         dirname(__DIR__, 2) . '/src/Communication/CommunicationProfiles.php',
     );

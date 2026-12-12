@@ -37,7 +37,12 @@ if ($delimiter === false) {
     throw new RuntimeException('Loopback endpoint has no port delimiter.');
 }
 $port = (int) substr($delimiter, 1);
-file_put_contents($readyPath, json_encode(['port' => $port], JSON_THROW_ON_ERROR));
+$handshake = json_encode(['port' => $port], JSON_THROW_ON_ERROR);
+if (file_put_contents($readyPath, $handshake) !== strlen($handshake)) {
+    fclose($listener);
+
+    throw new RuntimeException('Unable to publish loopback HTTP fixture handshake.');
+}
 
 $attempts = 0;
 $until = microtime(true) + 15.0;

@@ -16,7 +16,7 @@ use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
 use Infocyph\Webrick\Request\Request;
 
-it('validates database-backed ReqShield 3.3 rules through the native DBLayer 6.1 bridge', function (): void {
+it('validates database-backed ReqShield 3.4 rules through the native DBLayer 6.4 bridge', function (): void {
     $basePath = sys_get_temp_dir() . '/foundation-validation-db-' . uniqid('', true);
     mkdir($basePath . '/database', 0775, true);
 
@@ -181,7 +181,7 @@ function foundationReqShieldDatabaseRemove(string $directory): void
             continue;
         }
         $path = $directory . DIRECTORY_SEPARATOR . $entry;
-        if (is_dir($path)) {
+        if (is_dir($path) && !is_link($path)) {
             foundationReqShieldDatabaseRemove($path);
         } else {
             unlink($path);

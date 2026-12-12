@@ -58,7 +58,7 @@ it('targets DBLayer 6 bind sizing and monitoring surfaces', function (): void {
     }
 });
 
-it('targets the Omnibus 3 worker and failure lifecycle', function (): void {
+it('targets the Omnibus 4.1 worker and failure lifecycle', function (): void {
     expect(class_exists(Worker::class))->toBeTrue();
 
     expect(class_exists(WorkerOptions::class))->toBeTrue()
@@ -81,7 +81,7 @@ it('targets the Omnibus 3 worker and failure lifecycle', function (): void {
         ->and($options->maxMessages)->toBe(1);
 });
 
-it('targets the Omnibus 3 pool backend and lifecycle surface', function (): void {
+it('targets the Omnibus 4.1 pool backend and lifecycle surface', function (): void {
     expect(class_exists(WorkerPool::class))->toBeTrue()
         ->and(class_exists(NativeWorkerPoolBackend::class))->toBeTrue()
         ->and(interface_exists(WorkerLifecycle::class))->toBeTrue();
@@ -101,7 +101,7 @@ it('targets the Omnibus 3 pool backend and lifecycle surface', function (): void
         ->and($parameters)->toContain('lifecycleIntervalSeconds');
 });
 
-it('requires released Webrick 6.2 and Runwire 4.0.1 from the installed Composer graph', function (): void {
+it('requires released Webrick 6.2 and Runwire 4.1.1 from the installed Composer graph', function (): void {
     $webrick = InstalledVersions::getVersion('infocyph/webrick');
     $runwire = InstalledVersions::getVersion('infocyph/runwire');
 
@@ -114,7 +114,7 @@ it('requires released Webrick 6.2 and Runwire 4.0.1 from the installed Composer 
 
     expect(version_compare($webrick, '6.2', '>='))->toBeTrue()
         ->and(version_compare($webrick, '7.0', '<'))->toBeTrue()
-        ->and(version_compare($runwire, '4.0.1', '>='))->toBeTrue()
+        ->and(version_compare($runwire, '4.1.1', '>='))->toBeTrue()
         ->and(version_compare($runwire, '5.0', '<'))->toBeTrue();
 });
 

@@ -4288,3 +4288,66 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/OAuth21BearerSeparationTest.php` (input blob `e91eb64201ebad6a24dacb64e83b21e6d8129831`).
 - Reviewed `tests/Feature/OAuth21MetadataAndKeyRotationTest.php` (input blob `92e96423964d24bf4853f342bc57bad656f416a5`).
 - Reviewed `tests/Feature/OAuth21SchemaRollbackTest.php` (input blob `838841c5f9417025158ca54c98c216e6690b42ba`).
+
+### FS65 — Native integration and qualification fixture sweep (52 full-file reviews)
+
+- Incoming head `ab66b6af86f4207b3727b07a6e5f3d77cdc1913a`; FS64 mandatory Security & Standards [49010682482](https://github.com/infocyph/Foundation/actions/runs/49010682482) completed all 25 mandatory jobs successfully; five extended/native/consumer jobs deferred. HTTP qualification 49010682227 skipped. No extended acceptance inferred.
+- Full-content inspection of 52 previously unreferenced paths selected by ascending blob size within feature tests and qualification fixtures. All selected bodies inspected, exact input blobs below. Includes 3 qualification files and 49 test/fixture paths. Reuse FS62 screening only as context; no duplicate credit. Review covers native owner boundaries, actual assertions, fixture input/cleanup, concurrency and retained state; not equivalent to execution.
+- COMPAT / TEST: raise installed Runwire minimum assertion to 4.1.1, align Omnibus 4.1, ReqShield 3.4/DBLayer 6.4, Pathwise 4.3 and TalkingBytes 2.4 test descriptions with current manifest. Preserve native signatures and behavior. OptionalCapabilityProbe's historical expected_package metadata mentions Omnibus ^2.6; trace its actual callers before changing its compatibility diagnostics.
+- TEST / EXEC: bound fresh-process OAuth revocation with existing Symfony Process 30-second timeout instead of unbounded proc_close and closed output pipes. Check script and loopback handshake writes; close listener on handshake failure. Pathwise upload fixture removes its temporary source even on assertion/transfer failure, and ReqShield cleanup does not descend into directory symlinks. Signed URL key bridge restores any previous environment map entries. Preserve all existing failure and positive assertions.
+- DATA / SEC: cross-major isolated Redis rollback probe prevalidates snapshot entry shape/base64 and nonempty bytes/TTL before deleting keys. Reject zero TTL rather than interpreting near-expiry as permanent; -1 remains explicit persistent lifetime. This is not atomic restore or Redis DUMP integrity validation. Dedicated loopback service is still a mandatory fixture precondition; do not run against shared data. Keep genuine versioned autoload/dependency identities, queue raw SQL digest and external release trust evidence. No claim of real retained-state rehearsal in this batch.
+- Reviewed OAuth schema/atomicity, epoch revocation, replay, protocol downgrade and refresh-family conflict tests; no protocol change. Reviewed multi-backend cache locks and outbox, cache schema and history, InterMix value semantics across runtime variants, UID scope/fork behavior, Omnibus native worker lifecycle, TalkingBytes loopback and replay, Pathwise strict boundary, provider graph, module publication and CLI scope. Follow-ups: Composer publication race pipe drain/timeouts, UID fork wait and capability-gated no-op, bounded loopback peer body reads/writes, shared Redis cleanup and dedicated-service confirmation, ArrayKit native generation assertion conditional on actual supported floor, cluster test temp directories and partial setup failure ordering, legacy probe safety. No speculative broader fixes.
+- Ledger: 424 explicit reviews, 104 unreferenced, 587 legacy references; conservative provisional 992/1,115 (424 explicit + 568 historical), 123 remaining including 19 historical reconciliation credits. Exact-head hosted QA pending. No dependency, gate, suppression, merge or release change.
+
+- Reviewed `qa/qualification/oauth-jwks-assertion.txt` (input blob `4d84bbfac83f31cd041d73ea0215126d37e03bd9`).
+- Reviewed `qa/qualification/runwire-swoole-control.sh` (input blob `a0b6f8ce55e826d750df4d29ef10ddc77a2dfc8c`).
+- Reviewed `tests/Feature/FilesystemMalwareScannerResolverTest.php` (input blob `7df407c8dd9b5e85f0bb853e380ddd267f89b0b5`).
+- Reviewed `tests/Fixtures/talkingbytes_grpc_probe.php` (input blob `4cdb7ca6e3724b5904033a86df877510ddd06c3a`).
+- Reviewed `tests/Fixtures/talkingbytes_network_server.php` (input blob `d0b6ddf5659993ebbfe54de5b419e522a51c901f`).
+- Reviewed `tests/Feature/FilesystemPathwiseIsolationTest.php` (input blob `a98c70ca9cacf86bf151886bb04ad13f18a60dd5`).
+- Reviewed `tests/Feature/WorkerManagerIntegrationTest.php` (input blob `c32d29e66234e10492051d179cecf1e25d40c0e6`).
+- Reviewed `tests/Feature/ProbeInputTest.php` (input blob `8dd295ecae51dc1085ae456232f2e36244e880fe`).
+- Reviewed `tests/Feature/CommandCleanupFailureOrderingTest.php` (input blob `09f8ab01355d3364cb3564a7a4544a499fbf74f4`).
+- Reviewed `tests/Feature/GeneratedWorkerCancellationTest.php` (input blob `babd19bbccc69f257342510ca044088c8722e413`).
+- Reviewed `tests/Feature/CurrentInfocyphApiCompatibilityTest.php` (input blob `a1cb2ea0af42e91c3aec42d6691b434555242ddb`).
+- Reviewed `tests/Fixtures/PatConcurrentWorker.php` (input blob `880d9531363b38465f6392fb296af209fb04d7f5`).
+- Reviewed `tests/Feature/UidIntegrationTest.php` (input blob `97c7d975515e17e3cafa51ccd275af6252181c0e`).
+- Reviewed `tests/Fixtures/OptionalCapabilityProbe.php` (input blob `b31f90e5ec53765ac7b130da1a010a9374d2a448`).
+- Reviewed `tests/Feature/TalkingBytesNetworkIntegrationTest.php` (input blob `969c3e19fb864e8f57112fa6c2acbdc82f9b20ea`).
+- Reviewed `tests/Feature/UidFoundationIntegrationTest.php` (input blob `773e905f1679fd27242b604ce0f3ee77e026b0b4`).
+- Reviewed `tests/Feature/TalkingBytesEmailCapabilityTest.php` (input blob `725aa42edbaf9410f4da781fb6fd2b2c68dc0f16`).
+- Reviewed `tests/Feature/WebMaintenanceRuntimeTest.php` (input blob `9b64d57d1ad3e7b0e69442cb8147e469b61f2390`).
+- Reviewed `tests/Fixtures/foundation3_to_4_queue_probe.php` (input blob `c7155a71717d1423fcc495e2300900baae08e267`).
+- Reviewed `tests/Feature/ModuleFeatureConfigPublisherTest.php` (input blob `4d06a29eca602d0ecfa1a4d7b422c8547b00b479`).
+- Reviewed `tests/Feature/OmnibusWorkerLifecycleTest.php` (input blob `29a10f0cd314d1c64f18e4b62d03fa184d096d61`).
+- Reviewed `tests/Feature/TalkingBytesRuntimeIsolationTest.php` (input blob `f4c230bb35b694ce97fdebad32f977df9c535b17`).
+- Reviewed `tests/Fixtures/foundation3_to_4_cache_probe.php` (input blob `018c5b03c482f1ba21d78e8fb65d05f6b5ec3509`).
+- Reviewed `tests/Feature/Foundation4ArrayKitPublicationSafetyTest.php` (input blob `1d48aefd2608f4ac3a802f20ca26e579bdd7f784`).
+- Reviewed `qa/qualification/runwire-swoole-stream-control.sh` (input blob `a487de4e106f15a9ecc4c217b2734edc49e33444`).
+- Reviewed `tests/Feature/RuntimeModeIsolationTest.php` (input blob `927308a6950e3e8a0eb6e87ee02144f9bd6a9917`).
+- Reviewed `tests/Fixtures/foundation3_to_4_release_artifact_probe.php` (input blob `8db2432ad5aa01b23b756ae10dfca859a58677cb`).
+- Reviewed `tests/Fixtures/risk_host_probe.php` (input blob `912187871422295d14207c1257f9c4f5340dda7b`).
+- Reviewed `tests/Feature/OAuth21PersistenceAtomicityTest.php` (input blob `9742ccada9cefe91cbfecfe0666ac519babda164`).
+- Reviewed `tests/Feature/OAuth21SchemaUpgradeTest.php` (input blob `003e7a5ee0969db4e57148079b7c2496eb5db915`).
+- Reviewed `tests/Feature/Foundation4SecurityFeedbackTest.php` (input blob `75855ce24b9788344ae9bec3776cf4f3a85e21b6`).
+- Reviewed `tests/Feature/ModuleConfigPublicationTest.php` (input blob `5f4dbce7200d4d0e4ed0955ebcd0b0138bbee2d6`).
+- Reviewed `tests/Feature/SessionLockContentionTest.php` (input blob `35b70fae03b6143148de3e3b3b400aeaa5bb9e2c`).
+- Reviewed `tests/Feature/OAuth21ProtocolRejectionMatrixTest.php` (input blob `493a0189dacad165949d67a13121d20c602cbf9a`).
+- Reviewed `tests/Feature/InterMix11NativeBindingPolicyTest.php` (input blob `7442318beb6d5a7427f195746c12f1deaf1885d5`).
+- Reviewed `tests/Feature/ModuleCommandDocumentationParityTest.php` (input blob `ea3b66bd268738dc720522c51d28ff6d5940f1b2`).
+- Reviewed `tests/Feature/Foundation4ComposerPublicationRaceTest.php` (input blob `b437d514c98d7ef646777ac6e18d91b96821a639`).
+- Reviewed `tests/Feature/CliScopeSelectionTest.php` (input blob `27bba3a9d9971270375c4fdd56be7ede8e69e2ce`).
+- Reviewed `tests/Feature/OmnibusWorkerIntegrationTest.php` (input blob `6be1119013b3715872debee5b7da44b9e73e6a09`).
+- Reviewed `tests/Feature/CacheLayer4PdoOutboxIntegrationTest.php` (input blob `a95c99c8cf1de60c16f288348beb7b3b890ba7e1`).
+- Reviewed `tests/Fixtures/ModuleFeatureProductionMatrix.php` (input blob `730d21f21b1ca6be2bdcde37cc9be55ade926605`).
+- Reviewed `tests/Feature/FoundationArchitectureBoundaryTest.php` (input blob `3935a7aaefe1bf83fa75dce3e6882a97cb1c9bd1`).
+- Reviewed `tests/Feature/ClusterCacheIntegrationTest.php` (input blob `720505c59913d18763344fbe5e40d862d4a2a0e6`).
+- Reviewed `tests/Feature/UidRuntimeBoundaryTest.php` (input blob `e7105f95f0246d982751884e6d97df8c2c8c3b5d`).
+- Reviewed `tests/Feature/OAuth21RevocationIntrospectionTest.php` (input blob `615336b8f219e1d350a822ccf01e75d2f8e5142d`).
+- Reviewed `tests/Feature/Epicrypt3SignedUrlKeyBridgeTest.php` (input blob `c994c9f75adad2f32a8ac4df2917ff211ce56111`).
+- Reviewed `tests/Feature/ReqShieldDatabaseValidationTest.php` (input blob `f4051617b8ea25ac498c1b231ffeb3ee73d62008`).
+- Reviewed `tests/Feature/OAuth21RefreshRotationTest.php` (input blob `a0d78f7a6590864669487b6ba213a88024b42d8a`).
+- Reviewed `tests/Feature/CacheSchemaCommandIntegrationTest.php` (input blob `d62c0b9388e74c781e99f41e20e130180deb81db`).
+- Reviewed `tests/Feature/OAuth21DurableRevocationProcessTest.php` (input blob `87dd25617230d157a7aedf476a1c8428f87d2b5d`).
+- Reviewed `tests/Feature/Foundation4RetainedDataRestoreTest.php` (input blob `fb8bd05f58d603f25ab48dc97b905740d5138984`).
+- Reviewed `tests/Feature/FilesystemPathwiseTrustBoundaryTest.php` (input blob `e21e5f46b4af7b8e13e5707af42c9868105794a4`).

@@ -17,8 +17,9 @@ use Infocyph\Pathwise\StreamHandler\UploadTrustProfile;
 use Infocyph\Webrick\Request\Request;
 use Infocyph\Webrick\Response\Body\FileBody;
 
-it('applies the Pathwise 4.2.1 untrusted upload profile to Webrick-facing transfers', function (): void {
+it('applies the Pathwise 4.3 untrusted upload profile to Webrick-facing transfers', function (): void {
     $basePath = foundationPathwiseBase('upload');
+    $source = null;
 
     try {
         $app = Foundation::web([
@@ -41,7 +42,9 @@ it('applies the Pathwise 4.2.1 untrusted upload profile to Webrick-facing transf
         if ($source === false) {
             throw new RuntimeException('Unable to allocate the upload source.');
         }
-        file_put_contents($source, 'strict upload body');
+        if (file_put_contents($source, 'strict upload body') !== strlen('strict upload body')) {
+            throw new RuntimeException('Unable to write the upload source.');
+        }
 
         $request = Request::fake(
             headers: ['Host' => 'localhost'],
@@ -65,10 +68,10 @@ it('applies the Pathwise 4.2.1 untrusted upload profile to Webrick-facing transf
             ->and($stored)->not->toContain('..')
             ->and($disk->read($location))->toBe('strict upload body');
 
-        if (is_file($source)) {
+    } finally {
+        if (is_string($source) && is_file($source)) {
             unlink($source);
         }
-    } finally {
         foundationPathwiseRemove($basePath);
     }
 });

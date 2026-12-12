@@ -15,6 +15,7 @@ use Infocyph\Webrick\Router\Url\UrlGenerator;
 it('feeds one active and fallback derived key into Webrick native signed URL config', function (): void {
     $activeEnvironment = 'FOUNDATION_TEST_SIGNED_URL_ACTIVE';
     $fallbackEnvironment = 'FOUNDATION_TEST_SIGNED_URL_FALLBACK';
+    $previousEnv = array_intersect_key($_ENV, [$activeEnvironment => true, $fallbackEnvironment => true]);
     $_ENV[$activeEnvironment] = str_repeat('a', 32);
     $_ENV[$fallbackEnvironment] = str_repeat('b', 32);
 
@@ -47,12 +48,14 @@ it('feeds one active and fallback derived key into Webrick native signed URL con
         expect($signed)->toContain('/download/42', '_sig=', '_exp=');
     } finally {
         unset($_ENV[$activeEnvironment], $_ENV[$fallbackEnvironment]);
+        $_ENV = array_replace($_ENV, $previousEnv);
     }
 });
 
 it('keeps the previous signing key readable after active key rotation', function (): void {
     $oldEnvironment = 'FOUNDATION_TEST_SIGNED_URL_ROTATION_OLD';
     $newEnvironment = 'FOUNDATION_TEST_SIGNED_URL_ROTATION_NEW';
+    $previousEnv = array_intersect_key($_ENV, [$oldEnvironment => true, $newEnvironment => true]);
     $_ENV[$oldEnvironment] = str_repeat('o', 32);
     $_ENV[$newEnvironment] = str_repeat('n', 32);
 
@@ -75,12 +78,14 @@ it('keeps the previous signing key readable after active key rotation', function
             ->and($rotated->verificationKeys)->toContain($old->generationKey);
     } finally {
         unset($_ENV[$oldEnvironment], $_ENV[$newEnvironment]);
+        $_ENV = array_replace($_ENV, $previousEnv);
     }
 });
 
 it('verifies rotated signed URLs with native Webrick and rejects tampering and expiration', function (): void {
     $previousEnvironment = 'FOUNDATION_TEST_WEBRICK_ROTATED_SIGNED_URL_PREVIOUS';
     $activeEnvironment = 'FOUNDATION_TEST_WEBRICK_ROTATED_SIGNED_URL_ACTIVE';
+    $previousEnv = array_intersect_key($_ENV, [$previousEnvironment => true, $activeEnvironment => true]);
     $_ENV[$previousEnvironment] = str_repeat('p', 32);
     $_ENV[$activeEnvironment] = str_repeat('a', 32);
 
@@ -148,6 +153,7 @@ it('verifies rotated signed URLs with native Webrick and rejects tampering and e
         ))->toThrow(HttpException::class, 'Missing signature');
     } finally {
         unset($_ENV[$previousEnvironment], $_ENV[$activeEnvironment]);
+        $_ENV = array_replace($_ENV, $previousEnv);
     }
 });
 
