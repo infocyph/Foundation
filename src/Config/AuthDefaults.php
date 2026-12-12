@@ -122,7 +122,7 @@ final class AuthDefaults
         if ($encoded === null || $encoded === '') {
             return [];
         }
-        if (!is_string($encoded)) {
+        if (!is_string($encoded) || !str_starts_with(ltrim($encoded), '[')) {
             throw new \UnexpectedValueException($message);
         }
 

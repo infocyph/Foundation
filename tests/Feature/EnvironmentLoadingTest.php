@@ -159,6 +159,36 @@ PHP,
     }
 });
 
+it('rejects JSON objects as authentication environment key lists', function (string $encoded): void {
+    $key = 'AUTH_OTP_SECRET_PROTECTION_KEYS';
+    $snapshot = foundationSnapshotEnvironment([$key]);
+
+    try {
+        foundationSetEnvironmentValue($key, $encoded);
+        expect(fn() => \Infocyph\Foundation\Config\AuthDefaults::all())
+            ->toThrow(UnexpectedValueException::class, $key . ' must be a valid JSON list.');
+    } finally {
+        foundationRestoreEnvironment($snapshot);
+    }
+})->with(['{}', '{"0":{"id":"key"}}']);
+
+it('accepts genuine JSON arrays for authentication environment key lists', function (): void {
+    $key = 'AUTH_OTP_SECRET_PROTECTION_KEYS';
+    $snapshot = foundationSnapshotEnvironment([$key]);
+
+    try {
+        foundationSetEnvironmentValue($key, '[{"id":"key"}]');
+        $config = new \Infocyph\Foundation\Config\ConfigRepository(\Infocyph\Foundation\Config\AuthDefaults::all());
+        expect($config->get('auth.otp.secret_protection.keys'))->toBe([['id' => 'key']]);
+
+        foundationSetEnvironmentValue($key, '[]');
+        $config = new \Infocyph\Foundation\Config\ConfigRepository(\Infocyph\Foundation\Config\AuthDefaults::all());
+        expect($config->get('auth.otp.secret_protection.keys'))->toBe([]);
+    } finally {
+        foundationRestoreEnvironment($snapshot);
+    }
+});
+
 /**
  * @param array<string, string> $files
  */
