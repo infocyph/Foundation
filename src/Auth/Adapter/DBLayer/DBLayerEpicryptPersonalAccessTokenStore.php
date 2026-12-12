@@ -11,6 +11,7 @@ use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenStoreInterface;
 use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenUsageStoreInterface;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStore implements
     PersonalAccessTokenStoreInterface,
@@ -28,7 +29,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
 
             $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $record->tokenId);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || $this->int($row['security_epoch'] ?? null) !== 0
+            if ($row === null || ValueNormalizer::unsignedInt($row['security_epoch'] ?? null) !== 0
                 || ($row['subject_hash'] ?? null) !== $this->subjectHash($record->subject)
                 || (array) $this->map($row) !== (array) $record || $record->revokedAt !== null
             ) {
@@ -254,9 +255,9 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         ) {
             return null;
         }
-        $epoch = $this->int($row['security_epoch'] ?? null);
+        $epoch = $this->epoch($row['security_epoch'] ?? null);
 
-        return $epoch > 0 && $epoch === $this->int($row['current_security_epoch'] ?? null) ? $this->map($row) : null;
+        return $epoch > 0 && $epoch === $this->epoch($row['current_security_epoch'] ?? null) ? $this->map($row) : null;
     }
 
     /**
@@ -266,14 +267,14 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     private function lockUsageToken(Connection $connection, QueryBuilder $query, string $tokenId, string $subject): ?array
     {
         $account = $connection->table($this->table('accounts'))->where('id', '=', $subject)->lockForUpdate()->first();
-        $epoch = $this->int($account['security_epoch'] ?? null);
+        $epoch = $this->epoch($account['security_epoch'] ?? null);
         if ($account === null || ($account['id'] ?? null) !== $subject || ($account['status'] ?? null) !== AccountStatus::ACTIVE->value || $epoch < 1) {
             return null;
         }
         $row = $query->cloneBuilder()->where('security_epoch', '=', $epoch)->lockForUpdate()->first();
 
         return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
-            && $this->int($row['security_epoch'] ?? null) === $epoch ? $row : null;
+            && $this->epoch($row['security_epoch'] ?? null) === $epoch ? $row : null;
     }
 
     /**

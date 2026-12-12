@@ -174,7 +174,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
             rotatedAt: $this->intOrNull($row['rotated_at'] ?? null),
             revokedAt: $this->intOrNull($row['revoked_at'] ?? null),
             metadata: DBLayerJson::decode($row['metadata'] ?? null),
-            securityEpoch: $this->int($row['security_epoch'] ?? null),
+            securityEpoch: $this->epoch($row['security_epoch'] ?? null),
         );
     }
 

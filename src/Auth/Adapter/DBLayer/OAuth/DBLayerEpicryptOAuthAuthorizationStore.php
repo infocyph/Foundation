@@ -10,6 +10,7 @@ use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerJson;
 use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore implements OAuthAuthorizationStoreInterface
 {
@@ -24,7 +25,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
 
             $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $record->authorizationId);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || $this->int($row['security_epoch'] ?? null) !== 0
+            if ($row === null || ValueNormalizer::unsignedInt($row['security_epoch'] ?? null) !== 0
                 || (array) $this->map($row, $record->authorizationId) !== (array) $record || $record->revokedAt !== null
             ) {
                 return false;
@@ -82,7 +83,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             return null;
         }
 
-        $securityEpoch = $this->int($row['security_epoch'] ?? null);
+        $securityEpoch = $this->epoch($row['security_epoch'] ?? null);
         $record = $this->map($row, $authorizationId);
 
         return $record === null ? null : ['record' => $record, 'securityEpoch' => $securityEpoch];

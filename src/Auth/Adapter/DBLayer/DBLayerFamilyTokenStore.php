@@ -33,7 +33,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         $connection = $accounts === null ? $this->connection() : $this->accountConnection($accounts);
 
         return $connection->transaction(function (Connection $connection) use ($table, $familyId, $accountId, $record, $accounts): bool {
-            if ($accounts !== null && !$this->lockEligibleAccount($connection, $accountId, $this->int($record['security_epoch'] ?? null))) {
+            if ($accounts !== null && !$this->lockEligibleAccount($connection, $accountId, $this->epoch($record['security_epoch'] ?? null))) {
                 return false;
             }
 
@@ -145,7 +145,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
                 ->where($hashColumn, '=', $tokenHash)->whereNull('rotated_at')->whereNull('revoked_at')
                 ->where('expires_at', '>', $now);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
-            if ($row === null || $this->int($row['security_epoch'] ?? null) !== $securityEpoch
+            if ($row === null || $this->epoch($row['security_epoch'] ?? null) !== $securityEpoch
                 || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash, $bindings)
             ) {
                 return false;
