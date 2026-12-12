@@ -3489,3 +3489,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS45c — Review managed pool delivery fixtures
 
 - Full contents reviewed: tests/Fixtures/ManagedPoolProbe{Codec,Handler,Message}.php. DATA/OPS: retain native codec type checking, recorded child PID, append-locked delivery journal and explicit stop signal on second message. Follow up complete byte-count verification in delivery journal and signal result handling; this fixture is not exactly-once proof. 3 additional baseline files; total 513/1,115, 602 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS45d — Review native HTTP and scoped state fixtures
+
+- Full contents reviewed: tests/Fixtures/{FoundationGrpcFixtureMessage,OAuth21FlowClock,RuntimeStateContainer,RunwireCollectingWriter,RunwireEmptyBody,ServeProbe}.php. TYPE/COMPAT/OPS: retain native wire fixture contracts, deterministic clock, isolated PSR state double, immediate terminal callback and empty-body behavior, runtime PID/request identity probe and private-error control. Follow up clock integer overflow and writer lifecycle fidelity only where required by existing assertions; real InterMix/Runwire acceptance remains separate. 6 additional baseline files; total 519/1,115, 596 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
