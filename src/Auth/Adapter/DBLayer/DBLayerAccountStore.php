@@ -30,6 +30,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         }
 
         return $connection->transaction(function (Connection $connection) use ($expected, $session, $sessions, $locks, $rehash): bool {
+            $this->lockAccountWrites($connection, $expected->id());
             $query = $connection->table($this->table('accounts'))->where('id', '=', $expected->id());
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             if ($row === null || ($row['id'] ?? null) !== $expected->id()) {
@@ -55,6 +56,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     public function compareAndSwapPasswordHash(string $accountId, #[\SensitiveParameter] string $expectedHash, #[\SensitiveParameter] string $passwordHash, int $expectedEpoch): bool
     {
         return $this->connection()->transaction(function (Connection $connection) use ($accountId, $expectedHash, $passwordHash, $expectedEpoch): bool {
+            $this->lockAccountWrites($connection, $accountId);
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             $stored = $row['password_hash'] ?? null;
@@ -298,6 +300,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     private function updateExact(string $accountId, array $values, bool $invalidate = false): void
     {
         $this->connection()->transaction(function (Connection $connection) use ($accountId, $values, $invalidate): void {
+            $this->lockAccountWrites($connection, $accountId);
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             if ($row === null || ($row['id'] ?? null) !== $accountId) {
@@ -315,6 +318,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     private function verifyExact(string $accountId, int $verifiedAt, ?string $email = null): bool
     {
         return $this->connection()->transaction(function (Connection $connection) use ($accountId, $verifiedAt, $email): bool {
+            $this->lockAccountWrites($connection, $accountId);
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
             $row = $query->cloneBuilder()->lockForUpdate()->first();
             if ($row === null || ($row['id'] ?? null) !== $accountId) {
