@@ -3311,3 +3311,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39j — unify root Composer ownership validation
 
 - Full contents reviewed: src/Module/ModuleStateResolver.php. CORE/DATA: internal readiness previously interpreted malformed root arrays, null require and malformed entries as known ownership. Reuse existing feature snapshot rootRequirements parser, preserve missing/unreadable diagnostic, reject symlinked manifest, retain error prefix for malformed documents. Add focused malformed-manifest regression. Module source coverage 21/21. 1 additional baseline files; total 451/1,115, 664 remaining. Production correction; targeted regression not counted as full review; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40c — review command descriptor and registry
+
+- Full contents reviewed: src/Command/CommandDescriptor.php, src/Command/CommandRegistry.php. STRUCT/SEC: retain exact registered names, alias collision checks, manifest version and class interface validation. Mutable definition exposed through readonly descriptor may permit post-registration identity drift; trace command definition freeze/ownership before changing. Suggestions scan only on lookup failure. 2 additional baseline files; total 453/1,115, 662 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
