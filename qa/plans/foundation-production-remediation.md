@@ -3561,3 +3561,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS47g — Review application testing integration boundary
 
 - Full contents reviewed: tests/Feature/TestingIntegrationTest.php. CORE/TYPE: retain native cache/HTTP/notification fakes, clock replacement, isolation of two application graphs and rejection of incompatible service replacement. Native filesystem operator identity preserved. Follow up temporary fixture cleanup where filesystem materialization occurs. 1 additional baseline files; total 547/1,115, 568 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40rc — Align silent terminal output with quiet contract
+
+- SEC/TYPE: directly constructed silent TerminalIO suppresses JSON but previously returned false from quiet(), bypassing the one-time secret mutation guard. Align the predicate with actual output behavior and add direct-construction regression. Incoming head 850bf30 run 48998417537 completed successfully, 26 passed and eight skipped. No additional baseline credit; 547/1,115, 568 remaining. No dependency or gate changes. Hosted verification pending.
