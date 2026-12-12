@@ -2803,3 +2803,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS15a — Mandatory QA formatting correction
 
 - Exact 0868268 run 48936307859 completed with 6 QA failures and 5 deferred jobs; sampled PHP 8.5 lowest job 150510507683 reports a single Pint finding in ExceptionReporter. Restore the blank line before the signature-admission return; no semantic, dependency or gate change. Exact new-head acceptance remains pending. No additional file-review credit.
+
+### FS15b — Serialize cooperating environment secret operations (implemented; hosted QA pending)
+
+- Exact c914fe2 [run 48937189829](https://github.com/infocyph/Foundation/actions/runs/48937189829): all 25 mandatory jobs passed, five extended jobs deferred. FS15/15a accepted on that revision.
+- SEC-01, OPS-07, DATA-01, STRUCT-05: share one stable nonblocking .env.lock inode across installation and rotation; hold it from before reading through cache invalidation, reject linked/nonregular lock paths, and distinguish a committed secret from subsequent cache-clear failure. The lock file is intentionally retained; never unlink it while cooperating writers may exist. Regression exercises lock contention, preserved old file, cache failure after publication and recovery. External environment editors, independently published config caches and already loaded worker environments are not serialized by this lock; coordinate deployment and restart. No atomic multi-artifact publication claim. No dependency or gate changes; no additional baseline file-review credit (114/1,115).

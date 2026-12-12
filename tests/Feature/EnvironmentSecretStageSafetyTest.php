@@ -54,6 +54,9 @@ it('protects .env stage before first plaintext write and retains old file on rej
         if (is_file($path)) {
             unlink($path);
         }
+        if (is_file($path . '.lock')) {
+            unlink($path . '.lock');
+        }
         rmdir($root);
     }
 });
@@ -130,6 +133,7 @@ it('refuses secret rotation and installation through a linked environment file',
     } finally {
         unlink($path);
         unlink($target);
+        unlink($path . '.lock');
         rmdir($root);
     }
 });
@@ -159,6 +163,47 @@ it('uses native environment semantics when inspecting and replacing the token se
             ->and(file_get_contents($path))->toBe($ambiguous);
     } finally {
         unlink($path);
+        unlink($path . '.lock');
+        rmdir($root);
+    }
+});
+
+it('refuses overlapping secret operations and reports a published secret when cache clearing fails', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-secret-lock-' . bin2hex(random_bytes(8));
+    mkdir($root . '/bootstrap/cache/config', 0700, true);
+    $path = $root . '/.env';
+    $cacheLock = $root . '/bootstrap/cache/config.lock';
+    $original = "AUTH_TOKEN_SECRET=existing\n";
+    file_put_contents($path, $original);
+    $lock = fopen($path . '.lock', 'c');
+    \PHPUnit\Framework\Assert::assertIsResource($lock);
+
+    try {
+        $app = Foundation::cli(['app' => ['base_path' => $root, 'load_env' => false], '_config_cache' => false]);
+        $manager = new EnvironmentSecretManager($app, new ConfigCacheManager($app));
+        expect(flock($lock, LOCK_EX | LOCK_NB))->toBeTrue()
+            ->and(fn() => $manager->generate(force: true))->toThrow(RuntimeException::class, 'operation is in progress')
+            ->and(fn() => $manager->install())->toThrow(RuntimeException::class, 'operation is in progress')
+            ->and(file_get_contents($path))->toBe($original);
+        flock($lock, LOCK_UN);
+        symlink($path, $cacheLock);
+        expect(fn() => $manager->generate(force: true))->toThrow(RuntimeException::class, 'secret was published')
+            ->and(file_get_contents($path))->not->toBe($original);
+        unlink($cacheLock);
+        $manager->generate(force: true);
+        expect(is_dir($root . '/bootstrap/cache/config'))->toBeFalse();
+    } finally {
+        fclose($lock);
+        unlink($path);
+        unlink($path . '.lock');
+        if (is_file($cacheLock) || is_link($cacheLock)) {
+            unlink($cacheLock);
+        }
+        if (is_dir($root . '/bootstrap/cache/config')) {
+            rmdir($root . '/bootstrap/cache/config');
+        }
+        rmdir($root . '/bootstrap/cache');
+        rmdir($root . '/bootstrap');
         rmdir($root);
     }
 });

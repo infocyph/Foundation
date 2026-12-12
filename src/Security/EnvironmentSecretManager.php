@@ -25,21 +25,7 @@ final readonly class EnvironmentSecretManager
      */
     public function generate(bool $force = false): string
     {
-        $path = $this->application->basePath('.env');
-        if (is_link($path)) {
-            throw new \RuntimeException(sprintf('Environment file "%s" must not be a symbolic link.', $path));
-        }
-
-        $contents = $this->read($path, 'environment');
-        $updated = $this->withGeneratedSecret($contents, $force, false);
-        if (!is_string($updated)) {
-            throw new \LogicException('Secret rotation must produce updated environment contents.');
-        }
-
-        $this->write($path, $updated);
-        $this->configCache->clear();
-
-        return $path;
+        return $this->update(false, $force);
     }
 
     /**
@@ -48,24 +34,49 @@ final readonly class EnvironmentSecretManager
      */
     public function install(): string
     {
-        $path = $this->application->basePath('.env');
-        if (is_link($path)) {
-            throw new \RuntimeException(sprintf('Environment file "%s" must not be a symbolic link.', $path));
+        return $this->update(true, false);
+    }
+
+    /**
+     * @return resource
+     * @throws \RuntimeException
+     */
+    private function lock(string $path)
+    {
+        $lockPath = $path . '.lock';
+        if (is_link($lockPath) || (file_exists($lockPath) && !is_file($lockPath))) {
+            throw new \RuntimeException('Environment secret lock must be a regular file.');
         }
 
-        $exists = is_file($path);
-        $contents = $exists
-            ? $this->read($path, 'environment')
-            : $this->read($this->application->basePath('.env.example'), 'environment example');
-        $updated = $this->withGeneratedSecret($contents, !$exists, $exists);
-        if (is_string($updated)) {
-            $this->write($path, $updated);
+        $handle = fopen($lockPath, 'c');
+        if (!is_resource($handle)) {
+            throw new \RuntimeException('Unable to open the environment secret lock.');
+        }
+
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+
+            throw new \RuntimeException('Another environment secret operation is in progress.');
+        }
+
+        return $handle;
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private function publish(string $path, string $contents): void
+    {
+        $this->write($path, $contents);
+
+        try {
             $this->configCache->clear();
-        } elseif (!chmod($path, 0600)) {
-            throw new \RuntimeException(sprintf('Unable to secure environment file "%s".', $path));
+        } catch (\RuntimeException $exception) {
+            throw new \RuntimeException(
+                'Environment secret was published, but configuration cache invalidation failed. Clear the cache before resuming service.',
+                previous: $exception,
+            );
         }
-
-        return $path;
     }
 
     /**
@@ -82,6 +93,55 @@ final readonly class EnvironmentSecretManager
         }
 
         return $contents;
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \UnexpectedValueException
+     */
+    private function update(bool $install, bool $force): string
+    {
+        $path = $this->application->basePath('.env');
+        $lock = $this->lock($path);
+
+        try {
+            clearstatcache(true, $path);
+            if (is_link($path)) {
+                throw new \RuntimeException(sprintf('Environment file "%s" must not be a symbolic link.', $path));
+            }
+
+            $this->updateLocked($path, $install, $force);
+
+            return $path;
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \UnexpectedValueException
+     */
+    private function updateLocked(string $path, bool $install, bool $force): void
+    {
+        $exists = is_file($path);
+        $contents = $install && !$exists
+            ? $this->read($this->application->basePath('.env.example'), 'environment example')
+            : $this->read($path, 'environment');
+        $updated = $this->withGeneratedSecret($contents, $force || ($install && !$exists), $install && $exists);
+        if (is_string($updated)) {
+            $this->publish($path, $updated);
+
+            return;
+        }
+        if (!$install) {
+            throw new \LogicException('Secret rotation must produce updated environment contents.');
+        }
+        if (!chmod($path, 0600)) {
+            throw new \RuntimeException(sprintf('Unable to secure environment file "%s".', $path));
+        }
     }
 
     /**
