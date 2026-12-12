@@ -104,7 +104,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     ): MfaEnrollmentResult {
         $connection = $this->recoveryConnection($accounts, $recovery);
 
-        $result = $connection->transaction(function (Connection $transaction) use ($factor, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
+        return $this->recordResult($connection->transaction(function (Connection $transaction) use ($factor, $securityEpoch, $recovery, $count): MfaEnrollmentResult {
             if (!$this->lockEnrollmentAccount($transaction, $factor->accountId, $securityEpoch)) {
                 return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid');
             }
@@ -118,10 +118,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
                 $recovery->generate($factor->accountId, $count, $securityEpoch),
                 'mfa_factor_enrolled',
             );
-        });
-
-        return $result instanceof MfaEnrollmentResult
-            ? $result : throw new \LogicException('Invalid MFA enrollment transaction result.');
+        }), MfaEnrollmentResult::class) ?? throw new \LogicException('Invalid MFA enrollment transaction result.');
     }
 
     /**
@@ -167,7 +164,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         bool $completeRequiredEnrollment = false,
     ): MfaEnrollmentResult {
         $connection = $this->recoveryConnection($accounts, $recovery);
-        $result = $connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch, $recovery, $count, $completeRequiredEnrollment): MfaEnrollmentResult {
+        return $this->recordResult($connection->transaction(function (Connection $transaction) use ($expected, $securityEpoch, $recovery, $count, $completeRequiredEnrollment): MfaEnrollmentResult {
             $status = $completeRequiredEnrollment ? AccountStatus::MFA_ENROLLMENT_REQUIRED : AccountStatus::ACTIVE;
             if (!$this->lockEnrollmentAccount($transaction, $expected->accountId, $securityEpoch, $status)
                 || !$this->lockActiveFactor($transaction, $expected)
@@ -182,10 +179,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
             }
 
             return MfaEnrollmentResult::recoveryGeneration($expected, $codes, $completeRequiredEnrollment);
-        });
-
-        return $result instanceof MfaEnrollmentResult
-            ? $result : throw new \LogicException('Invalid MFA recovery transaction result.');
+        }), MfaEnrollmentResult::class) ?? throw new \LogicException('Invalid MFA recovery transaction result.');
     }
 
     /**
