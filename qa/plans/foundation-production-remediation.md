@@ -3660,3 +3660,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Fixtures/environment_secret_stage_hooks.php` (input blob `55296f92b49bc9c294d5bd53f1da3b5da64eed86`).
 - SEC-01 / DATA-01 / OPS-07: preserve namespace-local native-function hooks, explicit permission fault, stream validation, inspection of initial staged permissions and finally-owned inspection stream cleanup. Hooks delegate to global native functions outside injected conditions; global fixture-state reset depends on owning tests. No production hook introduced. Review-only. 1 additional baseline file; total 579/1,115, 536 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS51e — Fail closed on Mailpit inspection setup and response shape
+
+- Reviewed `tests/Fixtures/talkingbytes_mailpit_probe.php` (input blob `35708cd0de41e532b64ad2d075101e89d642b4eb`).
+- TYPE-01 / DATA-05 / OPS-06: check curl option setup and reject successful HTTP responses without a valid message array instead of silently treating malformed data as empty. Retain bounded 30 attempts, configured timeouts, synthetic unique subject and actual SMTP DATA/independent HTTP evidence. Loopback plaintext remains test-only. Native SMTP qualification remains deferred. 1 additional baseline file; total 580/1,115, 535 remaining. Hosted verification pending. No dependency changes or gate relaxation.
