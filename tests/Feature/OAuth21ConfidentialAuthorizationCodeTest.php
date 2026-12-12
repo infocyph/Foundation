@@ -55,6 +55,8 @@ it('completes the confidential authorization code flow with PKCE S256 and client
             ->and($response->refreshToken)->toBeNull()
             ->and($claims->subject)->toBe('account-1')
             ->and($claims->clientId)->toBe($registration->client->clientId)
+            ->and($claims->audiences)->toBe([$audience])
+            ->and($claims->scopes)->toBe(['profile.read'])
             ->and($claims->authorizationId)->toBe($code->authorization->id);
     } finally {
         $fixture->close();

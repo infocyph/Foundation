@@ -3731,3 +3731,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/OAuth21RefreshGrantMatrixTest.php` (input blob `ca16cd3d9f1f45bbca732ccd0f2297cd09cebb06`).
 - Reviewed `tests/Feature/OAuth21RevocationAuditTest.php` (input blob `cdcda11fe51c2ad27429db8e2cd85ebbd828e974`).
 - SEC-01 / DATA-01 / FLOW-02: establish that newly issued token verifies for the owning client before revocation and then retain negative verification, exact event and no token disclosure. Preserve cross-client non-oracular control, refresh scope narrowing, widening rejection and rotated-token family invalidation. This closes a false-positive path in revocation test; independent persisted concurrency qualification remains separate. 2 additional baseline files; total 598/1,115, 517 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS58b — Review confidential authorization and exact redirect contract
+
+- Reviewed `tests/Feature/OAuth21ConfidentialAuthorizationCodeTest.php` (input blob `644dbeda8c934c66b577f83098f5d3b5a7d022c9`).
+- SEC-01 / COMPAT-02 / TYPE-01: retain confidential secret-basic plus S256 flow, no refresh grant for unregistered refresh capability, exact subject/client/authorization binding, rejection of fragments/userinfo/control/space, preserved encoded redirect query. Add direct assertion of granted scope and audience in verified claims to strengthen successful-flow evidence. Mock fixture is not an external real-wire authorization qualification. 1 additional baseline files; total 599/1,115, 516 remaining. Hosted verification pending. No dependency changes or gate relaxation.
