@@ -3321,3 +3321,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40d — review command execution contracts
 
 - Full contents reviewed: src/Command/Command.php, src/Command/CommandExecutionPolicy.php. OPS/TYPE: retain reentrant-run rejection, finally-cleared context, finite duration validation and native supervisor decision. Manifest currently permits numeric strings; confirm compiled metadata type policy before tightening. Shared mutable command instances must not be reused concurrently. 2 additional baseline files; total 455/1,115, 660 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40e — enforce compiled command metadata list shape
+
+- Full contents reviewed: src/Command/CommandDefinition.php. TYPE/CONFIG: argument, option, alias and capability metadata previously accepted associative arrays despite documented list contracts. Require list shape at the existing mixed-value validators, retain element validation and add isolated malformed-map cases. New test not counted toward baseline. Required positional ordering already enforced; post-registration definition mutability remains a separate follow-up. 1 additional baseline files; total 456/1,115, 659 remaining. Production correction with regression; no dependency/gate changes; hosted acceptance pending.
