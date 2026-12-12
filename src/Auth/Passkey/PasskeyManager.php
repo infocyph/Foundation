@@ -147,14 +147,15 @@ final readonly class PasskeyManager
      */
     public function revokeCredential(string $accountId, string $credentialId, array $context = []): void
     {
-        $credential = array_find(
+        $matches = array_values(array_filter(
             $this->credentials->findForAccount($accountId),
-            static fn(PasskeyCredential $candidate): bool => $candidate->id === $credentialId
-                || $candidate->credentialId === $credentialId,
-        );
-        if (!$credential instanceof PasskeyCredential) {
-            throw new \InvalidArgumentException('Passkey credential does not belong to the requested account.');
+            static fn(PasskeyCredential $candidate): bool => $candidate->accountId === $accountId
+                && !$candidate->isRevoked() && ($candidate->id === $credentialId || $candidate->credentialId === $credentialId),
+        ));
+        if (count($matches) !== 1) {
+            throw new \InvalidArgumentException('Passkey credential does not uniquely belong to the requested account.');
         }
+        $credential = $matches[0];
         if (!$this->credentials->compareAndSwap($credential, $credential->revokedAt($this->clock->now()))) {
             throw new \RuntimeException('Passkey credential changed concurrently during revocation.');
         }
@@ -239,6 +240,7 @@ final readonly class PasskeyManager
         if (
             !$expected instanceof PasskeyCredential
             || $expected->revision !== $verification->expectedRevision
+            || $expected->credentialId !== $verification->credentialId
             || $expected->accountId !== $verification->accountId
         ) {
             return $this->persistenceFailure($verification, 'passkey_state_stale');

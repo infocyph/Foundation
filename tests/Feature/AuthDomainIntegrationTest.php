@@ -1068,3 +1068,21 @@ it('rejects an outstanding MFA challenge after its factor is removed', function 
             ->and($mfa->isSatisfied($session))->toBeFalse();
     });
 });
+
+it('rejects ambiguous passkey revocation across internal and opaque credential identities', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('passkey-ambiguous@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $store = $app->make(\Infocyph\Foundation\Auth\Passkey\PasskeyCredentialStoreInterface::class);
+        $store->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('collision', $account->id(), 'first-opaque', null, 'key', 0, [], 100));
+        $store->save(new \Infocyph\Foundation\Auth\Passkey\PasskeyCredential('second-internal', $account->id(), 'collision', null, 'key', 0, [], 100));
+
+        expect(fn() => $services->passkeys()->revokeCredential($account->id(), 'collision'))->toThrow(\InvalidArgumentException::class)
+            ->and($store->findForAccount($account->id()))->toHaveCount(2);
+        $services->passkeys()->revokeCredential($account->id(), 'first-opaque');
+        expect($store->findByCredentialId('first-opaque'))->toBeNull()
+            ->and($store->findByCredentialId('collision'))->not->toBeNull();
+    });
+});

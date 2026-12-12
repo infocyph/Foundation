@@ -52,7 +52,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         $credentialId = $this->passkey->extractCredentialId($credentialJson);
         $credential = $this->credentials->findByCredentialId($credentialId);
 
-        if (!$credential instanceof PasskeyCredential || $credential->isRevoked()) {
+        if (!$credential instanceof PasskeyCredential || $credential->credentialId !== $credentialId || $credential->isRevoked()) {
             return new PasskeyVerificationResult(
                 false,
                 credentialId: $credentialId,
@@ -231,7 +231,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         $records = [];
 
         foreach ($this->credentials->findForAccount($accountId) as $credential) {
-            if ($credential->isRevoked()) {
+            if ($credential->accountId !== $accountId || $credential->isRevoked()) {
                 continue;
             }
 
