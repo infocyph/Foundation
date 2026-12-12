@@ -3736,3 +3736,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Feature/OAuth21ConfidentialAuthorizationCodeTest.php` (input blob `644dbeda8c934c66b577f83098f5d3b5a7d022c9`).
 - SEC-01 / COMPAT-02 / TYPE-01: retain confidential secret-basic plus S256 flow, no refresh grant for unregistered refresh capability, exact subject/client/authorization binding, rejection of fragments/userinfo/control/space, preserved encoded redirect query. Add direct assertion of granted scope and audience in verified claims to strengthen successful-flow evidence. Mock fixture is not an external real-wire authorization qualification. 1 additional baseline files; total 599/1,115, 516 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS59a — Require exact selected native provider ownership
+
+- Reviewed `tests/Feature/ModuleNativeOwnershipGraphTest.php` (input blob `567c849196f1e7f50f076f24be416d761bcfb1ce`).
+- CORE-01 / CONFIG-04 / FLOW-02: the web topology test previously checked absence of database/filesystem providers only for the empty feature map; explicitly assert selected provider presence and unselected sibling absence for each existing map. Retain Core HTTP/routing, no messaging, non-web isolation and deterministic provider ordering. This strengthens the composition gate, not proof of live native services or all 256 masks. 1 additional baseline file; total 600/1,115, 515 remaining. Hosted verification pending. No dependency changes or gate relaxation.

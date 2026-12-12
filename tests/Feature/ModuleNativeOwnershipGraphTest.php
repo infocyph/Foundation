@@ -43,9 +43,8 @@ it('keeps Webrick native HTTP and route owners for every selected module topolog
         expect($providers)->toContain(RoutingServiceProvider::class, HttpServiceProvider::class)
             ->not->toContain(MessagingServiceProvider::class);
 
-        if ($features === []) {
-            expect($providers)->not->toContain(DatabaseServiceProvider::class, FilesystemServiceProvider::class);
-        }
+        expect(in_array(DatabaseServiceProvider::class, $providers, true))->toBe($features['data.database'] ?? false)
+            ->and(in_array(FilesystemServiceProvider::class, $providers, true))->toBe($features['data.filesystem'] ?? false);
     }
 });
 
