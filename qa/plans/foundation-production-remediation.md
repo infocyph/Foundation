@@ -3537,3 +3537,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS45ca — Reject partial managed pool journal writes
 
 - DATA/OPS: validate the complete byte count of the append-locked delivery record before proceeding to the stop signal. Native signal returns a token or throws; no boolean status check is required. Test-only correction; no exactly-once claim. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
+
+### FS46ca — Validate representative benchmark inputs
+
+- PERF/CONFIG: preserve explicitly requested zero warmup, reject malformed, overflowing and below-minimum integer settings before benchmark setup, and treat only absent/empty output as default. No benchmark run or performance claim. No additional baseline credit; 540/1,115, 575 remaining. No dependency or gate changes. Hosted verification pending.
