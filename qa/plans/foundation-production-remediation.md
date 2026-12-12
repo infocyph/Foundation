@@ -3399,3 +3399,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40q — review runtime command dispatch boundaries
 
 - Full contents reviewed: src/Command/System/RuntimeSystemCommand.php. OPS/CORE: retain native queue consumer, scheduler, session and worker ownership. Follow up per-schedule history lookup cost, storage operation status and visibility-time bounds; retain distinct skipped/failed scheduler outcomes. One additional baseline file; total 477/1,115, 638 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40r — review OAuth administration output contracts
+
+- Full contents reviewed: src/Command/System/OAuthSystemCommand.php. SEC/OBS: retain explicit revoke approval, bounded listing and native authorization result. Follow up human-readable confidential registration/rotation output (emit with message omits returned secret) and quiet-mode mutation behavior; no secret logging or disclosure changes in this review batch. One additional baseline file; total 478/1,115, 637 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
