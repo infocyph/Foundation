@@ -29,6 +29,9 @@ final readonly class CommandExecutionPolicy
         if (!is_finite($leaseSeconds) || $leaseSeconds <= 0.0) {
             throw new \InvalidArgumentException('Command lock lease must be positive and finite.');
         }
+        if ($overlap !== OverlapMode::Allow && $leaseSeconds < 1.0) {
+            throw new \InvalidArgumentException('Supervised command overlap leases must be at least one second.');
+        }
         $this->assertTimeouts($timeoutSeconds, $idleTimeoutSeconds);
         if ($memoryLimitMegabytes !== null && $memoryLimitMegabytes < 1) {
             throw new \InvalidArgumentException('Command memory limit must be a positive MiB value.');

@@ -131,8 +131,8 @@ final class CommandExecutionCoordinator
             return null;
         }
 
-        $interval = max(100_000_000, (int) round($policy->leaseSeconds * (1_000_000_000.0 / 3.0)));
-        $nextRefresh = hrtime(true) + $interval;
+        $interval = (int) round(min(60.0, $policy->leaseSeconds / 3.0) * 1_000_000_000.0);
+        $nextRefresh = hrtime(true);
 
         return static function () use ($handle, $interval, $lock, $policy, &$nextRefresh): bool {
             $now = hrtime(true);

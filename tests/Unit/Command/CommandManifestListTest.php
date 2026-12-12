@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Infocyph\Foundation\Command\CommandDefinition;
+use Infocyph\Foundation\Command\CommandExecutionPolicy;
+use Infocyph\Foundation\Command\OverlapMode;
 use Infocyph\Foundation\Command\CommandDescriptor;
 use Infocyph\Foundation\Command\CommandRegistry;
 
@@ -39,4 +41,12 @@ it('freezes registered command metadata without changing its manifest', function
         ->and(fn() => $definition->scope())->toThrow(LogicException::class)
         ->and($registry->find('test:alias'))->toBe($descriptor)
         ->and($registry->toManifest())->toBe($manifest);
+});
+
+it('rejects supervised overlap leases shorter than the heartbeat safety margin', function (): void {
+    expect(fn() => new CommandExecutionPolicy(overlap: OverlapMode::Skip, leaseSeconds: 0.05))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new CommandExecutionPolicy(overlap: OverlapMode::Wait, leaseSeconds: 0.5))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(new CommandExecutionPolicy(overlap: OverlapMode::Skip, leaseSeconds: 1.0)->leaseSeconds)->toBe(1.0);
 });
