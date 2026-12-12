@@ -1050,3 +1050,21 @@ it('returns the actual threshold attempt count and effective restriction togethe
         ->and($result->context['attempts'])->toBe(2)
         ->and($audit->events()[1]->metadata['attempts'] ?? null)->toBe(2);
 });
+
+it('rejects an outstanding MFA challenge after its factor is removed', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $account = $services->accounts()->create('removed-mfa@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
+        $mfa = $services->mfa();
+        $factor = $mfa->enrollFactor($account->id(), MfaFactorType::TOTP, 'Primary', enabled: true)->factor;
+        \PHPUnit\Framework\Assert::assertNotNull($factor);
+        $session = $services->sessions()->create($account);
+        $challenge = $mfa->issueChallenge($account->id(), factorId: $factor->id, session: $session)->challenge;
+        \PHPUnit\Framework\Assert::assertNotNull($challenge);
+        expect($mfa->removeFactor($account->id(), $factor->id)->successful())->toBeTrue()
+            ->and($mfa->verifyChallenge($challenge->id, '000000', session: $session)->successful())->toBeFalse()
+            ->and($mfa->isSatisfied($session))->toBeFalse();
+    });
+});

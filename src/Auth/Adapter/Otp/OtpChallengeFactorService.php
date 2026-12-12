@@ -69,7 +69,7 @@ final readonly class OtpChallengeFactorService
      * @throws \RuntimeException
      * @throws \Throwable
      */
-    public function verifyAotp(MfaFactor $factor, MfaChallenge $challenge, string $responseJson): MfaVerificationResult
+    public function verifyAotp(MfaFactor $factor, MfaChallenge $challenge, #[\SensitiveParameter] string $responseJson): MfaVerificationResult
     {
         $payload = ValueNormalizer::associativeArray($challenge->metadata['aotp_challenge'] ?? null);
         if ($payload === []) {
@@ -101,7 +101,7 @@ final readonly class OtpChallengeFactorService
     public function verifyAotpResponse(
         MfaFactor $factor,
         AotpChallenge $challenge,
-        AotpResponse $response,
+        #[\SensitiveParameter] AotpResponse $response,
     ): MfaVerificationResult {
         $config = $this->otpMetadata($factor);
         $result = new AOTP(
@@ -124,7 +124,7 @@ final readonly class OtpChallengeFactorService
      * @throws \RuntimeException
      * @throws \Throwable
      */
-    public function verifyGrid(MfaFactor $factor, MfaChallenge $challenge, string $response): MfaVerificationResult
+    public function verifyGrid(MfaFactor $factor, MfaChallenge $challenge, #[\SensitiveParameter] string $response): MfaVerificationResult
     {
         $payload = ValueNormalizer::associativeArray($challenge->metadata['grid_challenge'] ?? null);
         if ($payload === []) {
@@ -143,7 +143,7 @@ final readonly class OtpChallengeFactorService
     public function verifyGridResponse(
         MfaFactor $factor,
         GridChallenge $challenge,
-        string $response,
+        #[\SensitiveParameter] string $response,
     ): MfaVerificationResult {
         return $this->verification(
             $factor,
@@ -157,7 +157,7 @@ final readonly class OtpChallengeFactorService
      * @throws \RuntimeException
      * @throws \Throwable
      */
-    public function verifyLegacyMobile(MfaFactor $factor, string $code): MfaVerificationResult
+    public function verifyLegacyMobile(MfaFactor $factor, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
         $config = $this->otpMetadata($factor);
         if (($config['legacy'] ?? null) !== true) {
