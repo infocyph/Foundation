@@ -178,7 +178,7 @@ final readonly class CacheTierDescriptorResolver
             ));
         }
 
-        $descriptor['namespace'] ??= CacheNamespace::derive(
+        $descriptor['namespace'] = ValueNormalizer::nullableString($descriptor['namespace'] ?? null) ?? CacheNamespace::derive(
             $this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:',
             $name . '.tier.' . $index,
         );

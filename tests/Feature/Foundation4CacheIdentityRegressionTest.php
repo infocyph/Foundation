@@ -269,3 +269,19 @@ it('validates node references and PDO transport policy using runtime driver norm
     $config->set('cache.stores.node.database', 'outside.sqlite');
     expect($validator->validate())->toHaveCount(1);
 });
+
+it('materializes tier namespaces using the same rules as namespace claims', function (): void {
+    $config = new ConfigRepository(['cache' => ['prefix' => 'foundation:']]);
+    $resolver = new \Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver(
+        $config,
+        static fn(?string $name = null): never => throw new LogicException('Unexpected database: ' . ($name ?? 'default')),
+    );
+    $store = ['driver' => 'tiered', 'tiers' => [
+        ['driver' => 'memory', 'namespace' => ''],
+        ['driver' => 'memory', 'namespace' => 'explicit'],
+    ]];
+
+    $tiers = $resolver->resolve('tiered', $store);
+    expect($tiers[0]['namespace'])->toBe('foundation.tiered.tier.0')
+        ->and($tiers[1]['namespace'])->toBe('explicit');
+});
