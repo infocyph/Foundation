@@ -3481,3 +3481,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS45a — Review routing and capability fixtures
 
 - Full contents reviewed: tests/Fixtures/{AttributeGreetingController,ExecutionFlag,ExplicitCapabilityProbe}.php. CORE/CONFIG/TYPE: retain native route attribute entrypoint, minimal mutable callback observation and explicit empty-capability autoload probe across all four runtime modes. Probe records attempts rather than claiming installed package isolation by itself; retain independent core-only install gate. 3 additional baseline files; total 507/1,115, 608 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS45b — Review durable release carryover fixtures
+
+- Full contents reviewed: tests/Fixtures/FoundationReleaseCarryover{Handler,Message,MessageCodec}.php. DATA/COMPAT: retain stable historical codec alias deliberately for persisted-message evidence, exact string decoding and explicit dead-letter failure. Do not rename a persisted identity merely because the fixture name references an older Omnibus release. 3 additional baseline files; total 510/1,115, 605 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
