@@ -3725,3 +3725,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Reviewed `tests/Feature/ArrayKitIntegrationTest.php` (input blob `beb9b1e9fbedf272fb280c9cff95e8b48c1e3e44`).
 - CONFIG-04 / DATA-01 / OPS-06: place exported temporary cache round-trip assertions inside finally-owned cleanup and require successful unlink if file exists. Retain native ArrayKit config snapshot/restore, collection filtering, nested DTO hydration and lazy cache controls. Second test's generation-directory cleanup and old-layout fallback remain tracked for caller/native contract review; no production cache layout change. 1 additional baseline files; total 596/1,115, 519 remaining. Hosted verification pending. No dependency changes or gate relaxation.
+
+### FS58a — Prove positive access-token control before revocation
+
+- Reviewed `tests/Feature/OAuth21RefreshGrantMatrixTest.php` (input blob `ca16cd3d9f1f45bbca732ccd0f2297cd09cebb06`).
+- Reviewed `tests/Feature/OAuth21RevocationAuditTest.php` (input blob `cdcda11fe51c2ad27429db8e2cd85ebbd828e974`).
+- SEC-01 / DATA-01 / FLOW-02: establish that newly issued token verifies for the owning client before revocation and then retain negative verification, exact event and no token disclosure. Preserve cross-client non-oracular control, refresh scope narrowing, widening rejection and rotated-token family invalidation. This closes a false-positive path in revocation test; independent persisted concurrency qualification remains separate. 2 additional baseline files; total 598/1,115, 517 remaining. Hosted verification pending. No dependency changes or gate relaxation.

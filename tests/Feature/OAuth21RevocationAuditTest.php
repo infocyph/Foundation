@@ -37,6 +37,9 @@ it('audits access-token revocation only after authoritative Epicrypt status chan
             'scope' => 'profile:read',
         ], $authentication);
 
+        expect($fixture->accessTokens->verify($issued->accessToken, $audience)->clientId)
+            ->toBe($registration->client->clientId);
+
         $capture->clear();
         $fixture->revocation->revoke($issued->accessToken, $authentication, 'access_token');
 
