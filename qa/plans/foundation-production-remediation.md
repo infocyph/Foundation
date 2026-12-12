@@ -3505,3 +3505,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS46c — Review Redis cluster and representative benchmark entrypoints
 
 - Full contents reviewed: benchmarks/{foundation4-redis-cluster-smoke.php,run-representative.php}. DATA/PERF: preserve isolated namespace, cross-slot and independent reader assertions, atomic claim/CAS/consume and tagged invalidation. Follow up unchecked cleanup result and representative runner environment parsing (explicit zero warmup currently falls back to default, and malformed values are coerced). No benchmark invocation or measured performance claim. 2 additional baseline files; total 531/1,115, 584 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS47a — Review native auth and core capability integration tests
+
+- Full contents reviewed: tests/Feature/{AuthEpicryptPolicyCompositionTest,AuthNativeRegistrarRecipeTest,CoreCapabilityDiagnosticsTest,CoreConsumerBoundaryTest}.php. CORE/SEC/CONFIG: retain native JWT algorithm/minimum-key policy and immutable recipe ownership, eight Core service identities versus three optional module groups, core-only install secret permission checks and observational schema commands. Installed-dev-package test is not a substitute for no-dev consumer resolution. 4 additional baseline files; total 535/1,115, 580 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
