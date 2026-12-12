@@ -215,6 +215,7 @@ final class ApplicationSystemCommand extends SystemCommand
     }
 
     /**
+     * @throws \LogicException
      * @throws \RuntimeException
      */
     private function install(): int

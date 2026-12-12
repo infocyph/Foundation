@@ -33,7 +33,7 @@ $cache = Cache::redis(
     namespace: $namespace,
     dsn: $dsn,
     options: new CacheOptions(
-        integrityKey: in_array($mode, ['risk-proof', 'risk-clearance', 'risk-hash-slot', 'risk-hash-hold'], true) ? str_repeat('i', 32) : null,
+        integrityKey: in_array($mode, ['risk-failure', 'risk-proof', 'risk-clearance', 'risk-hash-slot', 'risk-hash-hold'], true) ? str_repeat('i', 32) : null,
         failOpen: false,
     ),
 );

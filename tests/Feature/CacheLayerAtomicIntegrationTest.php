@@ -195,7 +195,11 @@ it('preserves replay consume CAS and auth lockout atomicity under process conten
         expect($increments)->toBe(['1', '2', '3', '4', '5', '6', '7', '8']);
         $counter->reset('login:shared-account');
 
-        $telemetry = new RiskTelemetry($cache, str_repeat('k', 32), shared: true, concentrationAt: 8);
+        $telemetry = new RiskTelemetry(Cache::redis(
+            namespace: $namespace,
+            dsn: $dsn,
+            options: new CacheOptions(integrityKey: str_repeat('i', 32), failOpen: false),
+        ), str_repeat('k', 32), shared: true, concentrationAt: 8);
         $context = RiskContext::fromTransport('concurrency', 'login', '192.0.2.1');
         $updates = foundationCacheLayerAtomicWorkers('risk-failure', $namespace, $dsn, 'same-account', 8);
         expect($updates)->toBe(array_fill(0, 8, '1'))
