@@ -3293,3 +3293,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS39h — review module introspection and schema integration
 
 - Full contents reviewed: src/Module/ModuleManager.php, src/Module/ModuleSchemaManager.php. DATA/CORE: retain native schema installers, status reporting and non-destructive provisioning. Messaging applicability casts config to bool whereas feature executor requires true; verify canonical validated config and CLI scope before changing. Unknown schema status currently reports not-applicable, and diagnostic exception messages require provenance review. 2 additional baseline files; total 441/1,115, 674 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+### FS40a — review CLI interfaces and execution status
+
+- Full contents reviewed: src/Command/CommandHandlerInterface.php, src/Command/CommandIO.php, src/Command/ExitCode.php, src/Command/OverlapMode.php, src/Command/CommandStatus.php. CORE/COMPAT: retain public command handler and IO contracts, distinct usage/process exit constants, overlap modes and native Runwire termination mapping. Verify signaled/non-exited ProcessResult mapping at the existing ProcessRunner boundary; do not introduce duplicate native termination policy. 5 additional baseline files; total 446/1,115, 669 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
