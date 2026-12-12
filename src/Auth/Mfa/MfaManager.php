@@ -47,9 +47,9 @@ final readonly class MfaManager
      */
     public function activateFactor(string $accountId, string $factorId, array $context = [], ?int $expectedRevision = null): MfaEnrollmentResult
     {
-        $factor = $this->factors->findFactor($accountId, $factorId);
+        $factor = $this->ownedFactor($accountId, $factorId);
 
-        if ($factor === null || $factor->accountId !== $accountId || $factor->id !== $factorId) {
+        if ($factor === null) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found', context: $context);
         }
         if ($expectedRevision !== null && $factor->revision !== $expectedRevision) {
@@ -91,7 +91,10 @@ final readonly class MfaManager
             throw new \InvalidArgumentException('Invalid MFA account identity or recovery code count.');
         }
 
-        $securityEpoch = $this->currentEpoch($accountId) ?? 0;
+        $securityEpoch = $this->enrollmentEpoch($accountId);
+        if ($securityEpoch === null) {
+            return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_account_invalid');
+        }
         $resolvedType = $type instanceof MfaFactorType ? $type->value : $type;
         $safeContext = $this->safeEnrollmentContext($metadata);
         if ($resolvedType === MfaFactorType::RECOVERY_CODE->value) {
@@ -156,7 +159,7 @@ final readonly class MfaManager
         if ($epoch === null || $this->lockouts->isLocked($accountId)) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_account_invalid', context: $context);
         }
-        $factor = $factorId !== null ? $this->factors->findFactor($accountId, $factorId) : $this->firstEnabledFactor($accountId);
+        $factor = $factorId !== null ? $this->ownedFactor($accountId, $factorId) : $this->firstEnabledFactor($accountId);
 
         if ($factor === null || !$this->isPrimaryFactor($factor) || !$factor->enabled) {
             return new MfaChallengeResult(MfaStatus::INVALID, code: 'mfa_factor_not_available', context: $context);
@@ -199,7 +202,7 @@ final readonly class MfaManager
     /** @param array<string, mixed> $context */
     public function removeFactor(string $accountId, string $factorId, array $context = []): MfaEnrollmentResult
     {
-        $factor = $this->factors->findFactor($accountId, $factorId);
+        $factor = $this->ownedFactor($accountId, $factorId);
 
         if ($factor === null) {
             return new MfaEnrollmentResult(MfaStatus::INVALID, code: 'mfa_factor_not_found', context: $context);
@@ -360,10 +363,9 @@ final readonly class MfaManager
         if ($challenge->factorId === null) {
             return null;
         }
-        $factor = $this->factors->findFactor($challenge->accountId, $challenge->factorId);
+        $factor = $this->ownedFactor($challenge->accountId, $challenge->factorId);
 
-        return $factor !== null && $factor->enabled && $factor->id === $challenge->factorId
-            && $factor->accountId === $challenge->accountId && $this->isPrimaryFactor($factor) ? $factor : null;
+        return $factor !== null && $factor->enabled && $this->isPrimaryFactor($factor) ? $factor : null;
     }
 
     private function challenge(mixed $payload): ?MfaChallenge
@@ -403,6 +405,15 @@ final readonly class MfaManager
             && $account->securityEpoch() > 0 ? $account->securityEpoch() : null;
     }
 
+    private function enrollmentEpoch(string $accountId): ?int
+    {
+        $account = $this->accounts->findById($accountId);
+
+        return $account !== null && $account->id() === $accountId && $account->securityEpoch() > 0
+            && in_array($account->status(), [AccountStatus::ACTIVE, AccountStatus::MFA_ENROLLMENT_REQUIRED], true)
+            ? $account->securityEpoch() : null;
+    }
+
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
@@ -417,7 +428,7 @@ final readonly class MfaManager
     private function firstEnabledFactor(string $accountId): ?MfaFactor
     {
         foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->enabled && $this->isPrimaryFactor($factor)) {
+            if ($factor->accountId === $accountId && $factor->enabled && $this->isPrimaryFactor($factor)) {
                 return $factor;
             }
         }
@@ -440,6 +451,13 @@ final readonly class MfaManager
         if ($session !== null) {
             $this->ttl->put($this->satisfiedKey($session), true, $this->satisfiedTtlSeconds);
         }
+    }
+
+    private function ownedFactor(string $accountId, string $factorId): ?MfaFactor
+    {
+        $factor = $this->factors->findFactor($accountId, $factorId);
+
+        return $factor !== null && $factor->accountId === $accountId && $factor->id === $factorId ? $factor : null;
     }
 
     /** @param array<string, mixed> $metadata */

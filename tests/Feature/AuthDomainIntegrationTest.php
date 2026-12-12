@@ -1123,3 +1123,19 @@ it('rejects invalid MFA enrollment arguments before changing factor or recovery 
             ->and($mfa->verifyRecoveryCode($account->id(), $enrolled->recoveryCodes[0])->successful())->toBeTrue();
     });
 });
+
+it('rejects MFA enrollment for missing or ineligible accounts without persisting factors', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $mfa = $app->make(AuthServices::class)->mfa();
+        $accounts = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        $factors = $app->make(\Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface::class);
+        $accounts->save(new Account('disabled-mfa', 'disabled-mfa@example.test', AccountStatus::DISABLED));
+        $accounts->save(new Account('required-mfa', 'required-mfa@example.test', AccountStatus::MFA_ENROLLMENT_REQUIRED));
+        foreach (['missing-mfa', 'disabled-mfa'] as $id) {
+            expect($mfa->enrollFactor($id, MfaFactorType::TOTP, 'Primary')->successful())->toBeFalse()
+                ->and($factors->findForAccount($id))->toBe([]);
+        }
+        expect($mfa->enrollFactor('required-mfa', MfaFactorType::TOTP, 'Required', recoveryCodeCount: 1)->successful())->toBeTrue();
+    });
+});

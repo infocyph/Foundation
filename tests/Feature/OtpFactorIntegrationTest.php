@@ -185,6 +185,7 @@ it('imports MobileOTP only through the explicit legacy workflow', function (): v
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-mobile-1', 'mobile@example.test'));
         $secret = MobileOTP::generateSecret();
         $pin = '1234';
         $enrollment = $otp->importLegacyMobileOtp(
@@ -211,6 +212,7 @@ it('preserves GridOTP state after cancellation of a borrowed Runwire operation',
     $app = foundationOtpApp();
     $app->container()->withinScope('webrick.request', static function () use ($app): void {
         $otp = $app->make(OtpManager::class);
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class)->save(new \Infocyph\Foundation\Auth\Account\Account('acct-grid-cancelled', 'grid-cancelled@example.test'));
         $enrollment = $otp->enrollGridOtp('acct-grid-cancelled');
         $factor = $enrollment->enrollment->factor;
         \PHPUnit\Framework\Assert::assertInstanceOf(MfaFactor::class, $factor);
