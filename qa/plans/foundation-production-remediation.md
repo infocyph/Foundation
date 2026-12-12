@@ -3389,3 +3389,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS40o — review native messaging administration
 
 - Full contents reviewed: src/Command/System/MessagingSystemCommand.php. CORE/DATA: retain native Omnibus failure manager, receiver inspection, bounded listing and explicit bulk-flush approval. Follow up configured-route and failure-reason diagnostic redaction, transport selection consistency and pruning time semantics. One additional baseline file; total 475/1,115, 640 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
+
+
+### FS40p — review module CLI lifecycle and release invalidation
+
+- Full contents reviewed: src/Command/System/ModuleSystemCommand.php. CONFIG/OPS: retain qualified feature selection, fresh snapshot, explicit activation and partial phase results. Follow up schema applicability option parity, doctor exit status and release invalidation failures after config publication; no destructive schema changes. One additional baseline file; total 476/1,115, 639 remaining. Review-only; no dependency/gate changes; hosted acceptance pending.
