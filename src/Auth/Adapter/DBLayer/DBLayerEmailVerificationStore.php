@@ -67,6 +67,7 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
         }
 
         return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $verifiedAt, $accounts): bool {
+            $this->lockAccountWrites($connection, $request->accountId);
             $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
             if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
                 || $this->int($account['security_epoch'] ?? null) !== $epoch

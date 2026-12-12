@@ -50,6 +50,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
         }
 
         return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $passwordHash, $accounts): bool {
+            $this->lockAccountWrites($connection, $request->accountId);
             $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
             if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
                 || $this->epoch($account['security_epoch'] ?? null) !== $epoch
