@@ -74,21 +74,6 @@ final readonly class RuntimeMessagingValidator
     }
 
     /** @return list<ConfigIssue> */
-    private function finiteNumber(string $key, float $minimum, ?float $maximum = null): array
-    {
-        $value = $this->config->get($key);
-        if (!is_int($value) && !is_float($value)) {
-            return [new ConfigIssue($key . ' must be a finite number.', $key)];
-        }
-
-        $number = (float) $value;
-
-        return is_finite($number) && $number >= $minimum && ($maximum === null || $number <= $maximum)
-            ? []
-            : [new ConfigIssue($key . ' is outside its supported range.', $key)];
-    }
-
-    /** @return list<ConfigIssue> */
     private function listeners(): array
     {
         $listeners = $this->config->get('messaging.listeners', []);
@@ -157,10 +142,10 @@ final readonly class RuntimeMessagingValidator
     {
         return [
             ...$this->positiveInteger('messaging.retry.maximum_attempts', 1),
-            ...$this->finiteNumber('messaging.retry.initial_delay_seconds', 0.0),
-            ...$this->finiteNumber('messaging.retry.multiplier', 1.0),
-            ...$this->finiteNumber('messaging.retry.maximum_delay_seconds', 0.0),
-            ...$this->finiteNumber('messaging.retry.jitter_ratio', 0.0, 1.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.initial_delay_seconds', $this->config->get('messaging.retry.initial_delay_seconds'), 0.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.multiplier', $this->config->get('messaging.retry.multiplier'), 1.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.maximum_delay_seconds', $this->config->get('messaging.retry.maximum_delay_seconds'), 0.0),
+            ...RuntimeCoreValidator::finiteNumber('messaging.retry.jitter_ratio', $this->config->get('messaging.retry.jitter_ratio'), 0.0, 1.0),
         ];
     }
 
