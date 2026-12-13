@@ -18,6 +18,8 @@ use Infocyph\UID\Id;
  */
 final readonly class RuntimeControl
 {
+    private const int MAX_FILE_BYTES = 1_048_576;
+
     public function __construct(private Application $application) {}
 
     /**
@@ -289,9 +291,12 @@ final readonly class RuntimeControl
         if (!is_file($path)) {
             return [];
         }
-        $contents = file_get_contents($path);
+        $contents = file_get_contents($path, length: self::MAX_FILE_BYTES + 1);
         if (!is_string($contents) || $contents === '') {
             throw new \RuntimeException('Runtime-control state is corrupt or unreadable.');
+        }
+        if (strlen($contents) > self::MAX_FILE_BYTES) {
+            throw new \RuntimeException('Runtime-control state exceeds the file size limit.');
         }
 
         try {
@@ -328,6 +333,9 @@ final readonly class RuntimeControl
         $this->ensureDirectory($path);
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
         $payload = json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        if (strlen($payload) > self::MAX_FILE_BYTES) {
+            throw new \RuntimeException('Runtime-control state exceeds the file size limit.');
+        }
 
         try {
             if (file_put_contents($temporary, $payload, LOCK_EX) !== strlen($payload)) {

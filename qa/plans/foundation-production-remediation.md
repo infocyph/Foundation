@@ -5314,3 +5314,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Session/Store/FileSessionStore.php`: reviewed output blob `83483746c1fed2d7227b2112971cb97341ce12be`.
 - `tests/Feature/SessionConfigBoundaryTest.php`: reviewed output blob `e50f107165673407101b1b21756e0ab9ff001763`.
 - No new full-file credit; no merge or release.
+
+### FS81h — bound runtime-control file reads and publications
+
+- Incoming `08a052cf10c28ba091c4f351913bc72f5dde133f`; SEC-01/MEM/OPS-05: limit local runtime-control file state to 1 MiB, with one extra byte read for overflow detection and a matching publication ceiling. Reject oversized state before JSON decoding and preserve existing bytes. The operational limit is a new explicit clean-break policy; cache backend limits are unchanged. Regression checks reads and updates against oversized files. No new full-file review credit.
+- `src/Operations/RuntimeControl.php`: reviewed output blob `fefbfdd7f5e100229fa969a7c2846d384d058361`.
+- `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `4a8fe54f0a80db9a6298c634a47eca43ec748bb4`.
+- Hosted QA pending; no detector, dependency, merge or release change.
