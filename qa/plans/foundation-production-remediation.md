@@ -4474,3 +4474,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/FoundationReleaseWorkerReplacementTest.php` (input blob `9a03cdf7e74fe8ad2cb8272c66dd62b2f69af841`).
 - Reviewed `docs/operations.rst` (input blob `c16dcd7cb8b603d76420e18b84c26bd5074f8270`).
 - Reviewed `docs/modules.rst` (input blob `668e5e0fa8464834a1c9fd1b6f4ddf9ac45685b5`).
+
+### FS67a — Restore strict analyzer compatibility
+
+- Incoming `2fd69bf1e40b7b188aecc6e47586f12a83601182`: mandatory [49014353366](https://github.com/infocyph/Foundation/actions/runs/49014353366) completed with 22 success, 3 analysis failures and 5 deferred. PHP 8.5 and 8.6 logs report Psalm InvalidOperand at UID benchmark line 86 (mean latency arithmetic); PHPStan did not report a corresponding finding. Explicitly normalize sum and sample count to float before division, preserving the mean and existing sample-unit label. No suppression, threshold or dependency change. No additional review credit; exact-head QA pending.
