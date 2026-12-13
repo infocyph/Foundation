@@ -4946,3 +4946,58 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS75a — Mandatory QA remediation
 
 - Incoming `2cca233e6b4e47b89a23919ce5059bdf8bf27e97`, run [49065778495](https://github.com/infocyph/Foundation/actions/runs/49065778495): 19 passed including all three analysis lanes, six QA failures, five skipped. Every QA lane reports 1,410 passing tests, one manifest trust regression assertion, and two Pint violations. FLOW-02/COMPAT-04/SEC-01: retain SensitiveParameter attributes with the multiline promoted-parameter format; use explicit native Webrick plaintext response for the captured route fixture rather than relying on implicit scalar serialization. Preserve the exact response body, single-open and untrusted execution marker assertions. No production response semantics or quality-gate changes. Exact-head CI pending; no new file review credit.
+
+### FS76 — Current-head delta reconciliation (50 reviewed changes)
+
+- Incoming `029edffad8131a340710cd1c2b91aabbaae92135`; compared 50 previously reviewed blob pairs, retaining unchanged prior evidence and inspecting all changed lines with surrounding context. SEC-01/TYPE-01/COMPAT-04/OPS: retain credential argument redaction, reserved OAuth response fields, bounded audit metadata and list traversal, strict driver and WebAuthn configuration, fail-closed architectural read errors, provider contribution stub, private vulnerability reporting notices, bounded and complete fixture I/O, directory-link cleanup and CLI enable documentation. No semantic changes required by this delta batch. OAuth audit scanner thread requires separate exact-head finding evidence, not automatic resolution. No new explicit path credit. 890 explicit paths, 189 historical paths, 36 unreferenced, 3 post-baseline; 76 previously reviewed blobs still require delta reconciliation. FS75a workflow job snapshot {"success":18,"skipped":5,"in_progress":7}. No local tests, gate changes or merge.
+
+- `src/Auth/Contract/Security/PasswordVerificationResult.php`: `9626c6686007f8597e603464469481c5df1ee523` → `8d782f2eecb0ed6cbaa64a3be4735ac861edb913`.
+- `src/Auth/Authentication/RememberMe/RememberToken.php`: `7cb26254a66ea5276f072f19fc891068ebceaf42` → `7f5a3dc334230d7c7f7189bb9d05a0b401049615`.
+- `src/Auth/Notification/AuthNotification.php`: `70f85be9c59e39fc43bae39e45a8007b1a7e2397` → `b0e234fffc40b49f9d2eb99dde53bb040badd81a`.
+- `resources/stubs/create/provider.stub`: `30a8ee766164f736082cc8b595fbb55dbda3b5d6` → `eff872e176b48b6dbfa99701e1720dd0a0258f4a`.
+- `src/Auth/Authentication/TokenAuth/IssuedRefreshToken.php`: `dc345921468449a680e8fe91445a86000fdb83ca` → `4b50947428b8621917e9b2c54c8b54152ed9cc9f`.
+- `src/Auth/Authentication/Login/LoginRequest.php`: `7e9ca26e890b464f61ad44e08d2c5d52d2483fc9` → `a6a67a5f215db6f8b826bcb00b6045fa53ca5d8b`.
+- `src/Auth/Otp/OtpEnrollmentResult.php`: `a9c6ec8fa716f695fc308c073abebf290f07f3a4` → `5e867d0f69d52cefc79b66addb962eba87e6f31c`.
+- `src/Auth/Audit/AuthEvent.php`: `c990f6a241a1f78b12941787fa2cf2d9e0b85aba` → `0e9cb7f4123d171ce80b28caa02f0ffb669fdd70`.
+- `src/Auth/Authentication/TokenAuth/RefreshTokenRotationResult.php`: `cb51fd53580df1b4a24aa667434becbfe5b2cf1c` → `53d5babec281d72c5bbe3f4a49cf25e80a745e9e`.
+- `src/Auth/Support/SimpleMfaVerifier.php`: `f9213381ba0fc979c38e36a1c75135bd5642cce4` → `7d1ef4022a4af91c12065653f4921b76560dfbba`.
+- `src/Auth/Authentication/PasswordReset/PasswordResetResult.php`: `638df40db12645248ea4a57c15987a878e321a82` → `e7bed10aecdec4053a4aeb465989a7cb2c974d0e`.
+- `src/Auth/Authentication/TokenAuth/TokenAuthResult.php`: `0647db1fabaf242c189f1f9f806ea7ef313cde6d` → `f0103e96c0b091496435dd8444993ed0d9077495`.
+- `src/Auth/Authentication/Passwordless/PasswordlessResult.php`: `3558d4c258b70c394e052845d0b044e476aab0eb` → `008e44238c45dcd1fb49aed306bca436d6a06950`.
+- `src/Auth/Authentication/EmailVerification/EmailVerificationResult.php`: `0e18e4fc54dae00d904a31b82872e7fd381baad7` → `a559b58cab47ea09bb40159d10c3900bb964ff8e`.
+- `src/Auth/Authentication/RememberMe/RememberMeResult.php`: `a027306f256739d739e97eed7e37b1999021f5eb` → `5f5671d9c4a034b5703b847b9df4afa4159986d6`.
+- `src/Auth/OAuth/Token/OAuthTokenResponse.php`: `0fb0aecaf3ee902b19e5e16fe25b39a6993cf2c7` → `ca2a8e24ecf3745a973a4eca89c21c60255b17ee`.
+- `src/Auth/Mfa/MfaEnrollmentResult.php`: `23ac2c2ae2dc42672dbad65de7866f359d504c73` → `8bc2c25d3d1a4407ebe8a81e0b2b47d133cc26f0`.
+- `src/Auth/Adapter/Epicrypt/EpicryptPasswordHasher.php`: `cece9f404e80fa0475a64734496877024c5c7b43` → `09b835b772bc0a4c9855faa41d10f34589c70c99`.
+- `tests/Architecture/ConsoleBoundaryTest.php`: `c9996f066887b87a00751948dee0fccd0f5ab42f` → `c12f36930ff356b4f066833a08a13e385552fa0a`.
+- `src/Auth/Adapter/WebAuthn/WebAuthnConfigResolver.php`: `dd6c9179fa20de6b434aed46f178233ce2eac8bd` → `1c92877a2a38bb5c3993639ef2525afd85d335a2`.
+- `.github/ISSUE_TEMPLATE/docs_improvement.yml`: `2ea49e919f3115f41ae7f76862fcd41d90e91d83` → `e8e486d94f1341eac878645ff2eff4e493bf7633`.
+- `.github/ISSUE_TEMPLATE/feature_request.yml`: `bbee6d00463319efe56399f383ff723b297225fc` → `4fae5ab2ab80e541d2c4ffb3240c98623169325a`.
+- `tests/Architecture/FoundationOwnedSha256BoundaryTest.php`: `02ff25126de0bee904103e6f419d9267540c0c69` → `bb8a02b231284fced41ed2386ddab0286f2b62ba`.
+- `src/Auth/Adapter/Epicrypt/EpicryptPasswordResetTokenService.php`: `91bc058423b7ad8abb65e02bab1243728effe487` → `54f29c660c57c9d90878786d077f2f1896dbce48`.
+- `src/Auth/Support/SimplePasswordResetTokenService.php`: `d8ecb721091e752192f83c94f001ebae1ff25d94` → `43c411008d77c8af9b64c8da1c8d42acee996bec`.
+- `tests/Feature/RouteInspectorTest.php`: `b82a684ca02e7a45126826425249707862034a67` → `58a8d21f76d190437b22f0f0e507156249c4cad9`.
+- `src/Auth/Adapter/Epicrypt/EpicryptAccessTokenService.php`: `784894f4631979b1f40f59d92786faf6b25684fc` → `728f9c2035cd8b3dbeb7f20dadd1a47e7c36658b`.
+- `src/Auth/Authentication/TokenAuth/RefreshTokenRecord.php`: `8c2acaa1d8dbfea9fbaf5a22d245272a38288317` → `55a9ce3fd1b60b8a73bc21dbf1022acf6d05dc17`.
+- `src/Auth/Adapter/Epicrypt/EpicryptEmailVerificationTokenService.php`: `8e3fb3f65824aae92cc5886583d157aae8d038ef` → `448d2a07d2096460d65e6a7a5c3e803b40e3581b`.
+- `src/Auth/Support/SimpleEmailVerificationTokenService.php`: `1cfecbca00d54e8e2f653b4a954ff24ddf64e8e4` → `3d007658de3f895e3824031b23bdd82e761caf40`.
+- `src/Auth/Support/NativePasswordHasher.php`: `fd5980862c27be58b19fe139297277caef6c5fa7` → `935bb4cd6005cfccf81e4e8e6e37c1bb3d859d08`.
+- `src/Auth/Adapter/Epicrypt/EpicryptRefreshTokenService.php`: `306b2f03b50ccba4701da9f2b265338eacc340ac` → `8400999b286fdc1f075a7756d6ea35f037bf9af9`.
+- `tests/Fixtures/risk_host_protocols.py`: `4a151ef67cfb9168f1d802b41c50d68b6fe218c8` → `a7617afb12ce48d993a350b16688a91ea5af39e1`.
+- `src/Auth/Adapter/Epicrypt/AbstractEpicryptTimedTokenService.php`: `304e24478cfa070deaae1018503e336a5b1b93eb` → `49f797ad4c29eca1202909c1d6383e3715933f05`.
+- `tests/Feature/WorkerTopologyTrustTest.php`: `3aea910b8971a87b4a701f6fb6df1b05407c15b0` → `54185ebc619acd40db4731230ad6471217bc4658`.
+- `src/Auth/Support/AbstractSimpleTimedTokenService.php`: `8684b3bbfef9a7404ad3e49634c8d70d46007f90` → `6afa3ca75ef0adf6b1d01dc07e4a954c29901cdd`.
+- `src/Auth/Authentication/Session/AuthSession.php`: `f06de0f5efaa036b1471bbc2589372ab9d7c5d5a` → `545e4acc76b7fdb9bcc02b0e2dbf670f48c1ba6f`.
+- `tests/Feature/CoreConsumerBoundaryTest.php`: `b8da9435c9469bb74fb7fd6037084027443cddaf` → `7784c781864cde4818d5cde4683ee1f8d32f2788`.
+- `src/Auth/Authentication/RememberMe/RememberTokenRecord.php`: `258135a0d3849e5e6fa1fda13c7fee36b5bbf237` → `a055ba0e5b6a56777f4b6034209a3cbe85838a5a`.
+- `tests/Fixtures/talkingbytes_mailpit_probe.php`: `35708cd0de41e532b64ad2d075101e89d642b4eb` → `e899773ddcdb12525013591e5e3b5f7d6d17085c`.
+- `tests/Feature/FoundationSmokeTest.php`: `fac6a22c13e3dd739cf9e4041f384cfa4bac51f2` → `b4690bfca6cbe789a63e9b3c6034451b0eb04f9e`.
+- `src/Auth/OAuth/Audit/OAuthAuditRecorder.php`: `d6925485c529960ad75e9919c576da84dbe81ee5` → `956884aeb1c8611d80430621d94930f0d0ff2bcf`.
+- `src/Auth/Account/Account.php`: `c25454633ed9a040f88c9c3620d759c5fd531615` → `1fc07f79908817516811ee66567a094d8dab7bdb`.
+- `src/Auth/Support/SimpleRememberTokenService.php`: `0b954f77dbc306da97a4c4b662418c59fcfb57a4` → `723269f1171ba6d43187116ee22e89f50b82948c`.
+- `src/Auth/Driver/AuthDriverResolver.php`: `86b67d930a00ed00487c56df6ab56210d8faeebd` → `59ac31d4d59e32762fc3f8141e7953073b642904`.
+- `tests/Fixtures/risk_provider_peer.py`: `af0364183f79c0c382ea8a24d628fcd03795ba35` → `303a105b8df1e2e9b6511050b1c509206d2c3e00`.
+- `src/Auth/Support/AuthEventRecorder.php`: `6cb390e45a20fd54cedaff4153dafcd3bdcff391` → `66c823c0ef58d69b67bdcac8b9484be9da86c14e`.
+- `src/Auth/Support/SimpleAccessTokenService.php`: `3cadf6c1fbc5b556ea1fbc390bd7365d26daea75` → `82553bb597dde82c3899b45f6e849a5acc654a70`.
+- `src/Session/SessionManager.php`: `edfb70935cf8ee3b73542fec715ab3228b926e24` → `3090af98df73b0e8c582dd83d91cbb69a365927a`.
+- `docs/reference/cli.rst`: `5f0430d68989e51343634b127cf2fb7ad7b49915` → `b3e4dc7860b6f7951b41c1cf20d2b4e9adead0fe`.
