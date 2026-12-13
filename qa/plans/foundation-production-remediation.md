@@ -5277,3 +5277,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Operations/RuntimeControl.php`: reviewed output blob `c7b11af7a6ed6a9cf3d7ea4e720a4e1a38ce97c7`.
 - `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `3c2a35784343217037e29859870293bd8ae7cfa7`.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81c — make environment and operations fixture cleanup symlink safe
+
+- Incoming `1c0e34554d1e8ce69d6a25c9f86f4cae09ae7de8`; SEC-01/FLOW-02: recursive cleanup must unlink directory symlinks instead of recursively removing external directory contents. No production behavior change. Existing fixture cleanup calls retained.
+- `tests/Feature/EnvironmentLoadingTest.php`: reviewed output blob `fd4dc4c01945f4a14ef338d9ef4275841e217d4b`.
+- `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `5289f1b159f3141f96e1ce0fce06471edc6e56cd`.
+- Hosted QA pending; no detector, dependency, merge or release change.

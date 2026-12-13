@@ -291,7 +291,7 @@ function foundationRemoveDirectory(string $directory): void
         }
 
         $path = $directory . DIRECTORY_SEPARATOR . $item;
-        if (is_dir($path)) {
+        if (is_dir($path) && !is_link($path)) {
             foundationRemoveDirectory($path);
 
             continue;
