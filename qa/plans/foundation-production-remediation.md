@@ -5577,3 +5577,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/CliRuntimeIntegrationTest.php` (input blob `5a16f1b57797d10016ddf61b4d0c10eee8295086`).
 - Reviewed `tests/Feature/SchedulerRuntimeClosureTest.php` (input blob `9a1805b3ff516065e1995afceedd7d4499529832`).
 - Ledger: 1098 explicit reviews. Hosted acceptance pending.
+
+
+### FS85k — Webrick/InterMix and native WebAuthn integration
+
+- Incoming `12c9719b9c2f562902ec5599563143b32ffa10a6`; inspected both complete bodies. Webrick tests verify deferred graph ownership, request/fiber isolation, exception rendering, database rollback, middleware alias laziness and compiled route behavior without source discovery. Passkey tests use disposable P-256 keys, real native assertions and none-attested registration, fixed-width COSE coordinates, invalid RP/origin/owner, replay and account epoch/lockout controls, and malformed configuration rejection. Protocol-required SHA-256 retained; no new implementation or unverified runtime acceptance claimed.
+- Reviewed `tests/Feature/WebrickInterMixIntegrationTest.php` (input blob `93f03ccdd7d68139d32a343ff9eabd7dd75da8b0`).
+- Reviewed `tests/Feature/OtpPasskeyIntegrationTest.php` (input blob `6e8d95a36ea4ae3e91ec46b9369d00383ed08429`).
+- Ledger: 1100 explicit reviews. Hosted acceptance pending.
