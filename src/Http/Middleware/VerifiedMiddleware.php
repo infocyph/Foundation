@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Http\Middleware;
 
+use Infocyph\Foundation\Auth\Account\Account;
 use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext;
@@ -36,7 +37,7 @@ final readonly class VerifiedMiddleware
         }
 
         $account = $this->accounts->findById($accountId);
-        if ($account === null || $account->id() !== $accountId || $account->status() === AccountStatus::PENDING_VERIFICATION) {
+        if ($account === null || $account->id() !== $accountId || $account->status() !== AccountStatus::ACTIVE || !Account::hasVerifiedEmail($account)) {
             return $this->responses->forbidden($request, 'A verified account is required.');
         }
 

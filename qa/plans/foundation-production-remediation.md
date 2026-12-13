@@ -5,7 +5,7 @@ Updated 2026-12-13. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f
 
 ## Current execution queue — B17F maintainer feedback (2026-12-13)
 
-**Status: AUTH implementation started; AUTH-01a committed pending hosted QA.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
+**Status: AUTH implementation started; AUTH-01a/01b implemented; hosted QA pending.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
 
 ### Accepted baseline and scope decisions
 
@@ -107,6 +107,20 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4SecurityBoundariesTest.php`: `872675af846c50a6f9e25c46efce66ed5091bf4a` → `e5d6d1a0bdb4d1530a938c1257bc2f2652b0efd5`
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `403c43a2fffc65d6eb9d53743e8b1492657208c3` → `3bea849d81b64ca5c24f489e6b34ce37193b0da5`
 - Next: complete typed identity and verification model, account status transitions and account administration; integrate proof-bound verification and OIDC claims consistently. No additional optional protocols or release actions authorized.
+
+### AUTH-01b — Destination-bound verification evidence
+
+- Incoming `13865c67fca360d3d3e47550667e386f7c52c689`. AUTH-01a run [49081105341](https://github.com/infocyph/Foundation/actions/runs/49081105341) passed three analysis and four QA lanes; two QA lanes cancelled by newer head, no full acceptance claim.
+- Reserve verified_at, verified_email and email_verified against ordinary account creation/profile updates and existing-record save; preserve authoritative stored evidence on same-destination mutations, clear it on destination change. Store verification binds canonical email plus positive verified_at; imported unbound timestamps/booleans do not satisfy verification. Raw initial store imports remain trusted; final typed relational storage and import validation are pending AUTH-10/11. AccountManager::markVerified remains trusted admin operation, not request proof. VerifiedMiddleware requires active account and bound email evidence; OIDC projection uses the same canonical email and evidence, omits unverified boolean claim. Existing per-account epoch/replay contracts retained. No new migration or unrelated optional features.
+- Added memory and native SQLite regressions for forged metadata, same-destination preservation, changed destination invalidation and consistent OIDC claims. Hosted acceptance pending; middleware end-to-end and full typed identity contracts remain open. Changed paths:
+  - `src/Auth/Account/Account.php`: `984bfbf51ced42dbf55a7767f8b1f4fe18d80bc8` → `e7a25bd933a037a7b85b7e093b7f3d5dddd4f688`
+  - `src/Auth/Support/InMemoryAccountStore.php`: `795348996523f0dcad06a17d3d40b7cb7cbe4849` → `c5c7760060947668fe0779329234211fc865b82b`
+  - `src/Auth/Adapter/DBLayer/DBLayerAccountStore.php`: `401c0419898dc1ef7bc68bc0a8bf1fe5a9102bc9` → `75eb4a425609bc58018dde9d170b7c4ba9ed841d`
+  - `src/Auth/Account/AccountManager.php`: `f90385f8dfbaa0d730c630ec4d8b7bdf1f1d1d13` → `e34e2133dcb591b989ad68595b044c8678b22243`
+  - `src/Http/Middleware/VerifiedMiddleware.php`: `f6b78a8c123e5be1510126e9c515dee7c39b8bb0` → `869d290aabcced2f8e61672b58e09b773891cdc1`
+  - `src/Auth/Adapter/Epicrypt/Oidc/FoundationOpenIdClaimsProvider.php`: `8d18a8e61aa0e58e3f36337dc99aa482b9821125` → `022d52b6db480baff287af748c2042d5bb028516`
+  - `tests/Feature/Foundation4SecurityBoundariesTest.php`: `e5d6d1a0bdb4d1530a938c1257bc2f2652b0efd5` → `c904d18e1abe9e2e8cad1e3ecfc91519e08fec31`
+  - `tests/Feature/EmailVerificationDestinationRaceTest.php`: `766c795bf0611e114a644efbf3882956468ca5eb` → `dc98c548710af9dd5840b00700199c459ca47eb3`
 
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 

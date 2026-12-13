@@ -25,6 +25,7 @@ final readonly class AccountManager
      */
     public function create(string $identifier, #[\SensitiveParameter] ?string $passwordHash = null, array $metadata = [], AccountStatus $status = AccountStatus::ACTIVE): AccountResult
     {
+        $metadata = Account::withoutEmailVerification($metadata);
         $account = new Account($this->ids->accountId(), $identifier, $status, $passwordHash, $metadata);
         if (!$this->store->createIfAbsent($account)) {
             return new AccountResult(AccountActionStatus::ALREADY_EXISTS, code: 'account_already_exists', context: $metadata);

@@ -161,6 +161,11 @@ it('conditionally marks a real DBLayer account verified only for its current ema
             ->and($store->findById('owner')?->status())->toBe(AccountStatus::ACTIVE)
             ->and($store->findById('owner')?->metadata()['verified_at'] ?? null)->toBe($verifiedAt)
             ->and($store->findById('owner')?->metadata()['theme'] ?? null)->toBe('dark');
+        $store->updateMetadata('owner', ['email' => 'current@example.test', 'verified_at' => $verifiedAt + 1, 'verified_email' => 'wrong@example.test']);
+        expect($store->findById('owner')?->metadata()['verified_at'] ?? null)->toBe($verifiedAt)
+            ->and($store->findById('owner')?->metadata()['verified_email'] ?? null)->toBe('current@example.test');
+        $store->updateMetadata('owner', ['email' => 'changed@example.test', 'verified_at' => $verifiedAt, 'verified_email' => 'changed@example.test']);
+        expect($store->findById('owner')?->metadata())->toBe(['email' => 'changed@example.test']);
     } finally {
         $connection->disconnect();
         foreach ([$database, $database . '-wal', $database . '-shm'] as $file) {

@@ -174,9 +174,9 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             $updates = $record;
             unset($updates['id']);
             $updates['security_epoch'] = $epoch;
-            if ($destinationChanged) {
-                $updates['metadata'] = DBLayerJson::encode(Account::withoutEmailVerification($account->metadata()));
-            }
+            $updates['metadata'] = DBLayerJson::encode($destinationChanged
+                ? Account::withoutEmailVerification($account->metadata())
+                : Account::preserveEmailVerification($actual->metadata(), $account->metadata()));
             $query->update($updates);
         }, 3);
     }
@@ -313,8 +313,11 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
 
             $destinationChanged = $this->changesRecoveryDestination($row, $values);
-            if ($destinationChanged) {
-                $values['metadata'] = DBLayerJson::encode(Account::withoutEmailVerification(DBLayerJson::decode($values['metadata'] ?? null)));
+            if (array_key_exists('metadata', $values)) {
+                $metadata = DBLayerJson::decode($values['metadata']);
+                $values['metadata'] = DBLayerJson::encode($destinationChanged
+                    ? Account::withoutEmailVerification($metadata)
+                    : Account::preserveEmailVerification(DBLayerJson::decode($row['metadata'] ?? null), $metadata));
             }
             if (($invalidate && (array_key_exists('password_hash', $values) || ($values['status'] ?? null) !== ($row['status'] ?? null))) || $destinationChanged) {
                 $values['security_epoch'] = Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null));
@@ -336,21 +339,19 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             $account = $this->mapAccount($row);
             $metadata = $account->metadata();
-            if ($email !== null && !$this->matchesEmail($account, $email)) {
+            if ($email !== null && ($verifiedAt < 1 || !$this->matchesEmail($account, $email))) {
                 return false;
             }
 
-            $verified = $account->withStatus(AccountStatus::PENDING_VERIFICATION === $account->status() ? AccountStatus::ACTIVE : $account->status());
+            $verified = $account->withEmailVerification($verifiedAt);
             $status = $verified->status();
-            if ($status === $account->status() && ($metadata['verified_at'] ?? null) === $verifiedAt) {
+            if ($status === $account->status() && $metadata === $verified->metadata()) {
                 return true;
             }
 
-            $metadata['verified_at'] = $verifiedAt;
-
             return $query->update([
                 'status' => $status->value,
-                'metadata' => DBLayerJson::encode($metadata),
+                'metadata' => DBLayerJson::encode($verified->metadata()),
                 'security_epoch' => $verified->securityEpoch(),
             ]) === 1;
         }, 3) === true;

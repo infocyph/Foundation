@@ -99,14 +99,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
     public function markVerified(string $accountId, int $verifiedAt): void
     {
         $account = $this->requireConcreteAccount($accountId);
-        $metadata = $account->metadata();
-        $metadata['verified_at'] = $verifiedAt;
-
-        $updated = $account
-            ->withMetadata($metadata)
-            ->withStatus($account->status() === AccountStatus::PENDING_VERIFICATION ? AccountStatus::ACTIVE : $account->status());
-
-        $this->accounts[$accountId] = $updated;
+        $this->accounts[$accountId] = $account->withEmailVerification($verifiedAt);
     }
 
     /** @throws \OverflowException */
@@ -119,15 +112,11 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
         }
 
         $storedEmail = Account::emailDestination($account->identifier(), $account->metadata());
-        if ($storedEmail === null || strcasecmp($storedEmail, $email) !== 0) {
+        if ($verifiedAt < 1 || $storedEmail === null || strcasecmp($storedEmail, $email) !== 0) {
             return false;
         }
 
-        $metadata = $account->metadata();
-        $metadata['verified_at'] = $verifiedAt;
-        $this->accounts[$accountId] = $account
-            ->withMetadata($metadata)
-            ->withStatus($account->status() === AccountStatus::PENDING_VERIFICATION ? AccountStatus::ACTIVE : $account->status());
+        $this->accounts[$accountId] = $account->withEmailVerification($verifiedAt);
 
         return true;
     }
@@ -157,12 +146,16 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             $epoch = Account::nextSecurityEpoch($epoch);
         }
 
+        if ($actual !== null) {
+            $metadata = $destinationChanged ? Account::withoutEmailVerification($metadata) : Account::preserveEmailVerification($actual->metadata(), $metadata);
+        }
+
         $updated = new Account(
             $account->id(),
             $account->identifier(),
             $account->status(),
             $account->passwordHash(),
-            $destinationChanged ? Account::withoutEmailVerification($metadata) : $metadata,
+            $metadata,
             $epoch,
         );
         if ($actual !== null && $actual->identifier() !== $identifier) {

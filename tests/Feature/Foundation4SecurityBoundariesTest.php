@@ -1015,3 +1015,22 @@ it('does not transfer old email verification evidence to a changed or restored d
     expect($accounts->findById('identity-owner')?->metadata())->toBe(['email' => 'old@example.test'])
         ->and($accounts->findById('identity-owner')?->securityEpoch())->toBe(3);
 });
+
+it('protects verification evidence from profile updates and stale snapshots', function (): void {
+    $accounts = new InMemoryAccountStore();
+    $accounts->save(new Account('identity', 'owner@example.test'));
+    $claims = new \Infocyph\Foundation\Auth\Adapter\Epicrypt\Oidc\FoundationOpenIdClaimsProvider($accounts);
+    $metadata = ['email' => 'other@example.test', 'verified_email' => 'owner@example.test', 'verified_at' => 100, 'email_verified' => true];
+    $accounts->updateMetadata('identity', $metadata);
+    expect($claims->claims('identity', 'client', ['email']))->toBe(['email' => 'owner@example.test']);
+
+    expect($accounts->markVerifiedForEmail('identity', 'owner@example.test', 100))->toBeTrue()
+        ->and($claims->claims('identity', 'client', ['email']))->toBe(['email' => 'owner@example.test', 'email_verified' => true]);
+
+    $accounts->updateMetadata('identity', ['name' => 'Profile']);
+    $accounts->save(new Account('identity', 'owner@example.test', metadata: ['name' => 'Updated profile']));
+    expect($claims->claims('identity', 'client', ['email']))->toBe(['email' => 'owner@example.test', 'email_verified' => true]);
+
+    $accounts->save(new Account('identity', 'changed@example.test', metadata: $metadata));
+    expect($claims->claims('identity', 'client', ['email']))->toBe(['email' => 'changed@example.test']);
+});
