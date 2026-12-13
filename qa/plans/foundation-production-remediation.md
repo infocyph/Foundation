@@ -5270,3 +5270,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Config/ConfigValidator.php`: reviewed output blob `a2f0d7e96d746a62d696e58e629796d7647e2293`.
 - `src/Auth/OAuth/Audit/OAuthAuditRecorder.php`: reviewed output blob `974fbdae75b9dd42aeef84cff6268105fd00c15f`.
 - Hosted QA pending. One historical path converted; one previously explicit path updated. No merge or release.
+
+### FS81b — reject corrupt runtime-control state instead of resetting signals
+
+- Incoming `f2cbf5de8a4c94319850643db56b792f6ccc0e9a`; SEC-01/TYPE-01/OPS-05: distinguish absent state from empty/unreadable or invalid scalar/list state, reject symlink and non-file state paths; retain valid empty-map JSON and previous valid signals. Regression checks read and mutation failure without overwriting existing corrupt bytes. File-size policy and cache descriptor validation remain separate.
+- `src/Operations/RuntimeControl.php`: reviewed output blob `c7b11af7a6ed6a9cf3d7ea4e720a4e1a38ce97c7`.
+- `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `3c2a35784343217037e29859870293bd8ae7cfa7`.
+- Hosted QA pending; no detector, dependency, merge or release change.

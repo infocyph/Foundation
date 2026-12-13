@@ -402,3 +402,25 @@ it('retains bounded newest history records across rotations and filters', functi
         foundationOperationsRemove($basePath);
     }
 });
+
+it('preserves corrupt runtime-control state instead of replacing it with a new signal', function (string $contents): void {
+    $basePath = sys_get_temp_dir() . '/foundation-runtime-corrupt-' . bin2hex(random_bytes(6));
+    mkdir($basePath, 0775, true);
+    $path = $basePath . '/control.json';
+
+    try {
+        $app = Foundation::cli([
+            'base_path' => $basePath,
+            '_config_cache' => false,
+            'operations' => ['runtime_control' => ['driver' => 'file', 'path' => $path]],
+        ])->boot();
+        $control = new RuntimeControl($app);
+        expect($control->token('runtime'))->toBe('');
+        file_put_contents($path, $contents);
+        expect(fn() => $control->token('runtime'))->toThrow(RuntimeException::class, 'Runtime-control state is corrupt')
+            ->and(fn() => $control->signal('runtime'))->toThrow(RuntimeException::class, 'Runtime-control state is corrupt')
+            ->and(file_get_contents($path))->toBe($contents);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+})->with(['', 'null', '42', '[1]']);

@@ -282,18 +282,26 @@ final readonly class RuntimeControl
         }
 
         $path = $this->path();
+        clearstatcache(true, $path);
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw new \RuntimeException('Invalid runtime-control state file.');
+        }
         if (!is_file($path)) {
             return [];
         }
         $contents = file_get_contents($path);
         if (!is_string($contents) || $contents === '') {
-            return [];
+            throw new \RuntimeException('Runtime-control state is corrupt or unreadable.');
         }
 
         try {
             $decoded = json_decode($contents, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
             throw new \RuntimeException('Runtime-control state is corrupt.', 0, $exception);
+        }
+
+        if (!is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
+            throw new \RuntimeException('Runtime-control state is corrupt.');
         }
 
         return ValueNormalizer::associativeArray($decoded);
