@@ -170,6 +170,26 @@ final readonly class ArtifactGenerator
     }
 
     /**
+     * @throws \RuntimeException
+     */
+    private function prepareDirectory(string $path): void
+    {
+        $basePath = $this->application->basePath();
+        if (!PathManager::containsLocalFile($basePath, $path)) {
+            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
+        }
+        $base = realpath($basePath);
+        $directory = dirname($path);
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new \RuntimeException(sprintf('Unable to create artifact directory "%s".', $directory));
+        }
+        $resolved = realpath($directory);
+        if ($base === false || $resolved === false || ($resolved !== $base && !str_starts_with($resolved, $base . DIRECTORY_SEPARATOR))) {
+            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
+        }
+    }
+
+    /**
      * @param list<string> $parents
      * @throws \RuntimeException
      */
@@ -237,24 +257,6 @@ final readonly class ArtifactGenerator
         }
 
         return $name . 's';
-    }
-
-    /** @throws \RuntimeException */
-    private function prepareDirectory(string $path): void
-    {
-        $basePath = $this->application->basePath();
-        if (!PathManager::containsLocalFile($basePath, $path)) {
-            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
-        }
-        $base = realpath($basePath);
-        $directory = dirname($path);
-        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
-            throw new \RuntimeException(sprintf('Unable to create artifact directory "%s".', $directory));
-        }
-        $resolved = realpath($directory);
-        if ($base === false || $resolved === false || ($resolved !== $base && !str_starts_with($resolved, $base . DIRECTORY_SEPARATOR))) {
-            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
-        }
     }
 
     /**

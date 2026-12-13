@@ -5614,3 +5614,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Incoming `7eb7d7c29d48ace5f7cafe47a03724bf7ac45c28`; inspected all 1153 lines in two contiguous slices. Retains four-runtime immutable artifacts, private staging, native matcher caches and lazy shard validation, external manifest trust, poisoned source discovery, native Runwire lifecycle, rollback with retained auth data, worker pre-fork validation and process-environment trust boundaries. Fixture token environment restoration is a follow-up candidate; no production defect newly established by this inspection. No gate changes.
 - Reviewed `tests/Feature/FoundationReleaseEndToEndTest.php` (input blob `d99ab51881bb8d1b436b0c64f088b354a17ff863`).
 - Ledger: 1105 explicit reviews. Hosted acceptance pending.
+
+
+### FS85p / B17 — Correct mandatory generator formatting
+
+- Exact incoming `89fa80574058830a3971cbee58b6ee2fc46093ba`; [run 49075834961](https://github.com/infocyph/Foundation/actions/runs/49075834961) passed all three analysis lanes, while five observed QA failures reported the same Pint issue in ArtifactGenerator (ordered_class_elements, braces_position); sampled QA logs passed Pest and all other QA tools. Move the private directory helper into alphabetical method order and normalize its throws docblock. Preserve the containment checks, exception order, regression assertions and publication behavior. No detector or workflow change.
+- Reviewed `src/Generator/ArtifactGenerator.php` (input blob `557098cfff270b21d87a2d9aa4a135e57ba3810d`, output blob `e25714b3d25b3f066fd81318b6beeed3028d62b5`). Hosted exact-head verification pending.
