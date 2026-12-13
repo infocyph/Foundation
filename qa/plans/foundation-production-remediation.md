@@ -4659,3 +4659,60 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Unit/Container/ProductionRuntimeIdentityTest.php` (input blob `374929ef5d00ba71f83ee2a2f46fbc200fd8f3ac`).
 - Reviewed `tests/Unit/FoundationDefaultsRuntimeConfigTest.php` (input blob `33661f9d15ddc35f631e6409f91585da78c5a569`).
 - Reviewed `src/Auth/Mfa/MfaChallengeResult.php` (input blob `2a907278b7a5762077f31a2796939bfe0d25e319`).
+
+### FS71 — Native execution, credential results and lifecycle evidence (50 full-file reviews)
+
+- Incoming `dc6c925923434cdc350ca9904ef9f3d9e57361a1`; [run 49064947009](https://github.com/infocyph/Foundation/actions/runs/49064947009) three analysis lanes failed. Sampled PHP 8.5 job 150925115114: one Psalm InvalidOperand at UID benchmark line 86. FLOW-02/TYPE-01: keep the sum as its inferred float and explicitly cast only the integer count to float, preserving strict binary arithmetic. No detector change. Previous three diagnostics absent in this sampled output.
+- Reviewed 50 full contents at pinned input blobs; retain distinct command I/O, scope and native messaging interfaces, CAS and epoch-bound credential contracts, exact generation identity, guarded cleanup and native Runwire cancellation. Preserve provider graph isolation, JSON response contract, dependency guard and test-only codec aliases. Candidate follow-ups: notification channel key validation before dispatch, release build lock path type/ownership checks, and fixture handshake publication error checks require caller/negative-test trace; no unsupported closure claims.
+- SEC-01: mark raw PasswordlessResult token and MfaEnrollmentResult recovery codes (including static factory argument) sensitive; no property, result, serialization or authorization changes. Exact-head hosted verification pending. Ledger 690 explicit, 36 unreferenced, 389 legacy (308 path + 81 name); 50 historical conversions, no double credit, provisional 1,060/1,115 unchanged. No merge/tag/release or gate change.
+
+- Reviewed `tests/Fixtures/passwordless_worker.php` (input blob `8b173f6197e62af366638f38867af5e2b161f5bc`).
+- Reviewed `src/Command/CommandContext.php` (input blob `d2c9a6e514591529843fc952df7bcf08eba430a6`).
+- Reviewed `src/Auth/Authentication/Passwordless/PasswordlessResult.php` (input blob `3558d4c258b70c394e052845d0b044e476aab0eb`).
+- Reviewed `src/Http/Resource/ResourceCollection.php` (input blob `bf2177f9d51b28498896da57a421e66805e5e198`).
+- Reviewed `tests/Unit/OmnibusCodecConfigurationTest.php` (input blob `7dea488e45b9559dfbc1f6e08a78c50489129af1`).
+- Reviewed `tests/Fixtures/ExplicitCapabilityProbe.php` (input blob `dc35bd13794d7099d56084dcd60968961bccfb9b`).
+- Reviewed `tests/Unit/Security/RiskAuthorityTest.php` (input blob `18636d4d62f7887d29c8c1c5cb827c1765209d00`).
+- Reviewed `src/Command/CommandStatus.php` (input blob `ff04589189c219670d1bd08f3474c009e07a8f26`).
+- Reviewed `src/Auth/Contract/Storage/PasswordResetStoreInterface.php` (input blob `bdbd6b64479f2e270c61769f2afe221fff794510`).
+- Reviewed `tests/Fixtures/RunwireEmptyBody.php` (input blob `6e3ef8c29de8d7904a5a77f130191b7a39b0044e`).
+- Reviewed `src/Auth/Mfa/MfaFactorCompareAndSwapStoreInterface.php` (input blob `a22099fb46229c8f99b715a8215cb304e5f0872d`).
+- Reviewed `tests/Fixtures/ManagedPoolProbeHandler.php` (input blob `bad4f4eb6faf5c2e08fd611f37757a9cffbc7b59`).
+- Reviewed `src/Auth/Authentication/PasswordReset/PasswordResetRequest.php` (input blob `12b0ab0f384371c3c3754b3d3fa044816056ded9`).
+- Reviewed `src/Config/LocalPreset.php` (input blob `71d93632f250649b5edec9b759ede80141c77306`).
+- Reviewed `tests/Unit/OmnibusWorkerNumericBoundaryTest.php` (input blob `f59221e1ac9d4e96076e22a53edfdb5423f06d24`).
+- Reviewed `src/Notifications/NotificationDispatcher.php` (input blob `a5df89c91c20eb3ac5c8c57f86044c5691b47bc9`).
+- Reviewed `tests/Fixtures/EnvironmentSecretStageObserver.php` (input blob `0fccf7d95a60888b07d6750e8d7d9f5fdb22bb55`).
+- Reviewed `benchmarks/Support/OmnibusBenchmarkCodec.php` (input blob `05745f667b6cb66cc5297838b9916c6a4b1b9b50`).
+- Reviewed `src/Command/System/ArtifactSystemCommand.php` (input blob `8ea3c4bb15cb6fd1167e9c8e98a34046671755c7`).
+- Reviewed `benchmarks/run-representative.php` (input blob `722dee7e6653c7045bfce64aa7fb199630175120`).
+- Reviewed `tests/Fixtures/ManagedPoolProbeCodec.php` (input blob `afd70d96b1b75c55bb03edb97085e15f21158fe5`).
+- Reviewed `tests/Unit/Auth/SimpleMfaVerifierTest.php` (input blob `56f8119d44317aeff9a160ad4676870f86295106`).
+- Reviewed `src/Auth/Passkey/PasskeyCredentialCompareAndSwapStoreInterface.php` (input blob `309b3f40a0e06c009162e44fde14aae4e7706730`).
+- Reviewed `src/Command/CommandIO.php` (input blob `98f98a1485691ff5baea6eb3c0c96e59c3154802`).
+- Reviewed `src/Config/RuntimeConfigValidator.php` (input blob `c72a9b81ca3447c395f26704c9f6537cd6abfe88`).
+- Reviewed `src/Auth/Mfa/MfaEnrollmentResult.php` (input blob `23ac2c2ae2dc42672dbad65de7866f359d504c73`).
+- Reviewed `tests/Fixtures/FoundationReleaseCarryoverMessageCodec.php` (input blob `7b39d77e8f54749c5f8490fc30ed5691e99c9fd1`).
+- Reviewed `src/Runtime/LoadedReleaseGeneration.php` (input blob `b5abedace0395757ca9db90afa2ca575bd4005a8`).
+- Reviewed `tests/Fixtures/HostLoadProbe.php` (input blob `fb91248d7c4a30a26da21d5063f70e8415a26bc5`).
+- Reviewed `tests/Unit/Command/TerminalIOTest.php` (input blob `6846fb6d8f390ff9c590f4420925af1c4617620b`).
+- Reviewed `src/Http/Response/ExceptionRenderer.php` (input blob `e6831b28baf4d87e74a20a47db869deab2aa3650`).
+- Reviewed `src/Messaging/InterMixExecutionScope.php` (input blob `6b5acbd8f5af1d9cc12b3ec0352a219129c37c05`).
+- Reviewed `resources/config/responses.php` (input blob `d1fe0e6729786305cb874f89b1150ad898616fe7`).
+- Reviewed `src/Messaging/ResolvingHandlerMiddleware.php` (input blob `518b1d4ded1bc6c9655235e2b148cc4418edd0ec`).
+- Reviewed `src/Runtime/NativeRunwireOperation.php` (input blob `070f32cd4cb281a0f6cfd4304d1d8a9526516b1e`).
+- Reviewed `tests/Fixtures/RuntimeStateContainer.php` (input blob `e788361719fa2a4d9b45758cd8fdced09c1c10dc`).
+- Reviewed `src/Diagnostics/CoreCapabilityDiagnostics.php` (input blob `561247fa6a36775b86a9013171a46d9fcbabda28`).
+- Reviewed `src/Auth/Contract/Storage/SessionStoreInterface.php` (input blob `005009534afb12a6e05a28c4589f6e2a13862e09`).
+- Reviewed `src/Config/ConfigValidationResult.php` (input blob `75da974c34ceec883ccc2b9eec506fb784a5dcba`).
+- Reviewed `tests/Feature/WebPrebuildProviderCompositionTest.php` (input blob `7ffb7cf5ad7308cc7fa511e93d5b3b9612daaa68`).
+- Reviewed `tests/Unit/ForkConfigurationBoundaryTest.php` (input blob `c3deff1a58e3f3ab6254f3d74a1ad349afbda22d`).
+- Reviewed `deptrac.yaml` (input blob `f0d757e603fbd14afb92cc0d63c7422ec8a80761`).
+- Reviewed `tests/Unit/Runtime/CleanupGuardTest.php` (input blob `732fb8fd53050d9a343dd1a26aec96b351b26dcf`).
+- Reviewed `tests/Feature/PersistentDatabaseLifecycleTest.php` (input blob `a9082fc5a34d89bdf74a2e760296c70b27b79613`).
+- Reviewed `docs/internals/native-boundaries.rst` (input blob `7e20f1e2330601b959477df873251d4c92d8e509`).
+- Reviewed `src/Http/JsonDispatch/Issue.php` (input blob `ce5cb4ec540c9af00243e3376f243cc541a50329`).
+- Reviewed `tests/Fixtures/module_activation_race_worker.php` (input blob `f01aa40f0bc6d647a9db46fe78d8094b8c37c00e`).
+- Reviewed `src/Routing/WebProductionGraph.php` (input blob `5e99ad84f8f6fbd837f90147de6ec759b23e7ef6`).
+- Reviewed `tests/Unit/GrpcHandlerMapTest.php` (input blob `6ff30d3c8c25dcaf6c841fefc0f39b761ac69f08`).
+- Reviewed `src/Release/FoundationReleaseBuildLock.php` (input blob `fe0aea0c54246dcc982aff0773d169a7bdc87276`).
