@@ -281,7 +281,9 @@ PHP);
             $release['release_runtime_manifest_sha256'],
             foundationCapabilities: [],
         );
-        expect($runtime->kernel->handle(\Infocyph\Webrick\Request\Request::fake())->getStatusCode())->toBe(404);
+        $response = $runtime->kernel->handle(\Infocyph\Webrick\Request\Request::fake(uri: 'https://release.test/captured'));
+        expect($response->getStatusCode())->toBe(200)
+            ->and((string) $response->getBody())->toBe('captured');
         expect(FoundationManifestChangingStream::$opens)->toBe(1)
             ->and(is_file($marker))->toBeFalse();
     } finally {

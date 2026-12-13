@@ -4478,3 +4478,63 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS67a — Restore strict analyzer compatibility
 
 - Incoming `2fd69bf1e40b7b188aecc6e47586f12a83601182`: mandatory [49014353366](https://github.com/infocyph/Foundation/actions/runs/49014353366) completed with 22 success, 3 analysis failures and 5 deferred. PHP 8.5 and 8.6 logs report Psalm InvalidOperand at UID benchmark line 86 (mean latency arithmetic); PHPStan did not report a corresponding finding. Explicitly normalize sum and sample count to float before division, preserving the mean and existing sample-unit label. No suppression, threshold or dependency change. No additional review credit; exact-head QA pending.
+
+### FS68 — Historical name-reference reconciliation and release trust tests (52 full-file reviews)
+
+- Incoming head `d1c1cde2e28172a4884ac34ec8f2644813f445eb`; FS67a hosted workflow status at inspection: [{"id":49063834220,"status":"completed","conclusion":"skipped"},{"id":49063834495,"status":"in_progress","conclusion":null}]. No claim of exact-head acceptance if incomplete. Full-body inspection of 50 smallest legacy name-reference paths and two previously unreferenced release integration test files, against current exact blob identities. Historical credits are converted, not added again.
+- AUTH/SEC: inspected principal, role/permission and delegation contracts, exact-grant selection and expiry/revocation, authorization middleware, browser session state/cleanup/store, worker/scheduler contract and WebAuthn/lockout schema. Add SensitiveParameter to RememberToken's raw credential argument. This does not promise complete serialization or property redaction. Preserve existing native interfaces and public DTO contracts. Follow-up candidates: VerifiedMiddleware only rejects pending-verification status; trace resolver guarantees and intended status semantics before changing; policy middleware missing named resource currently becomes null; verify intended route binding and policy behavior; request resolver fallback on empty/invalid order and principal attribute assurance need explicit fail-closed policy tests. No speculative behavior changes.
+- TEST/SEC: strengthen Webrick captured-manifest regression to exercise the actual registered /captured route and require the intended body, not merely a 404. Keep one-open and replacement-side-effect checks. Optimization fixture recursive cleanup must not recurse through symlinked directories. Existing externally authorized root, idempotent clear, optional feature coldness and four-runtime artifact tests reviewed. Manifest trust tests use authenticated bytes and synthetic replacement callbacks; retain the original negative controls. Setup writes before try and shared static test wrapper cleanup remain candidates.
+- Ledger: 539 explicit (487 + 52), 39 unreferenced, 537 legacy references (456 path + 81 name). Conservative provisional 1,057/1,115 = 539 + 518 historical, 58 remaining including 19 conservative historical reconciliation items. Do not interpret legacy references as full semantic evidence. Remaining 39 unreferenced files include large test/workflow/technical-document bodies and the mutable tracker itself. Exact-head hosted verification pending; no skipped tests, dependency changes, merge or release.
+
+- Reviewed `docs/.gitignore` (input blob `69fa449dd96e2405945b2e4cff2fd0ab8b102097`).
+- Reviewed `src/Worker/WorkerRestartRequested.php` (input blob `2812f66b79ef82092dfa1f19040a1b5ac2ba64d0`).
+- Reviewed `src/Auth/Principal/CurrentPrincipalState.php` (input blob `afa251175fe21fff2417d3990bf015acbad6e282`).
+- Reviewed `src/Auth/Authorization/Policy/PolicyResolverInterface.php` (input blob `36352ad0ce34c7ff0f14fe462ba5563a5eef0d9e`).
+- Reviewed `src/Auth/Authorization/Grant/DelegationStatus.php` (input blob `fd32672f3562a4b12ba2563fa4961ce5176f0984`).
+- Reviewed `src/Auth/Exception/ConfigurationException.php` (input blob `f45b44359dc7dce6df5948b0e5998acdd5ef05da`).
+- Reviewed `src/Session/SessionCommit.php` (input blob `4d96903e8e2c27c04d946a13a2d54b4ebd4668f8`).
+- Reviewed `src/Auth/Authorization/Role/RoleStoreInterface.php` (input blob `11d277d5cc85c589a3a902fa7eebee8c4d7940e9`).
+- Reviewed `src/Auth/Principal/CurrentPrincipalProviderInterface.php` (input blob `cdf2aa4c3b146502bfe5e723d1e7907b346942c7`).
+- Reviewed `src/Auth/Principal/PrincipalType.php` (input blob `34d4d90dec4410f30dbdbefb50539ca9ba7e6430`).
+- Reviewed `src/Auth/Authorization/Role/Role.php` (input blob `e34799a6087733dc6dd0229bc285807d246e7f66`).
+- Reviewed `src/Http/Resolver/PrincipalResolverInterface.php` (input blob `42b34a792038eaf48f88bb9e1d4142b1488a9e51`).
+- Reviewed `src/Auth/Authorization/Role/RoleAssignmentStoreInterface.php` (input blob `1991b7e94fb1ad8c60c90a444486f0448d22ec5e`).
+- Reviewed `src/Auth/Principal/PrincipalInterface.php` (input blob `5ae0852044d8bfe01971ff0b603a75ded031547d`).
+- Reviewed `src/Auth/Authorization/Permission/Permission.php` (input blob `d2577c3813c315f985f6c0c26a6806b04826be1b`).
+- Reviewed `src/Auth/Authentication/RememberMe/RememberToken.php` (input blob `7cb26254a66ea5276f072f19fc891068ebceaf42`).
+- Reviewed `src/Session/SessionStoreInterface.php` (input blob `120fb7de83a19854f483704c0ea66a5c225ed587`).
+- Reviewed `resources/stubs/create/middleware.stub` (input blob `8b236c2918b03e30b36434100e1578ee6badd443`).
+- Reviewed `src/Scheduling/ScheduleRun.php` (input blob `91423c0b7f11636113107a6f2a35cd19690f9636`).
+- Reviewed `src/Auth/Authorization/Permission/PermissionStoreInterface.php` (input blob `eff7aa9bc8fafc70dede59b212d0bd983ddf0430`).
+- Reviewed `src/Auth/Authorization/Grant/GrantStoreInterface.php` (input blob `9319104de8ea242115f4360a904a8ac13dc889f6`).
+- Reviewed `src/Worker/WorkerProvider.php` (input blob `cae1b5f9da1d29d2ec15f7677552fc5fe2492247`).
+- Reviewed `src/Auth/Authorization/Policy/PolicyInterface.php` (input blob `9d8785475c383040f1e096e3c0a9e02d37f6bf2a`).
+- Reviewed `src/Auth/Authorization/Permission/PermissionAssignmentStoreInterface.php` (input blob `27e3fa50d543f5025c6ea389e9168a665ec40b1e`).
+- Reviewed `src/Http/Middleware/RecentAuthMiddleware.php` (input blob `3dffb75731545d57f5dd6ed4fbc85ca3544cf765`).
+- Reviewed `src/Http/Middleware/MfaRequiredMiddleware.php` (input blob `295c31f73fefa48fb5b1e79e76503506cc4c975c`).
+- Reviewed `src/Auth/Authorization/Gate/AuthorizerInterface.php` (input blob `c33f50b3c564fb120682a0827515220426cd428c`).
+- Reviewed `src/Scheduling/Schedule.php` (input blob `111bb7d31737aa16f7ff352a7765c0543d5d7de3`).
+- Reviewed `src/Auth/Authorization/Grant/AccessGrant.php` (input blob `cbb22c1a880ce252bcf18875018bbccaf74b00c0`).
+- Reviewed `src/Auth/Principal/Principal.php` (input blob `72c89f86fa02742d94c520f4aa095fb3749c29ed`).
+- Reviewed `src/Auth/OAuth/Authorization/OAuthAuthorization.php` (input blob `f5ebc7d6ec6c696e9ec3a577c1b47f3491896f07`).
+- Reviewed `src/Auth/Authorization/Grant/DelegationResult.php` (input blob `865e49b2563cd528721314e9a81c7e46ab5b224d`).
+- Reviewed `src/Auth/Authentication/Login/LoginResult.php` (input blob `ff50fb0d40344a59f590ad99523ac75717ca0224`).
+- Reviewed `src/Auth/Authorization/Decision/AuthorizationDecision.php` (input blob `887f53abcbd34c9459298759c956e33e35cbeb16`).
+- Reviewed `src/Http/Middleware/GuestMiddleware.php` (input blob `3ef12cf6239ba1e326916175e36f46e8a96de76a`).
+- Reviewed `src/Session/SessionExecutionState.php` (input blob `0c0f38ef3de0d2a9720d5181e40da65cef81f663`).
+- Reviewed `src/Http/Middleware/AuthMiddleware.php` (input blob `79f47faeb54135f1e7b1d5f1402e689ed44f605b`).
+- Reviewed `src/Auth/Authorization/Role/RoleManager.php` (input blob `8f38289bae055482bf32c5079173ee66451ef0b6`).
+- Reviewed `src/Scheduling/SchedulerRuntime.php` (input blob `1254b49b34e9c528c8a7621a1927b58b3fb49c13`).
+- Reviewed `src/Session/Store/ArraySessionStore.php` (input blob `484c0dc57fd55084140f5a7c95be35ac9c860c88`).
+- Reviewed `src/Http/Middleware/ResolvePrincipalMiddleware.php` (input blob `a54ee860e4b64562e7397ed8872b5eec66d15400`).
+- Reviewed `src/Auth/Authorization/Grant/GrantResolver.php` (input blob `0d251d1d8ab6b5b9d88891b7a14b3539760119fc`).
+- Reviewed `src/Auth/Support/InMemoryRoleStore.php` (input blob `ec3eb5b134c4285a3a8024f473dce9858b95c89a`).
+- Reviewed `src/Auth/Adapter/WebAuthn/WebAuthnConfig.php` (input blob `0abe84f62b162d8f310f9ed1baac33475b06b2ec`).
+- Reviewed `src/Database/AuthSchema/AuthLockoutBudgetSchema.php` (input blob `7e47956092df40924e89b0ac3efdac3b5fbb5fa2`).
+- Reviewed `src/Auth/Authorization/Gate/Ability.php` (input blob `8975a37cf590cf0930b4c08b6082499edb308b0f`).
+- Reviewed `src/Http/Middleware/VerifiedMiddleware.php` (input blob `f6b78a8c123e5be1510126e9c515dee7c39b8bb0`).
+- Reviewed `src/Auth/Support/InMemoryGrantStore.php` (input blob `6d91ed766aa47f502fff60045945dd35943e3a99`).
+- Reviewed `src/Http/Middleware/RoleMiddleware.php` (input blob `588277d564d900c70c6dce688142839030a779a4`).
+- Reviewed `src/Http/Middleware/PolicyMiddleware.php` (input blob `08c306253dc87ff79bebcae80898470f158941a1`).
+- Reviewed `tests/Feature/Foundation4ManifestTrustRegressionTest.php` (input blob `3b595b50459b606b2d013ca4bbdef7e0b1de7629`).
+- Reviewed `tests/Feature/OptimizationIdempotencyTest.php` (input blob `d5a6f121899b6c9be8648d57502cba645a99c183`).
