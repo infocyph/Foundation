@@ -5198,3 +5198,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Routing/RoutingServiceProvider.php`: reviewed output blob `770a3740678fb0736e91cfe96ad8b1abb959e8da`.
 - `tests/Unit/Application/ApplicationRuntimeBoundaryTest.php`: reviewed output blob `71e83536b445e9baa55c62ed38b1150fba1ce453`.
 - `tests/Unit/Container/FoundationGraphTest.php`: reviewed output blob `354d8e46db8441e5a80dce8fbe136e3163969dd8`.
+
+### FS80d — Fixture symlink-safe cleanup
+
+- Incoming `9ac848f2417c53b1fe3bf12b809bedae09d1b05c`; SEC-01/FLOW-02: remove directory links as links instead of passing them to rmdir in native notification, TalkingBytes secret isolation and filesystem offload test teardown. Iterators remain non-following; no production filesystem change. Regression checks that a linked external directory and its marker survive cleanup. Exact-head hosted CI pending; no new path credit.
+
+- `tests/Feature/NativeNotificationOwnerTest.php`: reviewed output blob `78cac23ac7ccaace6ccdbc841548f4a2b9d9bb74`.
+- `tests/Feature/TalkingBytesSecretIsolationTest.php`: reviewed output blob `37ed459196a73871fedd0e8f934df9d51c2b1f0b`.
+- `tests/Feature/FilesystemOffloadPolicyTest.php`: reviewed output blob `18526d9ca01f1208119acb44f41fe8aa8d67e50d`.

@@ -149,7 +149,23 @@ function foundationFilesystemOffloadRemoveDirectory(string $directory): void
         if (!$file instanceof \SplFileInfo) {
             throw new \UnexpectedValueException('Filesystem fixture iterator yielded an invalid entry.');
         }
-        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
     }
     rmdir($directory);
 }
+
+it('removes directory symlinks from offload fixtures without removing their targets', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-offload-cleanup-' . bin2hex(random_bytes(8));
+    mkdir($root . '/fixture', 0700, true);
+    mkdir($root . '/target', 0700);
+    file_put_contents($root . '/target/marker', 'outside');
+
+    try {
+        expect(symlink($root . '/target', $root . '/fixture/linked'))->toBeTrue();
+        foundationFilesystemOffloadRemoveDirectory($root . '/fixture');
+        expect(is_dir($root . '/fixture'))->toBeFalse()
+            ->and(file_get_contents($root . '/target/marker'))->toBe('outside');
+    } finally {
+        new \Symfony\Component\Filesystem\Filesystem()->remove($root);
+    }
+});

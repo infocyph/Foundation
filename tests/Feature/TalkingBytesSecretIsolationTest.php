@@ -165,7 +165,7 @@ function foundationTalkingBytesSecretRemove(string $directory): void
     );
     foreach ($files as $file) {
         \PHPUnit\Framework\Assert::assertInstanceOf(\SplFileInfo::class, $file);
-        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
     }
     rmdir($directory);
 }

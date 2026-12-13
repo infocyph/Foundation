@@ -110,7 +110,7 @@ it('compiles native email defaults and forwards a passed host request without re
                 throw new \UnexpectedValueException('Expected a filesystem iterator entry.');
             }
 
-            $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+            $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($directory);
     }
