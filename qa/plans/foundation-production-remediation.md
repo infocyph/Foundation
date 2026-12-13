@@ -5640,3 +5640,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `benchmarks/cachelayer-utilization.php` (input blob `72d58486a8b352b3e775aaa03b323c7e8fe64a02`, output blob `16d5a74ff847934124505d8dfab3502b70f1d592`).
 - Reviewed `benchmarks/epicrypt-utilization.php` (input blob `5e655e03d1d210073e7f9b129591debab9e009f5`).
 - Benchmark source coverage 28/28; 1113 explicit current-path reviews pending exact tree reconciliation. Hosted analysis/QA pending; B18 remains deferred.
+
+### FS87 — Documentation reconciliation (deferred by maintainer)
+
+- 2026-12-13: Maintainer explicitly defers FS87 and documentation review/remediation from the current B17 completion scope. Preserve outstanding documentation findings (including inconsistent discontinued/deferred performance-certification wording) for a later documentation pass; do not mark unreviewed documentation as reviewed or verified.
+- Continue FS88 workflow review, FS89 exact-tree ledger reconciliation, B16R09 engineering evidence reconciliation and B17 mandatory exact-head QA/analysis/security acceptance. Record deferred paths separately from reviewed paths; no waiver of mandatory automated checks, including any documentation checks already enforced by CI. B18 extended qualification/performance remains deferred. No merge or publication authorized.
