@@ -12,6 +12,7 @@ final readonly class RefreshTokenRecord extends AbstractFamilyTokenRecord
      * @param array<string, mixed> $metadata
      */
     public function __construct(
+        #[\SensitiveParameter]
         public string $tokenHash,
         public ?string $clientId,
         public ?string $deviceId,

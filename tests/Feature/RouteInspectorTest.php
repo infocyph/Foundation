@@ -55,7 +55,7 @@ function routeInspectorRemoveDirectory(string $directory): void
         }
 
         $path = $directory . DIRECTORY_SEPARATOR . $entry;
-        if (is_dir($path)) {
+        if (is_dir($path) && !is_link($path)) {
             routeInspectorRemoveDirectory($path);
         } else {
             unlink($path);
