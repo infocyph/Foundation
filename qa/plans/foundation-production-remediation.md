@@ -5410,3 +5410,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Auth/Adapter/Otp/OtpMfaVerifier.php` (input blob `c85b27112c638ba098f05f11e0d482722927ea49`).
 - Reviewed `src/Auth/Adapter/Otp/OtpPasskeyService.php` (input blob `2fc7fb79a263f18c25fad2bfe54710b4b4842a10`).
 - Hosted verification remains separate; no detector, dependency, merge or release change.
+
+### FS82g — review native DBLayer authentication transaction owners
+
+- Incoming `51f28c3e367eed1ffb4201f833223976256b607b`; full-file review of three DBLayer auth stores. Account storage keeps fresh login transaction, exact identity, credential epoch and password rehash distinction; MFA storage retains account-first enrollment/recovery locking, revision CAS, protected metadata and tombstones; PAT persistence retains duplicate-safe insertion, subject serialization, bound epoch acceptance and monotonic usage. Follow-ups: verify account password/status invalidation predicate parity with in-memory owner, malformed PAT timeline ordering and subject revision growth. No behavioral change or per-rule acceptance claim.
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerAccountStore.php` (input blob `f51e1cc00a61bd3c8001d22556828ee1db8f604c`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerEpicryptPersonalAccessTokenStore.php` (input blob `a8eaf7f9f60393a9421ee5d267807a93957e9b53`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerMfaFactorStore.php` (input blob `7903ac22e91e9dc988d8b1eaf58d8629fe4e3d46`).
+- Hosted verification remains separate; no detector, dependency, merge or release change.
