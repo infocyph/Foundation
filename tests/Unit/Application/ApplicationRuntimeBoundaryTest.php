@@ -139,3 +139,20 @@ it('registers development identities before materialization and attaches the app
         ->and(fn() => $bindings->attach($app))
         ->toThrow(LogicException::class, 'already attached');
 });
+
+it('rejects associative provider groups rather than treating them as ordered lists', function (): void {
+    $root = sys_get_temp_dir() . '/foundation-provider-list-' . bin2hex(random_bytes(8));
+    mkdir($root . '/bootstrap', 0700, true);
+    try {
+        file_put_contents($root . '/bootstrap/providers.php', "<?php return ['common' => ['named' => 'missing']];");
+        $loader = new \Infocyph\Foundation\Application\ProviderFileLoader(
+            new \Infocyph\Foundation\Filesystem\PathManager($root),
+        );
+        expect(fn() => $loader->groups())->toThrow(
+            \Infocyph\Foundation\Exception\BootstrapException::class,
+            'must be a provider list',
+        );
+    } finally {
+        new \Symfony\Component\Filesystem\Filesystem()->remove($root);
+    }
+});

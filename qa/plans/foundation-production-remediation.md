@@ -5189,3 +5189,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - `src/Filesystem/FilesystemMalwareScannerResolver.php`: reviewed output blob `3171be46596850955b62b5752179194886baedc9`.
 - `tests/Feature/FilesystemMalwareScannerResolverTest.php`: reviewed output blob `bf858f58005b3de5223596b978cc1f593858758c`.
+
+### FS80c — Enforce ordered configuration lists
+
+- Incoming `56431db6d2e118789f05336cb518484f5d62690f`; TYPE-01/CONFIG/COMPAT-04: validate application provider file groups and router.files with array_is_list in addition to the existing element checks. Reject associative maps instead of silently discarding keys; retain ordering, deduplication, missing group defaults, and native composition. Add two direct boundary regressions. Programmatic provider registration is unchanged. Exact-head hosted QA pending; no new path credit.
+
+- `src/Application/ProviderFileLoader.php`: reviewed output blob `e5186e9eef9043194d1ff6febdf9f4b066132e60`.
+- `src/Routing/RoutingServiceProvider.php`: reviewed output blob `770a3740678fb0736e91cfe96ad8b1abb959e8da`.
+- `tests/Unit/Application/ApplicationRuntimeBoundaryTest.php`: reviewed output blob `71e83536b445e9baa55c62ed38b1150fba1ce453`.
+- `tests/Unit/Container/FoundationGraphTest.php`: reviewed output blob `354d8e46db8441e5a80dce8fbe136e3163969dd8`.

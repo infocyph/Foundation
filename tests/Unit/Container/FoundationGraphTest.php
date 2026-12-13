@@ -113,3 +113,17 @@ it('keeps non-exportable config usable in development and reports the dynamic bo
         }
     }
 });
+
+it('rejects associative route file configuration before contributing routing services', function (): void {
+    $context = FoundationBuildContext::fromConfig(
+        new ConfigRepository(['router' => ['files' => ['named' => 'web.php']]]),
+        RuntimeMode::Web,
+    );
+    expect(fn() => new \Infocyph\Foundation\Routing\RoutingServiceProvider()->contribute(
+        FoundationGraph::compose($context),
+        $context,
+    ))->toThrow(
+        \Infocyph\Foundation\Exception\ConfigurationException::class,
+        'router.files must be a list of route filenames',
+    );
+});

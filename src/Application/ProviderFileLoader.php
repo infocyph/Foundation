@@ -69,7 +69,7 @@ final readonly class ProviderFileLoader
                 (string) $group,
             ));
         }
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new BootstrapException(sprintf(
                 'Provider group "%s" in "%s" must be a provider list.',
                 $group,
