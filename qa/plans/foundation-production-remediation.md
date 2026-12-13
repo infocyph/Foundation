@@ -5402,3 +5402,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Cache/CacheSchemaManager.php` (input blob `c8af21cd75eedf2af3c128debcaf0a86eca10c32`).
 - Reviewed `src/Runtime/ExecutionScope.php` (input blob `f9b4d9bfdf33acd3d01241e10ec3b7a005c7ace5`).
 - Hosted verification remains separate; no detector, dependency, merge or release change.
+
+### FS82f — review CLI parser and native OTP verification boundaries
+
+- Incoming `e5058b20e340a39407acf4c18e6625db2117bac6`; full-file review of three source paths. ParsedInput preserves known global/defined options, short clusters, argument validation and coarse discovery; repeated option array copying and coarse flag ambiguity are follow-up candidates, not confirmed failures. OtpMfaVerifier retains native OTP results, CAS counter advance, replay cache, strict integer parsing and cancellation propagation; legacy mobile OTP is a native protocol, not blanket framework BC. OtpPasskeyService retains native ceremony ownership, account eligibility/epoch binding, credential ID and user-handle checks; old persisted credential record fallbacks and credential-list bounds require a separate contract decision. No behavior change or per-rule certification.
+- Reviewed `src/Command/ParsedInput.php` (input blob `8d608619d9adb25aa38a3ae8dc1e0b20caad4e88`).
+- Reviewed `src/Auth/Adapter/Otp/OtpMfaVerifier.php` (input blob `c85b27112c638ba098f05f11e0d482722927ea49`).
+- Reviewed `src/Auth/Adapter/Otp/OtpPasskeyService.php` (input blob `2fc7fb79a263f18c25fad2bfe54710b4b4842a10`).
+- Hosted verification remains separate; no detector, dependency, merge or release change.
