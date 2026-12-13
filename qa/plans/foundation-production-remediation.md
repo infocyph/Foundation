@@ -5536,3 +5536,9 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/ModuleFeaturePlannerTest.php` (input blob `11fdbb69b2ce7113b068999d6d1d47a1a5817a3a`).
 - Reviewed `tests/Unit/Release/FoundationReleaseInfrastructureTest.php` (input blob `3e507c5642bf5825628c4827389bdb274b499236`).
 - Ledger: 1087 explicit reviews. Hosted acceptance pending; no gate/source/dependency changes or merge/release.
+
+
+### FS85f — Restore analyzer gate after generator containment fix
+
+- Exact incoming `ea176ea3554c568d2d0112e6a650f1fe74247a69`; hosted run [49074558210](https://github.com/infocyph/Foundation/actions/runs/49074558210) completed with 22 successes, 3 analysis failures (PHP 8.4/8.5/8.6), 5 deferred jobs. PHPStan identifies ArtifactGenerator::write complexity 13 after FS84a. Extract directory preparation and both containment checks into a dedicated private method; preserve existing order, exception semantics, regression coverage and publication behavior. No detector configuration change.
+- Reviewed `src/Generator/ArtifactGenerator.php` input `592472016db281639064f9a6b9077baf2e5e7aed`, output `557098cfff270b21d87a2d9aa4a135e57ba3810d`. Hosted revalidation pending.

@@ -239,17 +239,9 @@ final readonly class ArtifactGenerator
         return $name . 's';
     }
 
-    /**
-     * @throws \RuntimeException
-     */
-    private function write(string $path, string $contents, bool $force): void
+    /** @throws \RuntimeException */
+    private function prepareDirectory(string $path): void
     {
-        if ((is_file($path) || is_link($path)) && !$force) {
-            throw new \RuntimeException(sprintf('Artifact already exists at "%s".', $path));
-        }
-        if (is_link($path)) {
-            throw new \RuntimeException(sprintf('Refusing to replace symbolic-link artifact "%s".', $path));
-        }
         $basePath = $this->application->basePath();
         if (!PathManager::containsLocalFile($basePath, $path)) {
             throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
@@ -263,6 +255,20 @@ final readonly class ArtifactGenerator
         if ($base === false || $resolved === false || ($resolved !== $base && !str_starts_with($resolved, $base . DIRECTORY_SEPARATOR))) {
             throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
         }
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private function write(string $path, string $contents, bool $force): void
+    {
+        if ((is_file($path) || is_link($path)) && !$force) {
+            throw new \RuntimeException(sprintf('Artifact already exists at "%s".', $path));
+        }
+        if (is_link($path)) {
+            throw new \RuntimeException(sprintf('Refusing to replace symbolic-link artifact "%s".', $path));
+        }
+        $this->prepareDirectory($path);
 
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
 
