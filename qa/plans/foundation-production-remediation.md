@@ -5600,3 +5600,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Incoming `7388b7dd1102fcb1b03dcd737cf94f53fea01544`; inspected all 978 lines in two contiguous slices. Retains native Pathwise/Webrick file body and stream delivery, original request cancellation and cross-Fiber ownership, read failure restoration, upload alias conflict and overflow checks, traversal without source consumption, malware rejection and post-scan cancellation, metadata call counts and no-side-effect cancellation. Native HTTP qualification remains deferred as previously authorized. No gate or source changes; fixture temp-allocation cleanup candidates recorded without weakening controls.
 - Reviewed `tests/Feature/FilesystemHttpBridgeTest.php` (input blob `0a7ee5d67f7195524ea20455b91fdf17a61bd2bd`).
 - Ledger: 1103 explicit reviews. Hosted acceptance pending.
+
+
+### FS85n — Native durable Omnibus integration review
+
+- Incoming `9e670f1b12dbbe3a46e64cf9978ddf10d2fd4bd4`; inspected 1065 lines in two contiguous slices. Retains native DBLayer queue and failure store, cancellation before and during delivery, deterministic lease expiry and stale receipt rejection, retry and settlement, isolated MySQL/PostgreSQL tables, connected relay transaction rollback/commit, existing serialized message alias compatibility, nested after-commit callbacks, cold optional graph, workflow ownership and telemetry failure isolation. Existing persisted message alias is a data contract, not an obsolete Foundation API shim. No additional confirmed defect from this inspection; hosted execution remains distinct from source review.
+- Reviewed `tests/Feature/OmnibusDurableIntegrationTest.php` (input blob `bc5923a82757c3cc8336bf12c1c4f4b167e3dae9`).
+- Ledger: 1104 explicit reviews. Hosted acceptance pending.
