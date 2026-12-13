@@ -144,6 +144,25 @@ it('rejects traversal paths in the Foundation generation manifest', function ():
         ->toThrow(UnexpectedValueException::class, 'generation-relative');
 });
 
+it('rejects nonrelative release manifest path syntax across platforms', function (string $path): void {
+    expect(fn() => FoundationReleaseManifest::relativePath($path, 'artifact'))
+        ->toThrow(UnexpectedValueException::class, 'generation-relative');
+})->with([
+    '/worker.php',
+    '\\worker.php',
+    '\\\\server\\share\\worker.php',
+    'C:worker.php',
+    'C:/worker.php',
+    'file://worker.php',
+    'runtime/../worker.php',
+    "runtime/\nworker.php",
+]);
+
+it('normalizes valid generation-relative path separators', function (): void {
+    expect(FoundationReleaseManifest::relativePath('runtime\\worker.php', 'artifact'))
+        ->toBe('runtime/worker.php');
+});
+
 it('rejects a linked generations directory before clearing or pruning external data', function (): void {
     $root = foundationReleaseInfrastructureRoot();
     $external = foundationReleaseInfrastructureRoot();

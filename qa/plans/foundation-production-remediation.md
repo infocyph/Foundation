@@ -5459,3 +5459,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `composer.json` (input blob `a0def342d792ff5a0bcb3d646267552a76ead1c5`).
 - Reviewed `resources/config/notifications.php` (input blob `60edaec09a3d8d676067529337c5bd7b3d2b61dd`).
 - Ledger: 1056 explicit current reviews; no duplicate credit. Hosted verification pending. No gate relaxation, merge or release.
+
+
+### FS83e — reject nonrelative release manifest path syntax
+
+- Incoming `54ab57640620022d32c3c63180b88c6f23322358`; Focused correction of previously reviewed source. TYPE/SEC/CONFIG/OPS: normalize separator syntax before enforcing the generation-relative contract; reject slash/backslash-rooted paths, drive-relative or drive-absolute and wrapper-like prefixes, control bytes and parent traversal. Preserve ordinary relative paths and backslash separator normalization. Add regression for invalid cross-platform forms and a positive relative-path case. Targeted test inspection is not full-file credit; previous manifest review retained at new output blob.
+- `src/Release/FoundationReleaseManifest.php`: input blob `200dc0c09c659ef4dc6b329a08a737ee644d76a0`, output blob `6e539381ff0afa308d24cd3d21a1a4a6213cbec4`.
+- `tests/Unit/Release/FoundationReleaseInfrastructureTest.php`: input blob `efb71aab4c85e25281da5441b42469e0696941d8`, output blob `3e507c5642bf5825628c4827389bdb274b499236`.
+- Ledger: 1056 explicit current reviews; no duplicate credit. Hosted verification pending. No gate relaxation, merge or release.

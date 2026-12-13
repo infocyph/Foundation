@@ -182,15 +182,16 @@ final class FoundationReleaseManifest
      */
     public static function relativePath(mixed $value, string $field): string
     {
-        $value = self::nonEmptyString($value, $field);
-        if (str_contains($value, "\0")
-            || preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $value) === 1
-            || preg_match('#(?:^|[\\\\/])\.\.(?:[\\\\/]|$)#', $value) === 1
+        $value = str_replace('\\', '/', self::nonEmptyString($value, $field));
+        if (preg_match('/[\x00-\x1f\x7f]/', $value) === 1
+            || str_starts_with($value, '/')
+            || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value) === 1
+            || preg_match('#(?:^|/)\.\.(?:/|$)#', $value) === 1
         ) {
             throw new \UnexpectedValueException(sprintf('Foundation release field "%s" must be generation-relative.', $field));
         }
 
-        return str_replace('\\', '/', $value);
+        return $value;
     }
 
     /**
