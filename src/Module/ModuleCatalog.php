@@ -296,22 +296,17 @@ final class ModuleCatalog
                     'role' => 'optional',
                     'features' => [],
                 ],
-                'league/flysystem-sftp-v2' => [
-                    'constraint' => null,
-                    'role' => 'optional',
-                    'features' => [],
-                ],
-                'league/flysystem-sftp-v3' => [
-                    'constraint' => null,
-                    'role' => 'optional',
-                    'features' => [],
-                ],
                 'league/flysystem-webdav' => [
                     'constraint' => null,
                     'role' => 'optional',
                     'features' => [],
                 ],
                 'league/flysystem-ziparchive' => [
+                    'constraint' => null,
+                    'role' => 'optional',
+                    'features' => [],
+                ],
+                'phpseclib/phpseclib' => [
                     'constraint' => null,
                     'role' => 'optional',
                     'features' => [],
@@ -510,8 +505,7 @@ final class ModuleCatalog
     }
 
     /**
-     * Fixed 4.0 module blueprint used during the staged lifecycle cutover.
-     * Legacy current module state/commands remain unchanged until Batch 2+.
+     * Current module and feature installation architecture.
      *
      * @return array<string,array<string,mixed>>
      */

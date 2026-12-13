@@ -5480,3 +5480,17 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Generator/ArtifactGenerator.php` (input blob `2c2f65e8a35b12f468798452f420a8a3c401ba66`, output blob `592472016db281639064f9a6b9077baf2e5e7aed`).
 - Reviewed `tests/Feature/EnvironmentStorageSafetyTest.php` (input blob `0bc4a3de39ed6e108e225793bc7e6c1ecd403c21`, output blob `ca5e09413bc8e9c6d055f8f1d6a46e8eef46fbac`).
 - Ledger: 1062 explicit reviews. Hosted exact-head acceptance pending; no merge or release.
+
+
+### FS84b / FS85b — review system commands, worker and module diagnostics; align SFTP inventory
+
+- Incoming `1c4872717107b8ba060c8ecd619860a69f31804d`; six production files and one feature test inspected in full. DB commands preserve explicit destructive authorization and mutually exclusive rollback controls; runtime commands retain native scheduler/worker/consumer ownership, bounded consume limits, strict integer parsing and actual exit status; application commands retain config redaction, scoped readiness, native Runwire selection and immutable generation activation. WorkerManager preserves fork-before-boot checks, lock lease refresh, native pool lifecycle, primary failure precedence and generation stop signals. ModuleStateResolver distinguishes direct/transitive/unknown ownership and platform/dependency blockers. Remaining candidates: monitoring/output sensitivity, schedule history repeated reads, worker supervisor lease lifetime, auto-discovery compatibility policy; not independently established defects.
+- CONFIG/COMPAT: current Pathwise 4.3 [manifest](https://github.com/infocyph/Pathwise/blob/4.3/composer.json) suggests native phpseclib ^4.0.4 and no longer suggests Flysystem SFTP v2/v3; Foundation diagnostic catalog still advertised both retired adapters and omitted phpseclib. Replace those optional entries with native package availability, not a managed module dependency or installation floor. Keep native version policy in Pathwise. Remove obsolete staged-cutover comment. ModuleStateResolverTest retains ownership, platform and conditional dependency negative controls; add exact catalog regression. No detector or dependency manifest changes.
+- Reviewed `src/Command/System/DatabaseSystemCommand.php` (input blob `87d59f9d00f5320b66b173b874a1453251f76b19`).
+- Reviewed `src/Command/System/RuntimeSystemCommand.php` (input blob `d9c99c89d8e58b9a83fe77b1b6752dd9138529f8`).
+- Reviewed `src/Command/System/ApplicationSystemCommand.php` (input blob `d3e04a5a29cd6ce23701c792db4e37ce2b1a06aa`).
+- Reviewed `src/Worker/WorkerManager.php` (input blob `2515482ea4164344aa5cda4518a8e374a1085cb5`).
+- Reviewed `src/Module/ModuleStateResolver.php` (input blob `4343965d57f104c8e5d92b833756b901b956caea`).
+- Reviewed `src/Module/ModuleCatalog.php` (input blob `30f19347c902cec51ba0cbd2e287ae94f45bc22d`, output blob `35c455466254a2d88e5b9e1e71d9046aaa69d6cb`).
+- Reviewed `tests/Feature/ModuleStateResolverTest.php` (input blob `bf77bc58fd44586d434b31f48acc53a0435a071a`, output blob `a96538b6721a7d54e554cebf38930c2763fa2d96`).
+- Ledger: 1069 explicit reviews. Hosted exact-head acceptance pending; no merge or release.

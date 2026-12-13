@@ -312,6 +312,14 @@ it('reports optional integrations separately from managed module ownership', fun
     }
 });
 
+it('advertises the native Pathwise SFTP package instead of retired Flysystem adapters', function (): void {
+    $catalog = new ModuleCatalog()->resolve('filesystem');
+    expect($catalog['packages'])->toHaveKey('phpseclib/phpseclib')
+        ->not->toHaveKey('league/flysystem-sftp-v2')
+        ->not->toHaveKey('league/flysystem-sftp-v3');
+    expect($catalog['packages']['phpseclib/phpseclib']['role'] ?? null)->toBe('optional');
+});
+
 it('keeps ordinary Omnibus messaging portable without PCNTL or POSIX requirements', function (): void {
     $basePath = moduleStateBasePath('portable-messaging');
     moduleStateWriteComposer($basePath, ['infocyph/omnibus' => '^4.1']);
