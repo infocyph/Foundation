@@ -61,12 +61,12 @@ final readonly class SessionManager
             && !$session->isExpiredAt($now) && $now - $authenticatedAt <= $windowSeconds;
     }
 
-    public function revoke(string $sessionId): void
+    public function revoke(#[\SensitiveParameter] string $sessionId): void
     {
         $this->sessions->revoke($sessionId);
     }
 
-    public function revokeAllForAccount(string $accountId, ?string $exceptSessionId = null): void
+    public function revokeAllForAccount(string $accountId, #[\SensitiveParameter] ?string $exceptSessionId = null): void
     {
         $this->sessions->revokeAllForAccount($accountId, $exceptSessionId);
     }
@@ -74,17 +74,17 @@ final readonly class SessionManager
     /**
      * @throws \Infocyph\Foundation\Auth\Exception\SessionException
      */
-    public function rotate(string $sessionId): AuthSession
+    public function rotate(#[\SensitiveParameter] string $sessionId): AuthSession
     {
         $existing = $this->sessions->find($sessionId);
 
         if ($existing === null) {
-            throw new SessionException(sprintf('Session "%s" was not found.', $sessionId));
+            throw new SessionException('Session was not found.');
         }
 
         $now = $this->clock->now();
         if ($existing->isExpiredAt($now)) {
-            throw new SessionException(sprintf('Session "%s" has expired.', $sessionId));
+            throw new SessionException('Session has expired.');
         }
 
         $replacement = new AuthSession(
@@ -100,7 +100,7 @@ final readonly class SessionManager
         );
 
         if (!$this->sessions->rotate($existing, $replacement, $this->clock->now(), $this->accounts)) {
-            throw new SessionException(sprintf('Session "%s" changed, expired or was revoked during rotation.', $sessionId));
+            throw new SessionException('Session changed, expired or was revoked during rotation.');
         }
 
         return $replacement;
@@ -111,7 +111,7 @@ final readonly class SessionManager
         return $this->isExpired($session) ? SessionStatus::EXPIRED : SessionStatus::ACTIVE;
     }
 
-    public function touch(string $sessionId): ?AuthSession
+    public function touch(#[\SensitiveParameter] string $sessionId): ?AuthSession
     {
         return $this->sessions->touch($sessionId, $this->clock->now());
     }

@@ -516,3 +516,13 @@ it('rejects malformed passkey numeric state instead of coercing persisted creden
     $connection->table($tables->passkeyCredentials())->where('id', '=', 'internal')->update(['revision' => 0]);
     expect($store->compareAndSwap($credential, $credential->used(1, 200)))->toBeTrue();
 });
+
+it('does not expose session credentials in rotation failures', function (): void {
+    [$store, $accounts] = atomicAuthSessionOwners('memory');
+    $clock = new \Infocyph\Foundation\Testing\FrozenClock(100);
+    $manager = new SessionManager($store, new UidAuthIdGenerator(new ConfigRepository()), $accounts, clock: $clock);
+    $secret = 'session-credential-sentinel';
+    expect(fn() => $manager->rotate($secret))->toThrow(SessionException::class, 'Session was not found.');
+    $store->create(new AuthSession($secret, 'owner', null, 50, 50, 100, securityEpoch: 1));
+    expect(fn() => $manager->rotate($secret))->toThrow(SessionException::class, 'Session has expired.');
+});

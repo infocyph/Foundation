@@ -5173,3 +5173,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 ### FS79a — Native plaintext status regression fix
 
 - Incoming `5c9f7492fe5fdb839d849f0bd7b3dc034b5ba0dc`; run [49067822308](https://github.com/infocyph/Foundation/actions/runs/49067822308) reports all analysis and Pint green, Pest 1,410 passed / 1 failed. Webrick tag 6.2 src/Response/Response.php explicitly declares plaintext(string $msg, int $code = StatusEnum::BAD_REQUEST->value, ...). COMPAT-04/FLOW-02/SEC-01: explicitly select HTTP 200 in the compiled test route; retain exact body, status, one-open and no-execution assertions. No production changes, no skip, no new review credit. Exact-head hosted CI pending.
+
+### FS80a — Credential exposure remediation
+
+- Incoming `759a5ccfad2bfc7c620fbc61d0c90e88d6af5ad3`; SEC-01/COMPAT-04: remove raw session identifiers from all three rotation failure messages, mark credential-bearing SessionManager parameters and RiskLogin request/login objects sensitive at the application boundary. Preserve exception type, status and transaction semantics. Add regression for missing and expired session errors, retaining the existing concurrent revocation test. Reviewed the session rotation test in full and reconciled the FS79a manifest fixture delta. No change to lower-level session store contracts or application logging policy. Exact-head QA pending.
+
+- `tests/Feature/Foundation4ManifestTrustRegressionTest.php`: reviewed output blob `a9a9d1fe6e68fb81783cbf74df633ac34de5c93c`.
+- `src/Auth/Authentication/Session/SessionManager.php`: reviewed output blob `71df657fc2302a0aa2434798ab83172f857371b2`.
+- `src/Security/Risk/RiskLogin.php`: reviewed output blob `1c832ea6a8e9207735959342d2870ec0999cca40`.
+- `tests/Feature/AuthSessionRotationAtomicityTest.php`: reviewed output blob `e3b0ffcd10d1a4d71b3368f1b2e2675a14a24550`.
