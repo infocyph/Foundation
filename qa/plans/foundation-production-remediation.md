@@ -5001,3 +5001,58 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Auth/Support/SimpleAccessTokenService.php`: `3cadf6c1fbc5b556ea1fbc390bd7365d26daea75` → `82553bb597dde82c3899b45f6e849a5acc654a70`.
 - `src/Session/SessionManager.php`: `edfb70935cf8ee3b73542fec715ab3228b926e24` → `3090af98df73b0e8c582dd83d91cbb69a365927a`.
 - `docs/reference/cli.rst`: `5f0430d68989e51343634b127cf2fb7ad7b49915` → `b3e4dc7860b6f7951b41c1cf20d2b4e9adead0fe`.
+
+### FS77 — Current-head delta reconciliation (50 reviewed changes)
+
+- Incoming `f0a7f657f7d387adac7ac5434fa4855541baa989`; inspected all changed lines with context in 50 old/current blob pairs. Retain credential redaction, device post-write verification, exact OAuth response ownership and route validation, stronger regression assertions, explicit environment restoration, bounded subprocesses, native dependency floor updates, true median and complete benchmark writes, upload fixture cleanup, and documented module activation. Redis cutover probe validates snapshot shape before deletion; this is not a claim that destructive restore is atomic or a supported migration path. No new functional changes, no new explicit path credit. 890 explicit paths, 189 historical paths, 36 unreferenced, 3 post-baseline; 26 previously reviewed blobs still require delta reconciliation. Workflow snapshots [[49067183371,"completed","skipped"],[49067183698,"in_progress",null]]. No gate change, local tests or merge.
+
+- `tests/Feature/EpicryptIntegrationTest.php`: `40711315449e9447d46c26d92d1a146e02b999bb` → `56df9276e9a7cfc59ba978e8084742ed120596f8`.
+- `src/Auth/Account/AccountManager.php`: `cd9e2a314a3245c21b2078b0893126d204b0d957` → `f90385f8dfbaa0d730c630ec4d8b7bdf1f1d1d13`.
+- `src/Process/ProcessOptions.php`: `43af1b99dae6248817ab9ce6849a97266d6d6ce9` → `9ba10892d4d15ad7151b085cedf6bf0025146bf4`.
+- `src/Auth/Support/SimpleRefreshTokenService.php`: `ac1883dc61841f87d48b4647dd64ab3ad7cd506c` → `680ba1ff563cb0de0a39eda4333a5da1821a54c6`.
+- `src/Auth/Adapter/Epicrypt/EpicryptTokenFactory.php`: `acf3e9c72e8f7da0cd6c9e572146e1494edcb30b` → `0d90ea7ea202df207954e0f4aee2336eb8a182b9`.
+- `tests/Feature/ModuleNativeOwnershipGraphTest.php`: `567c849196f1e7f50f076f24be416d761bcfb1ce` → `c5c149c8f5bca5b01891899f01d95a89618aca07`.
+- `tests/Feature/OptionalCapabilityIsolationTest.php`: `4ff972b49739110b11f560e2d71885ea41dc831b` → `e3c16ffea034253295cdc2191f04bcc69155de36`.
+- `tests/Feature/ArrayKitIntegrationTest.php`: `beb9b1e9fbedf272fb280c9cff95e8b48c1e3e44` → `89f14dcc2a8524311a190ced6bdfe8beb2b17921`.
+- `tests/Feature/OAuth21ConfidentialAuthorizationCodeTest.php`: `644dbeda8c934c66b577f83098f5d3b5a7d022c9` → `eb79dd3c49359676453dbfbe386d3465641d126e`.
+- `tests/Feature/OAuth21RevocationAuditTest.php`: `cdcda11fe51c2ad27429db8e2cd85ebbd828e974` → `8047569a960bbd09b154a2297d2c75acea45d425`.
+- `tests/Fixtures/NonWebIsolationProbe.php`: `ed3c31dfc18e80aa96781fa32af81ff928de932c` → `47c89c40a7b05ce540a7bfef0333b1226996707a`.
+- `src/Auth/Passkey/PasskeyCredential.php`: `715eef475798eccd17a367566a277ccc0f03a154` → `93b272c56dab83679cfef01cf98858b37190df36`.
+- `docs/advanced/modules.rst`: `7b5e7dc48065583a7d29ec832ec8fb4bcda5505c` → `1691027e68edf75982036d2a2d1e254e98428773`.
+- `src/Auth/Device/DeviceManager.php`: `8f16558760589fc84d514871df41948e59a17867` → `86392010784e5cb442d5aa4224d31408a40b7508`.
+- `docs/start/installation.rst`: `baeab5501689e4055c383dce92aa05ce4c80aeac` → `8ca6e2b6dd4b53abc8260b5cff403eab05d67789`.
+- `tests/Fixtures/talkingbytes_network_server.php`: `d0b6ddf5659993ebbfe54de5b419e522a51c901f` → `a4c7d0f1b3062cf8230564d49fac086e0a614c3b`.
+- `src/Auth/OAuth/Http/OAuthHttpResponseFactory.php`: `1861a506f39014f9b40b9bc9826ef336f2bdef9a` → `4826464eec4ccf88a4cb68cdfae4afbeb7a6d56d`.
+- `benchmarks/Support/BenchmarkSupport.php`: `e1f61fdc8d70d74b7c401fffd24edeae033b4eff` → `4cba72a19013ed95a62136906e8adea0fff6d9cd`.
+- `docs/deployment/troubleshooting.rst`: `256c87d3feb9b4de1762f28b9dfe824c86e47f5f` → `ecf57dfe605ff2d46b1dd3bbe8df9a2929137e29`.
+- `tests/Feature/CurrentInfocyphApiCompatibilityTest.php`: `a1cb2ea0af42e91c3aec42d6691b434555242ddb` → `22726dc79a7d135e19ed44b577ec7835eef7ec13`.
+- `src/Auth/Adapter/Otp/OtpProvisioningService.php`: `a331f810adb6e8280266a3d7766a579ec7f27f85` → `e00506cab6bc3da18b813e6989a4abc16fcc8df4`.
+- `tests/Feature/EpicryptEnvironmentFileProtectionTest.php`: `e25b8e73ae30306e47c58b176cc3b9c3e6738f09` → `4bf1bd16449bf3dade9bcd0f7fcf9c62c2079303`.
+- `docs/reference/http-security-api.rst`: `78aae30a5d8b8797d1fdf4e8d8cfa0321457622f` → `0ee324fe4171fb921eb16cf08c8edf3bf4b6c8f5`.
+- `tests/Feature/ProbeInputTest.php`: `8dd295ecae51dc1085ae456232f2e36244e880fe` → `0c459ea3077cc0127e384875e236a17841e3a472`.
+- `tests/Feature/OAuth21BearerSeparationTest.php`: `e91eb64201ebad6a24dacb64e83b21e6d8129831` → `f04a4d9630964a9a5a68f6b010e1098d588d0c6c`.
+- `tests/Feature/OAuth21MetadataAndKeyRotationTest.php`: `92e96423964d24bf4853f342bc57bad656f416a5` → `ef38e66e63f7fa94f06b95a56a1a972625f4a5df`.
+- `tests/Feature/TalkingBytesNetworkIntegrationTest.php`: `969c3e19fb864e8f57112fa6c2acbdc82f9b20ea` → `277fc93c609e41e12d092312ecb6ac0d380ce9aa`.
+- `tests/Feature/OAuth21SensitiveOutputClosureTest.php`: `0ffa5400e54c68e94e080ab5865d34882a401528` → `81160c37d81d53f020d4f54e1603d31933522606`.
+- `tests/Feature/OAuth21ConfigValidationTest.php`: `154a53f171bac8032375430e81a83745f2ceb76f` → `91a02ee4d876220e575f159f3a6b9ddf24e0a713`.
+- `docs/reference/console-testing-api.rst`: `4486803a3272cea3a82e252b7cc5bfef3617b1fa` → `62a00501d468e41ca096feafa0d14774a3e94b22`.
+- `docs/console/workers.rst`: `0834e2362c460f535a04b9a77bac0b0c5fffcc70` → `bea2f7edcb4301ae35ed2c7c57ed820fd7603e62`.
+- `src/Auth/Authentication/RememberMe/RememberMeManager.php`: `f375c91134eaa0b109fb060a5ce1b48d47790257` → `737fc45719db4b0feb156758abfd41da4436163d`.
+- `tests/Fixtures/foundation3_to_4_cache_probe.php`: `018c5b03c482f1ba21d78e8fb65d05f6b5ec3509` → `491f393cbfd1300beed715eb4e24ca71732ec0b9`.
+- `docs/tutorials/secure-browser-session.rst`: `03f11f891c569afe05a019db85b2a0b97b83b69d` → `120dc91b7b2878ccfd4bb01640ea7cf2e02780d4`.
+- `src/Auth/Adapter/Epicrypt/OAuth/EpicryptOAuthAccessTokenService.php`: `03a6930d59c1523c9b0f4aae6c1e4ac1331d0327` → `252809ae1745f078909e0d2fcc4331ef157ba42d`.
+- `src/Auth/OAuth/Configuration/OpenIdConfigValidator.php`: `7b2a8cafac842cd5b9afae0ffaa312789c849a80` → `54ceaa73d0e352d082d472658dbd57392eac270c`.
+- `benchmarks/phase9-di-attribution.php`: `ed78659e261ae949a95a967e325df913f38c17aa` → `f3ea354cc1e3342a783a35a1b9c6c4360a6a032c`.
+- `tests/Feature/FoundationArchitectureBoundaryTest.php`: `3935a7aaefe1bf83fa75dce3e6882a97cb1c9bd1` → `4be39d9ea7867ec27e8f522dbfba21ec1944b411`.
+- `benchmarks/maintenance-overhead.php`: `9a46fc2f85ed0c57211e8714707d041518994969` → `88f0f6e12a95a3bc3ad6ab09ed74b7d3188186de`.
+- `docs/tutorials/validate-an-api-request.rst`: `bf7faeac6bde0e94b7f12042987a434f3df24702` → `4ac000153458693192f415a132488d05fb522ce0`.
+- `src/Auth/Authentication/EmailVerification/EmailVerificationManager.php`: `b5f5fb2a6bb6134cee222f96c0f563e61888c0fb` → `95312d920013d9de4d03bac29b33ec217facca4f`.
+- `docs/tutorials/json-api-responses.rst`: `a8e4eb5ad68f03daa1389526f9cb44d27032c957` → `b684a4a04631ccbed671cf14d4f4a0b4a905d659`.
+- `tests/Feature/ReqShieldDatabaseValidationTest.php`: `f4051617b8ea25ac498c1b231ffeb3ee73d62008` → `b9196f8bd4f3cb62bcb9119352e1b0d832573112`.
+- `tests/Feature/OAuth21PruningRetentionTest.php`: `c0127640d5c71ab41ba3fa4347235292750224b9` → `5e7ff7c32bdfa4f11fbb066aa2869595ab72a60a`.
+- `tests/Feature/OAuth21AuditClosureTest.php`: `81766934c667d80d91ceb592062ae4bfb1ad1ef6` → `8c37d73f060fda3ed9d54761908012980df19609`.
+- `benchmarks/talkingbytes-utilization.php`: `c212c96898302c044c2a635ff8969c22224c3100` → `2fcaa9bac429bbc79fe753d0933ea95b82274243`.
+- `tests/Feature/OAuth21DurableRevocationProcessTest.php`: `87dd25617230d157a7aedf476a1c8428f87d2b5d` → `986612e142acd102b89fe299ff634b17d8a46f12`.
+- `tests/Feature/Epicrypt3SignedUrlKeyBridgeTest.php`: `c994c9f75adad2f32a8ac4df2917ff211ce56111` → `28e234cea8aec800bf3022aaf08f24905bd0faf5`.
+- `docs/console/commands.rst`: `e642549638d75b6bb0de1dec8a189e3e86fd0e06` → `b953ea7d302e41a2a10652222179cc8ca19d013c`.
+- `tests/Feature/FilesystemPathwiseTrustBoundaryTest.php`: `e21e5f46b4af7b8e13e5707af42c9868105794a4` → `b1ab4b66659236ab1f5475ef13db9d44561d15c5`.
