@@ -49,3 +49,8 @@ it('preserves session path and nullable string configuration semantics with shar
     ]), $base . '/default');
     expect($absolute->filePath)->toBe($base . '/absolute');
 });
+
+it('rejects nonpositive file-session payload limits before accessing storage', function (int $limit): void {
+    expect(fn() => new \Infocyph\Foundation\Session\Store\FileSessionStore(sys_get_temp_dir(), $limit))
+        ->toThrow(InvalidArgumentException::class, 'Browser session payload limit must be positive.');
+})->with([0, -1, PHP_INT_MIN]);

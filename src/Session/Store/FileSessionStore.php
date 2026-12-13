@@ -10,7 +10,13 @@ use Infocyph\Foundation\Session\SessionStoreInterface;
 
 final readonly class FileSessionStore implements SessionStoreInterface
 {
-    public function __construct(private string $directory, private int $maxPayloadBytes = 65_536) {}
+    /** @throws \InvalidArgumentException */
+    public function __construct(private string $directory, private int $maxPayloadBytes = 65_536)
+    {
+        if ($maxPayloadBytes <= 0) {
+            throw new \InvalidArgumentException('Browser session payload limit must be positive.');
+        }
+    }
 
     /**
      * @throws \RuntimeException
@@ -231,7 +237,7 @@ final readonly class FileSessionStore implements SessionStoreInterface
 
     private function readPath(string $path): string|false
     {
-        $limit = min($this->maxPayloadBytes, PHP_INT_MAX - 1) + 1;
+        $limit = max(1, min($this->maxPayloadBytes, PHP_INT_MAX - 1)) + 1;
 
         return self::filesystem(static fn(): string|false => file_get_contents($path, length: $limit));
     }

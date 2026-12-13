@@ -5307,3 +5307,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `tests/Feature/ProductionSecurityClosureTest.php`: targeted regression addition, output blob `90387f6c8218aeb1b3d9fc4332f57d540a2d9f0e`; existing historical ledger status retained pending full-file review.
 - Ledger correction: BrowserSessionIntegrationTest received targeted inspection and a regression in FS81d, not an independent full-file review; restore its outstanding status. No new full-file credit from that change.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81g — validate file-session read budget and narrow length range
+
+- Incoming `a9ec1a9e6dcc1223de1667656fe3752b1bdb99e8`; FLOW-02/TYPE-01/SEC-01: run 49070804467 analysis PHP 8.4 and 8.5 failed on FileSessionStore file_get_contents length (one PHPStan finding; sampled Psalm passed). Reject nonpositive direct constructor budgets, bound length arithmetic to positive int without overflow; add direct invalid-budget dataset. No detector changes. Exact-head verification pending.
+- `src/Session/Store/FileSessionStore.php`: reviewed output blob `83483746c1fed2d7227b2112971cb97341ce12be`.
+- `tests/Feature/SessionConfigBoundaryTest.php`: reviewed output blob `e50f107165673407101b1b21756e0ab9ff001763`.
+- No new full-file credit; no merge or release.
