@@ -73,7 +73,7 @@ function foundationCoreInstallRemove(string $directory): void
             throw new \UnexpectedValueException('Unexpected directory iterator entry.');
         }
 
-        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
     }
     rmdir($directory);
 }

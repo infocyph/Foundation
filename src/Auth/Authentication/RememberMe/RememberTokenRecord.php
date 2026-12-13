@@ -14,6 +14,7 @@ final readonly class RememberTokenRecord extends AbstractFamilyTokenRecord
     public function __construct(
         public string $deviceId,
         public string $selector,
+        #[\SensitiveParameter]
         public string $verifierHash,
         string $id,
         string $accountId,

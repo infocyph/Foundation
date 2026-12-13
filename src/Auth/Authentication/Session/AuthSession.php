@@ -13,6 +13,7 @@ final readonly class AuthSession
      * @param array<string, mixed> $metadata
      */
     public function __construct(
+        #[\SensitiveParameter]
         public string $id,
         public string $accountId,
         public ?string $deviceId,
