@@ -5542,3 +5542,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Exact incoming `ea176ea3554c568d2d0112e6a650f1fe74247a69`; hosted run [49074558210](https://github.com/infocyph/Foundation/actions/runs/49074558210) completed with 22 successes, 3 analysis failures (PHP 8.4/8.5/8.6), 5 deferred jobs. PHPStan identifies ArtifactGenerator::write complexity 13 after FS84a. Extract directory preparation and both containment checks into a dedicated private method; preserve existing order, exception semantics, regression coverage and publication behavior. No detector configuration change.
 - Reviewed `src/Generator/ArtifactGenerator.php` input `592472016db281639064f9a6b9077baf2e5e7aed`, output `557098cfff270b21d87a2d9aa4a135e57ba3810d`. Hosted revalidation pending.
+
+
+### FS85g — Database and messaging integration review
+
+- Incoming `26dbb54362778ee96ca481de546e20f159b5f70f`; inspected three full bodies. Destructive CLI tests exercise real SQLite rows and denied/forced paths, rollback option conflict and overflow; native DBLayer migrations, transaction rollback, scoped recipes, signed pagination, configuration passthrough and driver aliases retain positive/negative controls. Omnibus tests verify lazy composition, telemetry failure isolation, scoped message/handler identity, concurrent fibers, borrowed request cancellation, nested delivery and native middleware. Follow-up candidates: fixture environment restoration and symlink-safe recursive test cleanup, old DBLayer 4.1 test label. No production regression established by this inspection.
+- Reviewed `tests/Feature/DatabaseDestructiveCommandTest.php` (input blob `2d6273001de3d2918c02b9bb388f963137bae105`).
+- Reviewed `tests/Feature/DatabaseIntegrationTest.php` (input blob `2dffb393865171b1245de597de15d898089861d0`).
+- Reviewed `tests/Feature/MessagingIntegrationTest.php` (input blob `dee248a35ca317bd72fe66e30f07bb800b487cd2`).
+- Ledger: 1090 explicit reviews. Hosted exact-head acceptance pending; no gate or release changes.
