@@ -5056,3 +5056,59 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `tests/Feature/Epicrypt3SignedUrlKeyBridgeTest.php`: `c994c9f75adad2f32a8ac4df2917ff211ce56111` → `28e234cea8aec800bf3022aaf08f24905bd0faf5`.
 - `docs/console/commands.rst`: `e642549638d75b6bb0de1dec8a189e3e86fd0e06` → `b953ea7d302e41a2a10652222179cc8ca19d013c`.
 - `tests/Feature/FilesystemPathwiseTrustBoundaryTest.php`: `e21e5f46b4af7b8e13e5707af42c9868105794a4` → `b1ab4b66659236ab1f5475ef13db9d44561d15c5`.
+
+### FS78 — Final changed-file reconciliation and native boundary review (50 files)
+
+- Incoming `9338b66d229bf45806b85ecde62050e532cc2047`; 26 remaining prior-reviewed blob pairs compared in full changed-line context, plus 24 full historical file contents inspected. Retain bounded contention fixture subprocesses and readiness barriers, exact OAuth and OpenID route path validation, credential redaction, stronger manifest and cryptographic mutation regression checks, accurate UID average and median, explicit module activation documentation and private artifact guidance. Native review: preserve owning DB transactions, epoch checks, passkey CAS, scoped provider graph, trusted edge risk signals, native Webrick route composition and TalkingBytes inbound worker ownership.
+- Follow-up findings to trace with regression evidence: authentication SessionManager rotation errors interpolate session identifiers (redact without altering exception type); provider group and route list shape validation versus documented contracts; risk login request argument redaction; native notification fixture directory symlink cleanup; malformed explicit malware scan and database pool option handling, and gRPC interval normalization/cancellation. Do not claim those are resolved here. No new runtime edit. 914 explicit paths, 165 historical, 36 unreferenced, 3 post-baseline; 0 outstanding explicit input-blob deltas. Workflow snapshots [[49067361187,"in_progress",null],[49067360889,"completed","skipped"]]. No new skip, local test, merge or release.
+
+- Delta `tests/Feature/OAuth21AuthorizationCodeConcurrencyTest.php`: `a723ac4ff9cc35a0d74fde50cf93c6ed52c2b3f8` → `71eb0c18668e9e47357d35645caf47bbb6212b5c`.
+- Delta `docs/tutorials/choose-capabilities.rst`: `f22f04e3375f416ec548338398c1871aa7b6dd4f` → `b30580e3b31f3cabcdb6cad7064f8c2d963861a6`.
+- Delta `docs/tutorials/database-migrations.rst`: `50aac0e602dc3583e12dc924ba0d1389aca11514` → `0791ecc4710017e95ae06d9807394c518adac3f7`.
+- Delta `src/Auth/OAuth/Token/OAuthTokenManager.php`: `f8089cb68061b2dedcdb03ed12a0aa6ca5e6b37a` → `d706a9deac9bbe62b3dea115b3d7963bc5ac9a9c`.
+- Delta `benchmarks/reqshield-utilization.php`: `3174cf767c064cb3d912ef34d766c758934bad0e` → `228bb61cfae2538c87802a4a80d78d1a267a0957`.
+- Delta `tests/Feature/Phase9RuntimeParityTest.php`: `f2ea45706b44825b2ba77801d18f44e9e1d2f644` → `7a0f9322bfe09fc4f37db952a03f3569a7ff330a`.
+- Delta `tests/Feature/OAuth21ResourceRejectionMatrixTest.php`: `19ad858a455df4a5084c34215993976812b697b3` → `31159ec4c6a39b16daf08f82fb6374a4a6642e24`.
+- Delta `benchmarks/uid-runtime-utilization.php`: `a0f596ae44465d5a3e3246415212a297be8545be` → `b3787f334ec686d3a4a0559522deb884e48606ee`.
+- Delta `docs/data/database.rst`: `4742944c67a48cc20af03c4bac1a2aa60465152d` → `d426dcf8f6060164494f1c7ba9e668a0ca751426`.
+- Delta `src/Auth/Authentication/TokenAuth/TokenAuthManager.php`: `d2d948ca13d836cf88116ac96588e39325dc5550` → `a8ddd9f3ae00634e08c4c16186af20f16a146d00`.
+- Delta `docs/security/risk-admission.rst`: `4591e5d49ae8401ba3b81b06e0f987b127d7323b` → `09e3f63dd4cf1a50983d4ad6b97303cb525f08e2`.
+- Delta `src/Auth/OAuth/Configuration/OAuthConfigValidator.php`: `f38515bd9d248419989e2359d4db9da06a1eb7be` → `6bb5509737956d99381de17a13c1603fe8554d36`.
+- Delta `tests/Feature/ModuleFeatureActivationTest.php`: `ecc7b58b485ba12c23640c9d78cc6a442f2667fe` → `9f7545cae69f07b9b8f9afd96f47eb9767f87a9b`.
+- Delta `benchmarks/omnibus-utilization.php`: `a0d042ad63961819334d005ef19e3c184cdeec75` → `05ffa66d9df383e6c62cb48d48394d050b51ed23`.
+- Delta `docs/otp.rst`: `51bb088cb32dc62f09b251e490bcb50bce68f30e` → `e9a99a1aac084bd0e5e9e3068706cefbbf8a6f09`.
+- Delta `docs/tutorials/durable-queue.rst`: `7b81c54cae83d6d120cd0248441c6e35c79d6b07` → `c605a8d9f706ccdd01253ff4d04fec4b012a76b1`.
+- Delta `tests/Feature/OAuth21RefreshConcurrencyTest.php`: `68407416578c1697fc9676b4327fdbe80c61429c` → `aea47ba4ac61a6aa2c788c9340f71169fdbb9e54`.
+- Delta `benchmarks/arraykit-config-utilization.php`: `3da449a6d1ae165af3d420814677309fafa9738a` → `a9da2ec2fd43f2d3d80904ed3293eff0b5cf4e34`.
+- Delta `benchmarks/phase9-http-attribution.php`: `8c119a3857ebf90aeff81beaffa82189a2f11dfd` → `b369b8eea8238e8f91c5e1abc2940a90e4ab7860`.
+- Delta `docs/operations.rst`: `c16dcd7cb8b603d76420e18b84c26bd5074f8270` → `c8eb1444b28b211cc1325866e33afc4a88174bf5`.
+- Delta `tests/Feature/OptimizationIdempotencyTest.php`: `d5a6f121899b6c9be8648d57502cba645a99c183` → `be35ec6974161ea76809459b37ae6cffa664fc5b`.
+- Delta `docs/security/advanced-authentication.rst`: `3d5345d0a333943465e0227787dd941942fe6628` → `bec6625dbbf66914d7c622d9e8d0530a812b265e`.
+- Delta `tests/Feature/Foundation4ManifestTrustRegressionTest.php`: `3b595b50459b606b2d013ca4bbdef7e0b1de7629` → `da40e4d5e435b32f1485f91b5a0efd4bbd03a42b`.
+- Delta `tests/Feature/ModuleFeatureLifecycleExecutorTest.php`: `d8802adb83f6d1b11afc08e5aa4b336066bbdc56` → `fe3ba1d8d439e57770f9c4d0a2049aafb03f7d9d`.
+- Delta `tests/Feature/OAuth21FoundationHttpIntegrationTest.php`: `71b4ee9cf95e331848c61597814362582e385d71` → `30846af8b68eaf4304d15e0c25e56d299e63d637`.
+- Delta `tests/Feature/Epicrypt3MfaSecretProtectionTest.php`: `9408f773570e00a5f562bbdd793b7109caa3ee53` → `b7642e28094d1f4f07019e07b16a661234443fef`.
+- Full review `tests/Unit/Auth/EpicryptConfigResolverTest.php`: `e7568f8b0aa55542a653ad6cc74fa1121329b5cc`.
+- Full review `src/Application/ProviderFileLoader.php`: `0bc7ae98b17947a3e29414d83e57f178f012a1fa`.
+- Full review `tests/Unit/Container/FoundationGraphTest.php`: `2f0d01c8a4d6d3c839257f15586848106d91d1a8`.
+- Full review `tests/Pest.php`: `ce73595004716111655c5ec59c7338da377a22b0`.
+- Full review `tests/Unit/Application/ApplicationRuntimeBoundaryTest.php`: `eaa5f0d549cae88fbc53a92869cadfd864329780`.
+- Full review `src/Auth/Authentication/Session/SessionManager.php`: `b7f9d4697b06dece2a97de2ffd5bd99bdffb8b35`.
+- Full review `src/Auth/Adapter/DBLayer/DBLayerPasswordResetStore.php`: `5d4b0efef98b281ab263706758e1ae77e90ecd02`.
+- Full review `src/Database/AuthSchema/AuthTables.php`: `9c2fe23b7f865cf6c8b43586a6694330768fcd5a`.
+- Full review `src/Filesystem/FilesystemMalwareScannerResolver.php`: `d7999ddf956eee5efc18b87e387679342ae1b905`.
+- Full review `src/Command/CommandExecutionPolicy.php`: `eb6107bee2968accfccc141df8e7469e7e908abe`.
+- Full review `src/Auth/Support/InMemoryPasskeyCredentialStore.php`: `499faf7cd8d3ec5297a74565994241d721127e88`.
+- Full review `src/Database/DatabaseServiceProvider.php`: `431757318d7712e448cb2773ae40dc512b9a8703`.
+- Full review `src/Routing/RouteFileLoader.php`: `906acdf3ab0a89710ce58ebd97b02b6ac8c01d55`.
+- Full review `src/Module/ModuleFeatureCapabilityPolicy.php`: `38313975ca2fffc23073296622fced980389bda0`.
+- Full review `tests/Feature/NativeNotificationOwnerTest.php`: `7866465654f9065e6ca3283ade5a6cfc6c008e25`.
+- Full review `src/Security/Risk/RiskLogin.php`: `2d30bfb6621ce402194befa850120cb5e129fb89`.
+- Full review `src/Database/DatabaseConnectionResolver.php`: `fbd3732fd7233cdd4b648129de55b4d1c9cd5479`.
+- Full review `src/Filesystem/PathManager.php`: `5cdc64e9c71e97cc27651201d6803d9bd312ff50`.
+- Full review `src/Security/Risk/RiskContext.php`: `e558b96422f72c46767abbc63b78287bfd7861a7`.
+- Full review `src/Auth/Authentication/Passwordless/PasswordlessManager.php`: `3b713746a1b4610b5f2df7a23e471cedcae65c0c`.
+- Full review `src/Security/Risk/RiskPolicy.php`: `ac3cc99e530b3ba3f9854641d1862496a18f32f4`.
+- Full review `src/Config/Internal/RuntimeCoreValidator.php`: `3a5e5752aef90c3fe47f8be4f889dd8d1a9bb17b`.
+- Full review `src/Routing/RoutingServiceProvider.php`: `0782854a492242a20d107b777c0bf7f8d4d8d782`.
+- Full review `src/Communication/GrpcInboundWorker.php`: `a61f92bdd25925e1d57ee03e9d2395dcc7e40f95`.
