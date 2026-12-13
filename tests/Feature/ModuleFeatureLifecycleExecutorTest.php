@@ -6,11 +6,21 @@ use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Module\ModuleFeatureLifecycleExecutor;
 use Infocyph\Foundation\Module\ModuleFeatureSchemaExecutor;
 
+/**
+ * @throws \RuntimeException
+ * @throws \UnexpectedValueException
+ */
 function moduleB3Dir(): string
 {
     $path = sys_get_temp_dir() . '/foundation-b3-' . bin2hex(random_bytes(7));
-    mkdir($path . '/bin', 0775, true);
-    file_put_contents($path . '/composer.json', '{"name":"test/app","require":{}}');
+    if (!mkdir($path . '/bin', 0700, true)) {
+        throw new RuntimeException('Unable to create the Composer fixture directory.');
+    }
+    $manifest = '{"name":"test/app","require":{}}';
+    if (file_put_contents($path . '/composer.json', $manifest) !== strlen($manifest)) {
+        moduleB3Cleanup($path);
+        throw new RuntimeException('Unable to write the Composer fixture manifest.');
+    }
 
     return $path;
 }
@@ -54,29 +64,40 @@ function moduleB3Cleanup(string $path): void
     rmdir($path);
 }
 
-/** @return Closure():void */
+/**
+ * @return Closure():void
+ * @throws \RuntimeException
+ */
 function moduleB3ComposerStub(string $path): Closure
 {
-    file_put_contents($path . '/bin/composer', <<<'PHP'
+    $stub = <<<'PHP'
 #!/usr/bin/env php
 <?php
 declare(strict_types=1);
 file_put_contents(getenv('FOUNDATION_B3_LOG'), json_encode(array_slice($argv, 1)) . "\n", FILE_APPEND);
 exit((int) (getenv('FOUNDATION_B3_EXIT') ?: 0));
-PHP);
-    chmod($path . '/bin/composer', 0755);
+PHP;
+    $executable = $path . '/bin/composer';
+    if (file_put_contents($executable, $stub) !== strlen($stub) || !chmod($executable, 0700)) {
+        throw new RuntimeException('Unable to create the fake Composer executable.');
+    }
     $oldPath = getenv('PATH');
     $oldLog = getenv('FOUNDATION_B3_LOG');
     $oldExit = getenv('FOUNDATION_B3_EXIT');
-    putenv('PATH=' . $path . '/bin' . PATH_SEPARATOR . (is_string($oldPath) ? $oldPath : ''));
-    putenv('FOUNDATION_B3_LOG=' . $path . '/commands.jsonl');
-    putenv('FOUNDATION_B3_EXIT=0');
-
-    return static function () use ($oldPath, $oldLog, $oldExit): void {
+    $restore = static function () use ($oldPath, $oldLog, $oldExit): void {
         is_string($oldPath) ? putenv('PATH=' . $oldPath) : putenv('PATH');
         is_string($oldLog) ? putenv('FOUNDATION_B3_LOG=' . $oldLog) : putenv('FOUNDATION_B3_LOG');
         is_string($oldExit) ? putenv('FOUNDATION_B3_EXIT=' . $oldExit) : putenv('FOUNDATION_B3_EXIT');
     };
+
+    if (!putenv('PATH=' . $path . '/bin' . PATH_SEPARATOR . (is_string($oldPath) ? $oldPath : ''))
+        || !putenv('FOUNDATION_B3_LOG=' . $path . '/commands.jsonl')
+        || !putenv('FOUNDATION_B3_EXIT=0')) {
+        $restore();
+        throw new RuntimeException('Unable to configure the fake Composer environment.');
+    }
+
+    return $restore;
 }
 
 it('runs only dry-run planning and never writes Composer, config or schema', function (): void {

@@ -223,10 +223,13 @@ function foundationOAuthHttpKeyProject(): array
     return [$root, $privateKey, $publicKey];
 }
 
+/** @throws \RuntimeException */
 function foundationOAuthHttpProject(): string
 {
     $root = sys_get_temp_dir() . '/foundation-oauth-http-' . bin2hex(random_bytes(5));
-    mkdir($root . '/routes', 0775, true);
+    if (!mkdir($root . '/routes', 0700, true)) {
+        throw new \RuntimeException('Unable to create the OAuth fixture directory.');
+    }
 
     return $root;
 }
@@ -331,7 +334,7 @@ function foundationOAuthHttpRemoveProject(string $root): void
     );
     foreach ($files as $file) {
         \PHPUnit\Framework\Assert::assertInstanceOf(\SplFileInfo::class, $file);
-        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
     }
     rmdir($root);
 }

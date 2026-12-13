@@ -341,11 +341,16 @@ it('fails closed for unknown retired and tampered MFA protection material', func
     $tamperedMetadata = $stored->metadata;
     \PHPUnit\Framework\Assert::assertIsArray(($tamperedMetadata['otp'] ?? null));
     $ciphertext = $tamperedMetadata['otp']['secret'];
-    if (!is_string($ciphertext) || $ciphertext === '') {
+    if (!is_string($ciphertext) || strlen($ciphertext) < 2) {
         throw new RuntimeException('Expected protected MFA ciphertext.');
     }
-    $tamperedMetadata['otp']['secret'] = substr($ciphertext, 0, -1)
-        . (str_ends_with($ciphertext, 'A') ? 'B' : 'A');
+    // Alter a complete encoded sextet, not potentially unused trailing bits.
+    $tamperedMetadata['otp']['secret'] = substr_replace(
+        $ciphertext,
+        $ciphertext[-2] === 'A' ? 'B' : 'A',
+        -2,
+        1,
+    );
     $tampered = new MfaFactor(
         id: $stored->id,
         accountId: $stored->accountId,
