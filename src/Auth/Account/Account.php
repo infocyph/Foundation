@@ -16,7 +16,7 @@ final readonly class Account implements AccountInterface
         private string $id,
         private string $identifier,
         private AccountStatus $status = AccountStatus::ACTIVE,
-        private ?string $passwordHash = null,
+        #[\SensitiveParameter] private ?string $passwordHash = null,
         private array $metadata = [],
         private int $securityEpoch = 1,
     ) {}
@@ -97,7 +97,7 @@ final readonly class Account implements AccountInterface
     }
 
     /** @throws \OverflowException */
-    public function withPasswordHash(string $passwordHash, bool $invalidate = true): self
+    public function withPasswordHash(#[\SensitiveParameter] string $passwordHash, bool $invalidate = true): self
     {
         return new self(
             id: $this->id,
