@@ -739,3 +739,16 @@ function foundationSchedulerRemove(string $directory): void
     }
     rmdir($directory);
 }
+
+it('rejects malformed compiled schedule coordination flags', function (string $field, mixed $value): void {
+    $manifest = new ScheduledCommand('example:run')->toManifest();
+    $manifest[$field] = $value;
+
+    expect(fn() => ScheduledCommand::fromManifest($manifest))
+        ->toThrow(UnexpectedValueException::class, 'Schedule manifest coordination flags must be booleans.');
+})->with(['without_overlap', 'on_one_server'])->with([0, 1, 'true', 'false', []]);
+
+it('preserves explicit disabled coordination timing in schedule manifest round trips', function (): void {
+    $manifest = new ScheduledCommand('example:run')->withoutOverlap(false, 30.0, 2.0)->toManifest();
+    expect(ScheduledCommand::fromManifest($manifest)->toManifest())->toBe($manifest);
+});

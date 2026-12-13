@@ -5347,3 +5347,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Operations/RuntimeControl.php`: reviewed output blob `4ffd8395649cf40a4ffcc568548cf7dd53d9dd8e`.
 - `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `3862d2ec014c297f4fe44b244cd30d3cc4ab7ee5`.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81l — validate schedule coordination flags and preserve manifest timing
+
+- Incoming `ce6a3a8144d58e1204a2e7ca5cb4348843d5535c`; TYPE-01/SEC-01/OPS-05: reject malformed coordination flags rather than quietly disabling overlap protection; preserve explicitly disabled coordination timing in generated manifest round trips. Missing or null flags retain false defaults. Regression datasets cover invalid values and round-trip identity. ScheduleManager fallback policy remains separate. No new full-file credit for targeted regression changes.
+- `src/Scheduling/ScheduledCommand.php` output blob `3f7738645d4e7ed999a6645c9a1d1a78dfa2e7c1`.
+- `tests/Feature/SchedulerRuntimeClosureTest.php` output blob `370dc2b42f1eb9cd8f4bd5b00c85b58a7043bdc6`.
+- Hosted QA pending; no detector, dependency, merge or release change.

@@ -59,12 +59,13 @@ final class ScheduledCommand
 
         $lease = self::floatValue($data['overlap_lease_seconds'] ?? null, 300.0);
         $wait = self::floatValue($data['overlap_wait_seconds'] ?? null, 0.0);
-        if (($data['without_overlap'] ?? false) === true) {
-            $command->withoutOverlap(true, $lease, $wait);
+        $withoutOverlap = $data['without_overlap'] ?? false;
+        $onOneServer = $data['on_one_server'] ?? false;
+        if (!is_bool($withoutOverlap) || !is_bool($onOneServer)) {
+            throw new \UnexpectedValueException('Schedule manifest coordination flags must be booleans.');
         }
-        if (($data['on_one_server'] ?? false) === true) {
-            $command->onOneServer(true, $lease, $wait);
-        }
+        $command->withoutOverlap($withoutOverlap, $lease, $wait);
+        $command->onOneServer($onOneServer, $lease, $wait);
 
         $timeout = self::nullableFloat($data['timeout_seconds'] ?? null);
         if ($timeout !== null) {
