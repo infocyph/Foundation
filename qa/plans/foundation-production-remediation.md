@@ -5263,3 +5263,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Module/ModuleFeatureLifecycleExecutor.php` (input blob `049a216dbd0ebf1fa5c5b92eeb96a394fece9ac0`).
 - Reviewed `src/Config/SharedStateTopology.php` (input blob `3070796f52f814ad6509be34c595c1aecee21ba8`).
 - Reviewed `src/Operations/RuntimeControl.php` (input blob `a6cea3d7d02937b94d1d58ed85ec7250e30cdf7d`).
+
+### FS81a — Strict configuration and OAuth audit type boundaries
+
+- Incoming `adfdf7132f77ec68b5f18fc83c0d5c95575ad465`; TYPE-01/FLOW-02/STRUCT: use existing strict nullable-string normalization for auth driver selection, retaining rejection of invalid and empty values; replace the single-use OAuth scalar predicate with explicit string and bool/int/null branches so Psalm sees narrowed values. Preserve allowed metadata, byte/list limits and native enum contracts. No detector change, suppression or new abstraction. Review threads 24972 and 24970 require exact-head hosted confirmation; public SessionManager::touch remains a separate consumer investigation.
+- `src/Config/ConfigValidator.php`: reviewed output blob `a2f0d7e96d746a62d696e58e629796d7647e2293`.
+- `src/Auth/OAuth/Audit/OAuthAuditRecorder.php`: reviewed output blob `974fbdae75b9dd42aeef84cff6268105fd00c15f`.
+- Hosted QA pending. One historical path converted; one previously explicit path updated. No merge or release.

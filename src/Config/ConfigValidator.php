@@ -186,8 +186,8 @@ final readonly class ConfigValidator
      */
     private function validateDriver(array &$issues, string $key, string $default, string $enumClass): string
     {
-        $value = $this->config->get($key, $default);
-        if (is_string($value) && $enumClass::tryFrom($value) !== null) {
+        $value = ValueNormalizer::nullableString($this->config->get($key, $default));
+        if ($value !== null && $enumClass::tryFrom($value) !== null) {
             return $value;
         }
 

@@ -60,11 +60,6 @@ final readonly class OAuthAuditRecorder
         );
     }
 
-    private function allowedScalar(mixed $value): bool
-    {
-        return is_bool($value) || is_int($value) || is_string($value) || $value === null;
-    }
-
     /**
      * @param array<string, mixed> $metadata
      * @return array<string, mixed>
@@ -78,8 +73,13 @@ final readonly class OAuthAuditRecorder
                 continue;
             }
             $value = $metadata[$key];
-            if ($this->allowedScalar($value)) {
-                $safe[$key] = is_string($value) ? mb_strcut($value, 0, self::MAX_METADATA_BYTES, 'UTF-8') : $value;
+            if (is_string($value)) {
+                $safe[$key] = mb_strcut($value, 0, self::MAX_METADATA_BYTES, 'UTF-8');
+
+                continue;
+            }
+            if (is_bool($value) || is_int($value) || $value === null) {
+                $safe[$key] = $value;
 
                 continue;
             }
