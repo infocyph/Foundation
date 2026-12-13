@@ -239,7 +239,7 @@ final class ModuleArchitectureValidator
         foreach ($dependencies as $dependency) {
             $target = $dependency['target'];
             [$module, $feature] = array_pad(explode('.', $target, 3), 3, null);
-            if (!is_string($module) || !is_string($feature) || !isset($modules[$module]['features'][$feature])
+            if (!is_string($feature) || !isset($modules[$module]['features'][$feature])
                 || $target === $id || substr_count($target, '.') !== 1
             ) {
                 throw new \LogicException(sprintf('Unknown or self-referential feature dependency "%s" on "%s".', $target, $id));

@@ -210,6 +210,7 @@ function foundationOAuthHttpRoutes(Registrar $registrar): array
 /**
  * @return array{0:string,1:string,2:string}
  * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \RuntimeException
  */
 function foundationOAuthHttpKeyProject(): array
 {

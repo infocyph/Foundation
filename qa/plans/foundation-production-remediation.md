@@ -4597,3 +4597,8 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/Epicrypt3MfaSecretProtectionTest.php` (input blob `9408f773570e00a5f562bbdd793b7109caa3ee53`).
 - Reviewed `tests/Feature/ModuleFeatureLifecycleExecutorTest.php` (input blob `d8802adb83f6d1b11afc08e5aa4b336066bbdc56`).
 - Reviewed `tests/Feature/OAuth21FoundationHttpIntegrationTest.php` (input blob `71b4ee9cf95e331848c61597814362582e385d71`).
+
+### FS69a — Restore mandatory analyzer acceptance
+
+- Incoming `63ee1a6151f7e2940566b0dbe84bd9b68e54fed1`; [run 49064192273](https://github.com/infocyph/Foundation/actions/runs/49064192273) all three analysis lanes failed; PHP 8.5 job 150922723126 reports four Psalm diagnostics. FLOW-02 / TYPE-01 / COMPAT-03: remove redundant numeric casts in UID benchmark (arithmetic still produces floating-point latency); drop impossible first explode-segment type check while retaining second-segment and exact delimiter checks; declare the OAuth fixture directory RuntimeException; remove dead port initialization (do-while always assigns). No detector or assertion changes.
+- Current older ConfigValidator and OAuthAuditRecorder MixedAssignment threads not present in sampled latest analyzer output; retain until exact-head scanning evidence. No automatic resolution or dismissal. Scope preserves module dependency rejection, benchmark measurements, loopback readiness and fixture exception behavior. No new full-file credit; prior review blobs retained for delta reconciliation. Exact-head hosted verification pending. No merge/tag/release.

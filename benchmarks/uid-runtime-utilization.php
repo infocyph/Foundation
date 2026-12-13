@@ -83,7 +83,7 @@ function uidRuntimeMeasure(
             'error_rate' => 0.0,
             'latency_ms' => [
                 'minimum' => $minimum / 1_000_000.0,
-                'average' => (float) array_sum($samples) / (float) count($samples) / 1_000_000.0,
+                'average' => array_sum($samples) / count($samples) / 1_000_000.0,
                 'p50' => $median / 1_000_000.0,
                 'p95' => uidRuntimePercentile($samples, 0.95) / 1_000_000.0,
                 'p99' => uidRuntimePercentile($samples, 0.99) / 1_000_000.0,
