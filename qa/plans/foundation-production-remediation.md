@@ -5568,3 +5568,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/GeneratedPhase7RuntimeClosureTest.php` (input blob `fbff19517060575f185c395da7e7399bd2299451`).
 - Reviewed `tests/Fixtures/AuthContentionFixture.php` (input blob `bd00c17db5a8647098912ebaaf51c9c87396fb93`).
 - Ledger: 1095 explicit reviews. Hosted acceptance pending.
+
+
+### FS85j — Generated non-web, CLI and scheduler runtime coverage
+
+- Incoming `b676e1d90d545f61fbc6dc236507b416514ae155`; inspected three complete bodies. Generated runtime verifies exact artifact identity, native InterMix validation, cold graphs, failure recovery, repeated job isolation and metadata limits; CLI tests cover command discovery, malformed arguments, hidden commands, exit status, overlap, native serve selection and dry-run without publication; scheduler tests cover cron bounds, duplicate identities, explicit argument lists, timeout and overlap, cancellation history, restart controls, overflow and malformed manifest flags. No additional confirmed defect from this inspection. Existing timing fixtures remain unchanged; no gate relaxation.
+- Reviewed `tests/Feature/GeneratedNonWebRuntimeTest.php` (input blob `13e521cce93e18cc1daf6dd8916787e6ace64676`).
+- Reviewed `tests/Feature/CliRuntimeIntegrationTest.php` (input blob `5a16f1b57797d10016ddf61b4d0c10eee8295086`).
+- Reviewed `tests/Feature/SchedulerRuntimeClosureTest.php` (input blob `9a1805b3ff516065e1995afceedd7d4499529832`).
+- Ledger: 1098 explicit reviews. Hosted acceptance pending.
