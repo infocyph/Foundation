@@ -5506,3 +5506,15 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Routing/WebReleaseRuntime.php` (input blob `6b5bf30bba1903431d21e5a06b9f1d87e320edf6`).
 - Reviewed `src/Routing/WebrickMiddlewareFactory.php` (input blob `30657c1c169b27c9371b7f9e182f4d7f97685f9a`).
 - FS84 source ledger closure: 634/634 current production source paths match explicit reviewed blobs; 1075 explicit repository reviews. FS85 tests remain open. Previous run 49073826686: 18 success, seven superseded/cancelled, five deferred, no observed failures; not green evidence. No code, dependency, detector, merge or release change in this review-only batch. Hosted exact-head acceptance pending.
+
+
+### FS85c — Logging, runtime configuration, production security, passwordless, validation and recovery integration review
+
+- Incoming `aca1aa9d02847ba7839f11a6ac806fb2b4626462`; inspected six complete current file bodies. Reviewed JSON redaction/framing, logger rotation and limits; runtime topology and lockout capability separation; negative production policy and fallback controls; single-use credentials, native expiry, unavailable cache, cross-process consumption and epoch rejection; native ReqShield validation, registry immutability and fiber isolation; recovery-code CAS/tombstone, cancellation, rollback, epoch and overflow cases. Follow-up candidates: security fixture process-environment restoration and passwordless worker cleanup on timeout; no observed failing execution claimed.
+- Reviewed `tests/Feature/LoggingIntegrationTest.php` (input blob `edda0a333cf6f42611b51e99cc3c2102f5f8cca7`).
+- Reviewed `tests/Feature/RuntimeCapabilityConfigTest.php` (input blob `f326bab497669a55a22d478ef02fdd283b5d5d00`).
+- Reviewed `tests/Feature/ProductionSecurityClosureTest.php` (input blob `90387f6c8218aeb1b3d9fc4332f57d540a2d9f0e`).
+- Reviewed `tests/Feature/PasswordlessSingleUseTest.php` (input blob `473e94ea244240399a4a00ae18fbcbd8ac08a47a`).
+- Reviewed `tests/Feature/ValidationIntegrationTest.php` (input blob `81bece565d526237a6fae745223516f17c3a1d7e`).
+- Reviewed `tests/Feature/OtpRecoveryCodeAtomicityTest.php` (input blob `903ee28eeec87733f11f42e2f27fad0cfe994e09`).
+- Ledger: 1081 explicit reviews. Hosted acceptance pending; no gate/source/dependency changes or merge/release.
