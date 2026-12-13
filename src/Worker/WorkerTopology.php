@@ -186,9 +186,14 @@ final class WorkerTopology
                 ));
             }
 
+            $singleton = $options['singleton'] ?? false;
+            if (!is_bool($singleton)) {
+                throw new \UnexpectedValueException('Worker singleton must be a boolean.');
+            }
+
             $workers[$name] = [
                 'provider' => $provider,
-                'singleton' => ValueNormalizer::bool($options['singleton'] ?? null, false),
+                'singleton' => $singleton,
                 'lock_wait_seconds' => $this->nonNegativeFloat(
                     $options['lock_wait_seconds'] ?? null,
                     $defaultWait,

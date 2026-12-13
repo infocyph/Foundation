@@ -5292,3 +5292,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Session/SessionStoreFactory.php`: reviewed output blob `16f19fb182daa483ebf13baa3eb8df2915c3c0e5`.
 - `tests/Feature/BrowserSessionIntegrationTest.php`: reviewed output blob `e311a69ceae575fe5017e21111a81666c51bb8f6`.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81e — reject nonboolean singleton worker declarations
+
+- Incoming `245c69cd6c6738c39a4894bdf979bea8251a4c15`; TYPE-01/SEC-01/OPS-04: worker route declarations must use booleans, avoiding silent fallback to non-singleton mode on invalid values. Missing or null option retains prior false default; valid true/false unchanged. Generated topology uses the same normalization. Explicit clean-break behavior for scalar coercion; regression covers malformed options.
+- `src/Worker/WorkerTopology.php`: reviewed output blob `ac7d0a47ba9fab3d79fe0594c830ea1ddb7fbb9d`.
+- `tests/Feature/WorkerTopologyTrustTest.php`: reviewed output blob `e1b831f7c291e8040b03471e980fd1476bda2d50`.
+- Hosted QA pending; no detector, dependency, merge or release change.

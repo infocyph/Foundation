@@ -71,3 +71,16 @@ function foundationWorkerTopologyTrustRemove(string $directory): void
     }
     rmdir($directory);
 }
+
+it('rejects malformed singleton worker configuration before publishing a topology', function (string $literal): void {
+    $project = sys_get_temp_dir() . '/foundation-worker-singleton-' . bin2hex(random_bytes(5));
+    mkdir($project, 0777, true);
+    $routes = $project . '/workers.php';
+
+    try {
+        file_put_contents($routes, "<?php return ['trusted' => ['provider' => FoundationWorkerTopologyTrustProvider::class, 'singleton' => " . $literal . "]];");
+        expect(fn() => (new WorkerTopology())->source($routes))->toThrow(UnexpectedValueException::class, 'Worker singleton must be a boolean.');
+    } finally {
+        foundationWorkerTopologyTrustRemove($project);
+    }
+})->with(['0', '1', "'false'", "'invalid'", '[]']);
