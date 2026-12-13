@@ -5631,3 +5631,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/Foundation4SecurityBoundariesTest.php` (input blob `872675af846c50a6f9e25c46efce66ed5091bf4a`).
 - Reviewed `tests/Feature/WebReleaseRuntimeTest.php` (input blob `06b352e841e875572d7cdcfe6cec022efb041a35`, output blob `1fc6f37414f8b760a3bc794bf80559fd656a7944`).
 - FS85 recorded test coverage 299/299 current paths; overall 1110/1119 paths with matching review evidence, subject to exact tree reconciliation. Hosted acceptance pending.
+
+
+### FS86 — Complete benchmark source review and evidence integrity corrections
+
+- Incoming `a04d7172d773de215ba9d624523b724abfeb3e23`; reviewed all three remaining complete benchmark bodies. RepresentativeBenchmark times exact response/body or principal results, separates provisioning and warmup, records failed measured operations, per-operation latency and sample spread. Reject failed warmup rather than silently measuring an invalid setup; require a complete staged JSON write before publication. CacheLayer comparison retains native atomic/bulk and security/nonsecurity key attribution; require complete result file write. Epicrypt compares direct and Foundation protocol paths with fixture-only keys and distinguishes durable PAT storage from in-memory baseline. Remaining B18 measurement work: CacheLayer component callbacks currently do not validate all return values and label sample averages as operation-level percentiles; soak repeats the average as percentiles; Epicrypt callback/result parity (especially userinfo fixture and PAT/password verification), setup cleanup and legacy report identifiers need verification before performance acceptance. Do not treat existing benchmark outputs as successful-throughput certification. No benchmark execution, threshold/gate changes or performance claim.
+- Reviewed `benchmarks/RepresentativeBenchmark.php` (input blob `c5e8539704e3927244506ddb6621809e4b4bfbd5`, output blob `0e77cc8656f5fdd617ced946a1e5eab93a4ddfe8`).
+- Reviewed `benchmarks/cachelayer-utilization.php` (input blob `72d58486a8b352b3e775aaa03b323c7e8fe64a02`, output blob `16d5a74ff847934124505d8dfab3502b70f1d592`).
+- Reviewed `benchmarks/epicrypt-utilization.php` (input blob `5e655e03d1d210073e7f9b129591debab9e009f5`).
+- Benchmark source coverage 28/28; 1113 explicit current-path reviews pending exact tree reconciliation. Hosted analysis/QA pending; B18 remains deferred.

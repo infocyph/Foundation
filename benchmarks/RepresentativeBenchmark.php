@@ -486,13 +486,16 @@ PHP);
     /**
      * @param callable():bool $operation
      * @return array{latencies:non-empty-list<float>,successful:int,failed:int,duration:float,rpm:float,memory_average:float,memory_peak:float,memory_growth:float}
+     * @throws \RuntimeException
      */
     private function sample(callable $operation): array
     {
         $latencies = [];
         $failed = 0;
         for ($warmup = 0; $warmup < $this->warmupOperations; $warmup++) {
-            $operation();
+            if (!$operation()) {
+                throw new \RuntimeException('Representative benchmark warmup operation failed.');
+            }
         }
 
         if (function_exists('memory_reset_peak_usage')) {
@@ -558,7 +561,7 @@ PHP);
         }
 
         try {
-            if (file_put_contents($temporary, $json, LOCK_EX) === false || !rename($temporary, $outputPath)) {
+            if (file_put_contents($temporary, $json, LOCK_EX) !== strlen($json) || !rename($temporary, $outputPath)) {
                 throw new \RuntimeException(sprintf('Unable to write benchmark result "%s".', $outputPath));
             }
         } finally {
