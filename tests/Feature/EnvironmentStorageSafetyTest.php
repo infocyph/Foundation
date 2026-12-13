@@ -263,6 +263,24 @@ it('rejects storage link traversal outside Foundation public and storage roots',
     }
 });
 
+it('rejects linked generator parents before creating external directories', function (): void {
+    $basePath = foundationEnvironmentStorageProject('generator');
+    $external = foundationEnvironmentStorageProject('generator-external');
+
+    try {
+        if (!symlink($external, $basePath . '/app')) {
+            throw new RuntimeException('Unable to create linked generator parent fixture.');
+        }
+        $dispatcher = foundationEnvironmentStorageDispatcher($basePath);
+        $result = foundationEnvironmentStorageRun($dispatcher, ['infbyte', 'create:class', 'Nested/Example']);
+        expect($result['exit'])->toBe(ExitCode::FAILURE)
+            ->and(is_dir($external . '/Nested'))->toBeFalse();
+    } finally {
+        foundationEnvironmentStorageRemove($basePath);
+        foundationEnvironmentStorageRemove($external);
+    }
+});
+
 /**
  * @param array<string, string> $links
  * @throws \InvalidArgumentException

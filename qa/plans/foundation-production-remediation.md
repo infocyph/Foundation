@@ -5467,3 +5467,16 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Release/FoundationReleaseManifest.php`: input blob `200dc0c09c659ef4dc6b329a08a737ee644d76a0`, output blob `6e539381ff0afa308d24cd3d21a1a4a6213cbec4`.
 - `tests/Unit/Release/FoundationReleaseInfrastructureTest.php`: input blob `efb71aab4c85e25281da5441b42469e0696941d8`, output blob `3e507c5642bf5825628c4827389bdb274b499236`.
 - Ledger: 1056 explicit current reviews; no duplicate credit. Hosted verification pending. No gate relaxation, merge or release.
+
+
+### FS84a / FS85a — review authentication, command and artifact generation boundaries
+
+- Incoming `f030d4b8d73be1b5467b80a5c6855877b2c6e0bc`; full-file inspection of five production paths and one feature test. SEC/DATA: MFA account epoch, factor ownership, atomic challenge consumption and lockout checks retained; OTP enrollment binds native challenge to account/factor/revision/epoch. TYPE/STRUCT/OPS: command definitions preserve typed metadata, mutation freeze and option/argument conflict checks; operations commands retain destructive history confirmation, exact integer parsing and runtime signal ownership. Follow-up candidates include explicit null manifest values, audit context secret redaction and native OTP work before account eligibility; no blanket rule closure.
+- Confirmed generator side effect: recursive mkdir occurred before canonical containment, allowing creation of external directories through a linked ancestor even though subsequent file publication was rejected. Reuse PathManager::containsLocalFile before mkdir; reject symlinked generator paths (including in-tree symlink paths) by design, retain existing post-mkdir realpath defense. Point-in-time validation, not race-proof against hostile concurrent filesystem changes. EnvironmentStorageSafetyTest retains restrictive environment publication, storage-link negative controls and symlink-safe fixture cleanup; add regression requiring no external directory creation. No gate relaxation.
+- Reviewed `src/Auth/Mfa/MfaManager.php` (input blob `fec1d161e3288300814fa0888dac95a4719c0117`).
+- Reviewed `src/Auth/Otp/OtpManager.php` (input blob `592d642f7387078c8c7d55a8a935bdd97b2baecc`).
+- Reviewed `src/Command/CommandDefinition.php` (input blob `41567cacf04aeb1b9c7390f144b96f8a7f9bd197`).
+- Reviewed `src/Command/System/OperationsSystemCommand.php` (input blob `5da9f0b6f973affd6a851449a7f2a3905158a51b`).
+- Reviewed `src/Generator/ArtifactGenerator.php` (input blob `2c2f65e8a35b12f468798452f420a8a3c401ba66`, output blob `592472016db281639064f9a6b9077baf2e5e7aed`).
+- Reviewed `tests/Feature/EnvironmentStorageSafetyTest.php` (input blob `0bc4a3de39ed6e108e225793bc7e6c1ecd403c21`, output blob `ca5e09413bc8e9c6d055f8f1d6a46e8eef46fbac`).
+- Ledger: 1062 explicit reviews. Hosted exact-head acceptance pending; no merge or release.

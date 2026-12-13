@@ -8,6 +8,7 @@ use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\Seeder;
 use Infocyph\DBLayer\Query\ConnectionRepository;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Http\Resource\JsonResource;
 use Infocyph\Foundation\Notifications\NotificationChannel;
 use Infocyph\Omnibus\MessageBus;
@@ -249,7 +250,11 @@ final readonly class ArtifactGenerator
         if (is_link($path)) {
             throw new \RuntimeException(sprintf('Refusing to replace symbolic-link artifact "%s".', $path));
         }
-        $base = realpath($this->application->basePath());
+        $basePath = $this->application->basePath();
+        if (!PathManager::containsLocalFile($basePath, $path)) {
+            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
+        }
+        $base = realpath($basePath);
         $directory = dirname($path);
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Unable to create artifact directory "%s".', $directory));
