@@ -11,6 +11,7 @@ use Infocyph\Foundation\Auth\Mfa\MfaVerifierInterface;
 final readonly class SimpleMfaVerifier implements MfaVerifierInterface
 {
     public function __construct(
+        #[\SensitiveParameter]
         private string $defaultCode = '000000',
     ) {}
 

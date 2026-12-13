@@ -4602,3 +4602,60 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 
 - Incoming `63ee1a6151f7e2940566b0dbe84bd9b68e54fed1`; [run 49064192273](https://github.com/infocyph/Foundation/actions/runs/49064192273) all three analysis lanes failed; PHP 8.5 job 150922723126 reports four Psalm diagnostics. FLOW-02 / TYPE-01 / COMPAT-03: remove redundant numeric casts in UID benchmark (arithmetic still produces floating-point latency); drop impossible first explode-segment type check while retaining second-segment and exact delimiter checks; declare the OAuth fixture directory RuntimeException; remove dead port initialization (do-while always assigns). No detector or assertion changes.
 - Current older ConfigValidator and OAuthAuditRecorder MixedAssignment threads not present in sampled latest analyzer output; retain until exact-head scanning evidence. No automatic resolution or dismissal. Scope preserves module dependency rejection, benchmark measurements, loopback readiness and fixture exception behavior. No new full-file credit; prior review blobs retained for delta reconciliation. Exact-head hosted verification pending. No merge/tag/release.
+
+### FS70 — Historical contracts, runtime ownership and scaffolding (50 full-file reviews)
+
+- Incoming `bec29b3344305bad9b7f7271921f55bbed5eb47e`. Full contents of 50 smallest remaining legacy references inspected at exact input blobs; no new credit for previously explicit paths. CORE/STRUCT/COMPAT: retain distinct public passkey/MFA result contracts, native provider graph composition, runtime scope IDs, process exit codes, and native gRPC/route fixture entry points. Review CLI bootstrap and distribution exclusions; no dependency or export-policy changes. TYPE/SEC: reviewed exact-factor and opaque credential interfaces, account status gates, recovery epoch contract, fixed MFA proof comparison, and risk verdict validation. DeploymentTopology invalid-value fallback requires a caller/validator trace before any policy change; public testing-clock overflow and protocol timestamp defaults remain candidates rather than automatic defects.
+- SEC-01: mark the PasswordResetResult raw token and SimpleMfaVerifier configured code constructor arguments sensitive. Existing public properties, defaults, proof comparison and result behavior unchanged; this only redacts direct constructor exception arguments, not logs/object dumps. Preserve generated stub contracts; technical reference historical notes require final release documentation reconciliation. No detector, dependency, migration, gate or runtime policy changes.
+- Ledger: 640 explicit, 36 unreferenced, 439 legacy (358 path + 81 name). All 50 converted legacy records; provisional historical tally remains 1,060/1,115 with 55 nominal remaining, not current semantic certification. Input blob IDs retained; changed constructor files require exact-head verification. FS69a hosted verification not yet confirmed. No merge/tag/release.
+
+- Reviewed `tests/Fixtures/FoundationReleaseCarryoverHandler.php` (input blob `cb283e1a377f26e6656f5576194e49a4bd3077cb`).
+- Reviewed `src/Command/ExitCode.php` (input blob `411fc517ff37751d49ee6ea27291c6fbad7511d1`).
+- Reviewed `src/Auth/Authentication/Passwordless/PasswordlessTokenServiceInterface.php` (input blob `4e7eadecfb6536ed4c1478463ff7933c91300b4b`).
+- Reviewed `benchmarks/Support/FoundationMaintenanceBenchmarkHandler.php` (input blob `61f8b85584db7fcc86d3a762a3eecd6213f87d4d`).
+- Reviewed `src/Auth/Contract/Security/TokenVerificationResult.php` (input blob `cad7077537cf13f9259028dd8a406080f8dae895`).
+- Reviewed `resources/stubs/create/notification-channel.stub` (input blob `4292cae3b339ae05d4234d3b370877aeb139b39f`).
+- Reviewed `src/Config/DeploymentTopology.php` (input blob `f4efc2cd64381f348a6cf96c697a6429727f5b80`).
+- Reviewed `src/Auth/Passkey/PasskeyAuthenticationResult.php` (input blob `a8e4bb218845fdf44432c254bcf068418c27e292`).
+- Reviewed `src/Auth/Authentication/Impersonation/ImpersonationSession.php` (input blob `93a1bffa7b83a2d43e780212160486fad8f934ad`).
+- Reviewed `src/Runtime/ForkSafetyTracker.php` (input blob `5b5a2a68d70efa8c44c408a187253354d8ba6fc9`).
+- Reviewed `src/Auth/Mfa/MfaFactorStoreInterface.php` (input blob `79ca3046f627b9999073c1c505047db7156131cf`).
+- Reviewed `src/Auth/Passkey/PasskeyRegistrationResult.php` (input blob `9d838b3a9a7743dfe1a7545e1d1bc7e61b5557cf`).
+- Reviewed `src/Auth/Mfa/MfaStatus.php` (input blob `9dbf3bb0f220af6d521ea901f9d9f838de6a4705`).
+- Reviewed `tests/Unit/CorePathSyntaxTest.php` (input blob `7123b917ffaa136262b8b0f1130b4c0ac06b3294`).
+- Reviewed `src/Auth/Mfa/RecoveryCodeServiceInterface.php` (input blob `a53447fc4d2f67cb816895063cea7f5ebcfd815e`).
+- Reviewed `src/Auth/Authentication/PasswordChange/PasswordChangeResult.php` (input blob `6f7dab53e4e6d3d6a9ff676dcede068ae16ddaa9`).
+- Reviewed `tests/Fixtures/FoundationGrpcFixtureMessage.php` (input blob `cc75ba8b2f70d0dad5732f6c61c2127b1c46164c`).
+- Reviewed `src/Auth/Passkey/PasskeyServiceInterface.php` (input blob `2577ca0dedcc4411795e676106b71242fd7e4529`).
+- Reviewed `src/Application/RuntimeMode.php` (input blob `58c6cc72e3b1ab10e1034fca7a169cce8146d834`).
+- Reviewed `src/Auth/Passkey/PasskeyChallenge.php` (input blob `259d8a701d184ce4799d5592cd851489c4d46378`).
+- Reviewed `README.md` (input blob `04f9ac8b12b5b801f86aa943d1a06db07219db5a`).
+- Reviewed `tests/Fixtures/AttributeGreetingController.php` (input blob `6d3da9b4a453ba60075e6d8de431b81384627e40`).
+- Reviewed `src/Logging/HttpExceptionLogger.php` (input blob `3228a63b95df6f1d13d8312624a8655466e26d21`).
+- Reviewed `tests/Fixtures/OAuth21FlowClock.php` (input blob `a07e14476c5a43358f669072e5fd3a8b91b61526`).
+- Reviewed `src/Routing/WebGraphComposition.php` (input blob `28abaab87c20092397c6e908aaea3fdbfd8156ae`).
+- Reviewed `src/Auth/Passkey/PasskeyVerificationResult.php` (input blob `85b081ab7800311fec96b8166a30f4bf30641ec6`).
+- Reviewed `src/Config/ApiPreset.php` (input blob `1d45f93f84c8accead87dd92cef4409aaf3d37a8`).
+- Reviewed `src/Testing/FrozenClock.php` (input blob `071df7e38d8d9b2ca7ed772300db9c260063e523`).
+- Reviewed `src/Auth/Account/AccountResult.php` (input blob `32857f9fd555278c63c977cd51423adb032bb002`).
+- Reviewed `src/Cache/CacheDriver.php` (input blob `efe9847012a0e0c49a30db715b34c685fe0fb41b`).
+- Reviewed `src/Runtime/ExecutionId.php` (input blob `247564c1e327d9ed68f2c3e43cbf37dd39c2815d`).
+- Reviewed `src/Application/ServiceProviderInterface.php` (input blob `f5d7b457c7cdc7ac6bfa87a62aec6836c3d036b1`).
+- Reviewed `src/Auth/Account/AccountStatus.php` (input blob `d6ab5d9169e85e708ede2d102d7628e77bc29427`).
+- Reviewed `src/Auth/Passkey/PasskeyCredentialStoreInterface.php` (input blob `8cb2f70adf5f767a509bb8d8077784fe8f16aed3`).
+- Reviewed `resources/stubs/create/job-middleware.stub` (input blob `6d292b4b6c0fc0504fa5c08677da15fd9ad23cf1`).
+- Reviewed `src/Security/Risk/RiskAssessment.php` (input blob `445f7258519de9233b83f33ef42f1584fad7863b`).
+- Reviewed `src/Auth/Support/AbstractConsumableRequest.php` (input blob `d26a2a345a1ae99e07a4fbd9a37fe1510fdc542b`).
+- Reviewed `src/Auth/Passkey/PasskeyRegistrationOutcome.php` (input blob `bf9b198e3ed00a3a59acb0810b78e73ffabe2041`).
+- Reviewed `docs/reference/technical-guides.rst` (input blob `9e12829b39623511d44b8e60adb4671e2b97bbc9`).
+- Reviewed `src/Runtime/CleanupGuard.php` (input blob `e6f514757a7d516da0c4a5971388b72af5d27d9b`).
+- Reviewed `src/Auth/Passkey/PasskeyAuthenticationOutcome.php` (input blob `ff3673575e6745d339082db3f265dc800299c0de`).
+- Reviewed `src/Auth/Support/SimpleMfaVerifier.php` (input blob `f9213381ba0fc979c38e36a1c75135bd5642cce4`).
+- Reviewed `src/Runtime/NonWebGraphComposition.php` (input blob `c0973dc55b99edd3023e0af40e3a72b0cf3df706`).
+- Reviewed `src/Auth/Authentication/PasswordReset/PasswordResetResult.php` (input blob `638df40db12645248ea4a57c15987a878e321a82`).
+- Reviewed `tests/Fixtures/ServeProbe.php` (input blob `920ab2415f053867c00062091d7b075a56f7e09f`).
+- Reviewed `bin/infbyte` (input blob `a30ec580060b45c15c02fd09f0ff4242e9851f17`).
+- Reviewed `.gitattributes` (input blob `52fc736ba3e6402058939aa984ffeaedff23b1e8`).
+- Reviewed `tests/Unit/Container/ProductionRuntimeIdentityTest.php` (input blob `374929ef5d00ba71f83ee2a2f46fbc200fd8f3ac`).
+- Reviewed `tests/Unit/FoundationDefaultsRuntimeConfigTest.php` (input blob `33661f9d15ddc35f631e6409f91585da78c5a569`).
+- Reviewed `src/Auth/Mfa/MfaChallengeResult.php` (input blob `2a907278b7a5762077f31a2796939bfe0d25e319`).
