@@ -145,11 +145,14 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
 
         $actual = $this->accounts[$id] ?? null;
         $epoch = $actual?->securityEpoch() ?? 1;
+        $metadata = $account->metadata();
+        $destinationChanged = $actual !== null
+            && Account::emailDestination($actual->identifier(), $actual->metadata()) !== Account::emailDestination($identifier, $metadata);
         if ($actual !== null && (
             $actual->identifier() !== $account->identifier()
             || $actual->status() !== $account->status()
             || $actual->passwordHash() !== $account->passwordHash()
-            || Account::emailDestination($actual->identifier(), $actual->metadata()) !== Account::emailDestination($account->identifier(), $account->metadata())
+            || $destinationChanged
         )) {
             $epoch = Account::nextSecurityEpoch($epoch);
         }
@@ -159,7 +162,7 @@ final class InMemoryAccountStore implements AccountProviderInterface, AccountSto
             $account->identifier(),
             $account->status(),
             $account->passwordHash(),
-            $account->metadata(),
+            $destinationChanged ? Account::withoutEmailVerification($metadata) : $metadata,
             $epoch,
         );
         if ($actual !== null && $actual->identifier() !== $identifier) {

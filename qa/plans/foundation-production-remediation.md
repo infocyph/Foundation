@@ -5,14 +5,14 @@ Updated 2026-12-13. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f
 
 ## Current execution queue — B17F maintainer feedback (2026-12-13)
 
-**Status: collecting maintainer feedback; implementation not started.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
+**Status: AUTH implementation started; AUTH-01a committed pending hosted QA.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
 
 ### Accepted baseline and scope decisions
 
 - B17 mandatory acceptance verified at branch `11ca07eb538640234655bedb42461bdf099298a0`: [Security & Standards 49077432324](https://github.com/infocyph/Foundation/actions/runs/49077432324), completed success; actual job inventory 26 success, 0 failure, 8 skipped (five extended jobs plus benchmark, security-report and release jobs gated separately). Earlier 25/5 count was a subset, not the complete run inventory. HTTP extended workflow deferred. B17 must be revalidated after feedback changes; no blanket production certification.
 - FS84–86/88–89 and active B16R09 reconciliation closed at baseline: 1,115 exact-reviewed active paths, 2 deferred documentation paths, 2 tracker metadata paths; individual partial engineering dispositions retained. FS87, B18, B19 and B20 remain deferred until maintainer feedback is resolved. Published playground main stays independent and is synchronized after Foundation and Infbyte releases; intentional HTTP/3, SFTP and other clean-break migrations are not defects.
 - Native specialist ownership: DBLayer for relational schema/transactions/querying, Epicrypt for cryptography and protocol primitives, OTP/WebAuthn for factors, CacheLayer for shared coordination, UID for identifiers, TalkingBytes for delivery, Webrick/Runwire/InterMix for execution boundaries. No duplicate engines, unnecessary wrappers or mandatory optional dependencies. Follow PHPForge principles, performance first with bounded scalable behavior; one coherent batch per commit; hosted GitHub Actions only; no gate weakening, skips, vendor edits, auto merge or release. Current code and data integrity required, previous-version API compatibility not required; never silently destroy data.
-- Design decisions below are proposed refinements, not final approval of every optional capability. Establish contract and schema design before implementing dependent changes; prefer the smallest coherent IAM surface. Do not begin implementation until maintainer feedback collection is finished.
+- Design decisions below are proposed refinements, not final approval of every optional capability. Establish contract and schema design before implementing dependent changes; prefer the smallest coherent IAM surface. Maintainer authorized starting batches on 2026-12-13; optional protocol extensions still require explicit scope decisions.
 
 ### B17F-AUTH — Auth completion and refinement
 
@@ -31,7 +31,7 @@ Source audit at `11ca07eb538640234655bedb42461bdf099298a0` covers Auth services,
 - AuthSchemaInstaller::readiness checks tables and selected columns, not complete types/widths/constraints/defaults/indexes. Base migration ID is unchanged from 4.0.1 despite layout changes. Establish fresh/current layout version, detect incompatible and partial schemas fail-closed, define explicit migration/reset/export policy, verify repeat install, optional feature add/remove, rollback and interrupted DDL. No silent migration skip or destructive reset; schema and data retention decisions explicit. Cross-engine DDL and DML on SQLite/MySQL/MariaDB/PostgreSQL/SQL Server; transactional and nontransactional DDL recovery.
 - Federation, service accounts, optional organizations/tenant membership, bounded role inheritance, explicit deny and temporary grants are proposed capabilities; evaluate need and minimal model before implementation. SAML/LDAP extension boundaries, SCIM/device flow and admin UI are not mandatory; avoid a new policy language or broad permutations.
 
-### B17F-AUTH batch queue (proposed; all pending)
+### B17F-AUTH batch queue (AUTH-01 in progress; others pending)
 
 | Batch | Priority | Deliverable and acceptance |
 | --- | --- | --- |
@@ -51,6 +51,18 @@ Source audit at `11ca07eb538640234655bedb42461bdf099298a0` covers Auth services,
 | AUTH-14 | P1 | Update affected ledger rows, reconcile approved requirements and PHPForge evidence, mandatory exact-head QA/analysis green, no unresolved actionable findings; record remaining deferred evidence. |
 
 **Acceptance discipline:** no new mandatory feature justified solely by product-completeness labels; agree on security semantics, storage and API design before implementation. Preserve existing successful and negative regressions, use targeted new tests for each contract, record exact input/output hashes for changed paths and hosted evidence. Keep immutable historical evidence; maintain this compact active queue and update impacted ledger paths.
+
+### AUTH-01a — Account verification evidence on destination change
+
+- Incoming `d64fc1fbe4bfbfd5bdfab472beaf0171bc249444`. Identity model direction: stable account ID, typed independent identifiers and verification evidence, explicit account lifecycle and security epochs, credentials and optional memberships separated logically. Preserve lightweight single-identity path; no destructive schema changes until coordinated AUTH-10/11. Trusted import/store operations distinct from public request-bound proof. Define account status versus verified identity semantics, identifier ownership, normalization/collation, uniqueness and atomic mutations before broader model changes.
+- Source finding: a recovery address change advanced the epoch but accepted caller-supplied old verified_at/email_verified metadata, including address restoration through save. Clear both markers on changed authoritative email in account value mutation and both persistence stores. Same address retains supplied metadata and unchanged epoch. Explicit password update epoch invalidation predicate made clear without altering intended behavior. Regression assertions for memory and the existing five-engine PAT/account persistence dataset. Does not yet normalize verification evidence, make VerifiedMiddleware proof-based, or prevent trusted same-address metadata import; those remain AUTH-01b/02 and OIDC claims review. No claim of external exploit.
+- AUTH-01a implemented; hosted acceptance pending. Impacted paths (baseline ledger entries remain historical until verified):
+  - `src/Auth/Account/Account.php`: `1fc07f79908817516811ee66567a094d8dab7bdb` → `984bfbf51ced42dbf55a7767f8b1f4fe18d80bc8`
+  - `src/Auth/Support/InMemoryAccountStore.php`: `b954fb29a449aaea055da37b968e0f2b0764d212` → `795348996523f0dcad06a17d3d40b7cb7cbe4849`
+  - `src/Auth/Adapter/DBLayer/DBLayerAccountStore.php`: `f51e1cc00a61bd3c8001d22556828ee1db8f604c` → `401c0419898dc1ef7bc68bc0a8bf1fe5a9102bc9`
+  - `tests/Feature/Foundation4SecurityBoundariesTest.php`: `872675af846c50a6f9e25c46efce66ed5091bf4a` → `e5d6d1a0bdb4d1530a938c1257bc2f2652b0efd5`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `403c43a2fffc65d6eb9d53743e8b1492657208c3` → `3bea849d81b64ca5c24f489e6b34ce37193b0da5`
+- Next: complete typed identity and verification model, account status transitions and account administration; integrate proof-bound verification and OIDC claims consistently. No additional optional protocols or release actions authorized.
 
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 

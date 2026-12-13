@@ -44,6 +44,17 @@ final readonly class Account implements AccountInterface
         return $epoch + 1;
     }
 
+    /**
+     * @param array<string, mixed> $metadata
+     * @return array<string, mixed>
+     */
+    public static function withoutEmailVerification(array $metadata): array
+    {
+        unset($metadata['verified_at'], $metadata['email_verified']);
+
+        return $metadata;
+    }
+
     #[\Override]
     public function id(): string
     {
@@ -86,14 +97,15 @@ final readonly class Account implements AccountInterface
      */
     public function withMetadata(array $metadata): self
     {
+        $changed = self::emailDestination($this->identifier, $this->metadata) !== self::emailDestination($this->identifier, $metadata);
+
         return new self(
             id: $this->id,
             identifier: $this->identifier,
             status: $this->status,
             passwordHash: $this->passwordHash,
-            metadata: $metadata,
-            securityEpoch: self::emailDestination($this->identifier, $this->metadata) === self::emailDestination($this->identifier, $metadata)
-                ? $this->securityEpoch : self::nextSecurityEpoch($this->securityEpoch),
+            metadata: $changed ? self::withoutEmailVerification($metadata) : $metadata,
+            securityEpoch: $changed ? self::nextSecurityEpoch($this->securityEpoch) : $this->securityEpoch,
         );
     }
 

@@ -998,3 +998,20 @@ it('rejects delayed email verification delivery after the original destination i
     $mailer->assertable()->assertSentCount(1);
     $mailer->assertable()->assertSentTo('old@example.test');
 });
+
+it('does not transfer old email verification evidence to a changed or restored destination', function (): void {
+    $accounts = new InMemoryAccountStore();
+    $verified = ['email' => 'old@example.test', 'verified_at' => 100, 'email_verified' => true];
+    $accounts->save(new Account('identity-owner', 'username', metadata: $verified));
+    $accounts->updateMetadata('identity-owner', $verified + ['profile' => 'changed']);
+    expect($accounts->findById('identity-owner')?->metadata()['verified_at'] ?? null)->toBe(100)
+        ->and($accounts->findById('identity-owner')?->securityEpoch())->toBe(1);
+
+    $accounts->updateMetadata('identity-owner', ['email' => 'new@example.test'] + $verified);
+    expect($accounts->findById('identity-owner')?->metadata())->toBe(['email' => 'new@example.test'])
+        ->and($accounts->findById('identity-owner')?->securityEpoch())->toBe(2);
+
+    $accounts->save(new Account('identity-owner', 'username', metadata: $verified));
+    expect($accounts->findById('identity-owner')?->metadata())->toBe(['email' => 'old@example.test'])
+        ->and($accounts->findById('identity-owner')?->securityEpoch())->toBe(3);
+});

@@ -164,14 +164,19 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             $actual = $this->mapAccount($row);
             $epoch = $actual->securityEpoch();
+            $destinationChanged = Account::emailDestination($actual->identifier(), $actual->metadata())
+                !== Account::emailDestination($account->identifier(), $account->metadata());
             if ($actual->identifier() !== $account->identifier() || $actual->status() !== $account->status() || $actual->passwordHash() !== $account->passwordHash()
-                || Account::emailDestination($actual->identifier(), $actual->metadata()) !== Account::emailDestination($account->identifier(), $account->metadata())
+                || $destinationChanged
             ) {
                 $epoch = Account::nextSecurityEpoch($epoch);
             }
             $updates = $record;
             unset($updates['id']);
             $updates['security_epoch'] = $epoch;
+            if ($destinationChanged) {
+                $updates['metadata'] = DBLayerJson::encode(Account::withoutEmailVerification($account->metadata()));
+            }
             $query->update($updates);
         }, 3);
     }
@@ -307,7 +312,11 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
                 return;
             }
 
-            if (($invalidate && ($values['status'] ?? null) !== ($row['status'] ?? null)) || $this->changesRecoveryDestination($row, $values)) {
+            $destinationChanged = $this->changesRecoveryDestination($row, $values);
+            if ($destinationChanged) {
+                $values['metadata'] = DBLayerJson::encode(Account::withoutEmailVerification(DBLayerJson::decode($values['metadata'] ?? null)));
+            }
+            if (($invalidate && (array_key_exists('password_hash', $values) || ($values['status'] ?? null) !== ($row['status'] ?? null))) || $destinationChanged) {
                 $values['security_epoch'] = Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null));
             }
             $query->update($values);

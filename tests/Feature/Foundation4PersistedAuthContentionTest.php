@@ -1372,13 +1372,17 @@ it('preserves PAT subject revision and transaction usability on repeated issuanc
                 ->and($loginLocks->isLocked($kind))->toBeFalse();
         }
 
-        expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test'])))->toBeTrue();
-        $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'old@example.test', 'profile' => 'changed']);
-        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(1);
-        $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'new@example.test']);
-        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(2);
-        $accounts->save(new Account('recovery-epoch-owner', 'username', metadata: ['email' => 'old@example.test']));
-        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(3);
+        $verifiedMetadata = ['email' => 'old@example.test', 'verified_at' => $now, 'email_verified' => true];
+        expect($accounts->createIfAbsent(new Account('recovery-epoch-owner', 'username', metadata: $verifiedMetadata)))->toBeTrue();
+        $accounts->updateMetadata('recovery-epoch-owner', $verifiedMetadata + ['profile' => 'changed']);
+        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(1)
+            ->and($accounts->findById('recovery-epoch-owner')?->metadata()['verified_at'] ?? null)->toBe($now);
+        $accounts->updateMetadata('recovery-epoch-owner', ['email' => 'new@example.test'] + $verifiedMetadata);
+        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(2)
+            ->and($accounts->findById('recovery-epoch-owner')?->metadata())->toBe(['email' => 'new@example.test']);
+        $accounts->save(new Account('recovery-epoch-owner', 'username', metadata: $verifiedMetadata));
+        expect($accounts->findById('recovery-epoch-owner')?->securityEpoch())->toBe(3)
+            ->and($accounts->findById('recovery-epoch-owner')?->metadata())->toBe(['email' => 'old@example.test']);
 
         // An unrelated SQL failure must not be treated as a duplicate subject.
         $schema->dropIfExists($tables->personalAccessTokens());
