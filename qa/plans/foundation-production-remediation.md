@@ -5418,3 +5418,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Auth/Adapter/DBLayer/DBLayerEpicryptPersonalAccessTokenStore.php` (input blob `a8eaf7f9f60393a9421ee5d267807a93957e9b53`).
 - Reviewed `src/Auth/Adapter/DBLayer/DBLayerMfaFactorStore.php` (input blob `7903ac22e91e9dc988d8b1eaf58d8629fe4e3d46`).
 - Hosted verification remains separate; no detector, dependency, merge or release change.
+
+### FS82h — review auth schema and system command inventory
+
+- Incoming `5a27f2013fe18ac5b534f9b1de8825ea17bc1534`; full-file review of auth schema and system command catalog. AuthSchema retains 128-byte MFA factor identity capacity (77-byte recovery identities fit), positive account epoch and initially unbound credential epochs, revision fields, indexed expiry and unique assignment/credential identity. Migration rollback remains explicit destructive DBLayer operation; fresh schema alone is not evidence of migration/upgrade compatibility. CommandCatalog retains explicit destructive authorization flags, runtime and optional capability boundaries, native Runwire enums and bounded token listing. Follow-ups: canonical command duplicate detection before map assignment and repeated catalog materialization; benchmark before optimizing build-plane work. No behavior change or per-rule acceptance claim.
+- Reviewed `src/Database/AuthSchema/AuthSchema.php` (input blob `2a6cbca6ff681b026b480725c1ef8acb68ac7592`).
+- Reviewed `src/Command/CommandCatalog.php` (input blob `82cbb12223219a6b02e6f126b3e7d416473baa00`).
+- Hosted verification remains separate; no detector, dependency, merge or release change.
