@@ -367,3 +367,17 @@ it('preserves canonical positive integer lockout configuration and defaults', fu
     ]);
     expect(\Infocyph\Foundation\Auth\Authentication\Lockout\LockoutConfig::configuredArguments($config))->toBe([7, 5, 5, 900, 120]);
 });
+
+it('does not advertise distributed coordination for an undefined or malformed explicit lock store', function (): void {
+    $topology = static fn(array $stores): \Infocyph\Foundation\Config\SharedStateTopology => new \Infocyph\Foundation\Config\SharedStateTopology(new \Infocyph\Foundation\Config\ConfigRepository([
+        'cache' => [
+            'default' => 'memory',
+            'stores' => $stores,
+            'lock' => ['driver' => 'redis', 'store' => 'redis'],
+        ],
+    ]));
+
+    expect($topology([])->cacheStoreCoordinationScope())->toBe(\Infocyph\Foundation\Config\SharedStateTopology::NONE)
+        ->and($topology(['redis' => false])->cacheStoreCoordinationScope())->toBe(\Infocyph\Foundation\Config\SharedStateTopology::NONE)
+        ->and($topology(['redis' => ['driver' => 'redis']])->cacheStoreCoordinationScope())->toBe(\Infocyph\Foundation\Config\SharedStateTopology::CLUSTER);
+});

@@ -5299,3 +5299,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Worker/WorkerTopology.php`: reviewed output blob `ac7d0a47ba9fab3d79fe0594c830ea1ddb7fbb9d`.
 - `tests/Feature/WorkerTopologyTrustTest.php`: reviewed output blob `e1b831f7c291e8040b03471e980fd1476bda2d50`.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81f — reject unconfigured explicit coordination stores in topology checks
+
+- Incoming `846b04e41b187402023c0dcf20db554ead9969de`; SEC-01/TYPE-01/CONFIG-05: align coordination readiness with CacheLayerFactory::resolveLockStore, which rejects undefined explicit lock-store references. Do not claim cluster visibility when the explicit definition is absent or malformed; preserve implicit native lock fallback and valid configured providers. Regression covers absent, malformed and defined Redis store without connecting to a backend.
+- `src/Config/SharedStateTopology.php`: reviewed output blob `7111f38e06739f9e1fadcd6de51cf8ee1cafd1eb`.
+- `tests/Feature/ProductionSecurityClosureTest.php`: targeted regression addition, output blob `90387f6c8218aeb1b3d9fc4332f57d540a2d9f0e`; existing historical ledger status retained pending full-file review.
+- Ledger correction: BrowserSessionIntegrationTest received targeted inspection and a regression in FS81d, not an independent full-file review; restore its outstanding status. No new full-file credit from that change.
+- Hosted QA pending; no detector, dependency, merge or release change.

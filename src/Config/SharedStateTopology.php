@@ -93,9 +93,14 @@ final readonly class SharedStateTopology
 
         if ($driver !== '') {
             $lockStoreName = $this->string($localLock['store'] ?? null)
-                ?? ($localLock === [] ? $this->string($globalLock['store'] ?? null) : null)
-                ?? $requestedStore;
-            $lockStore = $this->cacheStore($lockStoreName);
+                ?? ($localLock === [] ? $this->string($globalLock['store'] ?? null) : null);
+            if ($lockStoreName !== null) {
+                $stores = ValueNormalizer::associativeArray($this->config->get('cache.stores', []));
+                if (!is_array($stores[$lockStoreName] ?? null)) {
+                    return self::NONE;
+                }
+            }
+            $lockStore = $lockStoreName === null ? $store : $this->cacheStore($lockStoreName);
 
             return $this->lockDriverScope($driver, array_replace($lockStore, $lock));
         }
