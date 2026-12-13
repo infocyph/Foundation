@@ -5182,3 +5182,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Auth/Authentication/Session/SessionManager.php`: reviewed output blob `71df657fc2302a0aa2434798ab83172f857371b2`.
 - `src/Security/Risk/RiskLogin.php`: reviewed output blob `1c832ea6a8e9207735959342d2870ec0999cca40`.
 - `tests/Feature/AuthSessionRotationAtomicityTest.php`: reviewed output blob `e3b0ffcd10d1a4d71b3368f1b2e2675a14a24550`.
+
+### FS80b — Fail closed for malformed upload malware policy
+
+- Incoming `4c0cef2b985caae251c5eb9925fea64e90082de7`; SEC-01/TYPE-01/CONFIG: reject malformed policy and ClamAV map shapes, explicit invalid mode/driver types and empty strings rather than silently falling back to optional scanning. Missing mode still selects when_configured, null driver still discovers the scanner; native Pathwise scanner ownership unchanged. Regression dataset exercises invalid values without accessing a daemon. Individual ClamAV option normalization remains separately reviewable. Exact-head CI pending, no new path credit.
+
+- `src/Filesystem/FilesystemMalwareScannerResolver.php`: reviewed output blob `3171be46596850955b62b5752179194886baedc9`.
+- `tests/Feature/FilesystemMalwareScannerResolverTest.php`: reviewed output blob `bf858f58005b3de5223596b978cc1f593858758c`.
