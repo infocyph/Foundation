@@ -132,7 +132,7 @@ final class Bootstrapper
                 (string) $group,
             ));
         }
-        if (!is_array($entries)) {
+        if (!is_array($entries) || !array_is_list($entries)) {
             throw new BootstrapException(sprintf(
                 'Configured provider group "%s" must be a provider list.',
                 $group,

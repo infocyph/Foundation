@@ -5370,3 +5370,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Module/ModuleArchitectureCatalog.php` (input blob `6af16e7c10aec41bf2d62392c03fe1a468c8903b`).
 - Reviewed `src/Module/Internal/ModuleCatalogValidator.php` (input blob `8cc576254d3dd988f92c091563ee25b1c6f994d5`).
 - Hosted verification remains separate; no detector, dependency, merge or release change.
+
+### FS82b — enforce provider group lists and review runtime boundaries
+
+- Incoming `fe78b15717289e0b8b8c3217bb0a30d4039defba`; full-file review of Bootstrapper, Application, BrowserSession and FilesystemResponseFactory. Reject keyed provider group lists before provider construction, matching generated list contract; add regression. Application retains immutable generated runtime boundary; browser session retains lazy load, lock refresh and expiry checks; filesystem response retains native Pathwise/Webrick streaming and conditional response ownership. Follow-ups: production service-resolution diagnostic redaction, browser-session flash mutation on failed commit and header case collision assessment; no per-rule certification. Test edit targeted only.
+- Reviewed `src/Application/Application.php` (blob `9ab960fd2895d408461809b58357db50df197522`).
+- Reviewed `src/Session/BrowserSession.php` (blob `3a522b7a88dbf2694277defd72db3386333b97dc`).
+- Reviewed `src/Filesystem/FilesystemResponseFactory.php` (blob `2ee2520279d82aa3acbb8a222eeec096ebac0658`).
+- Reviewed `src/Bootstrap/Bootstrapper.php` (blob `26a0da133847c612661139b830e7c2ecc8aa1040`).
+- Hosted QA pending; no detector, dependency, merge or release change.

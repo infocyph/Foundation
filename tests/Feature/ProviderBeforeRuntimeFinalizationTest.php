@@ -34,3 +34,8 @@ it('resolves explicit service bindings and independently makes a native command 
     expect($application->make(Application::class))->toBe($application)
         ->and(get_class($application->make(ModuleSystemCommand::class)))->toBe(ModuleSystemCommand::class);
 });
+
+it('rejects keyed provider group entries before constructing the runtime', function (): void {
+    expect(fn() => Foundation::cli(['providers' => ['common' => ['unexpected' => \Infocyph\Foundation\Logging\LoggingServiceProvider::class]]]))
+        ->toThrow(\Infocyph\Foundation\Exception\BootstrapException::class, 'must be a provider list');
+});
