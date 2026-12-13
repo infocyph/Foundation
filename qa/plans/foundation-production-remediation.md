@@ -5169,3 +5169,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Messaging/OmnibusDurableFactory.php` (input blob `e50b4dfd7afc11408f907d9b439ebf9a93a35f21`).
 - Reviewed `src/Routing/SignedUrlKeyResolver.php` (input blob `8f915ce9ea9d2fb8121c0b6fe0ea2ad957d11657`).
 - Reviewed `tests/Feature/JsonDispatchIntegrationTest.php` (input blob `566456a8ba415fd2bcf29887215184f6d79f99df`).
+
+### FS79a — Native plaintext status regression fix
+
+- Incoming `5c9f7492fe5fdb839d849f0bd7b3dc034b5ba0dc`; run [49067822308](https://github.com/infocyph/Foundation/actions/runs/49067822308) reports all analysis and Pint green, Pest 1,410 passed / 1 failed. Webrick tag 6.2 src/Response/Response.php explicitly declares plaintext(string $msg, int $code = StatusEnum::BAD_REQUEST->value, ...). COMPAT-04/FLOW-02/SEC-01: explicitly select HTTP 200 in the compiled test route; retain exact body, status, one-open and no-execution assertions. No production changes, no skip, no new review credit. Exact-head hosted CI pending.

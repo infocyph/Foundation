@@ -239,7 +239,7 @@ it('does not reopen the original trusted Webrick manifest when its PHP source ch
 
 use Infocyph\Webrick\Router\Facade\Router;
 
-Router::get('/captured', static fn(): \Infocyph\Webrick\Response\Response => \Infocyph\Webrick\Response\Response::plaintext('captured'));
+Router::get('/captured', static fn(): \Infocyph\Webrick\Response\Response => \Infocyph\Webrick\Response\Response::plaintext('captured', 200));
 PHP);
 
     $config = [
