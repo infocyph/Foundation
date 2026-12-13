@@ -111,11 +111,6 @@ final readonly class SessionManager
         return $this->isExpired($session) ? SessionStatus::EXPIRED : SessionStatus::ACTIVE;
     }
 
-    public function touch(#[\SensitiveParameter] string $sessionId): ?AuthSession
-    {
-        return $this->sessions->touch($sessionId, $this->clock->now());
-    }
-
     /** @param array<string, mixed> $metadata */
     private function newSession(AccountInterface $account, ?string $deviceId, array $metadata): AuthSession
     {

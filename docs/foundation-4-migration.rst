@@ -343,11 +343,17 @@ Custom authentication-session stores
 
 
 Implementations of ``Auth\Contract\Storage\SessionStoreInterface`` must implement
-``rotate(AuthSession $current, AuthSession $replacement, int $now): bool``.
-Atomically replace only the unchanged, unexpired source session. Return ``false``
+``rotate(AuthSession $current, AuthSession $replacement, int $now, AccountProviderInterface $accounts): bool``.
+Atomically replace only the unchanged, unexpired source session against its
+eligible authoritative account and matching credential epoch. Return ``false``
 after revocation, expiry or a competing update; an insertion failure must preserve
-the original session. ``SessionManager`` rejects a failed transition. This contract
-concerns authentication sessions; browser-session storage has its own contract.
+the original session. ``SessionManager`` rejects a failed transition.
+Use ``accept($sessionId, $now, $accounts)`` for authenticated session acceptance;
+it checks account eligibility and epoch while updating usage. The unused
+``SessionManager::touch()`` forwarding method is removed. Low-level store
+``touch()`` remains available for its persistence contract, not as an
+account-authoritative authentication check. This contract concerns authentication
+sessions; browser-session storage has its own contract.
 
 Configuration and modules
 -------------------------

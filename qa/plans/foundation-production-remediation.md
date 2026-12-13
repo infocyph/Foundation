@@ -5333,3 +5333,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Command/CommandDispatcher.php` (input blob `4a6042dcbe480084d70f37d1dd9d5a116f5546e1`).
 - Reviewed `src/Config/AuthDefaults.php` (input blob `09168bedc300407fe93161a867ff1fb523038eac`).
 - No new code, detector, dependency, merge or release change. Hosted verification remains separate.
+
+### FS81j — remove unused nonauthoritative session activity wrapper
+
+- Incoming `25d09dcf49e14c18f5c48f188c5e3c512646f087`; STRUCT/SEC-01/DATA/FLOW-02: remove SessionManager::touch forwarding method under the clean-break decision. Current Psalm review finding 24985 reports no calls; default-branch searches across Foundation, Infbyte and playground show only the declaration and low-level store fixture. Current SessionPrincipalResolver uses account-authoritative SessionStoreInterface::accept. Preserve store touch and its monotonic/revoked/expired tests. Update migration contract for the current rotate account argument and explicit acceptance distinction. Default-branch search is not an exhaustive candidate consumer scan; exact-head analysis and consumer tests remain required. No broad suppression or new full-file credit.
+- `src/Auth/Authentication/Session/SessionManager.php`: reviewed output blob `ba4ce7014a52390a470a1b59bf3f8130ec6abf5a`.
+- `docs/foundation-4-migration.rst`: targeted contract update blob `98bfe67e1964ec0932700e42e4112b8148a504eb`; full-file review remains outstanding.
+- Hosted QA pending; no dependency, gate, merge or release change.
