@@ -16,7 +16,8 @@ final readonly class Account implements AccountInterface
         private string $id,
         private string $identifier,
         private AccountStatus $status = AccountStatus::ACTIVE,
-        #[\SensitiveParameter] private ?string $passwordHash = null,
+        #[\SensitiveParameter]
+        private ?string $passwordHash = null,
         private array $metadata = [],
         private int $securityEpoch = 1,
     ) {}

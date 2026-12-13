@@ -4942,3 +4942,7 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Routing/OAuthRouteRegistrar.php` (input blob `1b19bfa961f0cbc822c31abd2431d12df503f50f`).
 - Reviewed `src/Command/ProgressIndicator.php` (input blob `9518afad73a73f440834539be7063a88b7813f13`).
 - Reviewed `src/Config/ConfigRepository.php` (input blob `3cfb11c4d5be9adb51ef9973b113b4e8a33e1a98`).
+
+### FS75a — Mandatory QA remediation
+
+- Incoming `2cca233e6b4e47b89a23919ce5059bdf8bf27e97`, run [49065778495](https://github.com/infocyph/Foundation/actions/runs/49065778495): 19 passed including all three analysis lanes, six QA failures, five skipped. Every QA lane reports 1,410 passing tests, one manifest trust regression assertion, and two Pint violations. FLOW-02/COMPAT-04/SEC-01: retain SensitiveParameter attributes with the multiline promoted-parameter format; use explicit native Webrick plaintext response for the captured route fixture rather than relying on implicit scalar serialization. Preserve the exact response body, single-open and untrusted execution marker assertions. No production response semantics or quality-gate changes. Exact-head CI pending; no new file review credit.
