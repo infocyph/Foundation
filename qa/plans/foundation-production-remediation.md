@@ -5607,3 +5607,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Incoming `9e670f1b12dbbe3a46e64cf9978ddf10d2fd4bd4`; inspected 1065 lines in two contiguous slices. Retains native DBLayer queue and failure store, cancellation before and during delivery, deterministic lease expiry and stale receipt rejection, retry and settlement, isolated MySQL/PostgreSQL tables, connected relay transaction rollback/commit, existing serialized message alias compatibility, nested after-commit callbacks, cold optional graph, workflow ownership and telemetry failure isolation. Existing persisted message alias is a data contract, not an obsolete Foundation API shim. No additional confirmed defect from this inspection; hosted execution remains distinct from source review.
 - Reviewed `tests/Feature/OmnibusDurableIntegrationTest.php` (input blob `bc5923a82757c3cc8336bf12c1c4f4b167e3dae9`).
 - Ledger: 1104 explicit reviews. Hosted acceptance pending.
+
+
+### FS85o — Release end-to-end integration review
+
+- Incoming `7eb7d7c29d48ace5f7cafe47a03724bf7ac45c28`; inspected all 1153 lines in two contiguous slices. Retains four-runtime immutable artifacts, private staging, native matcher caches and lazy shard validation, external manifest trust, poisoned source discovery, native Runwire lifecycle, rollback with retained auth data, worker pre-fork validation and process-environment trust boundaries. Fixture token environment restoration is a follow-up candidate; no production defect newly established by this inspection. No gate changes.
+- Reviewed `tests/Feature/FoundationReleaseEndToEndTest.php` (input blob `d99ab51881bb8d1b436b0c64f088b354a17ff863`).
+- Ledger: 1105 explicit reviews. Hosted acceptance pending.
