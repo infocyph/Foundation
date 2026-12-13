@@ -1132,3 +1132,25 @@ it('does not delete cache state based on an expired session read', function (): 
 
     expect(new CacheSessionStore($cache)->load(str_repeat('a', 64), $now))->toBeNull();
 });
+
+it('bounds file-session reads and preserves oversized records for recovery', function (): void {
+    $directory = sys_get_temp_dir() . '/foundation-session-budget-' . bin2hex(random_bytes(5));
+    $id = str_repeat('e', 64);
+    $now = time();
+    $store = new FileSessionStore($directory, 128);
+    $valid = new \Infocyph\Foundation\Session\SessionPayload(['value' => 'small'], [], $now + 60);
+    $large = new \Infocyph\Foundation\Session\SessionPayload(['value' => str_repeat('x', 256)], [], $now + 60);
+    $path = $directory . '/' . hash('sha3-256', "foundation.session.file\0" . $id) . '.json';
+
+    try {
+        $store->save($id, $valid);
+        expect(fn() => $store->save($id, $large))->toThrow(RuntimeException::class, 'Browser session file exceeds the payload limit.')
+            ->and($store->load($id, $now)?->data)->toBe($valid->data);
+        file_put_contents($path, $large->toJson());
+        expect(fn() => $store->load($id, $now))->toThrow(RuntimeException::class, 'Browser session file exceeds the payload limit.')
+            ->and($store->prune($now))->toBe(0)
+            ->and(file_get_contents($path))->toBe($large->toJson());
+    } finally {
+        browserSessionRemoveDirectory($directory);
+    }
+});

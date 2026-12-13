@@ -10,7 +10,7 @@ use Infocyph\Foundation\Session\SessionStoreInterface;
 
 final readonly class FileSessionStore implements SessionStoreInterface
 {
-    public function __construct(private string $directory) {}
+    public function __construct(private string $directory, private int $maxPayloadBytes = 65_536) {}
 
     /**
      * @throws \RuntimeException
@@ -149,9 +149,13 @@ final readonly class FileSessionStore implements SessionStoreInterface
             return null;
         }
 
-        $contents = self::filesystem(static fn(): string|false => file_get_contents($path));
+        $contents = $this->readPath($path);
         if (!is_string($contents)) {
             throw new \RuntimeException('Unable to read the browser session file.');
+        }
+
+        if (strlen($contents) > $this->maxPayloadBytes) {
+            throw new \RuntimeException('Browser session file exceeds the payload limit.');
         }
 
         $payload = SessionPayload::fromJson($contents);
@@ -212,8 +216,8 @@ final readonly class FileSessionStore implements SessionStoreInterface
             if (is_link($path) || !is_file($path)) {
                 return false;
             }
-            $contents = self::filesystem(static fn(): string|false => file_get_contents($path));
-            if (!is_string($contents)) {
+            $contents = $this->readPath($path);
+            if (!is_string($contents) || strlen($contents) > $this->maxPayloadBytes) {
                 return false;
             }
             $payload = SessionPayload::fromJson($contents);
@@ -223,6 +227,13 @@ final readonly class FileSessionStore implements SessionStoreInterface
         } finally {
             fclose($lock);
         }
+    }
+
+    private function readPath(string $path): string|false
+    {
+        $limit = min($this->maxPayloadBytes, PHP_INT_MAX - 1) + 1;
+
+        return self::filesystem(static fn(): string|false => file_get_contents($path, length: $limit));
     }
 
     /**
@@ -240,6 +251,9 @@ final readonly class FileSessionStore implements SessionStoreInterface
                 throw new \RuntimeException('Unable to secure browser session staging file.');
             }
             $contents = $payload->toJson();
+            if (strlen($contents) > $this->maxPayloadBytes) {
+                throw new \RuntimeException('Browser session file exceeds the payload limit.');
+            }
             $written = self::filesystem(static fn(): int|false => file_put_contents(
                 $temporary,
                 $contents,

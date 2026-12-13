@@ -5284,3 +5284,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `tests/Feature/EnvironmentLoadingTest.php`: reviewed output blob `fd4dc4c01945f4a14ef338d9ef4275841e217d4b`.
 - `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `5289f1b159f3141f96e1ce0fce06471edc6e56cd`.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81d — bound file-session reads with the configured payload budget
+
+- Incoming `bc26e35973e4d4e7a93578e0c953471154f1962f`; SEC-01/MEM/TYPE-01: pass existing session.max_payload_bytes to native file store; cap reads at budget plus one, detect overflow before JSON decoding, reject over-budget writes, retain oversized files on prune for explicit recovery. Default direct-store budget matches session configuration (64 KiB). Regression covers previous state preservation and oversized disk content. Other backend read budgets remain separately reviewable.
+- `src/Session/Store/FileSessionStore.php`: reviewed output blob `ab2a38c3b985554a6dff725f33fd1f371fc7da22`.
+- `src/Session/SessionStoreFactory.php`: reviewed output blob `16f19fb182daa483ebf13baa3eb8df2915c3c0e5`.
+- `tests/Feature/BrowserSessionIntegrationTest.php`: reviewed output blob `e311a69ceae575fe5017e21111a81666c51bb8f6`.
+- Hosted QA pending; no detector, dependency, merge or release change.

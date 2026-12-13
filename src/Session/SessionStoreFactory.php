@@ -30,7 +30,7 @@ final class SessionStoreFactory
     {
         return match ($this->config->driver) {
             'array' => $this->arrayStore ??= new ArraySessionStore(),
-            'file' => new FileSessionStore($this->config->filePath),
+            'file' => new FileSessionStore($this->config->filePath, $this->config->maxPayloadBytes),
             'cache' => $this->cacheStore(),
             'database' => $this->databaseStore(),
             default => throw new \LogicException(sprintf(
