@@ -5527,3 +5527,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/RunwireSelectedNativeBoundaryTest.php` (input blob `7cce6dc068ff7100ddb438e06d27b7472e3cbd42`).
 - Reviewed `tests/Fixtures/OAuth21FlowFixture.php` (input blob `c3d970173ba918b5769d12a30273588c88e11af9`).
 - Ledger: 1084 explicit reviews. Hosted acceptance pending; no gate/source/dependency changes or merge/release.
+
+
+### FS85e — Provider isolation, module planning and release infrastructure review
+
+- Incoming `3cffac0c3f2565853888b1e5eb8e4adf53cd8046`; inspected three complete current file bodies. Reviewed compiled and development provider scopes, pooled lease recycling, overlapping fibers, structured child cancellation and host ownership; pure module plans, conditional prerequisites, direct/transitive ownership, dependency floors and deterministic bulk activation/removal; release pointer trust, manifest path validation, build lock serialization, symlink rejection, generation leases and fail-closed pruning. Existing fixture cleanup relies on child-first traversal without FOLLOW_SYMLINKS; no production behavior change justified by this inspection.
+- Reviewed `tests/Feature/Foundation4NativeRunwireProviderTest.php` (input blob `1740a6a4a72917e4b36837687174db742861c285`).
+- Reviewed `tests/Feature/ModuleFeaturePlannerTest.php` (input blob `11fdbb69b2ce7113b068999d6d1d47a1a5817a3a`).
+- Reviewed `tests/Unit/Release/FoundationReleaseInfrastructureTest.php` (input blob `3e507c5642bf5825628c4827389bdb274b499236`).
+- Ledger: 1087 explicit reviews. Hosted acceptance pending; no gate/source/dependency changes or merge/release.
