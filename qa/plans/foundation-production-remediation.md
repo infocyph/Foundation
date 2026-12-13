@@ -5393,3 +5393,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Config/ConfigLoader.php` output blob `353b1fdbc5832d1e7329f9266ae4a7a71ae38403`.
 - `src/Config/ConfigExportValidator.php` output blob `00403a028c83a2f4deb87450d7bae4bd0083f21a`.
 - `tests/Feature/SchedulerRuntimeClosureTest.php` output blob `9a1805b3ff516065e1995afceedd7d4499529832`.
+
+### FS82e — review recovery, messaging, cache schema and execution ownership
+
+- Incoming `ff8ed35c4ec61c148890991e501ec11776f1d5d6`; full-file review of four source paths. OTP recovery keeps bounded CAS attempts, exact epoch identity, 100-code cap and constant-time digest comparison; retain SHA-256 recovery digest and existing identity contract. Messaging validation enforces ordered middleware/listener lists and fork-safe pool configuration. Cache schema manager uses native CacheLayer installers, explicit PDO ownership and noncreating status checks for missing SQLite files; raw connection exception message and active-resource discovery are focused follow-ups. ExecutionScope preserves host-owned Runwire/InterMix lifetime, primary failure precedence and borrowed-scope separation. No per-rule certification or behavioral change.
+- Reviewed `src/Auth/Adapter/Otp/OtpRecoveryCodeStore.php` (input blob `f2a444284e7be8bd04463e1be4bfc805744ae0c3`).
+- Reviewed `src/Config/Internal/RuntimeMessagingValidator.php` (input blob `524d436ef5f486d41769eac938621af4313584d2`).
+- Reviewed `src/Cache/CacheSchemaManager.php` (input blob `c8af21cd75eedf2af3c128debcaf0a86eca10c32`).
+- Reviewed `src/Runtime/ExecutionScope.php` (input blob `f9b4d9bfdf33acd3d01241e10ec3b7a005c7ace5`).
+- Hosted verification remains separate; no detector, dependency, merge or release change.
