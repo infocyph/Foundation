@@ -5551,3 +5551,11 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `tests/Feature/DatabaseIntegrationTest.php` (input blob `2dffb393865171b1245de597de15d898089861d0`).
 - Reviewed `tests/Feature/MessagingIntegrationTest.php` (input blob `dee248a35ca317bd72fe66e30f07bb800b487cd2`).
 - Ledger: 1090 explicit reviews. Hosted exact-head acceptance pending; no gate or release changes.
+
+
+### FS85h — OTP factors and module lifecycle integration
+
+- Incoming `1ec85f8b05e68bbbf4d2db0ae124ee3c5118e4b5`; inspected both complete bodies. Native AOTP private-key ownership, GridOTP secret redaction, legacy MobileOTP opt-in, enrollment epoch invalidation, HOTP and recovery CAS cancellation boundaries and integer overflow controls retained. Module lifecycle tests verify canonical v2 selectors, dry-run without mutations, conditional requirements, invalid selectors, actual bulk activation and changed-only release invalidation. Follow-ups: temporary OTP fixture cleanup and obsolete unused lifecycle helpers require caller tracing before removal; no additional confirmed defect from inspection.
+- Reviewed `tests/Feature/OtpFactorIntegrationTest.php` (input blob `bafd4d5632107513673660763f7823c13b85823d`).
+- Reviewed `tests/Feature/ModuleLifecycleIntegrationTest.php` (input blob `4708a095d1e6341629bd7ad5af4d2f6ddaafa6e6`).
+- Ledger: 1092 explicit reviews. Hosted acceptance pending.
