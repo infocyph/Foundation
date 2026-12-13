@@ -529,7 +529,6 @@ it('compiles and boots a trusted route-first Webrick release without live router
 
         \PHPUnit\Framework\Assert::assertIsArray(($release['intermix'] ?? null));
         expect($trustedSha256)->toMatch('/^[a-f0-9]{64}$/D')
-            ->and($trustedSha256)->toMatch('/^[a-f0-9]{64}$/D')
             ->and($release['intermix']['skipped'] ?? null)->toBe([]);
 
         $compiled = realpath($intermix);
