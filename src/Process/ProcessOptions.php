@@ -30,8 +30,10 @@ final readonly class ProcessOptions
      */
     public function __construct(
         public ?string $cwd = null,
+        #[\SensitiveParameter]
         public array $environment = [],
         public ?float $timeoutSeconds = null,
+        #[\SensitiveParameter]
         public ?string $input = null,
         public bool $interactive = false,
         public ?float $idleTimeoutSeconds = null,

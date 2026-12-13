@@ -98,6 +98,7 @@ final readonly class PasskeyCredential
      * @throws \OverflowException
      */
     public function withCredentialRecord(
+        #[\SensitiveParameter]
         string $credentialRecordJson,
         int $timestamp,
         ?int $signCount = null,

@@ -23,7 +23,7 @@ final readonly class AccountManager
     /**
      * @param array<string, mixed> $metadata
      */
-    public function create(string $identifier, ?string $passwordHash = null, array $metadata = [], AccountStatus $status = AccountStatus::ACTIVE): AccountResult
+    public function create(string $identifier, #[\SensitiveParameter] ?string $passwordHash = null, array $metadata = [], AccountStatus $status = AccountStatus::ACTIVE): AccountResult
     {
         $account = new Account($this->ids->accountId(), $identifier, $status, $passwordHash, $metadata);
         if (!$this->store->createIfAbsent($account)) {

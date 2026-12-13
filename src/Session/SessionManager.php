@@ -73,7 +73,7 @@ final readonly class SessionManager
         array_pop($state->active);
     }
 
-    public function open(mixed $candidateId): BrowserSession
+    public function open(#[\SensitiveParameter] mixed $candidateId): BrowserSession
     {
         $id = is_string($candidateId)
             && preg_match('/^[a-f0-9]{64}$/D', $candidateId) === 1
