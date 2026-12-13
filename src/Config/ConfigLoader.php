@@ -241,7 +241,7 @@ final class ConfigLoader
             return null;
         }
 
-        $namespaces = $this->validatedNamespaces($payload['_namespaces'] ?? null);
+        $namespaces = ConfigExportValidator::validatedNamespaces($payload['_namespaces'] ?? null);
         $root = $payload['_root'] ?? null;
         if ($namespaces === null || !is_array($root)) {
             return null;
@@ -412,26 +412,6 @@ final class ConfigLoader
         }
 
         return hash('xxh128', implode('|', $metadata));
-    }
-
-    /**
-     * @return list<string>|null
-     */
-    private function validatedNamespaces(mixed $values): ?array
-    {
-        if (!is_array($values) || !array_is_list($values)) {
-            return null;
-        }
-
-        $namespaces = [];
-        foreach ($values as $namespace) {
-            if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
-                return null;
-            }
-            $namespaces[] = $namespace;
-        }
-
-        return count(array_unique($namespaces)) === count($namespaces) ? $namespaces : null;
     }
 
     /** @param array<array-key,mixed> $payload */

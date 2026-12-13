@@ -5386,3 +5386,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Config/ProductionSecurityValidator.php` (blob `462314253049aea9958482fab630cfb3ee294f1e`).
 - Reviewed `src/Config/ConfigLoader.php` (blob `b550656444eb81ee03a4f6eee3abc6d0079dc62a`).
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS82d — repair hosted complexity and scheduler dataset failures
+
+- Incoming `0a88d4dc4e08a0120a7e502fe35c8ee060d92e99`; run 49072305630: PHPStan class complexity 81/80 in ConfigLoader, Psalm passed; Pest reports two dataset argument mismatches (1454 passed in PHP 8.4 prefer-lowest). Relocate the namespace inventory validation unchanged to existing ConfigExportValidator; replace chained scalar datasets with ten explicit two-argument cases including empty arrays. No skipped cases or detector changes. Exact-head hosted QA pending; no new full-file credit.
+- `src/Config/ConfigLoader.php` output blob `353b1fdbc5832d1e7329f9266ae4a7a71ae38403`.
+- `src/Config/ConfigExportValidator.php` output blob `00403a028c83a2f4deb87450d7bae4bd0083f21a`.
+- `tests/Feature/SchedulerRuntimeClosureTest.php` output blob `9a1805b3ff516065e1995afceedd7d4499529832`.

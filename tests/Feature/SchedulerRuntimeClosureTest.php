@@ -746,7 +746,18 @@ it('rejects malformed compiled schedule coordination flags', function (string $f
 
     expect(fn() => ScheduledCommand::fromManifest($manifest))
         ->toThrow(UnexpectedValueException::class, 'Schedule manifest coordination flags must be booleans.');
-})->with(['without_overlap', 'on_one_server'])->with([0, 1, 'true', 'false', []]);
+})->with([
+    ['without_overlap', 0],
+    ['without_overlap', 1],
+    ['without_overlap', 'true'],
+    ['without_overlap', 'false'],
+    ['without_overlap', []],
+    ['on_one_server', 0],
+    ['on_one_server', 1],
+    ['on_one_server', 'true'],
+    ['on_one_server', 'false'],
+    ['on_one_server', []],
+]);
 
 it('preserves explicit disabled coordination timing in schedule manifest round trips', function (): void {
     $manifest = new ScheduledCommand('example:run')->withoutOverlap(false, 30.0, 2.0)->toManifest();

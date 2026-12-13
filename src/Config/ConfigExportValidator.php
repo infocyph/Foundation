@@ -69,6 +69,26 @@ final class ConfigExportValidator
         return true;
     }
 
+    /**
+     * @return list<string>|null
+     */
+    public static function validatedNamespaces(mixed $values): ?array
+    {
+        if (!is_array($values) || !array_is_list($values)) {
+            return null;
+        }
+
+        $namespaces = [];
+        foreach ($values as $namespace) {
+            if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
+                return null;
+            }
+            $namespaces[] = $namespace;
+        }
+
+        return count(array_unique($namespaces)) === count($namespaces) ? $namespaces : null;
+    }
+
     private static function allowedLeaf(mixed $value, bool $allowDelayed): bool
     {
         return $value === null
