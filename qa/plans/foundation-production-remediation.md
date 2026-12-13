@@ -5206,3 +5206,60 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `tests/Feature/NativeNotificationOwnerTest.php`: reviewed output blob `78cac23ac7ccaace6ccdbc841548f4a2b9d9bb74`.
 - `tests/Feature/TalkingBytesSecretIsolationTest.php`: reviewed output blob `37ed459196a73871fedd0e8f934df9d51c2b1f0b`.
 - `tests/Feature/FilesystemOffloadPolicyTest.php`: reviewed output blob `18526d9ca01f1208119acb44f41fe8aa8d67e50d`.
+
+### FS80 — Native adapters, runtime ownership and operations (50 full-file reviews)
+
+- Incoming head `df4abbca7bfaede70e148112784febf68af78edb`. Full contents inspected for the exact 50 historical paths below, including DBLayer account/session/remember/passkey transaction and revision boundaries, OTP native replay, Runwire destination/cancellation bounds, cache identity and Fiber isolation, generated worker/config artifacts, environment secret stage safety, schema and module lifecycle, CLI and scheduling, communication profiles and runtime control. No additional behavior changes in this review-only commit. SEC-01, TYPE-01, FLOW-02, COMPAT-04 and CONFIG reviewed in context of native owners; targeted fixes recorded in FS79a and FS80a–d.
+- Follow-up candidates requiring focused verification: malformed operations-state maps and empty runtime-control reads; bounded operational/session file reads; worker singleton and schedule manifest coercion; shared-state topology fallback on malformed store definitions; config-cache provider group list consistency; fixture symlink cleanup in EnvironmentLoadingTest; distinguish explicitly supported native legacy protocols from pre-4 Foundation compatibility; schema status diagnostic redaction. These are investigation items, not all confirmed defects. Preserve legitimate native aliases and transaction ownership.
+- Ledger: {"explicit_review":1015,"unreferenced":36,"legacy_path_reference":50,"legacy_name_reference":14,"post_baseline":3}. Exact input hashes recorded below. Incoming workflow observations: [[49068743131,"completed","skipped"],[49068743335,"in_progress",null]]; final exact-head CI remains required.
+
+- Reviewed `src/Session/Store/FileSessionStore.php` (input blob `dc38a1b32b9521604f6056266c45037777ebac04`).
+- Reviewed `resources/config/database.php` (input blob `302a9b01059caec35c87fae0cebbbdbd57af2a3d`).
+- Reviewed `src/Messaging/OmnibusWorkerFactory.php` (input blob `ecd6d82211b82596dcfe8c97b05cb145a89a11f9`).
+- Reviewed `src/Security/EnvironmentSecretManager.php` (input blob `9fa626a4abc8c71dc8e04ca2f81c2cd9d8f3860f`).
+- Reviewed `src/Routing/MiddlewareConfigValidator.php` (input blob `0c669a541f1033c5aa31fce3baebea806768c98a`).
+- Reviewed `src/Session/SessionServiceProvider.php` (input blob `e01a5ecc932aba509ac6bee37a7a6b9355260cd2`).
+- Reviewed `src/Operations/MaintenanceManager.php` (input blob `347afdfd0fa9d2648dfa0f6625a95d9594fb0165`).
+- Reviewed `src/Auth/Support/InMemoryAccountStore.php` (input blob `b954fb29a449aaea055da37b968e0f2b0764d212`).
+- Reviewed `resources/config/communication.php` (input blob `ee0f51ca70697c59e1652994ca70af89c51b4bcc`).
+- Reviewed `src/Auth/Internal/AuthMfaRegistrar.php` (input blob `504082dc2efd6d9c93525e7883bea1a9b6f1b353`).
+- Reviewed `src/Config/OtpConfigValidator.php` (input blob `c294eb65ffa829e28a3244621d4754b655d854b1`).
+- Reviewed `src/Routing/WebReleaseCompiler.php` (input blob `c139b0fef2e4b6aea52f65e5a8ab350832257b26`).
+- Reviewed `CONTRIBUTING.md` (input blob `6d3baa66d964de0db1b6ce0850fe86ad3cec4fd2`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerSessionStore.php` (input blob `c56bbf2b486c6870d5fdd61bd396885e14b54247`).
+- Reviewed `src/Module/Internal/ModulePackageStateResolver.php` (input blob `8bc49b554656d70d6a97122449047691fd245856`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerRememberTokenStore.php` (input blob `7b0933d53879dd0b6ed7fd6b4b8520c4fc2418fe`).
+- Reviewed `tests/Feature/EnvironmentLoadingTest.php` (input blob `71f64c60233b4dcfbe2815626b7172845b21be17`).
+- Reviewed `src/Routing/WebrickRouterFactory.php` (input blob `c29f03e897300700c6b20ec91f31fe04354d6d02`).
+- Reviewed `resources/config/messaging.php` (input blob `3fc05286555a65050f4690d01fc95d4a8959ec42`).
+- Reviewed `src/Filesystem/FilesystemUploadRequestHandler.php` (input blob `51c2fa86d6e235b83068976bbaff487917871b4b`).
+- Reviewed `src/Security/Risk/RiskTelemetry.php` (input blob `55dab95082b2c8ac2eeece3e3d2153acbe3a95bc`).
+- Reviewed `resources/config/cache.php` (input blob `76abf544c49efdc5cceb47a0e322b752fe9a1133`).
+- Reviewed `src/Auth/Adapter/Otp/OtpChallengeFactorService.php` (input blob `ada7f8faf035817c9f545863ca2fdb4b43387078`).
+- Reviewed `tests/Unit/Security/RiskLoginTest.php` (input blob `7c7573ba3e58f2d90dca1f943fe28c4f72dfa684`).
+- Reviewed `src/Module/ModuleFeatureResolver.php` (input blob `72e77501c211086f5b190b7a8d0ebdb8f96d76d5`).
+- Reviewed `src/Command/CommandExecutionCoordinator.php` (input blob `8959cdcc982c19eb0f1b9e8093455a40ec0ca4ab`).
+- Reviewed `src/Messaging/MessagingGraphFactory.php` (input blob `7a384404c276f58aa5624bd76a3a2901ab7cd537`).
+- Reviewed `src/Database/AuthSchema/AuthOAuthRevisionSchema.php` (input blob `13bbaecfbb3d14dc0e82a74fb24d32d59a5766ee`).
+- Reviewed `src/Runtime/GeneratedRuntimeMetadata.php` (input blob `8774e0cab8a21f54312eb680895102b865110a90`).
+- Reviewed `src/Module/Internal/ModuleConfigPublisher.php` (input blob `d10449ed85ae40a8fdbf2f70fb34abf42855865c`).
+- Reviewed `tests/Feature/CacheManagerIdentityTest.php` (input blob `8ae3172d99d4f902d3920fb18864a52518be1f6f`).
+- Reviewed `src/Module/Internal/ModuleArchitectureValidator.php` (input blob `11d2ed2bf124e1439f3cfbb1ccc9e6cee17855f9`).
+- Reviewed `src/Auth/Adapter/DBLayer/DBLayerPasskeyCredentialStore.php` (input blob `8fe56558b21b46d09d7214bed45f01528813e3c9`).
+- Reviewed `src/Command/CliPreflight.php` (input blob `bd0dc1f74f7083296fafba2f24d6b61fa83e2cb2`).
+- Reviewed `src/Operations/RuntimeProcessRegistry.php` (input blob `75570fa8a6453782d1b3a8a5b5ee6dcbfaa0a553`).
+- Reviewed `src/Worker/WorkerTopology.php` (input blob `1f2b026a4205b2135a1501fe0e70057b13f5a347`).
+- Reviewed `src/Security/Risk/RiskChallengeVerifier.php` (input blob `ef2777d705c5d2075afc65522ac7c6ae748d9318`).
+- Reviewed `src/Config/ConfigCacheManager.php` (input blob `4859b34ec775e8b92f221babc9ad915f36a942ce`).
+- Reviewed `src/Http/JsonDispatch/JsonDispatchResponseFactory.php` (input blob `9540a78a2292d2198ec70dba0baa22edf6d5863e`).
+- Reviewed `src/Module/ModuleSchemaManager.php` (input blob `00bc496f55072e4b1cf304d37f1adc1e04656f99`).
+- Reviewed `src/Operations/ExecutionHistory.php` (input blob `2fdb6f9f423fc4925cc047f59afcf054cf79d3cb`).
+- Reviewed `src/Config/ArrayKitConfigCache.php` (input blob `f87b843bae55d58d761b3a3b1c36c6232e1695e9`).
+- Reviewed `src/Scheduling/ScheduledCommand.php` (input blob `ad769ab74d2394d005df0db648d1315136b74319`).
+- Reviewed `src/Communication/CommunicationProfiles.php` (input blob `a7510cffaaf78fc59402cfb6cd99462b2147fa31`).
+- Reviewed `src/Module/ModuleFeatureCommandSnapshot.php` (input blob `295508b8462c6e57b1a44deaa16b8a4342c19e9e`).
+- Reviewed `src/Notifications/EmailProfiles.php` (input blob `1bb1e802b1b911d89b85a36e39ae50f41b41f7e5`).
+- Reviewed `tests/Feature/EnvironmentSecretStageSafetyTest.php` (input blob `f419497a102032b8f47490a51d564cf9b588e3de`).
+- Reviewed `src/Module/ModuleFeatureLifecycleExecutor.php` (input blob `049a216dbd0ebf1fa5c5b92eeb96a394fece9ac0`).
+- Reviewed `src/Config/SharedStateTopology.php` (input blob `3070796f52f814ad6509be34c595c1aecee21ba8`).
+- Reviewed `src/Operations/RuntimeControl.php` (input blob `a6cea3d7d02937b94d1d58ed85ec7250e30cdf7d`).
