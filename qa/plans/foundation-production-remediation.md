@@ -5,7 +5,7 @@ Updated 2026-12-13. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f
 
 ## Current execution queue — B17F maintainer feedback (2026-12-13)
 
-**Status: AUTH implementation started; AUTH-01a/01b implemented; hosted QA pending.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
+**Status: AUTH implementation started; AUTH-01a/01b implemented; latest hosted QA failed; AUTH-DDL design gate now first.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
 
 ### Accepted baseline and scope decisions
 
@@ -52,6 +52,12 @@ Source audit at `11ca07eb538640234655bedb42461bdf099298a0` covers Auth services,
 
 **Acceptance discipline:** no new mandatory feature justified solely by product-completeness labels; agree on security semantics, storage and API design before implementation. Preserve existing successful and negative regressions, use targeted new tests for each contract, record exact input/output hashes for changed paths and hosted evidence. Keep immutable historical evidence; maintain this compact active queue and update impacted ledger paths.
 
+
+### AUTH-DDL — Schema-first gate (maintainer direction 2026-12-13)
+
+Pause deeper AUTH-01c–09 implementation until the complete DDL design is reviewed. [Reference DDL](foundation-auth-schema.sql) and [ownership/DBLayer handoff](foundation-auth-schema.md) cover 49 candidate tables including a distinct auth_users, linked human/service accounts, identifiers, credentials, scope/group RBAC and existing/optional protocol/security stores. Physical SQL is PostgreSQL reference, not a production migration; five-engine native DBLayer translation and qualification remain pending. User requests notification of required DBLayer changes: DBL-AUTH-01 CHECK, DBL-AUTH-02 exact collations, DBL-AUTH-03 schema inspection are native capability gaps to address/verify; DBL-AUTH-04/05 verify existing native behavior first. No DBLayer edit or raw SQL workaround authorized. See design for detailed gate order, explicit defaults and application-enforced cross-row invariants. Retain clean-break safe data transfer, no destructive reset. AUTH-DDL-01 reference drafted; AUTH-DDL-02 native capability/design freeze and AUTH-DDL-03 implementation pending. AUTH-10/11 move forward in dependency order with AUTH-01/04–07; existing queue remains acceptance register.
+
+Latest AUTH-01b [Security & Standards 49082098597](https://github.com/infocyph/Foundation/actions/runs/49082098597) reports failures in all 3 analysis and all 6 QA lanes; diagnosis and repair still pending. Do not represent AUTH-01 as green. No migration changes in this design commit.
 
 ### B17F-AUTHZ — Maintainer-approved authorization scope expansion (2026-12-13)
 
