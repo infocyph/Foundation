@@ -5425,3 +5425,12 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Database/AuthSchema/AuthSchema.php` (input blob `2a6cbca6ff681b026b480725c1ef8acb68ac7592`).
 - Reviewed `src/Command/CommandCatalog.php` (input blob `82cbb12223219a6b02e6f126b3e7d416473baa00`).
 - Hosted verification remains separate; no detector, dependency, merge or release change.
+
+
+### FS83a — review passkey and messaging/module command boundaries
+
+- Incoming `34ad934f4b04d62b10f60c052fdc998cf28b53a1`; full contents of 3 outstanding files inspected at exact input blobs. SEC/DATA: passkey registration binds current active account and epoch, authentication uses credential revision and account/lockout-aware CAS; revocation rejects ambiguous credential identifiers. STRUCT/OPS/TYPE: messaging commands bound listing/retention inputs, explicitly authorize full flush, and delegate retries to Omnibus; module command snapshot/planner ownership, changed-release invalidation and partial outcome handling preserved. Follow-up candidates: raw failure reason disclosure, prune/forget authorization policy, post-publication invalidation failure, passkey list allocation and notification failure semantics. No confirmed behavior defect from these bodies alone; caller/contract evidence required.
+- Reviewed `src/Auth/Passkey/PasskeyManager.php` (input blob `89c39e550be7c128b89db143cc63147046f2cfbe`).
+- Reviewed `src/Command/System/MessagingSystemCommand.php` (input blob `6940255339847e4ba519b4465ce6a626d2055833`).
+- Reviewed `src/Command/System/ModuleSystemCommand.php` (input blob `a36683816143e6e74283dfb40efa2659ff235263`).
+- Ledger: 1049 explicit current reviews; no duplicate credit. No source or detector changes; hosted verification pending. No merge or release.
