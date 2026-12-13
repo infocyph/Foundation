@@ -5340,3 +5340,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Auth/Authentication/Session/SessionManager.php`: reviewed output blob `ba4ce7014a52390a470a1b59bf3f8130ec6abf5a`.
 - `docs/foundation-4-migration.rst`: targeted contract update blob `98bfe67e1964ec0932700e42e4112b8148a504eb`; full-file review remains outstanding.
 - Hosted QA pending; no dependency, gate, merge or release change.
+
+### FS81k — validate persisted runtime-control signal maps consistently
+
+- Incoming `727f52bf11a4624227ea4fb32bbdd5bb6159fecf`; SEC-01/TYPE-01/OPS-05: validate scope names and nonempty token/timestamp fields at the shared file/cache read boundary; reject malformed state instead of filtering away signals or exposing partially valid entries. Status and token lookup now use the same typed map. Preserve absent-state empty map and valid generated signals. Regression extends corrupt-file dataset; cache-specific integration verification remains open. No new full-file credit.
+- `src/Operations/RuntimeControl.php`: reviewed output blob `4ffd8395649cf40a4ffcc568548cf7dd53d9dd8e`.
+- `tests/Feature/OperationsReleaseClosureTest.php`: reviewed output blob `3862d2ec014c297f4fe44b244cd30d3cc4ab7ee5`.
+- Hosted QA pending; no detector, dependency, merge or release change.

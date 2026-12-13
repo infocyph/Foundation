@@ -66,20 +66,7 @@ final readonly class RuntimeControl
      */
     public function status(): array
     {
-        $state = $this->read();
-        $normalized = [];
-        foreach ($state as $scope => $entry) {
-            if (!is_array($entry)) {
-                continue;
-            }
-            $token = $entry['token'] ?? null;
-            $signaledAt = $entry['signaled_at'] ?? null;
-            if (is_string($token) && $token !== '' && is_string($signaledAt) && $signaledAt !== '') {
-                $normalized[$scope] = ['token' => $token, 'signaled_at' => $signaledAt];
-            }
-        }
-
-        return $normalized;
+        return $this->read();
     }
 
     /**
@@ -90,11 +77,7 @@ final readonly class RuntimeControl
      */
     public function token(string $scope, ?string $name = null): string
     {
-        $entry = $this->read()[$this->key($scope, $name)] ?? null;
-
-        return is_array($entry) && is_string($entry['token'] ?? null)
-            ? $entry['token']
-            : '';
+        return $this->read()[$this->key($scope, $name)]['token'] ?? '';
     }
 
     /**
@@ -271,7 +254,7 @@ final readonly class RuntimeControl
     }
 
     /**
-     * @return array<string,mixed>
+     * @return array<string,array{token:string,signaled_at:string}>
      * @throws \Psr\SimpleCache\InvalidArgumentException
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
@@ -280,7 +263,7 @@ final readonly class RuntimeControl
     private function read(): array
     {
         if ($this->driver() === 'cache') {
-            return ValueNormalizer::associativeArray($this->cache()->get($this->cacheKey(), []));
+            return $this->validateState($this->cache()->get($this->cacheKey(), []));
         }
 
         $path = $this->path();
@@ -305,11 +288,35 @@ final readonly class RuntimeControl
             throw new \RuntimeException('Runtime-control state is corrupt.', 0, $exception);
         }
 
-        if (!is_array($decoded) || ($decoded !== [] && array_is_list($decoded))) {
+        return $this->validateState($decoded);
+    }
+
+    /**
+     * @return array<string,array{token:string,signaled_at:string}>
+     * @throws \RuntimeException
+     */
+    private function validateState(mixed $state): array
+    {
+        if (!is_array($state)) {
             throw new \RuntimeException('Runtime-control state is corrupt.');
         }
 
-        return ValueNormalizer::associativeArray($decoded);
+        $validated = [];
+        foreach ($state as $scope => $entry) {
+            if (!is_string($scope) || preg_match('/^(?:runtime|worker|schedule)(?::[A-Za-z0-9_.:-]{1,191})?$/D', $scope) !== 1 || !is_array($entry)) {
+                throw new \RuntimeException('Runtime-control state is corrupt.');
+            }
+
+            $token = $entry['token'] ?? null;
+            $signaledAt = $entry['signaled_at'] ?? null;
+            if (!is_string($token) || $token === '' || !is_string($signaledAt) || $signaledAt === '') {
+                throw new \RuntimeException('Runtime-control state is corrupt.');
+            }
+
+            $validated[$scope] = ['token' => $token, 'signaled_at' => $signaledAt];
+        }
+
+        return $validated;
     }
 
     /**

@@ -423,7 +423,16 @@ it('preserves corrupt runtime-control state instead of replacing it with a new s
     } finally {
         foundationOperationsRemove($basePath);
     }
-})->with(['', 'null', '42', '[1]']);
+})->with([
+    '',
+    'null',
+    '42',
+    '[1]',
+    '{"runtime":false}',
+    '{"runtime":{"token":"present"}}',
+    '{"invalid":{"token":"present","signaled_at":"now"}}',
+    '{"runtime":{"token":"","signaled_at":"now"}}',
+]);
 
 it('bounds runtime-control file reads without replacing oversized state', function (): void {
     $basePath = sys_get_temp_dir() . '/foundation-runtime-budget-' . bin2hex(random_bytes(6));
