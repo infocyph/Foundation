@@ -780,3 +780,21 @@ it('resolves custom source and cache paths consistently for relative and absolut
         configCacheRemoveDirectory($project);
     }
 })->with([false, true]);
+
+it('rejects keyed or duplicate namespace lists in a compiled configuration manifest', function (array $namespaces): void {
+    $project = configCacheProject(['config/app.php' => "<?php return ['name' => 'source'];"]);
+    $directory = $project . '/bootstrap/cache/config';
+    try {
+        $loader = new ConfigLoader();
+        $source = $loader->load(['base_path' => $project, '_config_cache' => false]);
+        $loader->writeCache($source, $directory, ConfigLoader::TYPE_SHARDED, $project);
+        $path = $directory . '/__manifest.php';
+        $manifest = \Infocyph\foundationReadPhpFixtureArray($path);
+        $manifest['_namespaces'] = $namespaces;
+        file_put_contents($path, '<?php return ' . var_export($manifest, true) . ';');
+        $loaded = $loader->load(['base_path' => $project]);
+        expect($loaded->isCompiled())->toBeFalse();
+    } finally {
+        configCacheRemoveDirectory($project);
+    }
+})->with([[['unexpected' => 'app']], [['app', 'app']]]);

@@ -5379,3 +5379,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - Reviewed `src/Filesystem/FilesystemResponseFactory.php` (blob `2ee2520279d82aa3acbb8a222eeec096ebac0658`).
 - Reviewed `src/Bootstrap/Bootstrapper.php` (blob `26a0da133847c612661139b830e7c2ecc8aa1040`).
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS82c — reject malformed configuration cache namespace inventories
+
+- Incoming `dfa007b759d115278ed81df89a88738426e52291`; full-file review of ConfigLoader and ProductionSecurityValidator. Require generated namespace inventory to be a unique list, rather than silently reindexing or deduplicating malformed cache metadata; preserve existing disposable-cache fallback. Regression checks keyed and duplicate namespace inventories. Production validator retains shared-state, fail-closed, payload integrity and password-policy checks; integer overflow and malformed profile/store definitions remain focused follow-ups. Config cache publication uses ArrayKit; source fingerprint policy and concurrent generations remain separate. No full-file credit for targeted test changes.
+- Reviewed `src/Config/ProductionSecurityValidator.php` (blob `462314253049aea9958482fab630cfb3ee294f1e`).
+- Reviewed `src/Config/ConfigLoader.php` (blob `b550656444eb81ee03a4f6eee3abc6d0079dc62a`).
+- Hosted QA pending; no detector, dependency, merge or release change.

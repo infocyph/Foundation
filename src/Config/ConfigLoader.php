@@ -419,7 +419,7 @@ final class ConfigLoader
      */
     private function validatedNamespaces(mixed $values): ?array
     {
-        if (!is_array($values)) {
+        if (!is_array($values) || !array_is_list($values)) {
             return null;
         }
 
@@ -431,7 +431,7 @@ final class ConfigLoader
             $namespaces[] = $namespace;
         }
 
-        return array_values(array_unique($namespaces));
+        return count(array_unique($namespaces)) === count($namespaces) ? $namespaces : null;
     }
 
     /** @param array<array-key,mixed> $payload */
