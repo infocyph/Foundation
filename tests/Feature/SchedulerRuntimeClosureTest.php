@@ -752,3 +752,17 @@ it('preserves explicit disabled coordination timing in schedule manifest round t
     $manifest = new ScheduledCommand('example:run')->withoutOverlap(false, 30.0, 2.0)->toManifest();
     expect(ScheduledCommand::fromManifest($manifest)->toManifest())->toBe($manifest);
 });
+
+it('falls back to authoritative source for keyed cached schedule entries', function (): void {
+    $project = foundationSchedulerProject();
+    try {
+        foundationSchedulerRoutes($project, [['key' => 'source-only', 'command' => 'example:run']]);
+        $manager = new ScheduleManager(Foundation::scheduler(foundationSchedulerConfig($project))->boot());
+        $path = $manager->write();
+        $entry = new ScheduledCommand('example:cached')->key('cache-only')->toManifest();
+        file_put_contents($path, '<?php return ' . var_export(['version' => 1, 'entries' => ['unexpected' => $entry]], true) . ';');
+        expect(array_map(static fn(ScheduledCommand $command): string => $command->identity(), $manager->entries()))->toBe(['source-only']);
+    } finally {
+        foundationSchedulerRemove($project);
+    }
+});

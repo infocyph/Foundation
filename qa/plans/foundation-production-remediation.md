@@ -5354,3 +5354,10 @@ Maintainer explicitly requested review of every file against PHPForge engineerin
 - `src/Scheduling/ScheduledCommand.php` output blob `3f7738645d4e7ed999a6645c9a1d1a78dfa2e7c1`.
 - `tests/Feature/SchedulerRuntimeClosureTest.php` output blob `370dc2b42f1eb9cd8f4bd5b00c85b58a7043bdc6`.
 - Hosted QA pending; no detector, dependency, merge or release change.
+
+### FS81m — reject keyed schedule manifest lists and malformed entry maps
+
+- Incoming `c47f8eb7fd3beb83d9c15bf14d237f5747d2f2ce`; TYPE-01/CONFIG/OPS: full ScheduleManager review confirms process ownership, duplicate identity preflight, scoped execution and cleanup. Reject keyed compiled lists and non-string entry metadata keys; retain the existing disposable-cache fallback to authoritative source, with regression. No new full-file credit for targeted test edits. Sequential same-minute onOneServer occurrence semantics remain separate.
+- `src/Scheduling/ScheduleManager.php` output blob `3f125efc33725fe06db9b6cdc0313a96e67715d8`.
+- `tests/Feature/SchedulerRuntimeClosureTest.php` output blob `fcbcb853c1227cce356b991cee11e4690e10cd25`.
+- Hosted QA pending; no detector, dependency, merge or release change.

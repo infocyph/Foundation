@@ -324,8 +324,8 @@ final readonly class ScheduleManager
             }
 
             $entries = $payload['entries'] ?? null;
-            if (!is_array($entries)) {
-                throw new \UnexpectedValueException('Schedule manifest entries must be an array.');
+            if (!is_array($entries) || !array_is_list($entries)) {
+                throw new \UnexpectedValueException('Schedule manifest entries must be a list.');
             }
 
             return $this->scheduleFromManifest($entries);
@@ -363,14 +363,16 @@ final readonly class ScheduleManager
     /**
      * @param array<array-key, mixed> $entry
      * @return array<string, mixed>
+     * @throws \UnexpectedValueException
      */
     private function manifestEntry(array $entry): array
     {
         $normalized = [];
         foreach ($entry as $key => $value) {
-            if (is_string($key)) {
-                $normalized[$key] = $value;
+            if (!is_string($key)) {
+                throw new \UnexpectedValueException('Schedule manifest entry must use string keys.');
             }
+            $normalized[$key] = $value;
         }
 
         return $normalized;
