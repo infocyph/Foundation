@@ -1989,6 +1989,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthPermissionSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthSessionSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthRecoverySchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthTokenFamilySchema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2151,8 +2152,26 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and(fn() => $database->table($tables->emailVerifications())->insert(['security_epoch' => 0] + $verification))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->emailVerifications())->insert($verification))->toBeTrue();
+        $family = ['id' => 'family-a', 'account_id' => 'account-a', 'family_key' => 'family-key-a', 'kind' => 'remember', 'created_at' => 100];
+        expect($database->table($tables->tokenFamilies())->insert($family))->toBeTrue()
+            ->and($database->table($tables->tokenFamilies())->insert(['id' => 'family-b', 'kind' => 'refresh'] + $family))->toBeTrue()
+            ->and(fn() => $database->table($tables->tokenFamilies())->insert(['id' => 'family-c', 'kind' => 'invalid'] + $family))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $remember = ['id' => 'remember-a', 'account_id' => 'account-a', 'family_id' => 'family-a', 'device_id' => 'device-a', 'selector' => 'selector-a', 'verifier_hash' => 'verifier-hash', 'issued_at' => 100, 'expires_at' => 200];
+        expect(fn() => $database->table($tables->rememberTokens())->insert(['family_id' => 'family-b'] + $remember))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->rememberTokens())->insert($remember))->toBeTrue();
+        $refresh = ['id' => 'refresh-a', 'account_id' => 'account-a', 'family_id' => 'family-b', 'token_hash' => str_repeat('b', 64), 'issued_at' => 100, 'expires_at' => 200];
+        expect(fn() => $database->table($tables->refreshTokens())->insert(['family_id' => 'family-a'] + $refresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->refreshTokens())->insert(['expires_at' => 100] + $refresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->refreshTokens())->insert($refresh))->toBeTrue()
+            ->and(fn() => $database->table($tables->refreshTokens())->insert(['id' => 'refresh-b'] + $refresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
-        expect($schema->hasTable($tables->emailVerifications()))->toBeFalse()
+        expect($schema->hasTable($tables->tokenFamilies()))->toBeFalse()
+            ->and($schema->hasTable($tables->emailVerifications()))->toBeFalse()
             ->and($schema->hasTable($tables->challenges()))->toBeFalse()
             ->and($schema->hasTable($tables->grants()))->toBeFalse()
             ->and($schema->hasTable($tables->groupPermissions()))->toBeFalse()
@@ -2162,7 +2181,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

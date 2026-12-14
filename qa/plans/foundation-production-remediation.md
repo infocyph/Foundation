@@ -281,6 +281,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `4c8a5a506ab25a67ef373035efb127ca6a3a7856` → `0559ffe42d485c26a8223ccce4b34e38c86a9670`
   - `qa/plans/foundation-auth-schema.md`: `c75643039fb23db13f8265fd3ae28ba854e69e6e` → `a6f86765f73b9c06f73d2bd13f6493cac086106e`
 
+### AUTH-DDL-03d3 — Token families and rotation records
+
+- Incoming `9b98bd47599e620e9efcfbdcf3c6341c7e3b8c3d`; DATA / SEC / STRUCT: native family/token tables bind account, kind, device, positive epoch, expiration and unique selector/digest; indexed cleanup/reverse lookup, reverse reset, five-engine wrong-kind, invalid expiry and duplicate tests. Rotation/replay and current epoch validation remain atomic service invariants. 29/49 declared; hosted acceptance pending; installer unchanged.
+  - `src/Database/AuthSchema/AuthTables.php`: `ce13443906dbd9d6ad5bffac1b449133efd1643e` → `b66984256a34b97c6f3269b678c7dd37869ab09f`
+  - `src/Database/AuthSchema/AuthTokenFamilySchema.php`: `new` → `516b435b0a5de19937c04f0d1810a50ec2b704b9`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `0559ffe42d485c26a8223ccce4b34e38c86a9670` → `721a715fcd429432b4c1de2fd1e5cd50bfc1cd17`
+  - `qa/plans/foundation-auth-schema.md`: `a6f86765f73b9c06f73d2bd13f6493cac086106e` → `2e0cf92bbeebe5edacd0cbccd22f37d911296f3a`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

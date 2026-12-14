@@ -91,3 +91,7 @@ Hosted run 49213750195: SQLite fixture passed, MySQL/MariaDB/PostgreSQL/SQL Serv
 ## AUTH-DDL-03d2 — Recovery and verification state
 
 Two native staged tables bind recovery and verification records to identifier ownership, positive epoch and expiry. Actual identifier type, current verified destination, proof, epoch and single-use consumption are service-level invariants; no delivery or issuance activated. Five-engine fixture covers wrong owner and invalid expiry/epoch. 26/49 declared.
+
+## AUTH-DDL-03d3 — Token families and rotation records
+
+Native token families, remember tokens and refresh tokens bind account, family kind and device ownership. Unique selectors and digests, positive epochs and expiry checks are enforced by DDL. Atomic consumption/rotation, replay handling and current epoch checks remain service-owned. Five-engine fixture covers cross-kind and expiry rejection and duplicate digest. 29/49 declared.

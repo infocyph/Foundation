@@ -377,6 +377,16 @@ final class AuthTables
         return 'auth_token_families';
     }
 
+    /** @return list<string> */
+    public function tokenSecurity(): array
+    {
+        return [
+            $this->tokenFamilies(),
+            $this->rememberTokens(),
+            $this->refreshTokens(),
+        ];
+    }
+
     public function userAccounts(): string
     {
         return 'auth_user_accounts';
