@@ -83,3 +83,7 @@ Native role inheritance and resource grant tables complete the 14 authorization 
 ## AUTH-DDL-03d1 — Devices, sessions and assurance challenges
 
 Native staged session migration adds device ownership, session/account/device composite binding, challenge/account/session binding, positive security epochs, expiry checks and lookup indexes. Proof consumption, current epoch validation, assurance transition and time bounds remain atomic application service contracts; the DDL does not authorize partial sessions. Five-engine fixture adds cross-owner, expiry, epoch and deletion rejection. 24/49 declared; hosted acceptance pending.
+
+## AUTH-DDL-03d1r — Scope self-reference portability
+
+Hosted run 49213750195: SQLite fixture passed, MySQL/MariaDB/PostgreSQL/SQL Server rejected self-referencing scope FK before the deferred unique index existed. DBLayer 6.41.1 SchemaGrammar::compileCreate emits primary constraints inline, secondary unique indexes afterward. Scope primary key is now (id, realm_id), with separate unique id, preserving identity and all existing references. No raw DDL or dialect fork; fixture asserts PK and duplicate id rejection. Corrected AuthTables session method order. Exact-head acceptance pending.

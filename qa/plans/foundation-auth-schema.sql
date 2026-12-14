@@ -108,7 +108,7 @@ CREATE TABLE auth_account_credentials (
 -- AUTHORIZATION: root scopes are explicit, not nullable grant scopes.
 
 CREATE TABLE auth_scopes (
-    id VARCHAR(64) COLLATE "C" PRIMARY KEY,
+    id VARCHAR(64) COLLATE "C" NOT NULL,
     realm_id VARCHAR(64) COLLATE "C" NOT NULL,
     parent_id VARCHAR(64) COLLATE "C",
     type VARCHAR(32) COLLATE "C" NOT NULL,
@@ -116,7 +116,8 @@ CREATE TABLE auth_scopes (
     status VARCHAR(32) COLLATE "C" NOT NULL,
     created_at BIGINT NOT NULL,
     updated_at BIGINT NOT NULL,
-    UNIQUE (id, realm_id),
+    PRIMARY KEY (id, realm_id),
+    UNIQUE (id),
     FOREIGN KEY (realm_id) REFERENCES auth_realms (id) ON DELETE NO ACTION,
     FOREIGN KEY (parent_id, realm_id) REFERENCES auth_scopes (id, realm_id) ON DELETE NO ACTION,
     CHECK (type IN ('global','organization','tenant','team')),

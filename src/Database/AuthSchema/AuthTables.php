@@ -348,6 +348,11 @@ final class AuthTables
         return 'auth_scopes';
     }
 
+    public function sessions(): string
+    {
+        return 'auth_sessions';
+    }
+
     /** @return list<string> */
     public function sessionSecurity(): array
     {
@@ -356,11 +361,6 @@ final class AuthTables
             $this->sessions(),
             $this->challenges(),
         ];
-    }
-
-    public function sessions(): string
-    {
-        return 'auth_sessions';
     }
 
     public function tokenFamilies(): string

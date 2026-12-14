@@ -124,7 +124,7 @@ final readonly class AuthAuthorizationSchema implements Migration
     private function createScopes(SchemaManager $schema, string $collation): void
     {
         $schema->create($this->tables->scopes(), function (Blueprint $table) use ($schema, $collation): void {
-            $table->string('id', 64)->collation($collation)->primary();
+            $table->string('id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
             $table->string('parent_id', 64)->collation($collation)->nullable();
             $table->string('type', 32)->collation($collation);
@@ -132,7 +132,8 @@ final readonly class AuthAuthorizationSchema implements Migration
             $table->string('status', 32)->collation($collation);
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at');
-            $table->unique(['id', 'realm_id']);
+            $table->primary(['id', 'realm_id']);
+            $table->unique('id');
             $table->foreign('realm_id')->on($this->tables->realms())->onDelete('NO ACTION');
             $table->foreign(['parent_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->scopes())->onDelete('NO ACTION');
             $table->index(['parent_id', 'realm_id']);

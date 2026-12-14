@@ -2032,7 +2032,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and(fn() => $database->table($tables->users())->where('id', '=', 'user-a')->delete())
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $root = ['id' => 'root-a', 'realm_id' => 'realm-a', 'type' => 'global', 'name' => 'Root', 'status' => 'active'] + $timestamps;
-        expect($database->table($tables->scopes())->insert($root))->toBeTrue()
+        expect($schema->inspectPrimaryKeyColumns($tables->scopes()))->toBe(['id', 'realm_id'])
+            ->and($database->table($tables->scopes())->insert($root))->toBeTrue()
+            ->and(fn() => $database->table($tables->scopes())->insert(['realm_id' => 'realm-b'] + $root))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->realmRoots())->insert(['realm_id' => 'realm-a', 'scope_id' => 'root-a']))->toBeTrue()
             ->and(fn() => $database->table($tables->realmRoots())->insert(['realm_id' => 'realm-b', 'scope_id' => 'root-a']))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);

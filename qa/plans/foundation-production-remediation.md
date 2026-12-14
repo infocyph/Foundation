@@ -264,6 +264,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `b38f01dc8aeaa87342c9283408fece0686657cc5` → `a2b4466cf7652871a9a7bf09bcc2eab472030f38`
   - `qa/plans/foundation-auth-schema.md`: `e58d903bc4ac4a272a5973dae6240b2ff0158be8` → `153a77f524822bc850c87daee59519e7826f5fed`
 
+### AUTH-DDL-03d1r — Scope self-reference portability and ordering
+
+- Incoming `a8473d19b9f40520635e7fd445126cfd2757e28a`; [run 49213750195](https://github.com/infocyph/Foundation/actions/runs/49213750195), jobs 151399487245/151399487310: four network-engine DDL failures at self FK CREATE, SQLite passed, Pint AuthTables ordering failed; analysis passed. DBLayer 6.41.1 SchemaGrammar::compileCreate emits unique indexes after CREATE; inline composite primary key supplies the referenced key at CREATE, with globally unique id retained. DATA / SEC / FLOW-02: no weakened FK or detector, no raw DDL, fixture adds PK and global uniqueness assertions, reference SQL aligned. Hosted acceptance pending (EXEC-03).
+  - `src/Database/AuthSchema/AuthTables.php`: `ee80b5fc66d39c654e8620b8a74b2a72c2d941c9` → `2d9a98d5ebce10fb8f45b5de91f177a64bf267a5`
+  - `src/Database/AuthSchema/AuthAuthorizationSchema.php`: `b2012bb838b58b909aa8867b803bd513276c7210` → `9e9172a3dcc4b938d82e1a768f2784d66f027607`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `a2b4466cf7652871a9a7bf09bcc2eab472030f38` → `4c8a5a506ab25a67ef373035efb127ca6a3a7856`
+  - `qa/plans/foundation-auth-schema.sql`: `90c04c8bcafa9d6a3796e198068823dcc26d28e0` → `fb0aaa96720ec67886b44ee929fdbd71dd48e944`
+  - `qa/plans/foundation-auth-schema.md`: `153a77f524822bc850c87daee59519e7826f5fed` → `c75643039fb23db13f8265fd3ae28ba854e69e6e`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
