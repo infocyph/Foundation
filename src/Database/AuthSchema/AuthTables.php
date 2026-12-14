@@ -168,6 +168,11 @@ final class AuthTables
         ];
     }
 
+    public function impersonations(): string
+    {
+        return 'auth_impersonations';
+    }
+
     public function lockoutBudgets(): string
     {
         return 'auth_lockout_budgets';
@@ -248,6 +253,17 @@ final class AuthTables
     public function oauthReplayStates(): string
     {
         return 'auth_oauth_replay_states';
+    }
+
+    /** @return list<string> */
+    public function operationalSecurity(): array
+    {
+        return [
+            $this->impersonations(),
+            $this->lockouts(),
+            $this->lockoutBudgets(),
+            $this->auditEvents(),
+        ];
     }
 
     public function passkeyCredentials(): string

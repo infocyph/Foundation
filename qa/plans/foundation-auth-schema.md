@@ -99,3 +99,7 @@ Native token families, remember tokens and refresh tokens bind account, family k
 ## AUTH-DDL-03d4 — MFA and passkey persistence
 
 Native staged factor and passkey tables retain 128-character MFA identities, nonnegative revisions and counters, removed/enabled exclusivity, account ownership and unique credential digest. Exact credential verification and atomic revision/counter transitions remain service-owned. Five-engine fixture exercises width, invalid state/counters and duplicate digest. 31/49 declared.
+
+## AUTH-DDL-03d5 — Impersonation, lockouts and audit persistence
+
+Native staged operational security tables enforce impersonation session and scope ownership, distinct actor/target, positive epochs, expiry, and nonnegative lockout budgets. Audit events intentionally preserve historical detached identifiers rather than FK-cascading or blocking account deletion. Impersonation authority, proof consumption, budget transitions and audit redaction/retention remain service-owned. Five-engine fixture verifies wrong membership, self-target, invalid epoch, negative budget and detached audit identity. Mandatory core 35/35 declarations; overall 35/49, hosted acceptance pending.

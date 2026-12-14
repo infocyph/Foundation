@@ -1991,6 +1991,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthRecoverySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthTokenFamilySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthFactorSchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2182,8 +2183,23 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->passkeyCredentials())->insert($passkey))->toBeTrue()
             ->and(fn() => $database->table($tables->passkeyCredentials())->insert(['id' => 'passkey-b'] + $passkey))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $impersonation = ['id' => 'impersonation-a', 'actor_account_id' => 'account-a', 'actor_session_id' => 'session-a', 'target_account_id' => 'account-b', 'scope_id' => 'team-a', 'actor_epoch' => 1, 'target_epoch' => 1, 'reason' => 'Support request', 'created_at' => 100, 'expires_at' => 150];
+        expect(fn() => $database->table($tables->impersonations())->insert($impersonation))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->scopeMemberships())->insert(['account_id' => 'account-b'] + $membership))->toBeTrue()
+            ->and(fn() => $database->table($tables->impersonations())->insert(['target_account_id' => 'account-a'] + $impersonation))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->impersonations())->insert(['target_epoch' => 0] + $impersonation))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->impersonations())->insert($impersonation))->toBeTrue();
+        expect($database->table($tables->lockouts())->insert(['account_id' => 'account-a', 'reason' => 'rate-limit']))->toBeTrue()
+            ->and(fn() => $database->table($tables->lockoutBudgets())->insert(['account_id' => 'account-a', 'login_count' => -1]))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->lockoutBudgets())->insert(['account_id' => 'account-a']))->toBeTrue()
+            ->and($database->table($tables->auditEvents())->insert(['id' => 'event-a', 'type' => 'auth.test', 'severity' => 'info', 'account_id' => 'retired-account', 'occurred_at' => 100]))->toBeTrue();
         $runner->reset(true);
-        expect($schema->hasTable($tables->mfaFactors()))->toBeFalse()
+        expect($schema->hasTable($tables->auditEvents()))->toBeFalse()
+            ->and($schema->hasTable($tables->mfaFactors()))->toBeFalse()
             ->and($schema->hasTable($tables->tokenFamilies()))->toBeFalse()
             ->and($schema->hasTable($tables->emailVerifications()))->toBeFalse()
             ->and($schema->hasTable($tables->challenges()))->toBeFalse()
@@ -2195,7 +2211,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

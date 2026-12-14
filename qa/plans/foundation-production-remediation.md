@@ -297,6 +297,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `721a715fcd429432b4c1de2fd1e5cd50bfc1cd17` → `aa6b71de22791d41d6a07baf813038a14548dbbf`
   - `qa/plans/foundation-auth-schema.md`: `2e0cf92bbeebe5edacd0cbccd22f37d911296f3a` → `c7b6a1fb054244e7049e0736a40dd25285a49772`
 
+### AUTH-DDL-03d5 — Operational security persistence
+
+- Incoming `d9ff652e14cc8ddadf95f749ed2020bc9d19816e`; DATA / SEC / OBS / STRUCT: four native staged tables for impersonation, lockouts, lockout budgets and audit. Composite session/scope ownership, positive epochs, distinct actor/target, expiry and nonnegative budget; audit intentionally detached for historical retention. Five-engine fixture includes positive/negative writes and reverse rollback. Authority, proof and budget transitions, redaction and retention remain service-owned. Core 35/35 declared; overall 35/49. Hosted acceptance pending; installer unchanged.
+  - `src/Database/AuthSchema/AuthTables.php`: `333fcb0ae391d5d3e93eed510328b61b2f4c2866` → `138d7727ba7d026bf5d2a949717d6d09d123d8d9`
+  - `src/Database/AuthSchema/AuthOperationalSecuritySchema.php`: `new` → `cb905032963ef55481abf5e1a62ca37251a6f128`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `aa6b71de22791d41d6a07baf813038a14548dbbf` → `feb3332ae0f0190364394d0b3e942e9505337f54`
+  - `qa/plans/foundation-auth-schema.md`: `c7b6a1fb054244e7049e0736a40dd25285a49772` → `a6c0e6b150c12984e8e4213796b98531896d8da1`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
