@@ -598,6 +598,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `540bd0182200650b96fc76d90edeba0d808e0cfd` → `196852ce724ed9161dace61aadc3f204b01d8cfe`
   - `qa/plans/foundation-auth-schema.md`: `6725c6ed63fb6186d276c7e56c93eb4ed55aefc5` → `8bd07ea69da1e38ac8012372ca325b271a314dc2`
 
+
+### AUTH-DDL-03e-pat-lifecycle — Personal access token lifecycle integrity
+
+- Incoming `d8bb1494ee684ed4e487e01eeeaeb0f133ce2147`; DATA-01 / SEC-01: Staged PAT records reject expiry at or before creation and pre-issuance revocation or last-use. Nonexpiring tokens remain permitted by the nullable expiry design, subject to application policy. Reference SQL and five-engine negative fixtures synchronized; no change to current token validation or live schema. EXEC-03 exact-head acceptance pending.
+  - `src/Database/AuthSchema/AuthPersonalAccessV2Schema.php`: `6db90a04bdb5720844b6c79cf3823cd1c5357aed` → `00f8464d49a57f55ea71e774db8bd0bcb7584685`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `9d88131e35a215379251a9d573367dbe7adb2527` → `ff3825ef1f745e4707a7da29b79409f7dfb29abd`
+  - `qa/plans/foundation-auth-schema.sql`: `196852ce724ed9161dace61aadc3f204b01d8cfe` → `7e55bd773ddda5f44338a6448b89965bde8b73e2`
+  - `qa/plans/foundation-auth-schema.md`: `8bd07ea69da1e38ac8012372ca325b271a314dc2` → `3fa2c10fd738133745b7a8ebb87c3828cfdbfb5b`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

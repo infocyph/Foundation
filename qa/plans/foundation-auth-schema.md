@@ -263,3 +263,7 @@ Passkey credential rows reject last-use or revocation timestamps preceding creat
 ## AUTH-DDL-03d5-lifecycle — Impersonation lifecycle integrity
 
 Staged impersonation records reject consumption before issuance or at/after expiry and revocation before issuance. Five-engine regression and reference SQL synchronized. Revocation after expiry remains allowed; actor authorization, proof, current epochs and one-time consumption still require service-level enforcement. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03e-pat-lifecycle — Personal access token lifecycle integrity
+
+Staged PAT records reject expiry at or before creation and pre-issuance revocation or last-use. Nonexpiring tokens remain permitted by the nullable expiry design, subject to application policy. Reference SQL and five-engine negative fixtures synchronized; no change to current token validation or live schema. Hosted exact-head acceptance pending.

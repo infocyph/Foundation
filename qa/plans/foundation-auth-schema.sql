@@ -603,7 +603,10 @@ CREATE TABLE auth_personal_access_tokens (
     expires_at BIGINT,
     revoked_at BIGINT,
     last_used_at BIGINT,
-    FOREIGN KEY (subject_hash, account_id) REFERENCES auth_personal_access_token_subjects (subject_hash, account_id) ON DELETE NO ACTION
+    FOREIGN KEY (subject_hash, account_id) REFERENCES auth_personal_access_token_subjects (subject_hash, account_id) ON DELETE NO ACTION,
+    CHECK (expires_at IS NULL OR expires_at > created_at),
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at),
+    CHECK (last_used_at IS NULL OR last_used_at >= created_at)
 );
 CREATE INDEX ix_personal_access_tokens_subject ON auth_personal_access_tokens (subject_hash, revoked_at);
 CREATE INDEX ix_personal_access_tokens_expiry ON auth_personal_access_tokens (expires_at);

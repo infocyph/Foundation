@@ -2407,6 +2407,12 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->personalAccessTokens())->insert(['security_epoch' => 0] + $pat))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->personalAccessTokens())->insert(['expires_at' => 100] + $pat))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->personalAccessTokens())->insert(['revoked_at' => 99] + $pat))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->personalAccessTokens())->insert(['last_used_at' => 99] + $pat))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->personalAccessTokens())->insert($pat))->toBeTrue();
         $client = ['id' => 'client-a', 'realm_id' => 'realm-a', 'client_id' => 'protocol-client-a', 'client_type' => 'public', 'auth_method' => 'none', 'grants' => '["authorization_code"]', 'audiences' => '["reports"]'] + $timestamps;
         expect($database->table($tables->oauthClients())->insert($client))->toBeTrue()
