@@ -2042,8 +2042,19 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect(fn() => $database->table($tables->scopeMemberships())->insert(['expires_at' => 100] + $membership))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->scopeMemberships())->insert($membership))->toBeTrue();
+        $group = ['id' => 'group-a', 'scope_id' => 'team-a', 'name' => 'Operators', 'status' => 'active'] + $timestamps;
+        expect($database->table($tables->groups())->insert($group))->toBeTrue()
+            ->and(fn() => $database->table($tables->groups())->insert(['id' => 'group-b'] + $group))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $groupMember = ['group_id' => 'group-a', 'scope_id' => 'team-a', 'account_id' => 'account-a', 'created_at' => 100];
+        expect(fn() => $database->table($tables->groupMemberships())->insert(['scope_id' => 'root-a'] + $groupMember))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->groupMemberships())->insert(['account_id' => 'missing'] + $groupMember))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->groupMemberships())->insert($groupMember))->toBeTrue();
         $runner->reset(true);
-        expect($schema->hasTable($tables->scopes()))->toBeFalse()
+        expect($schema->hasTable($tables->groups()))->toBeFalse()
+            ->and($schema->hasTable($tables->scopes()))->toBeFalse()
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {

@@ -59,3 +59,7 @@ Implemented the first seven target tables in `src/Database/AuthSchema/AuthIdenti
 ## AUTH-DDL-03b — Native scopes and memberships
 
 Native staged authorization migration adds scopes, realm roots and scope memberships; common collation/check naming remains in AuthTables. Composite FKs bind parents, roots and memberships to the same realm; checks reject invalid type/status, self-parenting and expired-at-creation membership. Root type uniqueness, allowed parent transitions, multi-level cycle prevention and membership activation remain transactional service invariants. Five-engine staged fixture expanded; no live installer change. 10/49 target tables declared, hosted acceptance pending.
+
+## AUTH-DDL-03c1 — Native group membership
+
+Added groups and group memberships to staged authorization migration. Group membership references the exact scope membership and group scope; duplicate scoped names and invalid expiry rejected. Effective activity and expiry intersection remain service-owned. Candidate 12/49 tables declared; hosted acceptance pending.

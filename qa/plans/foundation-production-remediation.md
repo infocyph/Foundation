@@ -216,6 +216,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `b97f830bb5919ef49bb8d972b46a8170da67265e` → `682691ab4c5d3fb5c967f6c5e184711fe61e783c`
   - `qa/plans/foundation-auth-schema.md`: `d7ef1d541e2e1f22ffb7b07ee788511e4249f946` → `2e737d60318cfd818d0eccc601b98aefdaca49e8`
 
+### AUTH-DDL-03c1 — Group membership constraints
+
+- Incoming `ac3ac3c3ecdd34ec5ffeebdefc75d05667741b2c`; DATA / SEC / STRUCT: scope-bound groups and membership composite FKs, unique names, status/expiry checks, reverse rollback; five-engine fixture now exercises missing membership and mismatched scope. Service-level activity intersection remains open. 12/49 declared; hosted acceptance pending; live installer unchanged.
+  - `src/Database/AuthSchema/AuthTables.php`: `0264bf1c19d7da466420acc90a521e57b84622a4` → `ef924223583e0fb4deef3d365a4cb5efb68ea408`
+  - `src/Database/AuthSchema/AuthAuthorizationSchema.php`: `d2923ed3417f380f2c6194c5c61a70d6819391a4` → `b2012bb838b58b909aa8867b803bd513276c7210`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `682691ab4c5d3fb5c967f6c5e184711fe61e783c` → `b8dde06137fa70af2c9f1ac4f8658ffdfa8df4bf`
+  - `qa/plans/foundation-auth-schema.md`: `2e737d60318cfd818d0eccc601b98aefdaca49e8` → `152a6a3bcaa5f840dfc47b1cdecac035fda7a8db`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

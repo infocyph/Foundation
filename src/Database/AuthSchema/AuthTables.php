@@ -120,6 +120,16 @@ final class AuthTables
         return 'auth_grants';
     }
 
+    public function groupMemberships(): string
+    {
+        return 'auth_group_memberships';
+    }
+
+    public function groups(): string
+    {
+        return 'auth_groups';
+    }
+
     /** @return list<string> */
     public function identity(): array
     {
@@ -287,6 +297,8 @@ final class AuthTables
             $this->scopes(),
             $this->realmRoots(),
             $this->scopeMemberships(),
+            $this->groups(),
+            $this->groupMemberships(),
         ];
     }
 

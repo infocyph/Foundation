@@ -44,6 +44,48 @@ final readonly class AuthAuthorizationSchema implements Migration
         $context->checkpoint();
         $this->createScopeMemberships($schema, $collation);
         $context->checkpoint();
+        $this->createGroups($schema, $collation);
+        $context->checkpoint();
+        $this->createGroupMemberships($schema, $collation);
+        $context->checkpoint();
+    }
+
+    /** @throws \Throwable */
+    private function createGroupMemberships(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->groupMemberships(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('group_id', 64)->collation($collation);
+            $table->string('scope_id', 64)->collation($collation);
+            $table->string('account_id', 64)->collation($collation);
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->primary(['group_id', 'account_id']);
+            $table->foreign(['group_id', 'scope_id'])->references(['id', 'scope_id'])->on($this->tables->groups())->onDelete('NO ACTION');
+            $table->foreign(['scope_id', 'account_id'])->references(['scope_id', 'account_id'])->on($this->tables->scopeMemberships())->onDelete('NO ACTION');
+            $table->index(['account_id', 'group_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createGroups(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->groups(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('id', 64)->collation($collation)->primary();
+            $table->string('scope_id', 64)->collation($collation);
+            $table->string('name', 255)->collation($collation);
+            $table->string('status', 32)->collation($collation);
+            $table->bigInteger('created_at');
+            $table->bigInteger('updated_at');
+            $table->json('metadata')->nullable();
+            $table->unique(['scope_id', 'name']);
+            $table->unique(['id', 'scope_id']);
+            $table->foreign('scope_id')->on($this->tables->scopes())->onDelete('NO ACTION');
+            $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled']));
+        });
     }
 
     /** @throws \Throwable */
