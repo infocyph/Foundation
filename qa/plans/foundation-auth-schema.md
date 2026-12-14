@@ -267,3 +267,7 @@ Staged impersonation records reject consumption before issuance or at/after expi
 ## AUTH-DDL-03e-pat-lifecycle — Personal access token lifecycle integrity
 
 Staged PAT records reject expiry at or before creation and pre-issuance revocation or last-use. Nonexpiring tokens remain permitted by the nullable expiry design, subject to application policy. Reference SQL and five-engine negative fixtures synchronized; no change to current token validation or live schema. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03f-grant-lifecycle — OAuth grant and consent lifecycle integrity
+
+Reject revocation before OAuth grant creation or consent grant time, and client disablement before registration. Preserve nullable lifecycle markers and post-expiry revocation. Five-engine negative fixture and reference SQL synchronized; no change to native protocol behavior or authorization policy. Hosted exact-head acceptance pending.

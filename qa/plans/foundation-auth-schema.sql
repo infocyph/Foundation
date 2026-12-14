@@ -629,7 +629,8 @@ CREATE TABLE auth_oauth_clients (
     updated_at BIGINT NOT NULL,
     disabled_at BIGINT,
     metadata JSONB,
-    FOREIGN KEY (realm_id) REFERENCES auth_realms (id) ON DELETE NO ACTION
+    FOREIGN KEY (realm_id) REFERENCES auth_realms (id) ON DELETE NO ACTION,
+    CHECK (disabled_at IS NULL OR disabled_at >= created_at)
 );
 
 
@@ -668,7 +669,8 @@ CREATE TABLE auth_oauth_authorizations (
     UNIQUE (id, client_id, account_id),
     FOREIGN KEY (client_id, realm_id) REFERENCES auth_oauth_clients (id, realm_id) ON DELETE NO ACTION,
     FOREIGN KEY (account_id, realm_id) REFERENCES auth_accounts (id, realm_id) ON DELETE NO ACTION,
-    CHECK (expires_at > created_at)
+    CHECK (expires_at > created_at),
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
 CREATE INDEX ix_oauth_authorizations_account ON auth_oauth_authorizations (account_id, client_id);
 CREATE INDEX ix_oauth_authorizations_expiry ON auth_oauth_authorizations (expires_at);
@@ -686,7 +688,8 @@ CREATE TABLE auth_oauth_consents (
     metadata JSONB,
     UNIQUE (account_id, client_id, scope_fingerprint),
     FOREIGN KEY (client_id, realm_id) REFERENCES auth_oauth_clients (id, realm_id) ON DELETE NO ACTION,
-    FOREIGN KEY (account_id, realm_id) REFERENCES auth_accounts (id, realm_id) ON DELETE NO ACTION
+    FOREIGN KEY (account_id, realm_id) REFERENCES auth_accounts (id, realm_id) ON DELETE NO ACTION,
+    CHECK (revoked_at IS NULL OR revoked_at >= granted_at)
 );
 CREATE INDEX ix_oauth_consents_client ON auth_oauth_consents (client_id, account_id);
 

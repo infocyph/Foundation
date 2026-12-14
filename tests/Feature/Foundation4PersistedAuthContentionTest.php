@@ -2415,6 +2415,8 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->personalAccessTokens())->insert($pat))->toBeTrue();
         $client = ['id' => 'client-a', 'realm_id' => 'realm-a', 'client_id' => 'protocol-client-a', 'client_type' => 'public', 'auth_method' => 'none', 'grants' => '["authorization_code"]', 'audiences' => '["reports"]'] + $timestamps;
+        expect(fn() => $database->table($tables->oauthClients())->insert(['disabled_at' => 99] + $client))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         expect($database->table($tables->oauthClients())->insert($client))->toBeTrue()
             ->and(fn() => $database->table($tables->oauthClients())->insert(['id' => 'client-b', 'realm_id' => 'realm-b'] + $client))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
@@ -2428,9 +2430,13 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->oauthAuthorizations())->insert(['security_epoch' => 0] + $authorization))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthAuthorizations())->insert(['revoked_at' => 99] + $authorization))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->oauthAuthorizations())->insert($authorization))->toBeTrue();
         $consent = ['id' => 'consent-a', 'account_id' => 'account-a', 'client_id' => 'client-a', 'realm_id' => 'realm-a', 'scope_fingerprint' => str_repeat('b', 64), 'scopes' => '["reports.read"]', 'audiences' => '["reports"]', 'granted_at' => 100];
         expect(fn() => $database->table($tables->oauthConsents())->insert(['realm_id' => 'realm-b'] + $consent))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthConsents())->insert(['revoked_at' => 99] + $consent))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->oauthConsents())->insert($consent))->toBeTrue();
         $code = ['id' => 'code-a', 'authorization_id' => 'authorization-a', 'expires_at' => 150, 'state_digest' => str_repeat('c', 64)];

@@ -26,11 +26,11 @@ final readonly class AuthOAuthGrantV2Schema implements AuthTargetMigration
         $collation = AuthTables::schemaCollation($schema);
 
         return [
-            $this->tables->oauthClients() => $this->defineOAuthClients($collation),
+            $this->tables->oauthClients() => $this->defineOAuthClients($schema, $collation),
             $this->tables->oauthRedirectUris() => $this->defineOAuthRedirectUris($collation),
             $this->tables->oauthClientScopes() => $this->defineOAuthClientScopes($collation),
             $this->tables->oauthAuthorizations() => $this->defineOAuthAuthorizations($schema, $collation),
-            $this->tables->oauthConsents() => $this->defineOAuthConsents($collation),
+            $this->tables->oauthConsents() => $this->defineOAuthConsents($schema, $collation),
         ];
     }
 
@@ -82,13 +82,17 @@ final readonly class AuthOAuthGrantV2Schema implements AuthTargetMigration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'created_at'),
+            ));
         };
     }
 
     /** @return \Closure(Blueprint): void */
-    private function defineOAuthClients(string $collation): \Closure
+    private function defineOAuthClients(SchemaManager $schema, string $collation): \Closure
     {
-        return function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('realm_id', 64)->collation($collation);
             $table->string('client_id', 128)->collation($collation)->unique();
@@ -104,6 +108,10 @@ final readonly class AuthOAuthGrantV2Schema implements AuthTargetMigration
             $table->json('metadata')->nullable();
             $table->unique(['id', 'realm_id']);
             $table->foreign('realm_id')->on($this->tables->realms())->onDelete('NO ACTION');
+            $table->check(AuthTables::checkName($schema, $table, 'disabled_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('disabled_at'),
+                CheckPredicate::compareColumns('disabled_at', '>=', 'created_at'),
+            ));
         };
     }
 
@@ -121,9 +129,9 @@ final readonly class AuthOAuthGrantV2Schema implements AuthTargetMigration
     }
 
     /** @return \Closure(Blueprint): void */
-    private function defineOAuthConsents(string $collation): \Closure
+    private function defineOAuthConsents(SchemaManager $schema, string $collation): \Closure
     {
-        return function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('client_id', 64)->collation($collation);
@@ -138,6 +146,10 @@ final readonly class AuthOAuthGrantV2Schema implements AuthTargetMigration
             $table->foreign(['client_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->oauthClients())->onDelete('NO ACTION');
             $table->foreign(['account_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->accounts())->onDelete('NO ACTION');
             $table->index(['client_id', 'account_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'granted_at'),
+            ));
         };
     }
 
