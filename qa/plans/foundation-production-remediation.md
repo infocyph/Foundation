@@ -337,6 +337,16 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthTargetMigration.php`: `new` → `3ce2f3811966471214936dda639b516432a2039b`
   - `qa/plans/foundation-auth-schema.md`: `5d647b16dbccf6d8ba4bf150d2eecf3d038c7115` → `d0309f221f496665dcc5d99e23d12ea82d173e9b`
 
+### AUTH-DDL-04b — Core security declaration reuse
+
+- Incoming `619b08a10bde4f5cc4c50ea51c163c247dbe83a5`; STRUCT-02/04 / DATA-01 / SEC: fourteen durable security tables share native migration declarations with staged readiness; unchanged DDL bodies, dependency order, checkpoint and rollback. 35/47 reusable; no request path or installer change; hosted acceptance pending (EXEC-03).
+  - `src/Database/AuthSchema/AuthSessionSchema.php`: `55d40fe1fb954f58a059067b3a6b84bd13b7e2d9` → `a6a28d39d85f3d49115957df7499d760d5011341`
+  - `src/Database/AuthSchema/AuthRecoverySchema.php`: `a66990b3f6cb03fc00fd86182236f8b07451bbf2` → `cc44937832dde1424f3ab94c39f9b2015181e528`
+  - `src/Database/AuthSchema/AuthTokenFamilySchema.php`: `516b435b0a5de19937c04f0d1810a50ec2b704b9` → `1216254d56a59258106aa0417c271ac354dfc9c6`
+  - `src/Database/AuthSchema/AuthFactorSchema.php`: `025d5ab9aacc39aac9b9947a1ffca1ad830ad34d` → `2ee6195dc4c734dd3e1b5146f8df06313db280f8`
+  - `src/Database/AuthSchema/AuthOperationalSecuritySchema.php`: `cb905032963ef55481abf5e1a62ca37251a6f128` → `b90191fc54a11098ea01ce762be04cb359f5c8f4`
+  - `qa/plans/foundation-auth-schema.md`: `d0309f221f496665dcc5d99e23d12ea82d173e9b` → `8cbc7df74279e51110b31ac2f1a061511b5c2ea4`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

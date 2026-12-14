@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,24 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target factor and passkey persistence; not registered in the live installer.
  */
-final readonly class AuthFactorSchema implements Migration
+final readonly class AuthFactorSchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->mfaFactors() => $this->defineMfaFactors($schema, $collation),
+            $this->tables->passkeyCredentials() => $this->definePasskeyCredentials($schema, $collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,17 +51,16 @@ final readonly class AuthFactorSchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createMfaFactors($schema, $collation);
-        $context->checkpoint();
-        $this->createPasskeyCredentials($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createMfaFactors(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineMfaFactors(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->mfaFactors(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 128)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('type', 255)->collation($collation);
@@ -64,13 +77,13 @@ final readonly class AuthFactorSchema implements Migration
                 CheckPredicate::compare('removed', '=', false),
                 CheckPredicate::compare('enabled', '=', false),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createPasskeyCredentials(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function definePasskeyCredentials(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->passkeyCredentials(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->text('credential_id');
@@ -88,6 +101,6 @@ final readonly class AuthFactorSchema implements Migration
             $table->index(['account_id', 'revoked_at']);
             $table->check(AuthTables::checkName($schema, $table, 'sign_count'), CheckPredicate::compare('sign_count', '>=', 0));
             $table->check(AuthTables::checkName($schema, $table, 'revision'), CheckPredicate::compare('revision', '>=', 0));
-        });
+        };
     }
 }

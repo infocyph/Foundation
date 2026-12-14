@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,25 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target durable token family state; not registered in the live installer.
  */
-final readonly class AuthTokenFamilySchema implements Migration
+final readonly class AuthTokenFamilySchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->tokenFamilies() => $this->defineTokenFamilies($schema, $collation),
+            $this->tables->rememberTokens() => $this->defineRememberTokens($schema, $collation),
+            $this->tables->refreshTokens() => $this->defineRefreshTokens($schema, $collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,19 +52,16 @@ final readonly class AuthTokenFamilySchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createTokenFamilies($schema, $collation);
-        $context->checkpoint();
-        $this->createRememberTokens($schema, $collation);
-        $context->checkpoint();
-        $this->createRefreshTokens($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createRefreshTokens(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRefreshTokens(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->refreshTokens(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('family_id', 64)->collation($collation);
@@ -71,13 +83,13 @@ final readonly class AuthTokenFamilySchema implements Migration
             $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::compare('kind', '=', 'refresh'));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'issued_at'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createRememberTokens(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRememberTokens(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->rememberTokens(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('family_id', 64)->collation($collation);
@@ -100,13 +112,13 @@ final readonly class AuthTokenFamilySchema implements Migration
             $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::compare('kind', '=', 'remember'));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'issued_at'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createTokenFamilies(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineTokenFamilies(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->tokenFamilies(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('family_key', 64)->collation($collation);
@@ -119,6 +131,6 @@ final readonly class AuthTokenFamilySchema implements Migration
             $table->foreign('account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
             $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::in('kind', ['remember', 'refresh']));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
-        });
+        };
     }
 }

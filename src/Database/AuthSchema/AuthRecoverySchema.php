@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,24 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target destination-bound recovery state; not registered in the live installer.
  */
-final readonly class AuthRecoverySchema implements Migration
+final readonly class AuthRecoverySchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->passwordResets() => $this->definePasswordResets($schema, $collation),
+            $this->tables->emailVerifications() => $this->defineEmailVerifications($schema, $collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,17 +51,16 @@ final readonly class AuthRecoverySchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createPasswordResets($schema, $collation);
-        $context->checkpoint();
-        $this->createEmailVerifications($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createEmailVerifications(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineEmailVerifications(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->emailVerifications(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('identifier_id', 64)->collation($collation);
@@ -62,13 +75,13 @@ final readonly class AuthRecoverySchema implements Migration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'requested_at'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createPasswordResets(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function definePasswordResets(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->passwordResets(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('identifier_id', 64)->collation($collation);
@@ -82,6 +95,6 @@ final readonly class AuthRecoverySchema implements Migration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'requested_at'));
-        });
+        };
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,25 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target device, session and challenge persistence; not registered in the live installer.
  */
-final readonly class AuthSessionSchema implements Migration
+final readonly class AuthSessionSchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->devices() => $this->defineDevices($collation),
+            $this->tables->sessions() => $this->defineSessions($schema, $collation),
+            $this->tables->challenges() => $this->defineChallenges($schema, $collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,19 +52,16 @@ final readonly class AuthSessionSchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createDevices($schema, $collation);
-        $context->checkpoint();
-        $this->createSessions($schema, $collation);
-        $context->checkpoint();
-        $this->createChallenges($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createChallenges(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineChallenges(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->challenges(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('purpose', 32)->collation($collation);
@@ -67,13 +79,13 @@ final readonly class AuthSessionSchema implements Migration
             $table->index(['account_id', 'purpose']);
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createDevices(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineDevices(string $collation): \Closure
     {
-        $schema->create($this->tables->devices(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('label', 255)->collation($collation)->nullable();
@@ -86,13 +98,13 @@ final readonly class AuthSessionSchema implements Migration
             $table->unique(['id', 'account_id']);
             $table->foreign('account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
             $table->index(['account_id', 'revoked_at']);
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createSessions(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineSessions(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->sessions(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('device_id', 64)->collation($collation)->nullable();
@@ -112,6 +124,6 @@ final readonly class AuthSessionSchema implements Migration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
-        });
+        };
     }
 }

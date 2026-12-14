@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,26 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target operational security state; not registered in the live installer.
  */
-final readonly class AuthOperationalSecuritySchema implements Migration
+final readonly class AuthOperationalSecuritySchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->impersonations() => $this->defineImpersonations($schema, $collation),
+            $this->tables->lockouts() => $this->defineLockouts($collation),
+            $this->tables->lockoutBudgets() => $this->defineLockoutBudgets($schema, $collation),
+            $this->tables->auditEvents() => $this->defineAuditEvents($collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,21 +53,16 @@ final readonly class AuthOperationalSecuritySchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createImpersonations($schema, $collation);
-        $context->checkpoint();
-        $this->createLockouts($schema, $collation);
-        $context->checkpoint();
-        $this->createLockoutBudgets($schema, $collation);
-        $context->checkpoint();
-        $this->createAuditEvents($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createAuditEvents(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineAuditEvents(string $collation): \Closure
     {
-        $schema->create($this->tables->auditEvents(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('type', 255)->collation($collation);
             $table->string('severity', 32)->collation($collation);
@@ -67,13 +78,13 @@ final readonly class AuthOperationalSecuritySchema implements Migration
             $table->index(['account_id', 'occurred_at']);
             $table->index(['type', 'occurred_at']);
             $table->index('occurred_at');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createImpersonations(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineImpersonations(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->impersonations(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('actor_account_id', 64)->collation($collation);
             $table->string('actor_session_id', 64)->collation($collation);
@@ -97,13 +108,13 @@ final readonly class AuthOperationalSecuritySchema implements Migration
                 CheckPredicate::compare('actor_epoch', '>', 0),
                 CheckPredicate::compare('target_epoch', '>', 0),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createLockoutBudgets(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineLockoutBudgets(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->lockoutBudgets(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('account_id', 64)->collation($collation)->primary();
             $table->bigInteger('login_count')->default(0);
             $table->bigInteger('login_until')->nullable();
@@ -117,18 +128,18 @@ final readonly class AuthOperationalSecuritySchema implements Migration
             $table->check(AuthTables::checkName($schema, $table, 'login_count'), CheckPredicate::compare('login_count', '>=', 0));
             $table->check(AuthTables::checkName($schema, $table, 'mfa_count'), CheckPredicate::compare('mfa_count', '>=', 0));
             $table->check(AuthTables::checkName($schema, $table, 'passkey_count'), CheckPredicate::compare('passkey_count', '>=', 0));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createLockouts(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineLockouts(string $collation): \Closure
     {
-        $schema->create($this->tables->lockouts(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('account_id', 64)->collation($collation)->primary();
             $table->string('reason', 255)->collation($collation);
             $table->bigInteger('until_at')->nullable();
             $table->foreign('account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
             $table->index('until_at');
-        });
+        };
     }
 }
