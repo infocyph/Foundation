@@ -544,6 +544,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `011730e514b6a6f8b89d70a2365e76b7cfb91e62` → `c7a7b3ee5128cfb6dea2869295777c61c3c25228`
   - `qa/plans/foundation-auth-schema.md`: `17f1b6a758bcbcbe8e584bc1ead8b24193dd018a` → `2925ba818497fbeb08eee5a2bca7e37b4d077a46`
 
+
+### AUTH-DDL-03a2 — Identity deletion state consistency
+
+- Incoming `f739f330f06fe0077bf139bdfe82b7efad5d5bc5`; DATA-01 / SEC-01 / TYPE: Human user and account lifecycle rows require a deletion timestamp exactly when their status is deleted; deletion cannot predate creation. Add native portable CHECKs, keep the reference DDL synchronized and qualify both inconsistent and consistent states on five engines. Staged schema only; no historical data or live installer mutation. EXEC-03 hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthIdentitySchema.php`: `33f4e39b4c5bfb76678a01cf4376a53caeacc759` → `04396a4ce44775bf6778f6572ce678e65e2040b6`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `c7a7b3ee5128cfb6dea2869295777c61c3c25228` → `842e1952a79a8623e9798350400196e218a19a81`
+  - `qa/plans/foundation-auth-schema.sql`: `fb0aaa96720ec67886b44ee929fdbd71dd48e944` → `50ca5093e8d9488e286147ee73470daf4adba3f9`
+  - `qa/plans/foundation-auth-schema.md`: `2925ba818497fbeb08eee5a2bca7e37b4d077a46` → `d723cd81172671c21f37bc5890930262364ce902`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

@@ -239,3 +239,7 @@ Native index membership inspection now rejects an undeclared non-primary unique 
 ## AUTH-DDL-05c3-r — Correct fixture exception references
 
 Run 49224495655 PHPStan, Psalm and PHPProbe reject two unqualified LogicException references in the batch chronology fixture. Correct both to the global PHP exception; no assertion, detector or production change. Hosted acceptance pending.
+
+## AUTH-DDL-03a2 — Identity deletion state consistency
+
+Human user and account lifecycle rows require a deletion timestamp exactly when their status is deleted; deletion cannot predate creation. Add native portable CHECKs, keep the reference DDL synchronized and qualify both inconsistent and consistent states on five engines. Staged schema only; no historical data or live installer mutation. Hosted exact-head acceptance pending.

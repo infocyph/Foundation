@@ -85,6 +85,14 @@ final readonly class AuthIdentitySchema implements AuthTargetMigration
                 'mfa_enrollment_required', 'password_change_required', 'deleted',
             ]));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
+            $table->check(AuthTables::checkName($schema, $table, 'deleted_state'), CheckPredicate::anyOf(
+                CheckPredicate::allOf(
+                    CheckPredicate::compare('status', '=', 'deleted'),
+                    CheckPredicate::isNull('deleted_at', true),
+                    CheckPredicate::compareColumns('deleted_at', '>=', 'created_at'),
+                ),
+                CheckPredicate::allOf(CheckPredicate::compare('status', '<>', 'deleted'), CheckPredicate::isNull('deleted_at')),
+            ));
         };
     }
 
@@ -189,6 +197,14 @@ final readonly class AuthIdentitySchema implements AuthTargetMigration
             $table->bigInteger('deleted_at')->nullable();
             $table->json('metadata')->nullable();
             $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled', 'deleted']));
+            $table->check(AuthTables::checkName($schema, $table, 'deleted_state'), CheckPredicate::anyOf(
+                CheckPredicate::allOf(
+                    CheckPredicate::compare('status', '=', 'deleted'),
+                    CheckPredicate::isNull('deleted_at', true),
+                    CheckPredicate::compareColumns('deleted_at', '>=', 'created_at'),
+                ),
+                CheckPredicate::allOf(CheckPredicate::compare('status', '<>', 'deleted'), CheckPredicate::isNull('deleted_at')),
+            ));
         };
     }
 }

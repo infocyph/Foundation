@@ -2165,8 +2165,17 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
                 ['id' => 'realm-b', 'name' => 'Admin', 'status' => 'active'] + $timestamps,
             ]))->toBeTrue();
 
+        expect(fn() => $database->table($tables->users())->insert(['id' => 'invalid-deleted-user', 'status' => 'deleted'] + $timestamps))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->users())->insert(['id' => 'invalid-active-user', 'status' => 'active', 'deleted_at' => 100] + $timestamps))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->users())->insert(['id' => 'deleted-user', 'status' => 'deleted', 'deleted_at' => 100] + $timestamps))->toBeTrue();
         $account = ['id' => 'account-a', 'realm_id' => 'realm-a', 'kind' => 'human', 'status' => 'active'] + $timestamps;
         expect(fn() => $database->table($tables->accounts())->insert(['security_epoch' => 0] + $account))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->accounts())->insert(['status' => 'deleted'] + $account))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->accounts())->insert(['deleted_at' => 99] + $account))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->accounts())->insert($account))->toBeTrue();
         expect(fn() => $database->table($tables->userAccounts())->insert([

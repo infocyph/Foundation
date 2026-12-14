@@ -21,7 +21,8 @@ CREATE TABLE auth_users (
     updated_at BIGINT NOT NULL,
     deleted_at BIGINT,
     metadata JSONB,
-    CHECK (status IN ('active', 'disabled', 'deleted'))
+    CHECK (status IN ('active', 'disabled', 'deleted')),
+    CHECK ((status = 'deleted' AND deleted_at IS NOT NULL AND deleted_at >= created_at) OR (status <> 'deleted' AND deleted_at IS NULL))
 );
 
 
@@ -49,7 +50,8 @@ CREATE TABLE auth_accounts (
     UNIQUE (id, realm_id),
     FOREIGN KEY (realm_id) REFERENCES auth_realms (id) ON DELETE NO ACTION,
     CHECK (kind IN ('human','service')),
-    CHECK (status IN ('active', 'disabled', 'locked', 'suspended', 'pending_verification', 'mfa_enrollment_required', 'password_change_required', 'deleted'))
+    CHECK (status IN ('active', 'disabled', 'locked', 'suspended', 'pending_verification', 'mfa_enrollment_required', 'password_change_required', 'deleted')),
+    CHECK ((status = 'deleted' AND deleted_at IS NOT NULL AND deleted_at >= created_at) OR (status <> 'deleted' AND deleted_at IS NULL))
 );
 CREATE INDEX ix_accounts_realm_status ON auth_accounts (realm_id, status);
 
