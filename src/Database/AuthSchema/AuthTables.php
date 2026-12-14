@@ -105,6 +105,11 @@ final class AuthTables
         return 'auth_audit_events';
     }
 
+    public function challenges(): string
+    {
+        return 'auth_challenges';
+    }
+
     public function devices(): string
     {
         return 'auth_devices';
@@ -341,6 +346,16 @@ final class AuthTables
     public function scopes(): string
     {
         return 'auth_scopes';
+    }
+
+    /** @return list<string> */
+    public function sessionSecurity(): array
+    {
+        return [
+            $this->devices(),
+            $this->sessions(),
+            $this->challenges(),
+        ];
     }
 
     public function sessions(): string

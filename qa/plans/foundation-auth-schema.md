@@ -79,3 +79,7 @@ Native group-role and group-permission links enforce scope/realm relationships, 
 ## AUTH-DDL-03c4 — Inheritance and resource grants
 
 Native role inheritance and resource grant tables complete the 14 authorization declarations. Same-realm edges, self-edge prohibition, scope membership, effect, paired resource selector and expiry checks. Longer cycles, scope provenance and grant authority remain service-owned; no effective-authorization behavior or live activation claimed. 21/49 declared.
+
+## AUTH-DDL-03d1 — Devices, sessions and assurance challenges
+
+Native staged session migration adds device ownership, session/account/device composite binding, challenge/account/session binding, positive security epochs, expiry checks and lookup indexes. Proof consumption, current epoch validation, assurance transition and time bounds remain atomic application service contracts; the DDL does not authorize partial sessions. Five-engine fixture adds cross-owner, expiry, epoch and deletion rejection. 24/49 declared; hosted acceptance pending.

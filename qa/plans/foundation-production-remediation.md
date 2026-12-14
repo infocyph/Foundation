@@ -256,6 +256,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `8518979554989865ba371d64f8e6c9959d5b654e` → `b38f01dc8aeaa87342c9283408fece0686657cc5`
   - `qa/plans/foundation-auth-schema.md`: `24f787b8dbac0cb2aa305c51ef1e9c22a27bfca9` → `e58d903bc4ac4a272a5973dae6240b2ff0158be8`
 
+### AUTH-DDL-03d1 — Native device, session and challenge schema
+
+- Incoming `0a0529357ff15a8b9b08f2e0bfbcd04f0ed310cd`; DATA / SEC / STRUCT: dedicated session migration owns dependent device, session and assurance challenge state; positive epoch and expiry checks, composite account ownership FKs, reverse/expiry indexes, reverse reset, five-engine positive/negative fixture. Current epoch validation, proof consumption, purpose and assurance transitions remain service-owned. 24/49 declared. Hosted exact-head acceptance pending. No live installer change (EXEC-03).
+  - `src/Database/AuthSchema/AuthTables.php`: `0b2a2caae30b6b1c79ad323d1cacdb5ca286aea3` → `ee80b5fc66d39c654e8620b8a74b2a72c2d941c9`
+  - `src/Database/AuthSchema/AuthSessionSchema.php`: `new` → `55d40fe1fb954f58a059067b3a6b84bd13b7e2d9`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `b38f01dc8aeaa87342c9283408fece0686657cc5` → `a2b4466cf7652871a9a7bf09bcc2eab472030f38`
+  - `qa/plans/foundation-auth-schema.md`: `e58d903bc4ac4a272a5973dae6240b2ff0158be8` → `153a77f524822bc850c87daee59519e7826f5fed`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
