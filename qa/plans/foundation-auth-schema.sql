@@ -534,7 +534,9 @@ CREATE TABLE auth_impersonations (
     FOREIGN KEY (scope_id, actor_account_id) REFERENCES auth_scope_memberships (scope_id, account_id) ON DELETE NO ACTION,
     CHECK (actor_account_id <> target_account_id),
     CHECK (expires_at > created_at),
-    CHECK (actor_epoch > 0 AND target_epoch > 0)
+    CHECK (actor_epoch > 0 AND target_epoch > 0),
+    CHECK (consumed_at IS NULL OR (consumed_at >= created_at AND consumed_at < expires_at)),
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
 CREATE INDEX ix_impersonations_actor ON auth_impersonations (actor_account_id, expires_at);
 CREATE INDEX ix_impersonations_target ON auth_impersonations (target_account_id, expires_at);

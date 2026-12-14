@@ -589,6 +589,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `fb10989eaa18877636479a93396de986d8ed3705` → `540bd0182200650b96fc76d90edeba0d808e0cfd`
   - `qa/plans/foundation-auth-schema.md`: `e20c2f391aca5252a9056a855e700399977e313c` → `6725c6ed63fb6186d276c7e56c93eb4ed55aefc5`
 
+
+### AUTH-DDL-03d5-lifecycle — Impersonation lifecycle integrity
+
+- Incoming `7d6ca0586da3b2235db5db61ada8005dd5f3647e`; DATA-01 / SEC-01: Staged impersonation records reject consumption before issuance or at/after expiry and revocation before issuance. Five-engine regression and reference SQL synchronized. Revocation after expiry remains allowed; actor authorization, proof, current epochs and one-time consumption still require service-level enforcement. EXEC-03 exact-head acceptance pending.
+  - `src/Database/AuthSchema/AuthOperationalSecuritySchema.php`: `b90191fc54a11098ea01ce762be04cb359f5c8f4` → `1d0188e01061df665650c3701c36f6872d0d564a`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `ea31ed474b03c76b64676d3cc675c7e25e5da78f` → `9d88131e35a215379251a9d573367dbe7adb2527`
+  - `qa/plans/foundation-auth-schema.sql`: `540bd0182200650b96fc76d90edeba0d808e0cfd` → `196852ce724ed9161dace61aadc3f204b01d8cfe`
+  - `qa/plans/foundation-auth-schema.md`: `6725c6ed63fb6186d276c7e56c93eb4ed55aefc5` → `8bd07ea69da1e38ac8012372ca325b271a314dc2`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

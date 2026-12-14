@@ -259,3 +259,7 @@ Reject pre-issuance token rotation/revocation and pre-creation family revocation
 ## AUTH-DDL-03d4-lifecycle — Passkey lifecycle integrity
 
 Passkey credential rows reject last-use or revocation timestamps preceding creation; NULL remains allowed. Five-engine negative fixture and reference DDL synchronized. No change to specialist WebAuthn verification, sign-counter CAS, or live storage. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03d5-lifecycle — Impersonation lifecycle integrity
+
+Staged impersonation records reject consumption before issuance or at/after expiry and revocation before issuance. Five-engine regression and reference SQL synchronized. Revocation after expiry remains allowed; actor authorization, proof, current epochs and one-time consumption still require service-level enforcement. Hosted exact-head acceptance pending.

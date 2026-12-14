@@ -104,6 +104,17 @@ final readonly class AuthOperationalSecuritySchema implements AuthTargetMigratio
             $table->index(['target_account_id', 'expires_at']);
             $table->check(AuthTables::checkName($schema, $table, 'actor'), CheckPredicate::compareColumns('actor_account_id', '<>', 'target_account_id'));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'consumed_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('consumed_at'),
+                CheckPredicate::allOf(
+                    CheckPredicate::compareColumns('consumed_at', '>=', 'created_at'),
+                    CheckPredicate::compareColumns('consumed_at', '<', 'expires_at'),
+                ),
+            ));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'created_at'),
+            ));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::allOf(
                 CheckPredicate::compare('actor_epoch', '>', 0),
                 CheckPredicate::compare('target_epoch', '>', 0),

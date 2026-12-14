@@ -2384,6 +2384,12 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->impersonations())->insert(['target_epoch' => 0] + $impersonation))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->impersonations())->insert(['consumed_at' => 99] + $impersonation))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->impersonations())->insert(['consumed_at' => 150] + $impersonation))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->impersonations())->insert(['revoked_at' => 99] + $impersonation))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->impersonations())->insert($impersonation))->toBeTrue();
         expect($database->table($tables->lockouts())->insert(['account_id' => 'account-a', 'reason' => 'rate-limit']))->toBeTrue()
             ->and(fn() => $database->table($tables->lockoutBudgets())->insert(['account_id' => 'account-a', 'login_count' => -1]))
