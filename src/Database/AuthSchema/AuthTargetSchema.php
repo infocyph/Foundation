@@ -42,6 +42,51 @@ final readonly class AuthTargetSchema
         return $blueprints;
     }
 
+    /**
+     * Compare table presence, complete column membership/order/nullability and primary keys.
+     * This is one part of readiness, not a complete integrity certificate.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function columnAndPrimaryKeyDifferences(SchemaManager $schema): array
+    {
+        $differences = [];
+        foreach ($this->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            $columns = [];
+            $primary = [];
+            foreach ($blueprint->columns() as $column) {
+                $columns[$column->name] = ['declaredNotNull' => !$column->nullable];
+                if ($column->primary) {
+                    $primary[] = $column->name;
+                }
+            }
+            foreach ($blueprint->indexes() as $index) {
+                if ($index['type'] === 'primary') {
+                    $primary = $index['columns'];
+                }
+            }
+
+            if (array_column($schema->inspectColumns($table), 'name') !== array_keys($columns)) {
+                $differences[] = $table . ':column_order_or_membership';
+            }
+            foreach ($schema->compareColumns($table, $columns) as $difference) {
+                $differences[] = $table . '.' . $difference['column'] . ':' . $difference['attribute'];
+            }
+            if ($schema->comparePrimaryKeyColumns($table, $primary) !== []) {
+                $differences[] = $table . ':primary_key';
+            }
+        }
+
+        return $differences;
+    }
+
     /** @return list<AuthTargetMigration> */
     public function migrations(): array
     {
@@ -57,5 +102,32 @@ final readonly class AuthTargetSchema
             ...($this->personalAccessTokensEnabled ? [new AuthPersonalAccessV2Schema($this->tables)] : []),
             ...($this->oauthEnabled ? [new AuthOAuthGrantV2Schema($this->tables), new AuthOAuthTokenV2Schema($this->tables)] : []),
         ];
+    }
+
+    /**
+     * Check the writer controls that are observable and required on each engine.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function sessionIntegrityDifferences(SchemaManager $schema): array
+    {
+        $required = match ($schema->connection()->getDriverName()) {
+            'mysql' => ['foreignKeyChecks', 'uniqueChecks'],
+            'mariadb' => ['foreignKeyChecks', 'checkConstraints', 'uniqueChecks'],
+            'pgsql' => ['originTriggers'],
+            'sqlite' => ['foreignKeyChecks', 'checkConstraints'],
+            'mssql' => [],
+            default => throw new \LogicException('Unsupported authentication schema database driver.'),
+        };
+        $actual = $schema->inspectSessionIntegrity();
+        $differences = [];
+        foreach ($required as $flag) {
+            if ($actual[$flag] !== true) {
+                $differences[] = 'session:' . $flag;
+            }
+        }
+
+        return $differences;
     }
 }

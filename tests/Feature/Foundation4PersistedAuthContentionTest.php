@@ -2009,8 +2009,11 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
                 ...$tables->oauthGrantV2(),
                 ...$tables->oauthTokenV2(),
             ]);
+        expect($target->columnAndPrimaryKeyDifferences($schema))->toHaveCount(47)
+            ->and($target->sessionIntegrityDifferences($schema))->toBe([]);
         $runner->run();
         expect($runner->run())->toBe([])
+            ->and($target->columnAndPrimaryKeyDifferences($schema))->toBe([])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()
@@ -2264,6 +2267,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect($database->table($tables->oauthReplayStates())->insert($replay))->toBeTrue()
             ->and(fn() => $database->table($tables->oauthReplayStates())->insert(['id' => 'replay-b'] + $replay))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $schema->table($tables->users(), static function (\Infocyph\DBLayer\Schema\Blueprint $table): void {
+            $table->string('unexpected_column', 64)->nullable();
+        });
+        expect($target->columnAndPrimaryKeyDifferences($schema))->toBe([$tables->users() . ':column_order_or_membership']);
         $runner->reset(true);
         expect($schema->hasTable($tables->oauthRefreshTokens()))->toBeFalse()
             ->and($schema->hasTable($tables->oauthClients()))->toBeFalse()

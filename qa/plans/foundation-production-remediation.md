@@ -362,6 +362,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `c7043912e150f88107ad41c581b967989d27fd9c` → `7a55be7159df50bbdc476cd355ee927cec7c98a6`
   - `qa/plans/foundation-auth-schema.md`: `9a3a63b3e903f941b856d17bf6f36f30d456877a` → `10791c9772af7513fb21669486428a5432ac9a04`
 
+### AUTH-DDL-04e — Column/primary key and writer session verification
+
+- Incoming `cdda38252dca421ef7205d74453c6d50d39b1f46`; DATA-01 / SEC / CORE-01: staged native catalog compares exact table/column order and membership, nullability and PK, checks observable applicable session flags (unknown required flag fails), detects missing tables and added nullable column; five-engine fixture. SQL Server session flags unavailable by native design; table-level checks still required. Partial readiness only, types/defaults/collation, indexes/FKs/CHECK expression comparison pending. No runtime binding or request path. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `4242d5eec39950b412cc22ade1c8b0f342ed5ab9` → `4cc45423205f0c6cdf5cfbf12ebb67a3d3e98b58`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `7a55be7159df50bbdc476cd355ee927cec7c98a6` → `b3608ed4f0664ceebbb4602ba2396d66d4e2ebba`
+  - `qa/plans/foundation-auth-schema.md`: `10791c9772af7513fb21669486428a5432ac9a04` → `00a8b9ac0fe05c5e4719e30626cb8737e2f5d96d`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

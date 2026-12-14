@@ -131,3 +131,7 @@ The optional PAT and OAuth migrations now expose the same native declaration con
 ## AUTH-DDL-04d — Staged target migration selection
 
 AuthTargetSchema owns the staged native migration ordering and feature selection, exposing fresh Blueprints from the same callbacks used by DDL. Duplicate table definitions fail closed. Core/PAT/OAuth/all selections are 35/37/45/47 tables, tested against explicit ordered table groups on five engines. No production installer binding, no destructive action; existing live feature selection unchanged. Hosted verification pending.
+
+## AUTH-DDL-04e — Column/primary key and session integrity checks
+
+Staged target catalog now checks table presence, exact column order/membership, declared nullability and primary keys through DBLayer native catalog APIs. Writer session controls checked per engine, unknown required flags fail; SQL Server relies on table constraint state in the next batch. Missing and extra-column drift tests extend five-engine fixture. This is not full structural readiness: native types, widths, collations, defaults, unique/index/FK and exact CHECK expressions still require verification. No production binding or request-path inspection. Hosted verification pending.
