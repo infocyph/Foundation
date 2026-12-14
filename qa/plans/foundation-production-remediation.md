@@ -443,6 +443,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `bcaba00f316bf288bb45991ddba4ffac8bebed21` → `867c575dc65a882be0167c4ebd49374c058791e7`
   - `qa/plans/foundation-auth-schema.md`: `7fae789c5d63c70fa2b34d4f946f81e960b73475` → `1e6d211d39dcf9b3af665e89f071420b1ba77073`
 
+### AUTH-DDL-04j — Consolidated staged readiness diagnostics
+
+- Incoming `1407a05e7a3c843f637f84245420f2ec7a9f2d52`; DATA-01 / SEC / CORE-01: read-only report separates observed drift and unresolved certification blockers, explicitly not ready until index semantic and network CHECK equivalence qualify. Existing five-engine fixture consumes combined report. No live installer change, no migration or request-path inspection. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `f4a873176f86f0b94570bf7f725b35b5260beb34` → `dc2bfdc77236ef688ec1e029502061467acbeba3`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `867c575dc65a882be0167c4ebd49374c058791e7` → `f65c48371542d171eb66001d445cd21c264292a4`
+  - `qa/plans/foundation-auth-schema.md`: `1e6d211d39dcf9b3af665e89f071420b1ba77073` → `be4ff54ad64395f356c12fa418ca56a24031de20`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

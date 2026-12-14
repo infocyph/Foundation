@@ -1982,7 +1982,6 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
     $target = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetSchema($tables, personalAccessTokensEnabled: true, oauthEnabled: true);
-    $constraints = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetConstraints($target);
     $runner = new MigrationRunner(
         $database,
         $target->migrations(),
@@ -2038,13 +2037,14 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($runner->run())->toBe([])
             ->and($coreRunner->run())->toBe([])
             ->and($database->table($tables->users())->where('id', '=', 'feature-retention-user')->value('status'))->toBe('active')
-            ->and($target->columnAndPrimaryKeyDifferences($schema))->toBe([])
-            ->and($constraints->foreignKeyDifferences($schema))->toBe([])
-            ->and($constraints->indexDifferences($schema))->toBe([])
-            ->and($target->storageDifferences($schema))->toBe([])
-            ->and($target->defaultDifferences($schema))->toBe([])
-            ->and($constraints->checkInventoryDifferences($schema))->toBe([])
-            ->and($constraints->checkExpressionDifferences($schema))->toBe($driver === 'sqlite' ? [] : ['check_expression_equivalence:unsupported:' . $driver])
+            ->and($target->readiness($schema))->toBe([
+                'ready' => false,
+                'differences' => [],
+                'blockers' => [
+                    'index_semantic_equivalence:unverified:' . $driver,
+                    ...($driver === 'sqlite' ? [] : ['check_expression_equivalence:unsupported:' . $driver]),
+                ],
+            ])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()

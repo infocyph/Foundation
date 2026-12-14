@@ -179,3 +179,7 @@ Compare ordinary target defaults using explicit allowed native scalar spellings,
 ## AUTH-DDL-04i2a — Exact SQLite CHECK expressions
 
 DBLayer SQLite catalog preserves expression bytes inside CHECK parentheses. Compare exact native CheckPredicate compiler text plus the one bounded-binary compiler constraint, including unexpected and missing expressions. Network catalogs rewrite predicates, so return explicit unsupported diagnostics until a trusted native equivalence contract is available; no arbitrary SQL rewriting, no false readiness. Binary implicit compiler check expectation is coupled to DBLayer 6.41.1 and covered by staged fixture. Hosted acceptance pending.
+
+## AUTH-DDL-04j — Consolidated staged readiness diagnostics
+
+Read-only report combines all available native checks and separates observed drift from unresolved semantic certification. Explicit fail-closed ready=false until index collation/operator semantics and network CHECK predicate equivalence are qualified. Existing live installer unchanged; no metadata checks in request paths. Five-engine fixture now exercises the combined report instead of individually repeating its component checks. Hosted acceptance pending.

@@ -108,6 +108,39 @@ final readonly class AuthTargetSchema
     }
 
     /**
+     * Staged structural report, not a production installation or authorization check.
+     *
+     * @return array{ready:bool,differences:list<string>,blockers:list<string>}
+     * @throws \Throwable
+     */
+    public function readiness(SchemaManager $schema): array
+    {
+        $constraints = new AuthTargetConstraints($this);
+        $driver = $schema->connection()->getDriverName();
+        $differences = array_values(array_unique([
+            ...$this->sessionIntegrityDifferences($schema),
+            ...$this->columnAndPrimaryKeyDifferences($schema),
+            ...$this->storageDifferences($schema),
+            ...$this->defaultDifferences($schema),
+            ...$constraints->foreignKeyDifferences($schema),
+            ...$constraints->indexDifferences($schema),
+            ...$constraints->checkInventoryDifferences($schema),
+        ]));
+        $blockers = ['index_semantic_equivalence:unverified:' . $driver];
+        if ($driver === 'sqlite') {
+            array_push($differences, ...$constraints->checkExpressionDifferences($schema));
+        } else {
+            array_push($blockers, ...$constraints->checkExpressionDifferences($schema));
+        }
+
+        return [
+            'ready' => false,
+            'differences' => $differences,
+            'blockers' => $blockers,
+        ];
+    }
+
+    /**
      * Check the writer controls that are observable and required on each engine.
      *
      * @return list<string>
