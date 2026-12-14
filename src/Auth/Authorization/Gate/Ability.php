@@ -39,8 +39,17 @@ final readonly class Ability
         return new self($name, $resourceType, $resourceId, $context);
     }
 
+    public static function isConcrete(string $name): bool
+    {
+        return strlen($name) <= 255 && preg_match('/\\A[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\\z/D', $name) === 1;
+    }
+
     public function accepts(string $grantedAbility): bool
     {
+        if (!self::isConcrete($this->name)) {
+            return false;
+        }
+
         if ($grantedAbility === '*' || $grantedAbility === $this->name) {
             return true;
         }

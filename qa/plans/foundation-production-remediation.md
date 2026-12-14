@@ -625,6 +625,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `f289f284e21c9b8f2adde8261290f5e2ca3c2c60` → `3e91a5b3b67e968b953cf679535f5ea60d010e4a`
   - `qa/plans/foundation-auth-schema.md`: `722c1644cddee54734ce9fff982cd46fbc3dc170` → `400933f76d5c6471499badcea0cb5f9523b067fa`
 
+
+### AUTH-05a — Concrete ability validation at authorization boundaries
+
+- Incoming `eacc34459213db0c8c188f589c318d0452c7b499`; AUTH-05 / SEC-01 / TYPE: Reject empty, wildcard, malformed or oversized requested abilities before direct permissions, grants, guest allowances or Gate callbacks. Case-sensitive ASCII segments separated by colons; existing dot/hyphen/underscore literal names remain valid, with no dot-based hierarchy. No schema dependency, and no claim of scoped deny precedence or catalog validation yet. Existing valid wildcard grant behavior preserved. Hosted exact-head acceptance pending. DBLayer 6.41.1 semantic certification remains blocked, but this runtime contract is independent of staged schema activation.
+  - `src/Auth/Authorization/Gate/Ability.php`: `8975a37cf590cf0930b4c08b6082499edb308b0f` → `295dca8340b395846a4d0ac805145109ebadb267`
+  - `src/Auth/Authorization/Gate/Gate.php`: `b41d200b3002ef273db26c6665dffe03295d3d5c` → `95f429bb6f4d4f49e3ff48ae72b628d357bedea5`
+  - `src/Auth/Authorization/Gate/PermissionAuthorizer.php`: `27122cb7390ab6b40236e63a12c8ee24f828ab8a` → `b8565f35db369e07bd18da02004c02fa3fd2f62c`
+  - `tests/Feature/AuthDomainIntegrationTest.php`: `8788697ccf3d4b86c796c95e874661b407415fee` → `b3625b7f98622f488707966bd914615160b84f8b`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

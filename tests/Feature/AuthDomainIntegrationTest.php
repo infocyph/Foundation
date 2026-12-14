@@ -749,6 +749,30 @@ it('matches exact and colon-delimited wildcard abilities without widening other 
         ->and(new Ability('reports')->accepts('reports:*'))->toBeFalse();
 });
 
+it('rejects malformed and wildcard requests before any gate or permission can grant them', function (): void {
+    $permissions = new InMemoryPermissionStore();
+    $permissions->save(new Permission('wildcard', '*'));
+    $permissions->assignPermissionToAccount('alpha', 'wildcard');
+    $authorizer = new PermissionAuthorizer(
+        $permissions,
+        new \Infocyph\Foundation\Auth\Support\InMemoryRoleStore(),
+        new GrantResolver(new InMemoryGrantStore()),
+        allowGuests: true,
+    );
+    $gate = new \Infocyph\Foundation\Auth\Authorization\Gate\Gate(fallback: $authorizer);
+    $gate->before(static fn(): bool => true);
+    $principal = new Principal('alpha', accountId: 'alpha');
+
+    foreach (['', '*', 'reports:*', 'reports:', ':read', 'reports::read', 'reports read', "reports\nread", str_repeat('x', 256)] as $invalid) {
+        expect(new Ability($invalid)->accepts('*'))->toBeFalse()
+            ->and($authorizer->can($principal, $invalid)->code)->toBe('invalid_ability')
+            ->and($gate->can($principal, $invalid)->code)->toBe('invalid_ability');
+    }
+
+    expect($authorizer->can($principal, 'reports:read')->allowed)->toBeTrue()
+        ->and($gate->can($principal, 'invoice.read')->allowed)->toBeTrue();
+});
+
 it('does not replace a newer in-memory account credential from a stale password snapshot', function (): void {
     $accounts = new \Infocyph\Foundation\Auth\Support\InMemoryAccountStore();
     $accounts->save(new Account('owner', 'owner@example.test', passwordHash: 'original'));
