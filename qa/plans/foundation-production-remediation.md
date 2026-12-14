@@ -207,6 +207,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/ConfigCacheIntegrationTest.php`: `c9ac652bd50abacd980a005fc3103c020ca865ac` → `5038695b4c8135df099a2349f2721f1282ecd598`
   - `tests/Feature/OAuth21PersistenceAtomicityTest.php`: `9742ccada9cefe91cbfecfe0666ac519babda164` → `68cb3df9a88fa20293c78edf1c20d795653067e9`
 
+### AUTH-DDL-03b — Native scopes and membership foundations
+
+- Incoming `0883d9682ff3b7efe5ebeab8cd35eb70989f6a8e`; CORE-01 / STRUCT / DATA / SEC / COMPAT: share native collation and deterministic CHECK names in AuthTables, declare three scope tables in isolated migration; retain existing installer and data. Same-realm composite FKs, explicit root, status/expiry checks, reverse rollback and five-engine positive/negative tests. Graph cycles and root policy remain service-owned. Hosted acceptance pending (EXEC-03). 10/49 declared.
+  - `src/Database/AuthSchema/AuthTables.php`: `ac716b361d8a8c8e9645f7c9816c7f74a39f2d42` → `0264bf1c19d7da466420acc90a521e57b84622a4`
+  - `src/Database/AuthSchema/AuthIdentitySchema.php`: `09f42c96bfd7173b8147a3f4d6fb98256296457b` → `1e9a3e6d146737c16eb044d52833a6df33f8276e`
+  - `src/Database/AuthSchema/AuthAuthorizationSchema.php`: `new` → `d2923ed3417f380f2c6194c5c61a70d6819391a4`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `b97f830bb5919ef49bb8d972b46a8170da67265e` → `682691ab4c5d3fb5c967f6c5e184711fe61e783c`
+  - `qa/plans/foundation-auth-schema.md`: `d7ef1d541e2e1f22ffb7b07ee788511e4249f946` → `2e737d60318cfd818d0eccc601b98aefdaca49e8`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

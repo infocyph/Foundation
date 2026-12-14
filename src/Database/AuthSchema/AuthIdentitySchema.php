@@ -38,7 +38,7 @@ final readonly class AuthIdentitySchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = $this->collation($schema);
+        $collation = AuthTables::schemaCollation($schema);
         $this->createUsers($schema, $collation);
         $context->checkpoint();
         $this->createRealms($schema, $collation);
@@ -53,29 +53,6 @@ final readonly class AuthIdentitySchema implements Migration
         $context->checkpoint();
         $this->createCredentials($schema, $collation);
         $context->checkpoint();
-    }
-
-    /** @throws \Throwable */
-    private function checkName(SchemaManager $schema, Blueprint $table, string $name): string
-    {
-        $physical = AuthTables::physicalName($schema->connection(), $table->table);
-
-        return 'ck_' . $name . '_' . hash('xxh128', $physical . ':' . $name);
-    }
-
-    /**
-     * @throws \LogicException
-     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
-     */
-    private function collation(SchemaManager $schema): string
-    {
-        return match ($schema->connection()->getDriverName()) {
-            'mysql', 'mariadb' => 'utf8mb4_bin',
-            'pgsql' => 'C',
-            'sqlite' => 'BINARY',
-            'mssql' => 'Latin1_General_100_BIN2',
-            default => throw new \LogicException('Unsupported authentication schema database driver.'),
-        };
     }
 
     /** @throws \Throwable */
@@ -94,12 +71,12 @@ final readonly class AuthIdentitySchema implements Migration
             $table->unique(['id', 'realm_id']);
             $table->index(['realm_id', 'status']);
             $table->foreign('realm_id')->on($this->tables->realms())->onDelete('NO ACTION');
-            $table->check($this->checkName($schema, $table, 'kind'), CheckPredicate::in('kind', ['human', 'service']));
-            $table->check($this->checkName($schema, $table, 'status'), CheckPredicate::in('status', [
+            $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::in('kind', ['human', 'service']));
+            $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', [
                 'active', 'disabled', 'locked', 'suspended', 'pending_verification',
                 'mfa_enrollment_required', 'password_change_required', 'deleted',
             ]));
-            $table->check($this->checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
+            $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
         });
     }
 
@@ -133,13 +110,13 @@ final readonly class AuthIdentitySchema implements Migration
             $table->unique(['id', 'account_id', 'type']);
             $table->index(['account_id', 'type']);
             $table->foreign(['account_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->accounts())->onDelete('NO ACTION');
-            $table->check($this->checkName($schema, $table, 'type'), CheckPredicate::in('type', ['email', 'phone', 'username']));
-            $table->check($this->checkName($schema, $table, 'key_length'), CheckPredicate::allOf(
+            $table->check(AuthTables::checkName($schema, $table, 'type'), CheckPredicate::in('type', ['email', 'phone', 'username']));
+            $table->check(AuthTables::checkName($schema, $table, 'key_length'), CheckPredicate::allOf(
                 CheckPredicate::compare('normalized_length', '>', 0),
                 CheckPredicate::compare('normalized_length', '<=', 1020),
                 CheckPredicate::byteLengthEquals('normalized_identifier', 'normalized_length'),
             ));
-            $table->check($this->checkName($schema, $table, 'verified'), CheckPredicate::anyOf(
+            $table->check(AuthTables::checkName($schema, $table, 'verified'), CheckPredicate::anyOf(
                 CheckPredicate::isNull('verified_at'),
                 CheckPredicate::compare('verified_at', '>', 0),
             ));
@@ -157,8 +134,8 @@ final readonly class AuthIdentitySchema implements Migration
             $table->primary(['account_id', 'purpose']);
             $table->foreign(['identifier_id', 'account_id', 'identifier_type'])
                 ->references(['id', 'account_id', 'type'])->on($this->tables->accountIdentifiers())->onDelete('NO ACTION');
-            $table->check($this->checkName($schema, $table, 'purpose'), CheckPredicate::in('purpose', ['login', 'recovery_email', 'recovery_phone']));
-            $table->check($this->checkName($schema, $table, 'recovery_type'), CheckPredicate::allOf(
+            $table->check(AuthTables::checkName($schema, $table, 'purpose'), CheckPredicate::in('purpose', ['login', 'recovery_email', 'recovery_phone']));
+            $table->check(AuthTables::checkName($schema, $table, 'recovery_type'), CheckPredicate::allOf(
                 CheckPredicate::anyOf(CheckPredicate::compare('purpose', '<>', 'recovery_email'), CheckPredicate::compare('identifier_type', '=', 'email')),
                 CheckPredicate::anyOf(CheckPredicate::compare('purpose', '<>', 'recovery_phone'), CheckPredicate::compare('identifier_type', '=', 'phone')),
             ));
@@ -174,7 +151,7 @@ final readonly class AuthIdentitySchema implements Migration
             $table->string('status', 32)->collation($collation);
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at');
-            $table->check($this->checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled']));
+            $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled']));
         });
     }
 
@@ -203,7 +180,7 @@ final readonly class AuthIdentitySchema implements Migration
             $table->bigInteger('updated_at');
             $table->bigInteger('deleted_at')->nullable();
             $table->json('metadata')->nullable();
-            $table->check($this->checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled', 'deleted']));
+            $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled', 'deleted']));
         });
     }
 }

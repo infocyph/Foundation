@@ -6,9 +6,19 @@ namespace Infocyph\Foundation\Database\AuthSchema;
 
 use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\DBLayer\Driver\Support\TablePrefixMapper;
+use Infocyph\DBLayer\Schema\Blueprint;
+use Infocyph\DBLayer\Schema\SchemaManager;
 
 final class AuthTables
 {
+    /** @throws \Throwable */
+    public static function checkName(SchemaManager $schema, Blueprint $table, string $name): string
+    {
+        $physical = AuthTables::physicalName($schema->connection(), $table->table);
+
+        return 'ck_' . $name . '_' . hash('xxh128', $physical . ':' . $name);
+    }
+
     /** @throws \RuntimeException */
     public static function physicalName(Connection $connection, string $table): string
     {
@@ -18,6 +28,21 @@ final class AuthTables
         }
 
         return $physical;
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     */
+    public static function schemaCollation(SchemaManager $schema): string
+    {
+        return match ($schema->connection()->getDriverName()) {
+            'mysql', 'mariadb' => 'utf8mb4_bin',
+            'pgsql' => 'C',
+            'sqlite' => 'BINARY',
+            'mssql' => 'Latin1_General_100_BIN2',
+            default => throw new \LogicException('Unsupported authentication schema database driver.'),
+        };
     }
 
     public function accountCredentials(): string
@@ -225,6 +250,11 @@ final class AuthTables
         return 'auth_personal_access_token_subjects';
     }
 
+    public function realmRoots(): string
+    {
+        return 'auth_realm_roots';
+    }
+
     public function realms(): string
     {
         return 'auth_realms';
@@ -248,6 +278,26 @@ final class AuthTables
     public function roles(): string
     {
         return 'auth_roles';
+    }
+
+    /** @return list<string> */
+    public function scopedAuthorization(): array
+    {
+        return [
+            $this->scopes(),
+            $this->realmRoots(),
+            $this->scopeMemberships(),
+        ];
+    }
+
+    public function scopeMemberships(): string
+    {
+        return 'auth_scope_memberships';
+    }
+
+    public function scopes(): string
+    {
+        return 'auth_scopes';
     }
 
     public function sessions(): string

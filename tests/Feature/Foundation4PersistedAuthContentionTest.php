@@ -1983,7 +1983,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
     $tables = $fixture->tables;
     $runner = new MigrationRunner(
         $database,
-        [new \Infocyph\Foundation\Database\AuthSchema\AuthIdentitySchema($tables)],
+        [
+            new \Infocyph\Foundation\Database\AuthSchema\AuthIdentitySchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthAuthorizationSchema($tables),
+        ],
         table: 'foundation_identity_migrations',
     );
 
@@ -2026,11 +2029,25 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->accountPrimaryIdentifiers())->insert(['purpose' => 'login'] + $selector))->toBeTrue()
             ->and(fn() => $database->table($tables->users())->where('id', '=', 'user-a')->delete())
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $root = ['id' => 'root-a', 'realm_id' => 'realm-a', 'type' => 'global', 'name' => 'Root', 'status' => 'active'] + $timestamps;
+        expect($database->table($tables->scopes())->insert($root))->toBeTrue()
+            ->and($database->table($tables->realmRoots())->insert(['realm_id' => 'realm-a', 'scope_id' => 'root-a']))->toBeTrue()
+            ->and(fn() => $database->table($tables->realmRoots())->insert(['realm_id' => 'realm-b', 'scope_id' => 'root-a']))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $scope = ['id' => 'team-a', 'realm_id' => 'realm-a', 'parent_id' => 'root-a', 'type' => 'team', 'name' => 'Team', 'status' => 'active'] + $timestamps;
+        expect($database->table($tables->scopes())->insert($scope))->toBeTrue()
+            ->and(fn() => $database->table($tables->scopes())->insert(['id' => 'foreign-team', 'realm_id' => 'realm-b'] + $scope))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $membership = ['scope_id' => 'team-a', 'account_id' => 'account-a', 'realm_id' => 'realm-a', 'status' => 'active', 'created_at' => 100];
+        expect(fn() => $database->table($tables->scopeMemberships())->insert(['expires_at' => 100] + $membership))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->scopeMemberships())->insert($membership))->toBeTrue();
         $runner->reset(true);
-        expect($schema->hasTable($tables->users()))->toBeFalse()
+        expect($schema->hasTable($tables->scopes()))->toBeFalse()
+            ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse($tables->identity()) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');
