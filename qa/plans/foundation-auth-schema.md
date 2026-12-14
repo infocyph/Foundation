@@ -67,3 +67,7 @@ Added groups and group memberships to staged authorization migration. Group memb
 ## AUTH-DDL-03c2 — Catalogs
 
 Native staged role and permission catalogs with same-realm role ownership and unique canonical names. Separate migration isolates catalog/assignment ownership from scope topology. Five-engine candidate tests cover valid and invalid rows. 14/49 declared.
+
+## AUTH-DDL-03c3a — Direct assignments
+
+Native account-role, account-permission and role-permission assignments; membership and realm boundaries, allow/deny values and expiration checked by DDL. Effective denial precedence, authority and role provenance remain service invariants. 17/49 declared.

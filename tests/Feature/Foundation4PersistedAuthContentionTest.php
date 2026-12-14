@@ -2063,6 +2063,19 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->permissions())->insert($permission))->toBeTrue()
             ->and(fn() => $database->table($tables->permissions())->insert(['id' => 'duplicate-permission'] + $permission))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $assignment = ['account_id' => 'account-a', 'scope_id' => 'team-a', 'realm_id' => 'realm-a', 'role_id' => 'role-a', 'created_at' => 100];
+        expect($database->table($tables->accountRoles())->insert($assignment))->toBeTrue()
+            ->and(fn() => $database->table($tables->accountRoles())->insert(['scope_id' => 'root-a'] + $assignment))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $direct = ['account_id' => 'account-a', 'scope_id' => 'team-a', 'permission_id' => 'permission-a', 'created_at' => 100];
+        $rolePermission = ['role_id' => 'role-a', 'permission_id' => 'permission-a', 'created_at' => 100];
+        expect($database->table($tables->accountPermissions())->insert(['effect' => 'allow'] + $direct))->toBeTrue()
+            ->and($database->table($tables->accountPermissions())->insert(['effect' => 'deny'] + $direct))->toBeTrue()
+            ->and(fn() => $database->table($tables->accountPermissions())->insert(['effect' => 'invalid'] + $direct))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->rolePermissions())->insert(['effect' => 'allow'] + $rolePermission))->toBeTrue()
+            ->and(fn() => $database->table($tables->rolePermissions())->insert(['effect' => 'deny', 'expires_at' => 100] + $rolePermission))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
         expect($schema->hasTable($tables->roles()))->toBeFalse()
             ->and($schema->hasTable($tables->groups()))->toBeFalse()

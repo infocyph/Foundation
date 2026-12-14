@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Database\AuthSchema;
 use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
+use Infocyph\DBLayer\Schema\CheckPredicate;
 use Infocyph\DBLayer\Schema\SchemaManager;
 
 /**
@@ -41,6 +42,60 @@ final readonly class AuthPermissionSchema implements Migration
         $context->checkpoint();
         $this->createPermissions($schema, $collation);
         $context->checkpoint();
+        $this->createAccountRoles($schema, $collation);
+        $context->checkpoint();
+        $this->createAccountPermissions($schema, $collation);
+        $context->checkpoint();
+        $this->createRolePermissions($schema, $collation);
+        $context->checkpoint();
+    }
+
+    /** @throws \Throwable */
+    private function createAccountPermissions(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->accountPermissions(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('account_id', 64)->collation($collation);
+            $table->string('scope_id', 64)->collation($collation);
+            $table->string('permission_id', 64)->collation($collation);
+            $table->string('effect', 32)->collation($collation);
+            $table->string('assigned_by', 64)->collation($collation)->nullable();
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->primary(['account_id', 'scope_id', 'permission_id', 'effect']);
+            $table->foreign('assigned_by')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->foreign(['scope_id', 'account_id'])->references(['scope_id', 'account_id'])->on($this->tables->scopeMemberships())->onDelete('NO ACTION');
+            $table->foreign('permission_id')->on($this->tables->permissions())->onDelete('NO ACTION');
+            $table->index(['permission_id', 'scope_id', 'account_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'effect'), CheckPredicate::in('effect', ['allow', 'deny']));
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createAccountRoles(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->accountRoles(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('account_id', 64)->collation($collation);
+            $table->string('scope_id', 64)->collation($collation);
+            $table->string('realm_id', 64)->collation($collation);
+            $table->string('role_id', 64)->collation($collation);
+            $table->string('assigned_by', 64)->collation($collation)->nullable();
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->primary(['account_id', 'scope_id', 'role_id']);
+            $table->foreign('assigned_by')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->foreign(['scope_id', 'account_id'])->references(['scope_id', 'account_id'])->on($this->tables->scopeMemberships())->onDelete('NO ACTION');
+            $table->foreign(['scope_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->scopes())->onDelete('NO ACTION');
+            $table->foreign(['role_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->roles())->onDelete('NO ACTION');
+            $table->index(['role_id', 'scope_id', 'account_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+        });
     }
 
     /** @throws \Throwable */
@@ -53,6 +108,29 @@ final readonly class AuthPermissionSchema implements Migration
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at');
             $table->json('metadata')->nullable();
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createRolePermissions(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->rolePermissions(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('role_id', 64)->collation($collation);
+            $table->string('permission_id', 64)->collation($collation);
+            $table->string('effect', 32)->collation($collation);
+            $table->string('assigned_by', 64)->collation($collation)->nullable();
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->primary(['role_id', 'permission_id', 'effect']);
+            $table->foreign('assigned_by')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->foreign('role_id')->on($this->tables->roles())->onDelete('NO ACTION');
+            $table->foreign('permission_id')->on($this->tables->permissions())->onDelete('NO ACTION');
+            $table->index(['permission_id', 'role_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'effect'), CheckPredicate::in('effect', ['allow', 'deny']));
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
         });
     }
 

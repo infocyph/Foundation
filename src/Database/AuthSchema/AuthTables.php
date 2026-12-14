@@ -242,6 +242,9 @@ final class AuthTables
         return [
             $this->roles(),
             $this->permissions(),
+            $this->accountRoles(),
+            $this->accountPermissions(),
+            $this->rolePermissions(),
         ];
     }
 
