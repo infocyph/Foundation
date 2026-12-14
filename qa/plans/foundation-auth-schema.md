@@ -223,3 +223,7 @@ Ownership inspection rejects applied migration IDs with missing predecessors. Co
 ## AUTH-DDL-04k-handoff — Native semantic dependency handoff
 
 DBLayer main pinned and native CHECK/index catalog gaps reviewed. Separate branch creation denied HTTP 403; no DBLayer mutation or PR. Detailed native implementation/qualification tracker retained at [dblayer-schema-semantic-handoff.md](dblayer-schema-semantic-handoff.md). Both semantic blockers remain open; no Foundation fallback parser or live installer activation.
+
+## AUTH-DDL-05b3-r — Fault-injected migration fixture analyzer remediation
+
+All six QA lanes passed on 49221721146; Psalm rejected missing interface override attributes and exception contracts. Corrected the fixture declarations without changing fault injection, recovery or assertions. Hosted exact-head acceptance pending.

@@ -514,6 +514,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/dblayer-schema-semantic-handoff.md`: `new` → `8332c4d1d2bf8a5c99dc8cd8776af00822445c54`
   - `qa/plans/foundation-auth-schema.md`: `370d3c6fd21ffc4f9709412e4106e5cad93a57ad` → `136ea84f37caecda827041c0b65f666a58849fce`
 
+
+### AUTH-DDL-05b3-r — Fault-injected migration fixture analyzer remediation
+
+- Incoming `70721e68b9937e1f30276a905ef59cdc68f5aceb`; [49221721146](https://github.com/infocyph/Foundation/actions/runs/49221721146): all six QA and 16 other executed jobs succeeded; three analysis jobs failed, five extended jobs skipped. PHP 8.5 Psalm log reports 19 diagnostics (three missing Override attributes, sixteen missing throws annotations). FLOW-02 / COMPAT / TYPE: add explicit override attributes to all three interface methods and declare propagated Throwable on the two migration callbacks, preserving the native failure injection and recovery assertions. No detector or production source changes. Exact-head hosted acceptance pending (EXEC-03).
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `c191b76b5e86292443dbdcb6b1cd71fe030f3e55` → `cd62a718f8f16b7f3acde31c471b82b84a5edc66`
+  - `qa/plans/foundation-auth-schema.md`: `136ea84f37caecda827041c0b65f666a58849fce` → `263f2718a7bddcb09eecf25477da32a71c08f612`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

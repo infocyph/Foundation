@@ -2050,17 +2050,26 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
                 private readonly string $table,
             ) {}
 
+            /**
+             * @throws \Throwable
+             */
+            #[\Override]
             public function down(SchemaManager $schema, \Infocyph\DBLayer\Migration\MigrationContext $context): void
             {
                 $schema->dropIfExists($this->table);
                 $context->checkpoint();
             }
 
+            #[\Override]
             public function id(): string
             {
                 return $this->original->id();
             }
 
+            /**
+             * @throws \Throwable
+             */
+            #[\Override]
             public function up(SchemaManager $schema, \Infocyph\DBLayer\Migration\MigrationContext $context): void
             {
                 $schema->create($this->table, $this->original->definitions($schema)[$this->table]);
