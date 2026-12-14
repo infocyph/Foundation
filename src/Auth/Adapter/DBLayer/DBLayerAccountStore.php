@@ -313,17 +313,29 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
 
             $destinationChanged = $this->changesRecoveryDestination($row, $values);
-            if (array_key_exists('metadata', $values)) {
-                $metadata = DBLayerJson::decode($values['metadata']);
-                $values['metadata'] = DBLayerJson::encode($destinationChanged
-                    ? Account::withoutEmailVerification($metadata)
-                    : Account::preserveEmailVerification(DBLayerJson::decode($row['metadata'] ?? null), $metadata));
-            }
+            $values = $this->preserveVerification($row, $values, $destinationChanged);
             if (($invalidate && (array_key_exists('password_hash', $values) || ($values['status'] ?? null) !== ($row['status'] ?? null))) || $destinationChanged) {
                 $values['security_epoch'] = Account::nextSecurityEpoch($this->epoch($row['security_epoch'] ?? null));
             }
             $query->update($values);
         }, 3);
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $values
+     * @return array<string,mixed>
+     */
+    private function preserveVerification(array $row, array $values, bool $destinationChanged): array
+    {
+        if (array_key_exists('metadata', $values)) {
+            $metadata = DBLayerJson::decode($values['metadata']);
+            $values['metadata'] = DBLayerJson::encode($destinationChanged
+                ? Account::withoutEmailVerification($metadata)
+                : Account::preserveEmailVerification(DBLayerJson::decode($row['metadata'] ?? null), $metadata));
+        }
+
+        return $values;
     }
 
     /** @throws \Throwable */
@@ -345,7 +357,12 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
 
             $verified = $account->withEmailVerification($verifiedAt);
             $status = $verified->status();
-            if ($status === $account->status() && $metadata === $verified->metadata()) {
+            $verifiedMetadata = $verified->metadata();
+            // Native JSON storage may reorder object keys. Keep strict value
+            // comparison without requiring the original top-level key order.
+            ksort($metadata);
+            ksort($verifiedMetadata);
+            if ($status === $account->status() && $metadata === $verifiedMetadata) {
                 return true;
             }
 

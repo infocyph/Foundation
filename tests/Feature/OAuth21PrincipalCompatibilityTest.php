@@ -271,7 +271,7 @@ function oauth21CompatibilityAccount(string $id): AccountInterface
         #[\Override]
         public function metadata(): array
         {
-            return [];
+            return ['verified_email' => $this->identifier(), 'verified_at' => 1];
         }
 
         #[\Override]
