@@ -171,3 +171,7 @@ Run 49218157340 reported class complexity 82/80, index method 13/12 and four Psa
 ## AUTH-DDL-04h2 — Native type and binary storage comparison
 
 Use DBLayer SchemaColumnCompiler for target type expectations and explicitly adapt observed catalog spellings (PostgreSQL character types, SQL Server base type with width, MariaDB JSON alias/integer display widths, MySQL int). SQL Server bounded binary and MAX text/JSON widths included. PostgreSQL/SQLite bounded binary requires explicit CHECK expression qualification; SQLite text width remains application-owned. No general SQL parser. Hosted five-engine comparison pending.
+
+## AUTH-DDL-04h3 — Scalar default comparison
+
+Compare ordinary target defaults using explicit allowed native scalar spellings, including absent defaults, boolean/integer literals and quoted string defaults. No execution, generic SQL normalization or expression equivalence claim. Unsupported default expressions fail closed. Five-engine fixture asserts clean defaults; hosted acceptance pending.

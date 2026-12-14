@@ -67,6 +67,29 @@ final readonly class AuthTargetSchema
         return $differences;
     }
 
+    /**
+     * Verify ordinary scalar defaults without evaluating catalog SQL.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function defaultDifferences(SchemaManager $schema): array
+    {
+        $driver = $schema->connection()->getDriverName();
+        $differences = [];
+        foreach ($this->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            array_push($differences, ...$this->tableDefaultDifferences($schema, $blueprint, $driver));
+        }
+
+        return $differences;
+    }
+
     /** @return list<AuthTargetMigration> */
     public function migrations(): array
     {
@@ -133,6 +156,43 @@ final readonly class AuthTargetSchema
         }
 
         return $differences;
+    }
+
+    /**
+     * @return list<string|null>
+     */
+    private function defaultForms(ColumnDefinition $column, string $driver): array
+    {
+        if (!$column->hasDefault || $column->default === null) {
+            return $driver === 'mariadb' && $column->nullable ? [null, 'NULL'] : [null];
+        }
+        $value = $column->default;
+        if (is_bool($value)) {
+            $literal = $value ? '1' : '0';
+
+            return match ($driver) {
+                'pgsql' => [$value ? 'true' : 'false'],
+                'mssql' => ['(' . $literal . ')', '((' . $literal . '))'],
+                default => [$literal],
+            };
+        }
+        if (is_int($value)) {
+            $literal = (string) $value;
+
+            return $driver === 'mssql' ? ['(' . $literal . ')', '((' . $literal . '))'] : [$literal];
+        }
+        if (is_string($value)) {
+            $quoted = "'" . str_replace("'", "''", $value) . "'";
+
+            return match ($driver) {
+                'pgsql' => [$quoted . '::character varying', $quoted . '::bpchar'],
+                'mssql' => ['(N' . $quoted . ')', '(' . $quoted . ')'],
+                'mysql' => [$value],
+                default => [$quoted],
+            };
+        }
+
+        throw new \LogicException('Unsupported target authentication default.');
     }
 
     /**
@@ -214,6 +274,23 @@ final readonly class AuthTargetSchema
         }
         if ($schema->comparePrimaryKeyColumns($table, $primary) !== []) {
             $differences[] = $table . ':primary_key';
+        }
+
+        return $differences;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function tableDefaultDifferences(SchemaManager $schema, Blueprint $blueprint, string $driver): array
+    {
+        $actual = array_column($schema->inspectColumns($blueprint->table), 'nativeDefault', 'name');
+        $differences = [];
+        foreach ($blueprint->columns() as $column) {
+            if (!array_key_exists($column->name, $actual) || !in_array($actual[$column->name], $this->defaultForms($column, $driver), true)) {
+                $differences[] = $blueprint->table . '.' . $column->name . ':nativeDefault';
+            }
         }
 
         return $differences;

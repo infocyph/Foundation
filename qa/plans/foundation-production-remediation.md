@@ -429,6 +429,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthTargetSchema.php`: `595b13dbef215bbab2c082a87c0108553bef2166` → `6b346974cdb0f05b00ef6cc45b7ff3d599b02b4c`
   - `qa/plans/foundation-auth-schema.md`: `349b3b081a74a3b4d9234e2b5c20989c1aa5187c` → `b235b313529ac6936388e852842eaf557b232a99`
 
+### AUTH-DDL-04h3 — Scalar default comparison
+
+- Incoming `84c3fe3b0285f8148fc64d60821102b1ecff5f1a`; DATA-01 / SEC / COMPAT: compare explicit supported native scalar spellings, absent default and nullable MariaDB NULL metadata, unsupported expressions fail closed, no evaluation or arbitrary stripping. Five-engine fixture added; hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `6b346974cdb0f05b00ef6cc45b7ff3d599b02b4c` → `f4a873176f86f0b94570bf7f725b35b5260beb34`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `93b1daa546064b9d465b5f0b67a976436aabfe50` → `bcaba00f316bf288bb45991ddba4ffac8bebed21`
+  - `qa/plans/foundation-auth-schema.md`: `b235b313529ac6936388e852842eaf557b232a99` → `7fae789c5d63c70fa2b34d4f946f81e960b73475`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
