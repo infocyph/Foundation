@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,27 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target scope and authorization layout; not registered in the live installer.
  */
-final readonly class AuthAuthorizationSchema implements Migration
+final readonly class AuthAuthorizationSchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->scopes() => $this->defineScopes($schema, $collation),
+            $this->tables->realmRoots() => $this->defineRealmRoots($collation),
+            $this->tables->scopeMemberships() => $this->defineScopeMemberships($schema, $collation),
+            $this->tables->groups() => $this->defineGroups($schema, $collation),
+            $this->tables->groupMemberships() => $this->defineGroupMemberships($schema, $collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,23 +54,16 @@ final readonly class AuthAuthorizationSchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createScopes($schema, $collation);
-        $context->checkpoint();
-        $this->createRealmRoots($schema, $collation);
-        $context->checkpoint();
-        $this->createScopeMemberships($schema, $collation);
-        $context->checkpoint();
-        $this->createGroups($schema, $collation);
-        $context->checkpoint();
-        $this->createGroupMemberships($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createGroupMemberships(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineGroupMemberships(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->groupMemberships(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('group_id', 64)->collation($collation);
             $table->string('scope_id', 64)->collation($collation);
             $table->string('account_id', 64)->collation($collation);
@@ -67,13 +77,13 @@ final readonly class AuthAuthorizationSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createGroups(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineGroups(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->groups(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('scope_id', 64)->collation($collation);
             $table->string('name', 255)->collation($collation);
@@ -85,23 +95,23 @@ final readonly class AuthAuthorizationSchema implements Migration
             $table->unique(['id', 'scope_id']);
             $table->foreign('scope_id')->on($this->tables->scopes())->onDelete('NO ACTION');
             $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled']));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createRealmRoots(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRealmRoots(string $collation): \Closure
     {
-        $schema->create($this->tables->realmRoots(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('realm_id', 64)->collation($collation)->primary();
             $table->string('scope_id', 64)->collation($collation)->unique();
             $table->foreign(['scope_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->scopes())->onDelete('NO ACTION');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createScopeMemberships(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineScopeMemberships(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->scopeMemberships(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('scope_id', 64)->collation($collation);
             $table->string('account_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
@@ -117,13 +127,13 @@ final readonly class AuthAuthorizationSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createScopes(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineScopes(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->scopes(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
             $table->string('parent_id', 64)->collation($collation)->nullable();
@@ -147,6 +157,6 @@ final readonly class AuthAuthorizationSchema implements Migration
                 CheckPredicate::compareColumns('parent_id', '<>', 'id'),
             ));
             $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled']));
-        });
+        };
     }
 }

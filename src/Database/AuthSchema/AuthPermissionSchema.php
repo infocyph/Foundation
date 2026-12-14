@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,31 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target permission catalogs and assignments; not registered in the live installer.
  */
-final readonly class AuthPermissionSchema implements Migration
+final readonly class AuthPermissionSchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->roles() => $this->defineRoles($collation),
+            $this->tables->permissions() => $this->definePermissions($collation),
+            $this->tables->accountRoles() => $this->defineAccountRoles($schema, $collation),
+            $this->tables->accountPermissions() => $this->defineAccountPermissions($schema, $collation),
+            $this->tables->rolePermissions() => $this->defineRolePermissions($schema, $collation),
+            $this->tables->groupRoles() => $this->defineGroupRoles($schema, $collation),
+            $this->tables->groupPermissions() => $this->defineGroupPermissions($schema, $collation),
+            $this->tables->roleInheritance() => $this->defineRoleInheritance($schema, $collation),
+            $this->tables->grants() => $this->defineGrants($schema, $collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,31 +58,16 @@ final readonly class AuthPermissionSchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createRoles($schema, $collation);
-        $context->checkpoint();
-        $this->createPermissions($schema, $collation);
-        $context->checkpoint();
-        $this->createAccountRoles($schema, $collation);
-        $context->checkpoint();
-        $this->createAccountPermissions($schema, $collation);
-        $context->checkpoint();
-        $this->createRolePermissions($schema, $collation);
-        $context->checkpoint();
-        $this->createGroupRoles($schema, $collation);
-        $context->checkpoint();
-        $this->createGroupPermissions($schema, $collation);
-        $context->checkpoint();
-        $this->createRoleInheritance($schema, $collation);
-        $context->checkpoint();
-        $this->createGrants($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createAccountPermissions(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineAccountPermissions(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->accountPermissions(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('account_id', 64)->collation($collation);
             $table->string('scope_id', 64)->collation($collation);
             $table->string('permission_id', 64)->collation($collation);
@@ -79,13 +85,13 @@ final readonly class AuthPermissionSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createAccountRoles(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineAccountRoles(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->accountRoles(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('account_id', 64)->collation($collation);
             $table->string('scope_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
@@ -103,13 +109,13 @@ final readonly class AuthPermissionSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createGrants(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineGrants(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->grants(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('scope_id', 64)->collation($collation);
@@ -136,13 +142,13 @@ final readonly class AuthPermissionSchema implements Migration
                 CheckPredicate::allOf(CheckPredicate::isNull('resource_type'), CheckPredicate::isNull('resource_id')),
                 CheckPredicate::allOf(CheckPredicate::isNull('resource_type', true), CheckPredicate::isNull('resource_id', true)),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createGroupPermissions(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineGroupPermissions(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->groupPermissions(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('group_id', 64)->collation($collation);
             $table->string('permission_id', 64)->collation($collation);
             $table->string('effect', 32)->collation($collation);
@@ -159,13 +165,13 @@ final readonly class AuthPermissionSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createGroupRoles(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineGroupRoles(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->groupRoles(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('group_id', 64)->collation($collation);
             $table->string('scope_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
@@ -183,26 +189,26 @@ final readonly class AuthPermissionSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createPermissions(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function definePermissions(string $collation): \Closure
     {
-        $schema->create($this->tables->permissions(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('name', 255)->collation($collation)->unique();
             $table->text('description')->nullable();
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at');
             $table->json('metadata')->nullable();
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createRoleInheritance(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRoleInheritance(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->roleInheritance(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('role_id', 64)->collation($collation);
             $table->string('parent_role_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
@@ -212,13 +218,13 @@ final readonly class AuthPermissionSchema implements Migration
             $table->foreign(['parent_role_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->roles())->onDelete('NO ACTION');
             $table->index(['parent_role_id', 'role_id']);
             $table->check(AuthTables::checkName($schema, $table, 'self'), CheckPredicate::compareColumns('role_id', '<>', 'parent_role_id'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createRolePermissions(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRolePermissions(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->rolePermissions(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('role_id', 64)->collation($collation);
             $table->string('permission_id', 64)->collation($collation);
             $table->string('effect', 32)->collation($collation);
@@ -235,13 +241,13 @@ final readonly class AuthPermissionSchema implements Migration
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createRoles(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRoles(string $collation): \Closure
     {
-        $schema->create($this->tables->roles(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('scope_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
@@ -253,6 +259,6 @@ final readonly class AuthPermissionSchema implements Migration
             $table->unique(['scope_id', 'name']);
             $table->unique(['id', 'realm_id']);
             $table->foreign(['scope_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->scopes())->onDelete('NO ACTION');
-        });
+        };
     }
 }

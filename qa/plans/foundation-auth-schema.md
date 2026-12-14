@@ -115,3 +115,7 @@ Native staged OAuth client, redirect URI, client scope, authorization and consen
 ## AUTH-DDL-03e3 — Optional OAuth code, token and replay state
 
 Native staged authorization-code, refresh-family, refresh-token, access-status and replay tables complete the ten OAuth declarations. Composite grant/client/account/family and device ownership, unique token digest and replay namespace/token pair, positive token lifetime and nonnegative family revision. Atomic consumption/rotation, replay and binding checks, exact issuer/token identity, DPoP and current epoch/authorization checks remain service-owned. Five-engine fixture covers invalid owner, expiry, revision, orphan reference and duplicate token/replay. 47/49 declared; optional federation remains AUTH-12 approval-gated.
+
+## AUTH-DDL-04a — Single-source structural declarations
+
+Hosted run 49215379531 at b45bdfa observed all 25 executed jobs successful and five configured skips. Introduce the internal AuthTargetMigration contract because the eleven independent migration owners must expose the same native Blueprint closures for DDL and readiness without duplicating definitions or parsing SQL. Identity and authorization migrations (21 tables) converted, order and checks preserved. No production binding. Exact-head verification pending.

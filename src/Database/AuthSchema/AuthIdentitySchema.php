@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -14,9 +13,29 @@ use Infocyph\DBLayer\Schema\SchemaManager;
  * Target identity layout. Qualify in isolation before activating the new
  * Auth schema and its matching persistence contracts.
  */
-final readonly class AuthIdentitySchema implements Migration
+final readonly class AuthIdentitySchema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->users() => $this->defineUsers($schema, $collation),
+            $this->tables->realms() => $this->defineRealms($schema, $collation),
+            $this->tables->accounts() => $this->defineAccounts($schema, $collation),
+            $this->tables->userAccounts() => $this->defineUserAccounts($collation),
+            $this->tables->accountIdentifiers() => $this->defineIdentifiers($schema, $collation),
+            $this->tables->accountPrimaryIdentifiers() => $this->definePrimaryIdentifiers($schema, $collation),
+            $this->tables->accountCredentials() => $this->defineCredentials($collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -38,27 +57,16 @@ final readonly class AuthIdentitySchema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createUsers($schema, $collation);
-        $context->checkpoint();
-        $this->createRealms($schema, $collation);
-        $context->checkpoint();
-        $this->createAccounts($schema, $collation);
-        $context->checkpoint();
-        $this->createUserAccounts($schema, $collation);
-        $context->checkpoint();
-        $this->createIdentifiers($schema, $collation);
-        $context->checkpoint();
-        $this->createPrimaryIdentifiers($schema, $collation);
-        $context->checkpoint();
-        $this->createCredentials($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createAccounts(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineAccounts(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->accounts(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('realm_id', 64)->collation($collation);
             $table->string('kind', 32)->collation($collation);
@@ -77,24 +85,24 @@ final readonly class AuthIdentitySchema implements Migration
                 'mfa_enrollment_required', 'password_change_required', 'deleted',
             ]));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createCredentials(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineCredentials(string $collation): \Closure
     {
-        $schema->create($this->tables->accountCredentials(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('account_id', 64)->collation($collation)->primary();
             $table->text('password_hash');
             $table->bigInteger('updated_at');
             $table->foreign('account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createIdentifiers(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineIdentifiers(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->accountIdentifiers(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
@@ -120,13 +128,13 @@ final readonly class AuthIdentitySchema implements Migration
                 CheckPredicate::isNull('verified_at'),
                 CheckPredicate::compare('verified_at', '>', 0),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createPrimaryIdentifiers(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function definePrimaryIdentifiers(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->accountPrimaryIdentifiers(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('account_id', 64)->collation($collation);
             $table->string('purpose', 32)->collation($collation);
             $table->string('identifier_id', 64)->collation($collation);
@@ -139,26 +147,26 @@ final readonly class AuthIdentitySchema implements Migration
                 CheckPredicate::anyOf(CheckPredicate::compare('purpose', '<>', 'recovery_email'), CheckPredicate::compare('identifier_type', '=', 'email')),
                 CheckPredicate::anyOf(CheckPredicate::compare('purpose', '<>', 'recovery_phone'), CheckPredicate::compare('identifier_type', '=', 'phone')),
             ));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createRealms(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineRealms(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->realms(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('name', 255)->collation($collation)->unique();
             $table->string('status', 32)->collation($collation);
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at');
             $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled']));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createUserAccounts(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineUserAccounts(string $collation): \Closure
     {
-        $schema->create($this->tables->userAccounts(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('user_id', 64)->collation($collation);
             $table->string('realm_id', 64)->collation($collation);
             $table->string('account_id', 64)->collation($collation)->unique();
@@ -166,13 +174,13 @@ final readonly class AuthIdentitySchema implements Migration
             $table->primary(['user_id', 'realm_id']);
             $table->foreign('user_id')->on($this->tables->users())->onDelete('NO ACTION');
             $table->foreign(['account_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->accounts())->onDelete('NO ACTION');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createUsers(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineUsers(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->users(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('display_name', 255)->nullable();
             $table->string('status', 32)->collation($collation);
@@ -181,6 +189,6 @@ final readonly class AuthIdentitySchema implements Migration
             $table->bigInteger('deleted_at')->nullable();
             $table->json('metadata')->nullable();
             $table->check(AuthTables::checkName($schema, $table, 'status'), CheckPredicate::in('status', ['active', 'disabled', 'deleted']));
-        });
+        };
     }
 }

@@ -328,6 +328,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `d273e5eaf9f9f73fbdb09232c59a1ca02354666b` → `c7043912e150f88107ad41c581b967989d27fd9c`
   - `qa/plans/foundation-auth-schema.md`: `38495d010cddfa84fe76799f4a1a36f9238ccd9e` → `5d647b16dbccf6d8ba4bf150d2eecf3d038c7115`
 
+### AUTH-DDL-04a — Single-source native schema definitions (identity and authorization)
+
+- Incoming `b45bdfab91667498d227a056b6ff295b5d3a4cff`; [49215379531](https://github.com/infocyph/Foundation/actions/runs/49215379531): 25 executed jobs success, five skipped. CORE-01 / STRUCT-02/04 / DATA-01: native Blueprint closures shared between staged migrations and future readiness; internal contract justified by eleven independent migration owners and no duplicate schema engine. First 21 declarations converted without changing body, table order, checkpoint or rollback. No request path, no live binding. Hosted acceptance pending (EXEC-03).
+  - `src/Database/AuthSchema/AuthIdentitySchema.php`: `1e9a3e6d146737c16eb044d52833a6df33f8276e` → `33f4e39b4c5bfb76678a01cf4376a53caeacc759`
+  - `src/Database/AuthSchema/AuthAuthorizationSchema.php`: `9e9172a3dcc4b938d82e1a768f2784d66f027607` → `cd486697c16b5cd09fc538b7435356e1f9cc8470`
+  - `src/Database/AuthSchema/AuthPermissionSchema.php`: `bac4474c63253aee78a47f1e7c895983fa1f2f47` → `f2bf29aac1f261073bea85501bf05cbbd402ccd9`
+  - `src/Database/AuthSchema/AuthTargetMigration.php`: `new` → `3ce2f3811966471214936dda639b516432a2039b`
+  - `qa/plans/foundation-auth-schema.md`: `5d647b16dbccf6d8ba4bf150d2eecf3d038c7115` → `d0309f221f496665dcc5d99e23d12ea82d173e9b`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
