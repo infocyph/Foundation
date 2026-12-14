@@ -101,9 +101,14 @@ final class Gate implements AuthorizerInterface
 
     /**
      * @param callable(PrincipalInterface, mixed, array<string, mixed>): (AuthorizationDecision|bool|null) $callback
+     * @throws \InvalidArgumentException
      */
     public function define(string $ability, callable $callback): self
     {
+        if (!Ability::isConcrete($ability)) {
+            throw new \InvalidArgumentException('A concrete gate ability is required.');
+        }
+
         $this->abilities[$ability] = $callback;
 
         return $this;

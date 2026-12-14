@@ -102,7 +102,13 @@ Roles and permissions
 ---------------------
 
 A role groups intended grants; a permission
-describes an operation. The exact grant
+describes an operation. Permission names are
+case-sensitive, at most 255 ASCII bytes, with
+nonempty colon-separated segments containing
+letters, digits, underscores, hyphens or dots.
+Only the global ``*`` and terminal ``:*`` grant
+patterns are accepted. Requested abilities and
+explicit gate declarations must be concrete. The exact grant
 persistence depends on the selected
 account/authorization backend.
 

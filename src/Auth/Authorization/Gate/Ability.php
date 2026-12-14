@@ -51,6 +51,15 @@ final readonly class Ability
         return strlen($name) <= 255 && preg_match('/\\A[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\\z/D', $name) === 1;
     }
 
+    public static function isGrantPattern(string $name): bool
+    {
+        if ($name === '*') {
+            return true;
+        }
+
+        return strlen($name) <= 255 && self::isConcrete(str_ends_with($name, ':*') ? substr($name, 0, -2) : $name);
+    }
+
     public function accepts(string $grantedAbility): bool
     {
         if (!self::isConcrete($this->name)) {

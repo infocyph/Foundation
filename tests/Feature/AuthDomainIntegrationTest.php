@@ -1319,3 +1319,20 @@ it('keeps typed route resource identities exact for delegated authorization', fu
         ->and($authorizer->can($principal, 'reports:read', '')->allowed)->toBeFalse()
         ->and(Ability::from('reports:read', 0)->resourceId)->toBe('0');
 });
+
+it('validates permission catalog patterns and concrete gate declarations before registration', function (): void {
+    $services = foundationAuthApplication()->make(AuthServices::class);
+    $permissions = $services->permissions();
+    $gate = $services->gate();
+
+    foreach (['', ':*', 'reports*', 'reports:*:read', 'reports::read', ' reports:read', str_repeat('x', 256), str_repeat('x', 254) . ':*'] as $invalid) {
+        expect(fn() => $permissions->create($invalid))->toThrow(\InvalidArgumentException::class)
+            ->and(fn() => $gate->define($invalid, static fn(): bool => true))->toThrow(\InvalidArgumentException::class);
+    }
+    foreach (['*', 'reports:*'] as $pattern) {
+        expect($permissions->create($pattern)->name)->toBe($pattern)
+            ->and(fn() => $gate->define($pattern, static fn(): bool => true))->toThrow(\InvalidArgumentException::class);
+    }
+    expect($permissions->create('reports:read')->name)->toBe('reports:read')
+        ->and($gate->define('reports:read', static fn(): bool => true)->can(new Principal('alpha', accountId: 'alpha'), 'reports:read')->allowed)->toBeTrue();
+});
