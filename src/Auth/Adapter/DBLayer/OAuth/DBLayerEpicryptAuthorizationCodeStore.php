@@ -65,7 +65,7 @@ final readonly class DBLayerEpicryptAuthorizationCodeStore extends DBLayerStore 
         }
 
         $table = $this->table('oauthAuthorizationCodeStates');
-        $row = $transaction->table($table)->where('id', '=', $record->codeId)->lockForUpdate()->first();
+        $row = $this->mutationQuery($transaction->table($table)->where('id', '=', $record->codeId))->first();
         if ($row === null || !$this->validUnsignedFields($row, ['expires_at'], ['consumed_at'])) {
             return AuthorizationCodeConsumeStatus::INVALID;
         }

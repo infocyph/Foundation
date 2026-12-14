@@ -568,3 +568,25 @@ it('rolls back failure escalation and unlock when restriction persistence refuse
         ->and($db->table($tables->lockoutBudgets())->where('account_id', '=', 'owner')->first())->toBeNull();
 });
 
+it('requires an owning SQLite mutation transaction without changing account rows', function (): void {
+    $fixture = new \Infocyph\Foundation\Tests\Fixtures\AuthContentionFixture(['driver' => 'sqlite', 'database' => ':memory:']);
+    $connection = $fixture->factory->connection();
+    new MigrationRunner($connection, [new AuthSchema($fixture->tables)])->run();
+    $services = new RuntimeStateContainer([DBLayerFactory::class => $fixture->factory]);
+    $accounts = new \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerAccountStore($services, $fixture->tables);
+    $accounts->save(new \Infocyph\Foundation\Auth\Account\Account('reservation-owner', 'reservation@example.test'));
+    $probe = new readonly class ($services, $fixture->tables) extends \Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerStore {
+        /**
+         * @return array<string, mixed>|null
+         * @throws \Throwable
+         */
+        public function reservedAccount(): ?array
+        {
+            return $this->mutationQuery($this->query('accounts')->where('id', '=', 'reservation-owner'))->first();
+        }
+    };
+    expect(fn() => $probe->reservedAccount())->toThrow(LogicException::class, 'owning transaction');
+    $row = $connection->transaction(static fn(): ?array => $probe->reservedAccount());
+    expect($row['id'] ?? null)->toBe('reservation-owner')
+        ->and($accounts->findById('reservation-owner')?->securityEpoch())->toBe(1);
+});

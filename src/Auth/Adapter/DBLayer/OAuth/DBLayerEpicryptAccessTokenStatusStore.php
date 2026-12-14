@@ -67,7 +67,7 @@ final readonly class DBLayerEpicryptAccessTokenStatusStore extends DBLayerStore 
         $result = $this->connection()->transaction(function (Connection $transaction) use ($issuer, $tokenId, $revokedAt, $id): ?OAuthAccessTokenStatusRecord {
             $table = $this->table('oauthAccessStatuses');
             $affected = $transaction->table($table)->where('id', '=', $id)->whereNull('revoked_at')->update(['revoked_at' => $revokedAt]);
-            $row = $transaction->table($table)->where('id', '=', $id)->lockForUpdate()->first();
+            $row = $this->mutationQuery($transaction->table($table)->where('id', '=', $id))->first();
             $record = $row !== null ? $this->map($row, $issuer, $tokenId) : null;
             if ($affected > 0 && $record === null) {
                 throw new \RuntimeException('Updated OAuth access-token status has no matching identity.');

@@ -125,12 +125,38 @@ abstract readonly class DBLayerStore
         }
     }
 
+    /**
+     * Native row locks on network engines; SQLite reserves its database
+     * writer inside the owning mutation transaction before reading.
+     *
+     * @throws \Throwable
+     */
+    protected function mutationQuery(QueryBuilder $query): QueryBuilder
+    {
+        $connection = $query->getConnection();
+        if ($connection->getDriverName() !== 'sqlite') {
+            return $query->lockForUpdate();
+        }
+        if ($connection->transactionLevel() < 1) {
+            throw new \LogicException('SQLite authentication mutation requires an owning transaction.');
+        }
+
+        // A zero-row UPDATE acquires the SQLite write reservation without
+        // changing account data or firing row triggers. A competing writer
+        // or stale snapshot must fail or retry the owning transaction.
+        $connection->execute(
+            sprintf('UPDATE %s SET security_epoch = security_epoch WHERE 0 = 1', AuthTables::physicalName($connection, $this->table('accounts'))),
+        );
+
+        return $query;
+    }
+
     /** @throws \Throwable */
     protected function lockEligibleAccount(Connection $connection, string $accountId, int $securityEpoch): bool
     {
         $this->lockAccountWrites($connection, $accountId);
-        $row = $connection->table($this->table('accounts'))
-            ->where('id', '=', $accountId)->lockForUpdate()->first();
+        $row = $this->mutationQuery($connection->table($this->table('accounts'))
+            ->where('id', '=', $accountId))->first();
 
         return $row !== null && ($row['id'] ?? null) === $accountId
             && ($row['status'] ?? null) === AccountStatus::ACTIVE->value
@@ -157,7 +183,7 @@ abstract readonly class DBLayerStore
             return null;
         }
 
-        $row = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId)->lockForUpdate()->first();
+        $row = $this->mutationQuery($connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId))->first();
         if ($row === null || ($row['id'] ?? null) !== $authorizationId
             || ($row['account_id'] ?? null) !== $accountId || $this->epoch($row['security_epoch'] ?? null) !== $epoch
             || ($row['revoked_at'] ?? null) !== null
@@ -262,13 +288,13 @@ abstract readonly class DBLayerStore
         $updates = $record;
         unset($updates[$keyColumn]);
 
-        $this->connection()->transaction(static function (Connection $connection) use ($tableName, $keyColumn, $record, $updates, $identity): void {
+        $this->connection()->transaction(function (Connection $connection) use ($tableName, $keyColumn, $record, $updates, $identity): void {
             if ($connection->table($tableName)->insertIfAbsentAny($record)) {
                 return;
             }
 
             $query = $connection->table($tableName)->where($keyColumn, '=', $identity);
-            $row = $query->cloneBuilder()->addSelectAs($keyColumn, 'record_identity')->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder()->addSelectAs($keyColumn, 'record_identity'))->first();
             if ($row === null || ($row['record_identity'] ?? null) !== $identity) {
                 throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
             }

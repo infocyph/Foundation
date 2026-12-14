@@ -27,7 +27,7 @@ final readonly class DBLayerRefreshTokenStore extends DBLayerFamilyTokenStore im
                 return false;
             }
 
-            $row = $connection->table($this->table('refreshTokens'))->where('id', '=', $expected->id)->lockForUpdate()->first();
+            $row = $this->mutationQuery($connection->table($this->table('refreshTokens'))->where('id', '=', $expected->id))->first();
             if ($row === null) {
                 return false;
             }

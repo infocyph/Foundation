@@ -68,7 +68,7 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
 
         return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $verifiedAt, $accounts): bool {
             $this->lockAccountWrites($connection, $request->accountId);
-            $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
+            $account = $this->mutationQuery($connection->table($this->table('accounts'))->where('id', '=', $request->accountId))->first();
             if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
                 || $this->int($account['security_epoch'] ?? null) !== $epoch
             ) {
@@ -78,7 +78,7 @@ final readonly class DBLayerEmailVerificationStore extends DBLayerConsumableStor
                 return false;
             }
 
-            $row = $connection->table($this->table('emailVerifications'))->where('id', '=', $request->id)->lockForUpdate()->first();
+            $row = $this->mutationQuery($connection->table($this->table('emailVerifications'))->where('id', '=', $request->id))->first();
             if ($row === null || !$this->mapRequest($row)->matchesEpoch($request, $epoch)) {
                 return false;
             }

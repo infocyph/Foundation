@@ -82,15 +82,14 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
     {
         $result = $this->connection()->transaction(function (Connection $connection) use ($accountId, $clientId, $revokedAt): int {
             $table = $this->table('oauthConsents');
-            $rows = $connection->table($table)
+            $rows = $this->mutationQuery($connection->table($table)
                 ->addSelectAs('id', 'id')
                 ->addSelectAs('account_id', 'account_id')
                 ->addSelectAs('client_id', 'client_id')
                 ->where('account_id', '=', $accountId)
                 ->where('client_id', '=', $clientId)
                 ->whereNull('revoked_at')
-                ->orderBy('id', 'asc')
-                ->lockForUpdate()
+                ->orderBy('id', 'asc'))
                 ->get();
             $affected = 0;
             foreach ($rows as $row) {
@@ -133,11 +132,10 @@ final readonly class DBLayerOAuthConsentStore extends DBLayerStore implements OA
             return $consent;
         }
 
-        $row = $connection->table($table)
+        $row = $this->mutationQuery($connection->table($table)
             ->where('account_id', '=', $consent->accountId)
             ->where('client_id', '=', $consent->clientId)
-            ->where('scope_fingerprint', '=', $consent->scopeFingerprint)
-            ->lockForUpdate()
+            ->where('scope_fingerprint', '=', $consent->scopeFingerprint))
             ->first();
         if ($row === null) {
             throw new \RuntimeException('OAuth consent claim conflicted with an unrelated identity.');

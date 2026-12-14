@@ -33,7 +33,7 @@ abstract readonly class DBLayerConsumableStore extends ClockedDBLayerStore
                 $query->where('expires_at', '>', $now);
             }
 
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder()->addSelectAs('id', 'id'))->first();
             if ($row === null || ($row['id'] ?? null) !== $requestId || $query->update(['consumed_at' => $now]) !== 1) {
                 return false;
             }

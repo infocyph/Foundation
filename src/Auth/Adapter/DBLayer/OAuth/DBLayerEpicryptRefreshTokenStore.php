@@ -222,7 +222,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             'expires_at' => $record->grant->expiresAt,
             'revision' => 0,
         ], ['id'])) {
-            if ($transaction->table($families)->where('id', '=', $record->familyId)->lockForUpdate()->first() === null) {
+            if ($this->mutationQuery($transaction->table($families)->where('id', '=', $record->familyId))->first() === null) {
                 throw new \RuntimeException('OAuth refresh family was not inserted.');
             }
 
@@ -278,7 +278,7 @@ final readonly class DBLayerEpicryptRefreshTokenStore extends DBLayerStore imple
             ->addSelect('t.*')
             ->where('t.id', '=', $tokenId);
 
-        $row = ($forUpdate ? $query->lockForUpdate() : $query)->first();
+        $row = ($forUpdate ? $this->mutationQuery($query) : $query)->first();
 
         return $row !== null && ($row['id'] ?? null) === $tokenId
             && ($row['family_id'] ?? null) === ($row['registry_family_id'] ?? null)

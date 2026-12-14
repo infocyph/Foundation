@@ -51,7 +51,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
 
         return $this->accountConnection($accounts)->transaction(function (Connection $connection) use ($request, $epoch, $passwordHash, $accounts): bool {
             $this->lockAccountWrites($connection, $request->accountId);
-            $account = $connection->table($this->table('accounts'))->where('id', '=', $request->accountId)->lockForUpdate()->first();
+            $account = $this->mutationQuery($connection->table($this->table('accounts'))->where('id', '=', $request->accountId))->first();
             if ($account === null || ($account['id'] ?? null) !== $request->accountId || $epoch < 1
                 || $this->epoch($account['security_epoch'] ?? null) !== $epoch
                 || AccountStatus::tryFrom($this->string($account['status'] ?? null))?->allowsPasswordReset() !== true
@@ -59,7 +59,7 @@ final readonly class DBLayerPasswordResetStore extends DBLayerConsumableStore im
                 return false;
             }
 
-            $row = $connection->table($this->table('passwordResets'))->where('id', '=', $request->id)->lockForUpdate()->first();
+            $row = $this->mutationQuery($connection->table($this->table('passwordResets'))->where('id', '=', $request->id))->first();
             if ($row === null || !$this->mapRequest($row)->matchesEpoch($request, $epoch)) {
                 return false;
             }

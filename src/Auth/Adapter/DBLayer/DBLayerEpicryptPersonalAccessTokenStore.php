@@ -28,7 +28,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
             }
 
             $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $record->tokenId);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ValueNormalizer::unsignedInt($row['security_epoch'] ?? null) !== 0
                 || ($row['subject_hash'] ?? null) !== $this->subjectHash($record->subject)
                 || (array) $this->map($row) !== (array) $record || $record->revokedAt !== null
@@ -147,7 +147,7 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
         $result = $this->connection()->transaction(function (Connection $connection) use ($tokenId, $subject, $revokedAt): ?PersonalAccessTokenRecord {
             $query = $connection->table($this->table('personalAccessTokens'))->where('token_id', '=', $tokenId)
                 ->where('subject_hash', '=', $this->subjectHash($subject));
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ($row['token_id'] ?? null) !== $tokenId || ($row['subject'] ?? null) !== $subject) {
                 return null;
             }
@@ -281,12 +281,12 @@ final readonly class DBLayerEpicryptPersonalAccessTokenStore extends DBLayerStor
     private function lockUsageToken(Connection $connection, QueryBuilder $query, string $tokenId, string $subject): ?array
     {
         $this->lockAccountWrites($connection, $subject);
-        $account = $connection->table($this->table('accounts'))->where('id', '=', $subject)->lockForUpdate()->first();
+        $account = $this->mutationQuery($connection->table($this->table('accounts'))->where('id', '=', $subject))->first();
         $epoch = $this->epoch($account['security_epoch'] ?? null);
         if ($account === null || ($account['id'] ?? null) !== $subject || ($account['status'] ?? null) !== AccountStatus::ACTIVE->value || $epoch < 1) {
             return null;
         }
-        $row = $query->cloneBuilder()->where('security_epoch', '=', $epoch)->lockForUpdate()->first();
+        $row = $this->mutationQuery($query->cloneBuilder()->where('security_epoch', '=', $epoch))->first();
 
         return $row !== null && ($row['token_id'] ?? null) === $tokenId && ($row['subject'] ?? null) === $subject
             && $this->epoch($row['security_epoch'] ?? null) === $epoch ? $row : null;

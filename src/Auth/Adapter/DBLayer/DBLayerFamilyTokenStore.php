@@ -55,7 +55,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
     /** @throws \Throwable */
     protected function lockActiveFamily(Connection $connection, string $table, string $familyId, string $accountId): bool
     {
-        $owner = $this->familyQuery($connection, $table, $familyId)->lockForUpdate()->first();
+        $owner = $this->mutationQuery($this->familyQuery($connection, $table, $familyId))->first();
 
         return $this->matchesFamily($owner, $table, $familyId, $accountId) && ($owner['revoked_at'] ?? null) === null;
     }
@@ -72,17 +72,17 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
         $this->connection()->transaction(function (Connection $connection) use ($table, $familyId): void {
             $tableName = $this->table($table);
             $family = $this->familyQuery($connection, $table, $familyId);
-            $owner = $family->cloneBuilder()->lockForUpdate()->first();
+            $owner = $this->mutationQuery($family->cloneBuilder())->first();
             if (!$this->matchesFamily($owner, $table, $familyId) || ($owner['revoked_at'] ?? null) !== null) {
                 return;
             }
 
             $now = $this->now();
             $family->update(['revoked_at' => $now]);
-            $rows = $connection->table($tableName)
+            $rows = $this->mutationQuery($connection->table($tableName)
                 ->addSelectAs('id', 'id')->addSelectAs('family_id', 'family_id')
                 ->where('family_id', '=', $familyId)->whereNull('revoked_at')
-                ->orderBy('id', 'asc')->lockForUpdate()->get();
+                ->orderBy('id', 'asc'))->get();
             foreach ($rows as $row) {
                 $id = $this->string($row['id'] ?? null);
                 if ($id !== '' && ($row['family_id'] ?? null) === $familyId) {
@@ -144,7 +144,7 @@ abstract readonly class DBLayerFamilyTokenStore extends ClockedDBLayerStore
                 ->where('security_epoch', '=', $securityEpoch)
                 ->where($hashColumn, '=', $tokenHash)->whereNull('rotated_at')->whereNull('revoked_at')
                 ->where('expires_at', '>', $now);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || $this->epoch($row['security_epoch'] ?? null) !== $securityEpoch
                 || !$this->matchesToken($row, $tokenId, $accountId, $familyId, $hashColumn, $tokenHash, $bindings)
             ) {

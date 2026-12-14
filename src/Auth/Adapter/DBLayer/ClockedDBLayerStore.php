@@ -53,7 +53,7 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
                 $query->where($column, '=', $value);
             }
 
-            $row = $query->lockForUpdate()->first();
+            $row = $this->mutationQuery($query)->first();
             if ($row === null || !$this->matchesAssignment($row, $identity)) {
                 throw new \RuntimeException('Authorization assignment conflicts with a different exact identity.');
             }
@@ -77,7 +77,7 @@ abstract readonly class ClockedDBLayerStore extends DBLayerStore
                 $query->where($column, '=', $value);
             }
 
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row !== null && $this->matchesAssignment($row, $identity)) {
                 $query->delete();
             }

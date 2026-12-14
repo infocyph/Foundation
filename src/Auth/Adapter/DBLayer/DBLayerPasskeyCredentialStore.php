@@ -90,10 +90,10 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
     {
         $this->connection()->transaction(function (Connection $connection) use ($credentialId): void {
             $table = $this->table('passkeyCredentials');
-            $rows = $connection->table($table)
+            $rows = $this->mutationQuery($connection->table($table)
                 ->addSelectAs('id', 'id')->addSelectAs('credential_id', 'credential_id')->addSelectAs('revision', 'revision')
                 ->where('credential_id_hash', '=', hash('sha3-256', $credentialId))
-                ->whereNull('revoked_at')->orderBy('id', 'asc')->lockForUpdate()->get();
+                ->whereNull('revoked_at')->orderBy('id', 'asc'))->get();
             $now = $this->now();
             foreach ($rows as $row) {
                 $id = $this->string($row['id'] ?? null);
@@ -217,7 +217,7 @@ final readonly class DBLayerPasskeyCredentialStore extends ClockedDBLayerStore i
 
         $query = $connection->table($this->table('passkeyCredentials'))
             ->where('id', '=', $expected->id)->where('revision', '=', $expected->revision)->whereNull('revoked_at');
-        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        $row = $this->mutationQuery($query->cloneBuilder())->first();
         if ($row === null || ValueNormalizer::unsignedInt($row['revision'] ?? null) !== $expected->revision
             || !$this->mapCredential($row)->matchesIdentity($expected)
         ) {

@@ -312,8 +312,7 @@ final readonly class DBLayerOAuthClientStore extends DBLayerStore implements OAu
      */
     private function lockedClient(Connection $connection, string $clientId): ?array
     {
-        $row = $connection->table($this->table('oauthClients'))->where('client_id', '=', $clientId)
-            ->lockForUpdate()
+        $row = $this->mutationQuery($connection->table($this->table('oauthClients'))->where('client_id', '=', $clientId))
             ->first();
 
         return $row !== null && ($row['client_id'] ?? null) === $clientId ? $row : null;

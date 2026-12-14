@@ -134,6 +134,34 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
 - Changed paths: `src/Auth/Adapter/DBLayer/DBLayerAccountStore.php` `75eb4a425609bc58018dde9d170b7c4ba9ed841d` → `14e320389f8cfd0f98206f1bfc8dc45171768ac1`; `tests/Feature/OAuth21PrincipalCompatibilityTest.php` `e7615d742d3cd5e5b2b338e78667d7143d7d9170` → `2712234b8e394228143f3f7a2fade67dd64ab10d`. Hosted acceptance pending; no analyzer suppression or gate changes.
 - DBLayer 6.41.1 published. Released docs and CheckPredicate/Blueprint/ColumnDefinition/SchemaManager APIs inspected; AUTH-DDL-02 must account for SQLite explicit row-lock rejection, stricter claim eligibility, ordinary table introspection, exact native CHECK text and binary length semantics. Do not blindly raise floor until compatibility changes are understood.
 
+### AUTH-DDL-02a — DBLayer 6.41.1 mutation-lock compatibility
+
+- Incoming `52a717c3eb43c9ed4ec012bd8e3da3ae740d0e0f`. Released DBLayer 6.41.1 rejects SQLite row lock clauses. Auth's existing native network row locks must remain; on SQLite explicitly reserve the writer in the owning managed transaction using a zero-row UPDATE on the accounts table before mutation reads. No row is updated or trigger fired. Keep previous early account reservations, exact row checks and transactional CAS/replay. A stale snapshot or competing writer fails/retries the owning transaction; no unlocked check-then-write. PHP 8.4 retained; DBLayer's native immediate/exclusive PDO transaction modes require PHP 8.5+, so not assumed. The helper is internal, Auth persistence only, not a generic SQL layer. SQLite incurs an additional reservation statement per selected mutation read until contention tests qualify eliminating redundant reservations.
+- Screened all 27 Auth DBLayer adapter files for lockForUpdate. Routed 22 affected files' mutation reads through the helper (native network locks unchanged). Added SQLite owning-transaction and unchanged-epoch regression, preserve existing real contention tests. Hosted evidence pending. Remaining compatibility: dependency floor (currently ^6.4), stricter atomic claim eligibility, native constraint session enforcement, query alias/prefix semantics, migration recovery; inspect non-Auth DBLayer callers and fixture assumptions. No live new schema activated.
+  - `src/Auth/Adapter/DBLayer/DBLayerStore.php`: `06dade5d9b350a3ba0af94682b8a3ded61926784` → `585ba0647aaabdc4e81b5edfc649e9a51cb29ecc`
+  - `src/Auth/Adapter/DBLayer/ClockedDBLayerStore.php`: `688d8d07ccc2e7cb7b2b0901fc07c4ecfea45551` → `f16dd58f690fa42edcdc6f2248028e308e53a2c2`
+  - `src/Auth/Adapter/DBLayer/DBLayerAccountStore.php`: `14e320389f8cfd0f98206f1bfc8dc45171768ac1` → `9d19a810804cc2c24d752db3e3f257990f54ee23`
+  - `src/Auth/Adapter/DBLayer/DBLayerConsumableStore.php`: `11cf5379390392a1c79d8a003531136bf22a6d1a` → `e742b918238697baad86226ea14e6155557b034f`
+  - `src/Auth/Adapter/DBLayer/DBLayerDeviceStore.php`: `efa80fd4e172957cba29095f3eb96ccb6072eddf` → `0aa97bfc8036cd0d9edaa84411f27269dfee390f`
+  - `src/Auth/Adapter/DBLayer/DBLayerEmailVerificationStore.php`: `408e48de9f5eb3844bbe77a976e09ca640202a33` → `bdec61f17efe3aa84924b9fc37efd33e09edb982`
+  - `src/Auth/Adapter/DBLayer/DBLayerEpicryptPersonalAccessTokenStore.php`: `a8eaf7f9f60393a9421ee5d267807a93957e9b53` → `bd6d66f76a21cc063251353107e9140653ecb16a`
+  - `src/Auth/Adapter/DBLayer/DBLayerFamilyTokenStore.php`: `930dd6fd43acd92b6056158eecfd5a0258050b9a` → `7a85b1f4eb53d94a63030d8d10f4c5295fd2eb39`
+  - `src/Auth/Adapter/DBLayer/DBLayerGrantStore.php`: `cff10d578d02157160a045cbe3df3127cc99f414` → `3d101d0b85039523080e465cf29c9508558abe58`
+  - `src/Auth/Adapter/DBLayer/DBLayerLockoutStore.php`: `259c6d4a9fa5c2c43084c1f2aa2ca6b116d93057` → `de0601c272a920ea7cb8037ead071d3a3e3ebc6a`
+  - `src/Auth/Adapter/DBLayer/DBLayerMfaFactorStore.php`: `7903ac22e91e9dc988d8b1eaf58d8629fe4e3d46` → `3ad07863b59aee245d74a529d433aa133959f946`
+  - `src/Auth/Adapter/DBLayer/DBLayerPasskeyCredentialStore.php`: `8fe56558b21b46d09d7214bed45f01528813e3c9` → `d9595dd8896f23ef7d507e283b4fd432ba37b824`
+  - `src/Auth/Adapter/DBLayer/DBLayerPasswordResetStore.php`: `5d4b0efef98b281ab263706758e1ae77e90ecd02` → `dad02b0cf4102b21ea3e0c56a6ab4f34ec41fd7f`
+  - `src/Auth/Adapter/DBLayer/DBLayerRefreshTokenStore.php`: `1460c5df03f717bfaacdd90c9c58d69a3c65ec3d` → `240a880b6b62e3a79b00d07cfebec38fa17e3d03`
+  - `src/Auth/Adapter/DBLayer/DBLayerRememberTokenStore.php`: `7b0933d53879dd0b6ed7fd6b4b8520c4fc2418fe` → `971e7a95936dc19caebabc3c838230451f5e70a6`
+  - `src/Auth/Adapter/DBLayer/DBLayerSessionStore.php`: `c56bbf2b486c6870d5fdd61bd396885e14b54247` → `ce34a80d94cfe809677bffd09cc6fc5176a836e6`
+  - `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptAccessTokenStatusStore.php`: `c1ff8e6033e85f074cc6ffec21289eadedec2bdc` → `60a0cb99e36892650b0134acf45c7595674b1efd`
+  - `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptAuthorizationCodeStore.php`: `fd04e25798a629770678cad7a01c09c3d360dc9f` → `03f9492b1aa16692813eef27b60ecbeb41d7474b`
+  - `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptOAuthAuthorizationStore.php`: `132d98ad21f5891be152a80d8a27015b8d4dd3fd` → `88e112ae30508f0253204e17790e29e0c73ae4dc`
+  - `src/Auth/Adapter/DBLayer/OAuth/DBLayerEpicryptRefreshTokenStore.php`: `d7e5ed0310a117b53c064c203fae8be03e6e54a8` → `32733d70f62debb167ddab14f0aa9243e69149e7`
+  - `src/Auth/Adapter/DBLayer/OAuth/DBLayerOAuthClientStore.php`: `c4cde7a7d12802da54fe9e6d884ad299b7f99c7d` → `dbc2252b7c9c955160d7a059e30ff41db817c681`
+  - `src/Auth/Adapter/DBLayer/OAuth/DBLayerOAuthConsentStore.php`: `7f96832e4ce4e0f3cfd25ac4351fd91b913da6bd` → `ff54afa1d33c155a9a5024dcb3b2b151e13e36fb`
+  - `tests/Feature/Foundation4AtomicAuthFeedbackTest.php`: `79c95c10dbac84c1469d67f7a3b5460f3b3d1692` → `b0b7f5162be6c9d0186808808d83824c1745b3d6`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

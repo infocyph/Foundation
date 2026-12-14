@@ -67,7 +67,7 @@ final readonly class DBLayerRememberTokenStore extends DBLayerFamilyTokenStore i
 
             $query = $connection->table($this->table('rememberTokens'))->where('id', '=', $expected->id)
                 ->whereNull('revoked_at')->whereNull('rotated_at')->where('expires_at', '>', $this->now());
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null) {
                 return null;
             }

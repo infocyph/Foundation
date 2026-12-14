@@ -134,7 +134,7 @@ final readonly class DBLayerDeviceStore extends ClockedDBLayerStore implements D
     {
         $this->connection()->transaction(function (Connection $connection) use ($deviceId, $values, $seenAt): void {
             $query = $connection->table($this->table('devices'))->where('id', '=', $deviceId)->whereNull('revoked_at');
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ($row['id'] ?? null) !== $deviceId) {
                 return;
             }

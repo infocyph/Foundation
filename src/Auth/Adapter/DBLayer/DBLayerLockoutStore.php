@@ -38,7 +38,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
     public function isLocked(string $accountId, bool $forUpdate = false): bool
     {
         $query = $this->query('lockouts')->where('account_id', '=', $accountId);
-        $row = ($forUpdate ? $query->lockForUpdate() : $query)->first();
+        $row = ($forUpdate ? $this->mutationQuery($query) : $query)->first();
         if ($row === null || ($row['account_id'] ?? null) !== $accountId) {
             return false;
         }
@@ -132,7 +132,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
                 return;
             }
             $query = $connection->table($this->table('lockouts'))->where('account_id', '=', $accountId);
-            $row = $query->cloneBuilder()->addSelectAs('account_id', 'account_id')->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder()->addSelectAs('account_id', 'account_id'))->first();
             if ($row !== null && ($row['account_id'] ?? null) === $accountId && $query->delete() !== 1) {
                 throw new \RuntimeException('Required lockout restriction was not removed.');
             }
@@ -171,8 +171,8 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
     /** @throws \Throwable */
     private function lockAccountIdentity(Connection $connection, string $accountId): bool
     {
-        $row = $connection->table($this->table('accounts'))->where('id', '=', $accountId)
-            ->addSelectAs('id', 'id')->lockForUpdate()->first();
+        $row = $this->mutationQuery($connection->table($this->table('accounts'))->where('id', '=', $accountId)
+            ->addSelectAs('id', 'id'))->first();
 
         return $row === null || ($row['id'] ?? null) === $accountId;
     }
@@ -188,7 +188,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
         }
         $table = $this->table('lockoutBudgets');
         $connection->table($table)->insertIfAbsentAny(['account_id' => $accountId]);
-        $row = $connection->table($table)->where('account_id', '=', $accountId)->lockForUpdate()->first();
+        $row = $this->mutationQuery($connection->table($table)->where('account_id', '=', $accountId))->first();
         if ($row === null) {
             throw new \RuntimeException('Required lockout failure budget was not claimed.');
         }
@@ -210,7 +210,7 @@ final readonly class DBLayerLockoutStore extends ClockedDBLayerStore implements 
         }
 
         $query = $connection->table($table)->where('account_id', '=', $accountId);
-        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        $row = $this->mutationQuery($query->cloneBuilder())->first();
         if ($row === null || ($row['account_id'] ?? null) !== $accountId) {
             throw new \RuntimeException('Lockout record conflicts with another exact account.');
         }

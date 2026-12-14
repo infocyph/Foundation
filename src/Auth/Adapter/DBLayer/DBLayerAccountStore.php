@@ -32,7 +32,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         return $connection->transaction(function (Connection $connection) use ($expected, $session, $sessions, $locks, $rehash): bool {
             $this->lockAccountWrites($connection, $expected->id());
             $query = $connection->table($this->table('accounts'))->where('id', '=', $expected->id());
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ($row['id'] ?? null) !== $expected->id()) {
                 return false;
             }
@@ -58,7 +58,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         return $this->connection()->transaction(function (Connection $connection) use ($accountId, $expectedHash, $passwordHash, $expectedEpoch): bool {
             $this->lockAccountWrites($connection, $accountId);
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             $stored = $row['password_hash'] ?? null;
             if ($row === null || ($row['id'] ?? null) !== $accountId || !is_string($stored) || !hash_equals($stored, $expectedHash)
                 || $expectedEpoch < 1 || $this->epoch($row['security_epoch'] ?? null) !== $expectedEpoch
@@ -157,7 +157,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
 
             $query = $connection->table($table)->where('id', '=', $account->id());
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ($row['id'] ?? null) !== $account->id()) {
                 throw new \RuntimeException('Authentication record conflicts with a different exact identity.');
             }
@@ -307,7 +307,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         $this->connection()->transaction(function (Connection $connection) use ($accountId, $values, $invalidate): void {
             $this->lockAccountWrites($connection, $accountId);
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ($row['id'] ?? null) !== $accountId) {
                 return;
             }
@@ -344,7 +344,7 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
         return $this->connection()->transaction(function (Connection $connection) use ($accountId, $verifiedAt, $email): bool {
             $this->lockAccountWrites($connection, $accountId);
             $query = $connection->table($this->table('accounts'))->where('id', '=', $accountId);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ($row['id'] ?? null) !== $accountId) {
                 return false;
             }

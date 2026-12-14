@@ -65,7 +65,7 @@ final readonly class DBLayerGrantStore extends ClockedDBLayerStore implements Gr
     {
         $this->connection()->transaction(function (Connection $connection) use ($grantId): void {
             $query = $connection->table($this->table('grants'))->where('id', '=', $grantId)->whereNull('revoked_at');
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder()->addSelectAs('id', 'id'))->first();
             if ($row !== null && ($row['id'] ?? null) === $grantId) {
                 $query->update(['revoked_at' => $this->now()]);
             }

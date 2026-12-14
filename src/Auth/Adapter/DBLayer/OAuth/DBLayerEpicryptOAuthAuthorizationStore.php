@@ -24,7 +24,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
             }
 
             $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $record->authorizationId);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null || ValueNormalizer::unsignedInt($row['security_epoch'] ?? null) !== 0
                 || (array) $this->map($row, $record->authorizationId) !== (array) $record || $record->revokedAt !== null
             ) {
@@ -199,7 +199,7 @@ final readonly class DBLayerEpicryptOAuthAuthorizationStore extends DBLayerStore
     private function revokeUsing(Connection $connection, string $authorizationId, int $revokedAt): array
     {
         $query = $connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId);
-        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        $row = $this->mutationQuery($query->cloneBuilder())->first();
         if ($row === null || ($row['id'] ?? null) !== $authorizationId) {
             return ['record' => null, 'changed' => false];
         }

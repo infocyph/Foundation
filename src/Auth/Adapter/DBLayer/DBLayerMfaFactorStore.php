@@ -75,11 +75,10 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
 
         return $this->connection()->transaction(function (Connection $transaction) use ($expected, $record): bool {
             $table = $this->table('mfaFactors');
-            $row = $transaction->table($table)
+            $row = $this->mutationQuery($transaction->table($table)
                 ->select('id', 'account_id', 'type', 'created_at', 'revision')
                 ->where('id', '=', $expected->id)
-                ->where('removed', '=', false)
-                ->lockForUpdate()
+                ->where('removed', '=', false))
                 ->first();
             if (!$this->matchesFactorRow($row, $expected)) {
                 return false;
@@ -195,7 +194,7 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     {
         return $this->connection()->transaction(function (Connection $connection) use ($expected): bool {
             $query = $connection->table($this->table('mfaFactors'))->where('id', '=', $expected->id)->where('removed', '=', false);
-            $row = $query->cloneBuilder()->select('id', 'account_id', 'type', 'created_at', 'revision')->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder()->select('id', 'account_id', 'type', 'created_at', 'revision'))->first();
             if (!$this->matchesFactorRow($row, $expected)) {
                 return false;
             }
@@ -241,8 +240,8 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
         if (!$expected->enabled || $expected->type === MfaFactorType::RECOVERY_CODE->value) {
             return false;
         }
-        $row = $transaction->table($this->table('mfaFactors'))
-            ->where('id', '=', $expected->id)->where('removed', '=', false)->lockForUpdate()->first();
+        $row = $this->mutationQuery($transaction->table($this->table('mfaFactors'))
+            ->where('id', '=', $expected->id)->where('removed', '=', false))->first();
 
         return $this->matchesFactorRow($row, $expected) && $this->truthy($row['enabled'] ?? false);
     }
@@ -251,8 +250,8 @@ final readonly class DBLayerMfaFactorStore extends DBLayerStore implements MfaEn
     private function lockEnrollmentAccount(Connection $connection, string $accountId, int $securityEpoch, ?AccountStatus $requiredStatus = null): bool
     {
         $this->lockAccountWrites($connection, $accountId);
-        $row = $connection->table($this->table('accounts'))
-            ->where('id', '=', $accountId)->lockForUpdate()->first();
+        $row = $this->mutationQuery($connection->table($this->table('accounts'))
+            ->where('id', '=', $accountId))->first();
 
         return $row !== null && ($row['id'] ?? null) === $accountId && $securityEpoch > 0
             && $this->epoch($row['security_epoch'] ?? null) === $securityEpoch

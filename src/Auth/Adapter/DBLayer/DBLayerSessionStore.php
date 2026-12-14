@@ -96,7 +96,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     {
         $this->connection()->transaction(function (Connection $connection) use ($sessionId): void {
             $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
-            $row = $query->cloneBuilder()->addSelectAs('id', 'id')->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder()->addSelectAs('id', 'id'))->first();
             if ($row !== null && ($row['id'] ?? null) === $sessionId) {
                 $query->delete();
             }
@@ -115,12 +115,11 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     {
         $this->connection()->transaction(function (Connection $connection) use ($accountId, $exceptSessionId): void {
             $table = $this->table('sessions');
-            $rows = $connection->table($table)
+            $rows = $this->mutationQuery($connection->table($table)
                 ->addSelectAs('id', 'id')
                 ->addSelectAs('account_id', 'account_id')
                 ->where('account_id', '=', $accountId)
-                ->orderBy('id', 'asc')
-                ->lockForUpdate()
+                ->orderBy('id', 'asc'))
                 ->get();
 
             foreach ($rows as $row) {
@@ -155,7 +154,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
             }
 
             $query = $connection->table($this->table('sessions'))->where('id', '=', $current->id);
-            $row = $query->cloneBuilder()->lockForUpdate()->first();
+            $row = $this->mutationQuery($query->cloneBuilder())->first();
             if ($row === null) {
                 return false;
             }
@@ -209,7 +208,7 @@ final readonly class DBLayerSessionStore extends DBLayerStore implements Session
     private function touchLocked(Connection $connection, string $sessionId, int $lastSeenAt, ?AuthSession $expected = null): ?AuthSession
     {
         $query = $connection->table($this->table('sessions'))->where('id', '=', $sessionId);
-        $row = $query->cloneBuilder()->lockForUpdate()->first();
+        $row = $this->mutationQuery($query->cloneBuilder())->first();
         if ($row === null || ($row['id'] ?? null) !== $sessionId) {
             return null;
         }
