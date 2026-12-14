@@ -1258,7 +1258,7 @@ it('enforces explicit all-of route requirements without changing existing any-of
         $permissions->assignToAccount('alpha', $read->id);
         $roles->assign('alpha', $reader->id);
         $request = \Infocyph\Webrick\Request\Request::fake();
-        $next = static fn(\Infocyph\Webrick\Request\Request $request): \Infocyph\Webrick\Response\Response => \Infocyph\Webrick\Response\Response::plaintext('ok');
+        $next = static fn(): \Infocyph\Webrick\Response\Response => \Infocyph\Webrick\Response\Response::plaintext('ok');
         $responses = new \Infocyph\Foundation\Http\Response\AuthResponseFactory();
         $exceptions = new \Infocyph\Foundation\Http\Response\AuthExceptionMapper($responses);
         $authorizer = $services->authorizer();

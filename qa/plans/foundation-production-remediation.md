@@ -645,6 +645,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/AuthDomainIntegrationTest.php`: `b3625b7f98622f488707966bd914615160b84f8b` → `932e021c36cbd0359148dd98879f1caa2aed495f`
   - `docs/security/authorization.rst`: `6ffd8f67826b42d39b1ec36b621373f580f58938` → `067875a80c3ac8681a9d285f971239aa6c25304c`
 
+
+### AUTH-05b-r — Remove unused fixture callback parameter
+
+- Incoming `a1900d57f69a7077da939e7c536cc322b45731b0`; [49228584669](https://github.com/infocyph/Foundation/actions/runs/49228584669) Psalm UnusedClosureParam on all analysis lanes. FLOW-02 / TYPE: use a zero-argument terminal fixture callback rather than declaring an unused request. No production behavior, assertions or detector changes. Hosted acceptance pending.
+  - `tests/Feature/AuthDomainIntegrationTest.php`: `932e021c36cbd0359148dd98879f1caa2aed495f` → `9b2fcc08ed596c2095acddab4fa510232fca3b8f`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
