@@ -587,6 +587,7 @@ it('requires an owning SQLite mutation transaction without changing account rows
     };
     expect(fn() => $probe->reservedAccount())->toThrow(LogicException::class, 'owning transaction');
     $row = $connection->transaction(static fn(): ?array => $probe->reservedAccount());
+    \PHPUnit\Framework\Assert::assertIsArray($row);
     expect($row['id'] ?? null)->toBe('reservation-owner')
         ->and($accounts->findById('reservation-owner')?->securityEpoch())->toBe(1);
 });

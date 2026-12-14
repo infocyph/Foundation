@@ -183,6 +183,10 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `docs/data/database.rst`: `d426dcf8f6060164494f1c7ba9e668a0ca751426` → `f706e67989b2b0f1c03fdf083cdf95e94c805edf`
   - `qa/plans/foundation-auth-schema.md`: `833f1f0144da16b87abf43f64f7ad493acba90ee` → `900f85249613f48ccd57b0956019c6292090f1aa`
 
+### AUTH-DDL-02c — Reservation test type correctness
+
+- [02a run 49209243544](https://github.com/infocyph/Foundation/actions/runs/49209243544) reported one PHPStan diagnostic in all three analysis lanes: Connection::transaction returns mixed; assert array before offset inspection in the SQLite regression. No cast/suppression. QA jobs cancelled by newer head. `tests/Feature/Foundation4AtomicAuthFeedbackTest.php` `b0b7f5162be6c9d0186808808d83824c1745b3d6` → `ee776ee916ca75889238f0d0a5312b0295266bc6`. Remaining exact-head qualification pending.
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
