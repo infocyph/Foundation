@@ -226,12 +226,12 @@ final readonly class AuthTargetSchema
      */
     private function nativeType(ColumnDefinition $column, string $driver): string
     {
-        $compiled = (new SchemaColumnCompiler($driver))->compileType($column);
+        $compiled = new SchemaColumnCompiler($driver)->compileType($column);
 
         return match ($driver) {
             'sqlite' => $compiled,
             'pgsql' => str_replace(['varchar(', 'char('], ['character varying(', 'character('], strtolower($compiled)),
-            'mssql' => strtolower(explode('(', $compiled, 2)[0]),
+            'mssql' => $compiled === 'INTEGER' ? 'int' : strtolower(explode('(', $compiled, 2)[0]),
             'mariadb' => match ($compiled) {
                 'JSON' => 'longtext',
                 'BIGINT' => 'bigint(20)',

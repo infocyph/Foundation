@@ -207,3 +207,7 @@ Five-engine added-column drift must surface in the ownership-first readiness rep
 ## AUTH-DDL-04h3-r — Scalar default analyzer remediation
 
 Run 49220357365 analysis reported defaultForms complexity 19/12 and undocumented LogicException. Separate scalar literal formatting into bounded integer/string helpers, preserve exact accepted forms and fail-closed exception, declare throws. Remove incidental extra blank line in constraint inspector. No suppression or relaxed defaults. Hosted acceptance pending.
+
+## AUTH-DDL-04h2-r — SQL Server catalog alias and QA style
+
+Run 49220357365 job 151420531095: 1474 tests passed, one SQL Server target fixture failed only for normalized_length nativeType; SQLite/MySQL/MariaDB/PostgreSQL passed. SQL Server compiler INTEGER is catalog int; normalize only that alias, preserve all other expectations. Apply exact Rector new-call syntax and Pint closure/literal formatting remediation (prior batch removed extra blank line). Hosted acceptance pending.

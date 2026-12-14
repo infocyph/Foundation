@@ -132,10 +132,13 @@ final readonly class AuthTargetConstraints
     private static function matchesIndex(array $members, array $columns, bool $unique, bool $requireUsable): bool
     {
         return array_column($members, 'column') === $columns
-            && array_all($members, static fn(array $member): bool => $member['unique'] === $unique
-                && !$member['primary'] && !$member['included'] && !$member['partial']
-                && $member['prefixLength'] === null && $member['usable'] !== false
-                && (!$requireUsable || $member['usable'] === true));
+            && array_all(
+                $members,
+                static fn(array $member): bool => $member['unique'] === $unique
+                    && !$member['primary'] && !$member['included'] && !$member['partial']
+                    && $member['prefixLength'] === null && $member['usable'] !== false
+                    && (!$requireUsable || $member['usable'] === true),
+            );
     }
 
     /** @param array{name:?string,expression:string,enabled:?bool,validated:?bool} $check */
@@ -193,7 +196,7 @@ final readonly class AuthTargetConstraints
             }
 
             $name = $dialect->wrap($column->name);
-            $expected[] = ['name' => null, 'expression' => sprintf("%s IS NULL OR (typeof(%s) = 'blob' AND length(%s) <= %d)", $name, $name, $name, $column->length)];
+            $expected[] = ['name' => null, 'expression' => sprintf('%s IS NULL OR (typeof(%s) = \'blob\' AND length(%s) <= %d)', $name, $name, $name, $column->length)];
         }
         $actual = array_map(
             static fn(array $check): array => ['name' => $check['name'], 'expression' => $check['expression']],

@@ -488,6 +488,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthTargetConstraints.php`: `9ea1b48653bd20d7d47c08fdb313e3e140c61752` → `93da261d374368f9f38d94f8db69ca377311b661`
   - `qa/plans/foundation-auth-schema.md`: `633bfb17365877c92980c98fcd3dfa4969834aa7` → `e670cce2b7b394e8d71f942cb5db459986199b80`
 
+### AUTH-DDL-04h2-r — SQL Server native catalog alias and QA remediation
+
+- Incoming `d19ddc02a6b0622a73e68acd65908ff70cfeaddc`; [49220357365](https://github.com/infocyph/Foundation/actions/runs/49220357365), job 151420531095: 1474 tests passed, one SQL Server normalized_length nativeType mismatch; other four target engines passed. DATA / COMPAT / FLOW: normalize INTEGER to int only on SQL Server, exact Rector new-call fix, Pint closure/literal layout. No weakened comparison. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `f7bf5b8e7f4dceb343c8db739fca5cfc9d888cdf` → `3bcd7ea6fc72d468deaf72abefbb9df5bd7b9f05`
+  - `src/Database/AuthSchema/AuthTargetConstraints.php`: `93da261d374368f9f38d94f8db69ca377311b661` → `49d29b56cbe5d29b57039ece78945d18d2512405`
+  - `qa/plans/foundation-auth-schema.md`: `e670cce2b7b394e8d71f942cb5db459986199b80` → `98e65f6de708a0c4effed16ea3939f87bf525b41`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
