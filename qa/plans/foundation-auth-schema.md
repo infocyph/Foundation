@@ -87,3 +87,7 @@ Native staged session migration adds device ownership, session/account/device co
 ## AUTH-DDL-03d1r — Scope self-reference portability
 
 Hosted run 49213750195: SQLite fixture passed, MySQL/MariaDB/PostgreSQL/SQL Server rejected self-referencing scope FK before the deferred unique index existed. DBLayer 6.41.1 SchemaGrammar::compileCreate emits primary constraints inline, secondary unique indexes afterward. Scope primary key is now (id, realm_id), with separate unique id, preserving identity and all existing references. No raw DDL or dialect fork; fixture asserts PK and duplicate id rejection. Corrected AuthTables session method order. Exact-head acceptance pending.
+
+## AUTH-DDL-03d2 — Recovery and verification state
+
+Two native staged tables bind recovery and verification records to identifier ownership, positive epoch and expiry. Actual identifier type, current verified destination, proof, epoch and single-use consumption are service-level invariants; no delivery or issuance activated. Five-engine fixture covers wrong owner and invalid expiry/epoch. 26/49 declared.

@@ -1988,6 +1988,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthAuthorizationSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthPermissionSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthSessionSchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthRecoverySchema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2138,8 +2139,21 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->challenges())->insert($challenge))->toBeTrue()
             ->and(fn() => $database->table($tables->sessions())->where('id', '=', 'session-a')->delete())
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $recovery = ['id' => 'recovery-a', 'account_id' => 'account-a', 'identifier_id' => 'identifier-a', 'requested_at' => 100, 'expires_at' => 200];
+        expect(fn() => $database->table($tables->passwordResets())->insert(['account_id' => 'account-b'] + $recovery))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->passwordResets())->insert(['expires_at' => 100] + $recovery))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->passwordResets())->insert($recovery))->toBeTrue();
+        $verification = ['id' => 'verification-a', 'email' => 'alice@example.test'] + $recovery;
+        expect(fn() => $database->table($tables->emailVerifications())->insert(['account_id' => 'account-b'] + $verification))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->emailVerifications())->insert(['security_epoch' => 0] + $verification))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->emailVerifications())->insert($verification))->toBeTrue();
         $runner->reset(true);
-        expect($schema->hasTable($tables->challenges()))->toBeFalse()
+        expect($schema->hasTable($tables->emailVerifications()))->toBeFalse()
+            ->and($schema->hasTable($tables->challenges()))->toBeFalse()
             ->and($schema->hasTable($tables->grants()))->toBeFalse()
             ->and($schema->hasTable($tables->groupPermissions()))->toBeFalse()
             ->and($schema->hasTable($tables->roles()))->toBeFalse()
@@ -2148,7 +2162,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

@@ -273,6 +273,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `90c04c8bcafa9d6a3796e198068823dcc26d28e0` → `fb0aaa96720ec67886b44ee929fdbd71dd48e944`
   - `qa/plans/foundation-auth-schema.md`: `153a77f524822bc850c87daee59519e7826f5fed` → `c75643039fb23db13f8265fd3ae28ba854e69e6e`
 
+### AUTH-DDL-03d2 — Recovery and verification state
+
+- Incoming `0cae29c790c3194aab79d62e227fc84fe38eb24a`; DATA / SEC / STRUCT: native recovery migration owns two destination-bound tables with composite identifier/owner FK, positive epoch and expiry checks, bounded lookup indexes, reverse reset and five-engine fixture. Destination type, proof, current epoch and consumption remain service rules. 26/49 declared; hosted acceptance pending; no installer activation.
+  - `src/Database/AuthSchema/AuthTables.php`: `2d9a98d5ebce10fb8f45b5de91f177a64bf267a5` → `ce13443906dbd9d6ad5bffac1b449133efd1643e`
+  - `src/Database/AuthSchema/AuthRecoverySchema.php`: `new` → `a66990b3f6cb03fc00fd86182236f8b07451bbf2`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `4c8a5a506ab25a67ef373035efb127ca6a3a7856` → `0559ffe42d485c26a8223ccce4b34e38c86a9670`
+  - `qa/plans/foundation-auth-schema.md`: `c75643039fb23db13f8265fd3ae28ba854e69e6e` → `a6f86765f73b9c06f73d2bd13f6493cac086106e`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

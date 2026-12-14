@@ -301,6 +301,15 @@ final class AuthTables
         return 'auth_realms';
     }
 
+    /** @return list<string> */
+    public function recoverySecurity(): array
+    {
+        return [
+            $this->passwordResets(),
+            $this->emailVerifications(),
+        ];
+    }
+
     public function refreshTokens(): string
     {
         return 'auth_refresh_tokens';
