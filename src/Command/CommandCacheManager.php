@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Command;
 
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 
 final readonly class CommandCacheManager
 {
@@ -49,7 +50,7 @@ final readonly class CommandCacheManager
 
         try {
             $contents = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
-            if (file_put_contents($temporary, $contents, LOCK_EX) === false || !rename($temporary, $path)) {
+            if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents) || !rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to publish command cache "%s".', $path));
             }
         } finally {
@@ -63,7 +64,7 @@ final readonly class CommandCacheManager
 
     private function absolute(string $path): string
     {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1
+        return PathManager::isAbsolute($path)
             ? $path
             : $this->application->basePath(trim($path, DIRECTORY_SEPARATOR));
     }

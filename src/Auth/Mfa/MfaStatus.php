@@ -12,11 +12,15 @@ enum MfaStatus: string
 
     case ENROLLED = 'enrolled';
 
+    case ENROLLMENT_COMPLETED = 'enrollment_completed';
+
     case EXPIRED = 'expired';
 
     case INVALID = 'invalid';
 
     case RECOVERY_CODE_VERIFIED = 'recovery_code_verified';
+
+    case RECOVERY_CODES_REGENERATED = 'recovery_codes_regenerated';
 
     case REMOVED = 'removed';
 

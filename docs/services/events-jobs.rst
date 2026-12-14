@@ -158,15 +158,13 @@ Step 6 — handler and job middleware
 ``handler_middleware`` is Omnibus-owned and
 surrounds general native message handlers.
 
-``job_middleware`` is Foundation's application
-adapter for messages implementing
-``Infocyph\Foundation\Messaging\Job``.
-It exposes Foundation ``JobContext`` rather
-than raw Omnibus envelopes.
-
-Choose the relevant contract; adding a class
-to ``job_middleware`` does not make every
-generic message an Infbyte job.
+For job-specific behavior, implement the same native
+``HandlerMiddleware`` contract and check the application
+``Infocyph\Foundation\Messaging\Job`` marker before applying
+policy. The generator supplies this native signature; the
+native ``HandlerContext`` carries queue, attempt and asynchronous
+state alongside the envelope. Register all middleware in the
+single ordered ``handler_middleware`` list.
 
 For persistent/forked hosts, prefer declarative
 class-name bindings in the application
@@ -196,6 +194,22 @@ transaction guarantee.
 
 See :doc:`queues-workers` and
 :doc:`../tutorials/durable-queue`.
+
+Native durable workflows
+------------------------
+
+Enable ``messaging.durable.workflows_enabled`` (default false) with durable
+DBLayer messaging and a database failure store to inject Omnibus's native
+``WorkflowCoordinator``. Use its ``chain()`` and ``batch()`` methods with the
+selected database queue, and inspect state through native ``WorkflowStore``.
+Foundation composes native workflow transport, execution-scope and failure
+store decorators for database consumers; ordinary messages still use the same
+handler scope. Use the configured database consumer/worker for workflow queues,
+not a raw transport consumer or sync route. Provision messaging schema and
+explicit message codecs first. Workflow dispatch recovery is a native
+``dispatchPending()`` operation; failed workflow recovery requires deliberate
+application policy, not an ordinary failed-message retry. Mixed old/new worker
+configurations must not consume workflow queues.
 
 Step 8 — test and troubleshoot
 ------------------------------

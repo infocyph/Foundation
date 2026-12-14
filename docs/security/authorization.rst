@@ -74,9 +74,15 @@ Authorization happens at two levels
 **Route-level** middleware may reject
 a request before its controller runs.
 Foundation includes aliases for
-``auth``, ``role``, ``permission``
-and ``policy`` when those integrations
-are configured in the selected route graph.
+``auth``, ``role``, ``role-all``,
+``permission``, ``permission-all`` and
+``policy`` when those integrations are
+configured in the selected route graph.
+The ``role`` and ``permission`` aliases
+accept any listed requirement; the
+``role-all`` and ``permission-all`` aliases
+require every listed requirement. Empty
+requirements deny access.
 
 **Resource-level** authorization checks
 the actual entity and operation. For
@@ -96,7 +102,13 @@ Roles and permissions
 ---------------------
 
 A role groups intended grants; a permission
-describes an operation. The exact grant
+describes an operation. Permission names are
+case-sensitive, at most 255 ASCII bytes, with
+nonempty colon-separated segments containing
+letters, digits, underscores, hyphens or dots.
+Only the global ``*`` and terminal ``:*`` grant
+patterns are accepted. Requested abilities and
+explicit gate declarations must be concrete. The exact grant
 persistence depends on the selected
 account/authorization backend.
 

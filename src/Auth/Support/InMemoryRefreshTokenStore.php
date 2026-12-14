@@ -5,10 +5,26 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\TokenAuth\RefreshTokenRecord;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\RefreshTokenStoreInterface;
 
 final class InMemoryRefreshTokenStore extends AbstractInMemoryFamilyTokenStore implements RefreshTokenStoreInterface
 {
+    /** @throws \LogicException */
+    #[\Override]
+    public function accept(RefreshTokenRecord $expected, AccountProviderInterface $accounts): bool
+    {
+        if (!$this->matchesAccount($expected, $accounts)) {
+            return false;
+        }
+
+        $actual = $this->find($expected->id);
+
+        return $actual !== null && $actual->matchesCredential($expected) && $actual->rotatedAt === null
+            && !$actual->isRevoked() && !$actual->isExpiredAt($this->clock->now())
+            && !$this->wasFamilyRevoked($actual->familyId);
+    }
+
     #[\Override]
     public function find(string $tokenId): ?RefreshTokenRecord
     {
@@ -19,13 +35,6 @@ final class InMemoryRefreshTokenStore extends AbstractInMemoryFamilyTokenStore i
         }
 
         return $record;
-    }
-
-    #[\Override]
-    public function revokeFamily(string $familyId): void
-    {
-        $revokedFamilyId = $familyId;
-        $this->revokeStoredFamily($revokedFamilyId);
     }
 
     /**
@@ -40,52 +49,42 @@ final class InMemoryRefreshTokenStore extends AbstractInMemoryFamilyTokenStore i
         }
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement): bool
+    public function rotateIfActive(RefreshTokenRecord $current, RefreshTokenRecord $replacement, ?AccountProviderInterface $accounts = null): bool
     {
-        return $this->rotateStoredIfActive($current, $replacement);
+        if ($accounts !== null && !$this->matchesAccount($current, $accounts)) {
+            return false;
+        }
+
+        $actual = $this->find($current->id);
+
+        return $actual !== null
+            && hash_equals($actual->tokenHash, $current->tokenHash)
+            && $actual->clientId === $current->clientId
+            && $actual->deviceId === $current->deviceId
+            && $replacement->clientId === $current->clientId
+            && $replacement->deviceId === $current->deviceId
+            && $this->rotateStoredIfActive($current, $replacement);
     }
 
+    /** @throws \LogicException */
     #[\Override]
     public function save(RefreshTokenRecord $record): void
     {
-        $tokenId = $record->id;
-        $this->saveStored($record, $tokenId);
+        $this->saveStored($record);
     }
 
+    /** @throws \LogicException */
     #[\Override]
-    public function wasFamilyRevoked(string $familyId): bool
+    public function saveForAccount(RefreshTokenRecord $record, AccountProviderInterface $accounts): bool
     {
-        return $this->wasStoredFamilyRevoked($familyId);
-    }
-
-    #[\Override]
-    protected function familyId(object $record): string
-    {
-        if (!$record instanceof RefreshTokenRecord) {
-            return '';
+        if (!$this->matchesAccount($record, $accounts)) {
+            return false;
         }
 
-        return $record->familyId;
-    }
+        $this->saveStored($record);
 
-    #[\Override]
-    protected function revokeRecord(object $record, int $revokedAt): object
-    {
-        if (!$record instanceof RefreshTokenRecord) {
-            return $record;
-        }
-
-        return $record->withRevokedAt($revokedAt);
-    }
-
-    #[\Override]
-    protected function rotateRecord(object $record, int $rotatedAt): object
-    {
-        if (!$record instanceof RefreshTokenRecord) {
-            return $record;
-        }
-
-        return $record->withRotatedAt($rotatedAt);
+        return true;
     }
 }

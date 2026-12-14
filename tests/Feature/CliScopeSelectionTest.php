@@ -21,6 +21,7 @@ final class FoundationCliScopeFreeCommand implements CommandHandlerInterface
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -61,6 +62,7 @@ final class FoundationCliScopedCommand implements CommandHandlerInterface
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
      */
     #[\Override]
     public static function define(CommandDefinition $command): void
@@ -154,6 +156,15 @@ it('scopes module lifecycle commands without forcing the database capability', f
             ->and($definition->capabilities())->not->toContain('db')
             ->and($definition->requiresExecutionScope())->toBeTrue();
     }
+});
+
+it('owns one readiness execution scope without requiring the optional database capability', function (): void {
+    $definition = new CommandCatalog()->find('app:ready');
+    \PHPUnit\Framework\Assert::assertInstanceOf(CommandDefinition::class, $definition);
+
+    expect($definition->capabilities())->not->toContain('db')
+        ->and($definition->requiresExecutionScope())->toBeTrue()
+        ->and(CommandDefinition::fromManifest($definition->toManifest())->requiresExecutionScope())->toBeTrue();
 });
 
 function foundationCliScopeSelectionProject(): string

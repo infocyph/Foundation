@@ -156,7 +156,7 @@ it('does not persist caller session or device metadata as canonical authorizatio
             }
 
             #[\Override]
-            public function save(\Infocyph\Foundation\Auth\Authorization\Grant\AccessGrant $grant): void
+            public function create(\Infocyph\Foundation\Auth\Authorization\Grant\AccessGrant $grant): void
             {
                 unset($grant);
             }

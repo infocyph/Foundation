@@ -127,10 +127,32 @@ it('preserves DBLayer cursor tokens and replaces existing cursor query values', 
         ->toBe(1)
         ->and($json['_links']['previous'])
         ->toBe('/users?filter=active&cursor=previous-token#results');
+
+    $repeated = new TestResponse((new JsonDispatchResponseFactory())->paginated(
+        $paginator,
+        '/users?filter.name=a+b&tag=a&tag=b&flag&%63ursor=old&cursor%5B%5D=older#results',
+    ));
+    $repeated->assertJsonPath('_links.next', '/users?filter.name=a+b&tag=a&tag=b&flag&cursor=opaque%2B%2F%3D%20token#results')
+        ->assertJsonPath('_links.previous', '/users?filter.name=a+b&tag=a&tag=b&flag&cursor=previous-token#results');
 });
 
 it('rejects invalid issue and status combinations before rendering', function (): void {
     $factory = new JsonDispatchResponseFactory();
+
+    $paginator = new CursorPaginator(items: [['id' => 1]], perPage: 2, cursor: null, nextCursor: null, hasMore: false);
+    $transformed = false;
+    $transform = static function (mixed $item) use (&$transformed): mixed {
+        $transformed = true;
+
+        return $item;
+    };
+
+    expect(fn() => new JsonDispatchResponseFactory("example\n"))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => new Issue("BROKEN\n", 'Broken'))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $factory->paginated($paginator, '/users', $transform, 204))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $factory->paginated($paginator, '/users', $transform, 205))->toThrow(InvalidArgumentException::class)
+        ->and(fn() => $factory->paginated($paginator, '/users', $transform, 400))->toThrow(InvalidArgumentException::class)
+        ->and($transformed)->toBeFalse();
 
     expect(fn() => $factory->success([], 204))
         ->toThrow(InvalidArgumentException::class)

@@ -198,5 +198,7 @@ if (!is_dir($build) && !mkdir($build, 0777, true) && !is_dir($build)) {
 }
 
 $encoded = json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-file_put_contents($build . '/talkingbytes-2.1-benchmark.json', $encoded . PHP_EOL);
+if (file_put_contents($build . '/talkingbytes-2.1-benchmark.json', $encoded . PHP_EOL) !== strlen($encoded . PHP_EOL)) {
+    throw new RuntimeException('Unable to persist TalkingBytes benchmark evidence.');
+}
 fwrite(STDOUT, $encoded . PHP_EOL);

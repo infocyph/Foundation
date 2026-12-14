@@ -25,6 +25,7 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
 
     $environment = 'FOUNDATION_TEST_BEARER_SEPARATION_TOKEN_SECRET';
     $secret = str_repeat('application-token-key-', 3);
+    $previousEnv = array_intersect_key($_ENV, [$environment => true]);
     $_ENV[$environment] = $secret;
 
     try {
@@ -44,6 +45,7 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
             actorId: null,
             issuedAt: $fixture->clock->now(),
             expiresAt: $fixture->clock->now() + 300,
+            securityEpoch: 1,
             scopes: ['application.read'],
         ));
 
@@ -79,6 +81,7 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
             ->and($oauthResolver->resolve($applicationRequest))->toBeNull();
     } finally {
         unset($_ENV[$environment]);
+        $_ENV = array_replace($_ENV, $previousEnv);
         $fixture->close();
     }
 });
@@ -87,6 +90,11 @@ it('keeps OAuth and application bearer token profiles mutually exclusive', funct
  * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
  * @throws \InvalidArgumentException
  * @throws \LogicException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \Throwable
+ * @throws \JsonException
+ * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+ * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
  */
 function oauth21SeparatedOAuthToken(OAuth21FlowFixture $fixture, string $audience): string
 {
@@ -108,7 +116,7 @@ function oauth21SeparatedOAuthToken(OAuth21FlowFixture $fixture, string $audienc
         'scope' => 'profile.read',
         'audience' => $audience,
     ]);
-    $principal = new Principal('account-1', accountId: 'account-1');
+    $principal = new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]);
     $fixture->consents->grant($principal, $request);
     $code = $fixture->codes->issue($request, $principal);
 

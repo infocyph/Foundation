@@ -63,6 +63,7 @@ final class DBLayerFactory
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function connection(?string $name = null, bool $fresh = false): Connection
     {
@@ -140,6 +141,7 @@ final class DBLayerFactory
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     private function pooledConnection(
         RuntimeExecutionState $state,

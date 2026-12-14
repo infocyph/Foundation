@@ -23,6 +23,25 @@ final readonly class OAuthConsent
         public array $metadata = [],
     ) {}
 
+    /**
+     * @param list<string> $scopes
+     * @param list<string> $audiences
+     * @throws \InvalidArgumentException
+     */
+    public static function fingerprint(array $scopes, array $audiences): string
+    {
+        foreach ([$scopes, $audiences] as $values) {
+            if (array_any($values, static fn(string $value): bool => $value === '' || str_contains($value, "\0"))) {
+                throw new \InvalidArgumentException('OAuth consent scopes and audiences must be non-empty and cannot contain NUL bytes.');
+            }
+        }
+
+        sort($scopes, SORT_STRING);
+        sort($audiences, SORT_STRING);
+
+        return hash('sha256', implode("\0", $scopes) . "\0\0" . implode("\0", $audiences));
+    }
+
     public function active(): bool
     {
         return $this->revokedAt === null;

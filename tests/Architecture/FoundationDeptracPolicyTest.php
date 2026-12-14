@@ -44,7 +44,7 @@ it('classifies native library edges while rejecting framework-to-application dep
             '--formatter=table',
         ], new ProcessOptions(cwd: $root, timeoutSeconds: 30.0, handleSignals: false));
 
-        expect($result->timedOut)->toBeFalse()
+        expect($result->timedOut())->toBeFalse()
             ->and($result->successful())->toBeFalse()
             ->and($result->stdout . $result->stderr)->toContain('AppContract');
     } finally {

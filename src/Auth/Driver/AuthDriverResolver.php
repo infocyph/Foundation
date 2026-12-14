@@ -106,14 +106,15 @@ final readonly class AuthDriverResolver
         string $enumClass,
     ): BackedEnum {
         $configured = $config->get($key, $default);
-        $value = is_string($configured) ? $configured : $default;
-        $resolved = $enumClass::tryFrom($value);
+        if (!is_string($configured)) {
+            throw new ConfigurationException(sprintf('Config "%s" must be a driver string.', $key));
+        }
+        $resolved = $enumClass::tryFrom($configured);
 
         if (!$resolved instanceof $enumClass) {
             throw new ConfigurationException(sprintf(
-                'Invalid config "%s": "%s".',
+                'Invalid driver configured for "%s".',
                 $key,
-                $value,
             ));
         }
 

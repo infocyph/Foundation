@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Epicrypt\Security\RememberToken as EpicryptRememberToken;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptClockAdapter;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberToken;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenServiceInterface;
 use Infocyph\Foundation\Auth\Authentication\RememberMe\RememberTokenVerificationResult;
@@ -34,9 +35,14 @@ final readonly class SimpleRememberTokenService implements RememberTokenServiceI
             throw new \RuntimeException('Remember-me token signing requires the optional infocyph/epicrypt package.');
         }
 
-        $this->native = new EpicryptRememberToken($secrets->tokenSecret(32), $this->ttlSeconds, new RememberTokenPsrClock($clock));
+        $this->native = new EpicryptRememberToken($secrets->tokenSecret(32), $this->ttlSeconds, new EpicryptClockAdapter($clock));
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
+     */
     #[\Override]
     public function issue(string $accountId, string $deviceId): RememberToken
     {
@@ -53,8 +59,12 @@ final readonly class SimpleRememberTokenService implements RememberTokenServiceI
         );
     }
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     */
     #[\Override]
-    public function verify(string $token): RememberTokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): RememberTokenVerificationResult
     {
         $parts = explode('.', $token, 2);
         if (count($parts) !== 2) {

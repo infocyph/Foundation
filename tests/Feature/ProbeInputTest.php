@@ -95,3 +95,27 @@ it('rejects writable or shell-controlled source projects before bootstrapping co
         rmdir($directory);
     }
 });
+
+it('rejects remote native benchmark roots before opening data stores', function (): void {
+    $name = 'FOUNDATION_HOST_APP';
+    $previous = getenv($name, true);
+
+    try {
+        foreach (['https://example.test/fixture', 'php://filter/resource=secret', '/etc'] as $invalid) {
+            putenv($name . '=' . $invalid);
+            expect(fn() => \Infocyph\Foundation\Benchmarks\Phase9NativeReadHandler::read())
+                ->toThrow(InvalidArgumentException::class);
+        }
+    } finally {
+        putenv($previous === false ? $name : $name . '=' . $previous);
+    }
+});
+
+it('computes benchmark medians for odd and even sample counts', function (): void {
+    $median = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::sortedMedian(...);
+
+    expect($median([1.0]))->toBe(1.0)
+        ->and($median([1.0, 3.0, 7.0]))->toBe(3.0)
+        ->and($median([1.0, 3.0, 7.0, 9.0]))->toBe(5.0)
+        ->and(fn() => $median([]))->toThrow(InvalidArgumentException::class);
+});

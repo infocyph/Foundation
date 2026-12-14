@@ -49,6 +49,9 @@ final class RoutingServiceProvider extends ServiceProvider
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -124,7 +127,7 @@ final class RoutingServiceProvider extends ServiceProvider
      */
     private function routeFiles(mixed $value): array
     {
-        if (!is_array($value)) {
+        if (!is_array($value) || !array_is_list($value)) {
             throw new ConfigurationException('router.files must be a list of route filenames.');
         }
 

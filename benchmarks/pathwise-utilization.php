@@ -7,8 +7,8 @@ namespace Infocyph;
 use Composer\InstalledVersions;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Filesystem\FilesystemPublicFileResolver;
+use Infocyph\Foundation\Filesystem\FilesystemServiceProvider;
 use Infocyph\Foundation\Filesystem\PathManager;
-use Infocyph\Foundation\Filesystem\StorageRegistry;
 use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Pathwise\StreamHandler\PublicFileResolver;
 
@@ -37,11 +37,11 @@ $foundationConfig = new ConfigRepository([
 ]);
 $paths = new PathManager($base);
 $context = new StorageContext($directConfigs, 'uploads');
-$registry = new StorageRegistry($foundationConfig, $paths);
+$registry = FilesystemServiceProvider::storageContext($foundationConfig, $paths);
 $directPublic = new PublicFileResolver();
 $foundationPublic = new FilesystemPublicFileResolver($foundationConfig, $paths);
 $context->filesystem('uploads');
-$registry->disk('uploads');
+$registry->filesystem('uploads');
 
 try {
     $subjects = [];
@@ -52,7 +52,7 @@ try {
         $warmup,
     );
     $subjects['foundation_registry_construct_two_disks'] = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::measure(
-        static fn() => new StorageRegistry($foundationConfig, $paths),
+        static fn() => FilesystemServiceProvider::storageContext($foundationConfig, $paths),
         $operations,
         $repetitions,
         $warmup,
@@ -88,7 +88,7 @@ try {
         $warmup,
     );
     $subjects['foundation_registry_warm_disk'] = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::measure(
-        static fn() => $registry->disk('uploads'),
+        static fn() => $registry->filesystem('uploads'),
         $operations,
         $repetitions,
         $warmup,

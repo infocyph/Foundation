@@ -11,7 +11,7 @@ use Infocyph\Foundation\Auth\Authorization\Permission\PermissionStoreInterface;
 final class InMemoryPermissionStore implements PermissionAssignmentStoreInterface, PermissionStoreInterface
 {
     /**
-     * @var array<string, list<string>>
+     * @var array<string, array<array-key, string>>
      */
     private array $accountPermissions = [];
 
@@ -21,7 +21,7 @@ final class InMemoryPermissionStore implements PermissionAssignmentStoreInterfac
     private array $permissions = [];
 
     /**
-     * @var array<string, list<string>>
+     * @var array<string, array<array-key, string>>
      */
     private array $rolePermissions = [];
 
@@ -48,13 +48,13 @@ final class InMemoryPermissionStore implements PermissionAssignmentStoreInterfac
     {
         $ids = [];
 
-        foreach ($roleIds as $roleId) {
+        foreach (array_unique($roleIds, SORT_STRING) as $roleId) {
             foreach ($this->rolePermissions[$roleId] ?? [] as $permissionId) {
-                $ids[$permissionId] = true;
+                $ids[$permissionId] = $permissionId;
             }
         }
 
-        return $this->resolve(array_keys($ids));
+        return $this->resolve($ids);
     }
 
     #[\Override]
@@ -76,19 +76,15 @@ final class InMemoryPermissionStore implements PermissionAssignmentStoreInterfac
     }
 
     /**
-     * @param array<string, list<string>> $bucket
+     * @param array<string, array<array-key, string>> $bucket
      */
     private function assign(array &$bucket, string $key, string $permissionId): void
     {
-        $bucket[$key] ??= [];
-
-        if (!in_array($permissionId, $bucket[$key], true)) {
-            $bucket[$key][] = $permissionId;
-        }
+        $bucket[$key][$permissionId] = $permissionId;
     }
 
     /**
-     * @param list<string> $ids
+     * @param array<array-key, string> $ids
      * @return list<Permission>
      */
     private function resolve(array $ids): array
@@ -105,13 +101,13 @@ final class InMemoryPermissionStore implements PermissionAssignmentStoreInterfac
     }
 
     /**
-     * @param array<string, list<string>> $bucket
+     * @param array<string, array<array-key, string>> $bucket
      */
     private function revoke(array &$bucket, string $key, string $permissionId): void
     {
-        $bucket[$key] = array_values(array_filter(
-            $bucket[$key] ?? [],
-            static fn(string $assignedPermissionId): bool => $assignedPermissionId !== $permissionId,
-        ));
+        unset($bucket[$key][$permissionId]);
+        if (($bucket[$key] ?? []) === []) {
+            unset($bucket[$key]);
+        }
     }
 }

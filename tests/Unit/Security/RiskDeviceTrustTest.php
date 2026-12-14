@@ -10,6 +10,7 @@ use Infocyph\Foundation\Auth\Authentication\Login\LoginStatus;
 use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Device\DeviceManager;
 use Infocyph\Foundation\Auth\Device\DeviceRecord;
+use Infocyph\Foundation\Auth\Device\DeviceStatus;
 use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Support\InMemoryDeviceStore;
 use Infocyph\Foundation\Auth\Support\InMemorySessionStore;
@@ -35,6 +36,9 @@ it('issues score-relief cookies only for authenticated and currently trusted dev
     $devices->trust($device->id);
     expect($trust->issueCookie($context, $login, 100))->toBeNull()
         ->and($trust->issueCookie($context, $login, 100, 'unverified-device'))->toBeNull();
+    $sessions->create(new AuthSession('session', 'account', $device->id, 100, 100, 1000, securityEpoch: 2));
+    expect($trust->issueCookie($context, $login, 100, $device->id))->toBeNull();
+    $sessions->create($session->seenAt(101));
     $cookie = $trust->issueCookie($context, $login, 100, $device->id);
     \PHPUnit\Framework\Assert::assertInstanceOf(Cookie::class, $cookie);
     $header = (string) $cookie;
@@ -82,4 +86,22 @@ it('optionally binds score relief to an attested fingerprint rather than a claim
     expect($trust->verify($same, 'account', $token, 101))->toBeTrue()
         ->and($trust->verify($changed, 'account', $token, 101))->toBeFalse()
         ->and($trust->verify($direct, 'account', $token, 101))->toBeFalse();
+});
+
+it('returns the effective device state after lifecycle mutations', function (): void {
+    $store = new InMemoryDeviceStore();
+    $devices = new DeviceManager($store, new UidAuthIdGenerator(new ConfigRepository([])));
+    $device = $devices->register('account', 'test', null)->device;
+    \PHPUnit\Framework\Assert::assertInstanceOf(DeviceRecord::class, $device);
+
+    expect($devices->trust($device->id)->device?->trusted)->toBeTrue()
+        ->and($devices->touch($device->id, 100)->device?->lastSeenAt)->toBe(100)
+        ->and($devices->touch($device->id, 99)->device?->lastSeenAt)->toBe(100);
+    $result = $devices->revoke($device->id);
+    expect($result->status)->toBe(DeviceStatus::REVOKED)
+        ->and($result->device?->isRevoked())->toBeTrue()
+        ->and($result->device?->trusted)->toBeFalse()
+        ->and($devices->trust($device->id)->status)->toBe(DeviceStatus::REJECTED)
+        ->and($devices->touch($device->id)->status)->toBe(DeviceStatus::REJECTED)
+        ->and($devices->revoke($device->id)->device?->revokedAt)->toBe($result->device?->revokedAt);
 });

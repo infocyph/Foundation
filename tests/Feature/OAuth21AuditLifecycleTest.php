@@ -52,7 +52,7 @@ it('audits authorization code consumption at the authoritative Epicrypt outcome'
         ]);
         $issue = $fixture->codes->issue(
             $request,
-            new Principal('account-1', accountId: 'account-1'),
+            new Principal('account-1', accountId: 'account-1', metadata: ['security_epoch' => 1]),
         );
 
         if ($outcome === 'expired') {

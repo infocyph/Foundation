@@ -13,6 +13,7 @@ final readonly class TokenAuthResult
      */
     public function __construct(
         public TokenType $type,
+        #[\SensitiveParameter]
         public ?string $token = null,
         public ?RefreshTokenRecord $refreshToken = null,
         public ?TokenVerificationResult $verification = null,

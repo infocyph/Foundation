@@ -24,3 +24,9 @@ PHP], dirname(__DIR__, 3));
     expect($process->getExitCode())->toBe(0, $process->getErrorOutput() . $process->getOutput())
         ->and($process->getOutput())->toBe("{\"values\":[false,null,1.25,-7,{\"id\":17}]}\n");
 });
+
+it('reports directly constructed silent terminal output as quiet', function (): void {
+    expect(new \Infocyph\Foundation\Command\TerminalIO(silentMode: true)->quiet())->toBeTrue()
+        ->and(new \Infocyph\Foundation\Command\TerminalIO(quietMode: true)->quiet())->toBeTrue()
+        ->and(new \Infocyph\Foundation\Command\TerminalIO()->quiet())->toBeFalse();
+});

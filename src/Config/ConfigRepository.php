@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Config;
 
 use Infocyph\ArrayKit\Config\Config;
 use Infocyph\ArrayKit\Config\LayeredLazyFileConfig;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final class ConfigRepository extends Config
 {
@@ -55,20 +56,17 @@ final class ConfigRepository extends Config
         return $repository;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function all(): array
     {
         $this->materializeLazyConfig();
 
-        $items = [];
-        foreach (parent::all() as $key => $value) {
-            if (is_string($key)) {
-                $items[$key] = $value;
-            }
-        }
-
-        return $items;
+        return ValueNormalizer::associativeArray(parent::all());
     }
 
     public function cacheDirectory(): ?string
@@ -76,6 +74,10 @@ final class ConfigRepository extends Config
         return $this->lazyConfig?->namespaceCacheDirectory();
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function changed(string $snapshot = 'default'): bool
     {
@@ -98,6 +100,10 @@ final class ConfigRepository extends Config
             : $default;
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function exportCache(string $path): bool
     {
@@ -135,6 +141,10 @@ final class ConfigRepository extends Config
         return array_map(static fn(int|string $namespace): string => (string) $namespace, array_keys($this->lazyNamespaces));
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function snapshot(string $name = 'default'): bool
     {
@@ -148,6 +158,10 @@ final class ConfigRepository extends Config
         $this->lazyConfig?->warmNamespaceCache(array_keys($this->lazyNamespaces));
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     */
     #[\Override]
     protected function assertWritable(): void
     {
@@ -155,6 +169,10 @@ final class ConfigRepository extends Config
         $this->materializeLazyConfig();
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     protected function resolveRawValue(int|string $key): mixed
     {
@@ -165,6 +183,10 @@ final class ConfigRepository extends Config
         return $this->lazyConfig->get((string) $key, $this->missingValueMarker());
     }
 
+    /**
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     private function materializeLazyConfig(): void
     {
         if ($this->lazyConfig === null) {

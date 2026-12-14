@@ -174,7 +174,7 @@ final readonly class TerminalIO implements CommandIO
     #[\Override]
     public function quiet(): bool
     {
-        return $this->quietMode;
+        return $this->quietMode || $this->silentMode;
     }
 
     /**

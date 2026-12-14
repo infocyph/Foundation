@@ -27,11 +27,21 @@ use Psr\Container\ContainerInterface;
 
 final class FoundationGraph
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public static function compose(FoundationBuildContext $context): ContainerBuilder
     {
         return self::contributeTo(self::createBuilder($context), $context);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public static function contributeTo(ContainerBuilder $builder, FoundationBuildContext $context): ContainerBuilder
     {
         self::registerConfigRepository($builder, $context);
@@ -81,6 +91,9 @@ final class FoundationGraph
         return $builder;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     public static function createBuilder(FoundationBuildContext $context): ContainerBuilder
     {
         $builder = ContainerBuilder::create($context->runtimeMode->containerAlias());
@@ -97,6 +110,11 @@ final class FoundationGraph
         return $builder;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private static function registerConfigRepository(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
         if (ConfigExportValidator::isExportable($context->config)) {

@@ -144,6 +144,11 @@ The documented environment names are:
    INFOCYPH_FOUNDATION_RELEASE_ROOT
    INFOCYPH_FOUNDATION_RELEASE_MANIFEST_SHA256
 
+The root defaults to ``storage/releases`` under the application base.
+Authorize any custom root in trusted bootstrap ``app.release_root``
+configuration for build and runtime entrypoints. The environment root is
+optional and must match; do not use it to populate the trusted setting.
+
 Do not read the expected checksum from the same writable runtime
 directory and call that trusted. A digest generated and consumed
 solely by an attacker-writable artifact directory offers no

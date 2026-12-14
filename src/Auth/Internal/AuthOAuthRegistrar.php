@@ -62,6 +62,7 @@ use Infocyph\Foundation\Auth\OAuth\Authorization\AuthorizationRequestValidator;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClientManager;
 use Infocyph\Foundation\Auth\OAuth\Consent\ConsentManager;
 use Infocyph\Foundation\Auth\OAuth\Contract\JwkSetProviderInterface;
+use Infocyph\Foundation\Auth\OAuth\Contract\OAuthAuthorizationStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthClientStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Contract\OAuthConsentStoreInterface;
 use Infocyph\Foundation\Auth\OAuth\Http\OAuthAuthorizationController;
@@ -101,6 +102,9 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function register(bool $http): void
     {
@@ -125,6 +129,11 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         return is_string($connection) && $connection !== '' ? $connection : null;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerEpicryptProtocol(): void
     {
         $issuer = $this->stringConfig('auth.oauth.issuer', '');
@@ -284,6 +293,11 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         ]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerEpicryptStores(): void
     {
         $connection = $this->authConnection();
@@ -301,11 +315,17 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
                 $connection,
             ]);
         }
+        $this->alias(OAuthAuthorizationStoreInterface::class, EpicryptAuthorizationStore::class);
         $this->recipe(EpicryptClientStore::class, EpicryptOAuthAuthorizationClientStore::class, [
             $this->ref(OAuthClientManager::class),
         ]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerFoundationFacades(bool $http): void
     {
         $openId = $this->boolConfig('auth.oauth.oidc.enabled', false);
@@ -314,13 +334,15 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
             $this->ref(OAuthAuthorizationCodeConsumer::class),
             $this->ref(AuthorizerInterface::class),
             $this->ref(ClockInterface::class),
+            $this->ref(OAuthAuthorizationStoreInterface::class),
+            $this->ref(AccountProviderInterface::class),
             $this->intConfig('auth.oauth.authorization_code_ttl', 60),
             $this->ref(OAuthAuditRecorder::class),
         ]);
         $this->recipe(OAuthAccessTokenValidator::class, OAuthAccessTokenValidator::class, [
             $this->ref(OAuthResourceAccessTokenValidator::class),
             $this->ref(OAuthClientManager::class),
-            $this->ref(EpicryptAuthorizationStore::class),
+            $this->ref(OAuthAuthorizationStoreInterface::class),
             $this->ref(AccountProviderInterface::class),
         ]);
         $this->recipe(OAuthTokenManager::class, OAuthTokenManager::class, [
@@ -339,6 +361,8 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         $this->recipe(OAuthIntrospectionManager::class, OAuthIntrospectionManager::class, [
             $this->ref(OAuthIntrospectionEndpoint::class),
             $this->ref(EpicryptOAuthClientAuthenticationAdapter::class),
+            $this->ref(OAuthAuthorizationStoreInterface::class),
+            $this->ref(ClockInterface::class),
         ]);
         $this->recipe(AuthorizationServerMetadata::class, AuthorizationServerMetadata::class, [
             $this->ref(ConfigRepository::class),
@@ -395,6 +419,11 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         ]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerFoundationPolicy(): void
     {
         $this->recipe(OAuthAuditRecorder::class, OAuthAuditRecorder::class, [
@@ -437,6 +466,11 @@ final readonly class AuthOAuthRegistrar extends AbstractAuthRegistrar
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerFoundationStores(): void
     {
         $connection = $this->authConnection();

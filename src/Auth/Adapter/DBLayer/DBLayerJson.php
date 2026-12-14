@@ -26,6 +26,33 @@ final class DBLayerJson
         return ValueNormalizer::associativeArray($decoded);
     }
 
+    /** @return list<string>|null */
+    public static function decodeStrictStringList(mixed $value): ?array
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        try {
+            $decoded = json_decode($value, false, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+        if (!is_array($decoded) || !array_is_list($decoded)) {
+            return null;
+        }
+
+        $result = [];
+        foreach ($decoded as $item) {
+            if (!is_string($item) || $item === '') {
+                return null;
+            }
+            $result[] = $item;
+        }
+
+        return $result;
+    }
+
     /**
      * @return list<string>
      */
@@ -64,5 +91,14 @@ final class DBLayerJson
             $value,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
+    }
+
+    /**
+     * @return list<string>
+     * @throws \RuntimeException
+     */
+    public static function requireStringList(mixed $value): array
+    {
+        return self::decodeStrictStringList($value) ?? throw new \RuntimeException('Stored authorization string list is malformed.');
     }
 }

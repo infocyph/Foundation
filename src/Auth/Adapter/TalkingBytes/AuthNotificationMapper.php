@@ -23,6 +23,10 @@ final readonly class AuthNotificationMapper
         private TemplateRendererInterface $renderer = new ArrayVariableRenderer(),
     ) {}
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\TalkingBytes\Email\Exception\InvalidHeaderValueException
+     */
     public function toEmail(AuthNotification $notification, string $recipient, ?string $from = null): EmailMessage
     {
         $template = $this->templates->for($notification->type);

@@ -9,6 +9,7 @@ use Infocyph\DBLayer\Connection\Connection;
 use Infocyph\Foundation\Cache\CacheNamespace;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class CacheTierDescriptorResolver
@@ -18,6 +19,58 @@ final readonly class CacheTierDescriptorResolver
         /** @var Closure(?string):Connection */
         private Closure $database,
     ) {}
+
+    /**
+     * @param array<string,mixed> $definition
+     * @return array{client:?\Redis,dsn:string}
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     */
+    public static function redisConnection(ConfigRepository $config, array $definition, string $driver): array
+    {
+        $name = ValueNormalizer::nullableString($definition['connection'] ?? null);
+        $configured = [];
+        if ($name !== null) {
+            $connections = ValueNormalizer::namedArrays($config->get('cache.connections', []));
+            if (!isset($connections[$name]) || $connections[$name] === []) {
+                throw new ConfigurationException(sprintf('Cache connection "%s" is not configured.', $name));
+            }
+            $configured = $connections[$name];
+        }
+        $resolved = array_replace($configured, $definition);
+        $client = ($resolved['client'] ?? null) instanceof \Redis ? $resolved['client'] : null;
+        $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
+
+        return [
+            'client' => $client,
+            'dsn' => ValueNormalizer::string(
+                $resolved['dsn'] ?? null,
+                $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',
+            ),
+        ];
+    }
+
+    public static function resolvePath(ConfigRepository $config, string $path): string
+    {
+        if ($path === '' || PathManager::isAbsolute($path)) {
+            return $path;
+        }
+
+        $default = getcwd() ?: '.';
+
+        return ($config->getString('app.base_path', $default) ?? $default)
+            . DIRECTORY_SEPARATOR
+            . ltrim($path, DIRECTORY_SEPARATOR);
+    }
+
+    /** @param array<string,mixed> $store */
+    public static function sqliteFile(ConfigRepository $config, array $store): ?string
+    {
+        $path = ValueNormalizer::nullableString(
+            $store['sqlite_file'] ?? $store['file'] ?? $store['path'] ?? $store['database'] ?? null,
+        );
+
+        return $path === null ? null : self::resolvePath($config, $path);
+    }
 
     /**
      * @param array<string,mixed> $store
@@ -51,7 +104,7 @@ final readonly class CacheTierDescriptorResolver
         foreach (['dir', 'base_dir'] as $key) {
             $path = $descriptor[$key] ?? null;
             if (is_string($path)) {
-                $descriptor[$key] = $this->resolvePath($path);
+                $descriptor[$key] = self::resolvePath($this->config, $path);
             }
         }
 
@@ -61,6 +114,8 @@ final readonly class CacheTierDescriptorResolver
     /**
      * @param array<string,mixed> $descriptor
      * @return array<string,mixed>
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     private function pdoDescriptor(array $descriptor): array
     {
@@ -76,35 +131,13 @@ final readonly class CacheTierDescriptorResolver
     }
 
     /**
-     * @param array<string,mixed> $definition
-     * @return array{client:?\Redis,dsn:string}
-     */
-    private function redisConnection(array $definition, string $driver): array
-    {
-        $name = $this->stringOrNull($definition['connection'] ?? null);
-        $configured = $name === null
-            ? []
-            : ValueNormalizer::associativeArray($this->config->get('cache.connections.' . $name, []));
-        $resolved = array_replace($configured, $definition);
-        $client = $resolved['client'] ?? null;
-        $resolvedDriver = strtolower(ValueNormalizer::string($resolved['driver'] ?? null, $driver));
-
-        return [
-            'client' => $client instanceof \Redis ? $client : null,
-            'dsn' => ValueNormalizer::string(
-                $resolved['dsn'] ?? null,
-                $resolvedDriver === 'valkey' ? 'valkey://127.0.0.1:6379' : 'redis://127.0.0.1:6379',
-            ),
-        ];
-    }
-
-    /**
      * @param array<string,mixed> $descriptor
      * @return array<string,mixed>
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
      */
     private function redisDescriptor(array $descriptor, string $driver): array
     {
-        $connection = $this->redisConnection($descriptor, $driver);
+        $connection = self::redisConnection($this->config, $descriptor, $driver);
         $descriptor['dsn'] = $connection['dsn'];
         if ($connection['client'] instanceof \Redis) {
             $descriptor['client'] = $connection['client'];
@@ -112,17 +145,6 @@ final readonly class CacheTierDescriptorResolver
         unset($descriptor['connection']);
 
         return $descriptor;
-    }
-
-    private function resolvePath(string $path): string
-    {
-        if ($path === '' || preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
-            return $path;
-        }
-
-        return $this->stringConfig('app.base_path', getcwd() ?: '.')
-            . DIRECTORY_SEPARATOR
-            . ltrim($path, DIRECTORY_SEPARATOR);
     }
 
     /**
@@ -139,8 +161,15 @@ final readonly class CacheTierDescriptorResolver
             ));
         }
 
-        $descriptor = $this->stringKeyed($tier);
-        $driver = strtolower(ValueNormalizer::string($descriptor['driver'] ?? null));
+        $descriptor = ValueNormalizer::associativeArray($tier);
+        if (count($descriptor) !== count($tier)) {
+            throw new ConfigurationException(sprintf(
+                'Tiered cache store "%s" tier %s descriptor keys must be strings.',
+                $name,
+                (string) $index,
+            ));
+        }
+        $driver = strtolower(ValueNormalizer::string($descriptor['driver'] ?? $descriptor['type'] ?? null));
         if ($driver === '') {
             throw new ConfigurationException(sprintf(
                 'Tiered cache store "%s" tier %s requires driver.',
@@ -149,8 +178,8 @@ final readonly class CacheTierDescriptorResolver
             ));
         }
 
-        $descriptor['namespace'] ??= CacheNamespace::derive(
-            $this->stringConfig('cache.prefix', 'foundation:'),
+        $descriptor['namespace'] = ValueNormalizer::nullableString($descriptor['namespace'] ?? null) ?? CacheNamespace::derive(
+            $this->config->getString('cache.prefix', 'foundation:') ?? 'foundation:',
             $name . '.tier.' . $index,
         );
 
@@ -171,37 +200,9 @@ final readonly class CacheTierDescriptorResolver
     {
         $file = $descriptor['file'] ?? null;
         if (is_string($file)) {
-            $descriptor['file'] = $this->resolvePath($file);
+            $descriptor['file'] = self::resolvePath($this->config, $file);
         }
 
         return $descriptor;
-    }
-
-    private function stringConfig(string $key, string $default): string
-    {
-        $value = $this->config->get($key, $default);
-
-        return is_string($value) ? $value : $default;
-    }
-
-    /**
-     * @param array<array-key,mixed> $value
-     * @return array<string,mixed>
-     */
-    private function stringKeyed(array $value): array
-    {
-        $resolved = [];
-        foreach ($value as $key => $item) {
-            if (is_string($key)) {
-                $resolved[$key] = $item;
-            }
-        }
-
-        return $resolved;
-    }
-
-    private function stringOrNull(mixed $value): ?string
-    {
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

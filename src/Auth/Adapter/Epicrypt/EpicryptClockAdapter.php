@@ -17,6 +17,6 @@ final readonly class EpicryptClockAdapter implements ClockInterface
     #[\Override]
     public function now(): DateTimeImmutable
     {
-        return new DateTimeImmutable()->setTimestamp($this->clock->now());
+        return new DateTimeImmutable('@' . $this->clock->now());
     }
 }

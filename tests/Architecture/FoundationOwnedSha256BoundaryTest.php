@@ -30,7 +30,10 @@ it('keeps direct SHA-256 hashing inside protocol and cryptographic source bounda
         }
 
         $source = file_get_contents($file->getPathname());
-        if (!is_string($source) || preg_match('/\bhash\s*\(\s*[\'\"]sha256[\'\"]/i', $source) !== 1) {
+        if (!is_string($source)) {
+            throw new RuntimeException(sprintf('Unable to read source file "%s".', $file->getPathname()));
+        }
+        if (preg_match('/\bhash\s*\(\s*[\'\"]sha256[\'\"]/i', $source) !== 1) {
             continue;
         }
 

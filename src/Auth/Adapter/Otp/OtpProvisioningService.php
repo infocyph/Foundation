@@ -32,7 +32,7 @@ final readonly class OtpProvisioningService
      *
      * @return array<string, mixed>
      */
-    public function factorMetadata(string $secret, string $label): array
+    public function factorMetadata(#[\SensitiveParameter] string $secret, string $label): array
     {
         return $this->totpMetadata($secret, $label);
     }
@@ -41,6 +41,9 @@ final readonly class OtpProvisioningService
      * Default Foundation OTP enrollment is TOTP.
      *
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provision(string $accountId, ?string $label = null, bool $withQrSvg = false): array
     {
@@ -49,6 +52,9 @@ final readonly class OtpProvisioningService
 
     /**
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provisionHotp(
         string $accountId,
@@ -90,6 +96,9 @@ final readonly class OtpProvisioningService
      * raw binary key material.
      *
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provisionOcra(
         string $accountId,
@@ -124,6 +133,9 @@ final readonly class OtpProvisioningService
 
     /**
      * @return array{payload: EnrollmentPayload, factor_metadata: array<string, mixed>}
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \InvalidArgumentException
      */
     public function provisionTotp(string $accountId, ?string $label = null, bool $withQrSvg = false): array
     {
@@ -148,7 +160,7 @@ final readonly class OtpProvisioningService
     }
 
     /** @return array<string, mixed> */
-    private function totpMetadata(string $secret, string $label): array
+    private function totpMetadata(#[\SensitiveParameter] string $secret, string $label): array
     {
         return [
             'otp' => [

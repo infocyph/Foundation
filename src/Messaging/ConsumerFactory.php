@@ -13,8 +13,18 @@ use Infocyph\Omnibus\Failure\FailureStore;
 use Infocyph\Omnibus\Handler\HandlerInvoker;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\Retry\ExponentialRetryStrategy;
+use Infocyph\Omnibus\Telemetry\ObservedExecutionScope;
+use Infocyph\Omnibus\Telemetry\ObservedFailureStore;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Omnibus\Transport\Receiver;
+use Infocyph\Omnibus\Transport\Transport;
 use Infocyph\Omnibus\Transport\TransportRegistry;
+use Infocyph\Omnibus\Workflow\AtomicWorkflowTransport;
+use Infocyph\Omnibus\Workflow\WorkflowCoordinator;
+use Infocyph\Omnibus\Workflow\WorkflowExecutionScope;
+use Infocyph\Omnibus\Workflow\WorkflowFailureStore;
+use Infocyph\Omnibus\Workflow\WorkflowStore;
+use Infocyph\Omnibus\Workflow\WorkflowTransport;
 use Psr\Container\ContainerInterface;
 
 final readonly class ConsumerFactory
@@ -31,6 +41,8 @@ final readonly class ConsumerFactory
 
     /**
      * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function make(?string $transport = null): Consumer
     {
@@ -46,6 +58,29 @@ final readonly class ConsumerFactory
             ));
         }
 
+        $scope = $this->scope;
+        $failureResolver = $this->failureStore(...);
+        if ($name === 'database' && ValueNormalizer::bool($this->config->get('messaging.durable.workflows_enabled'), false)) {
+            $workflows = $this->services->get(WorkflowCoordinator::class);
+            $store = $this->services->get(WorkflowStore::class);
+            if (!$workflows instanceof WorkflowCoordinator || !$store instanceof WorkflowStore
+                || !$receiver instanceof Transport || !$receiver instanceof AtomicWorkflowTransport
+                || !$receiver->supportsWorkflowStore($store)
+            ) {
+                throw new \LogicException('Durable workflow services must share the native DBLayer transport and workflow store.');
+            }
+            $receiver = new WorkflowTransport($receiver, $workflows);
+            $scope = new WorkflowExecutionScope($scope, $store);
+            $failureResolver = fn(): FailureStore => new WorkflowFailureStore($this->failureStore(), $workflows);
+        }
+
+        $telemetry = $this->telemetry();
+        if ($telemetry !== null) {
+            $scope = new ObservedExecutionScope($scope, $telemetry);
+            $resolveFailure = $failureResolver;
+            $failureResolver = static fn(): FailureStore => new ObservedFailureStore($resolveFailure(), $telemetry);
+        }
+
         return new Consumer(
             receiver: $receiver,
             invoker: $this->invoker,
@@ -54,28 +89,28 @@ final readonly class ConsumerFactory
                     $this->config->get('messaging.retry.maximum_attempts'),
                     3,
                 ),
-                initialDelaySeconds: $this->float(
+                initialDelaySeconds: ValueNormalizer::float(
                     $this->config->get('messaging.retry.initial_delay_seconds'),
                     1.0,
                 ),
-                multiplier: $this->float(
+                multiplier: ValueNormalizer::float(
                     $this->config->get('messaging.retry.multiplier'),
                     2.0,
                 ),
-                maximumDelaySeconds: $this->float(
+                maximumDelaySeconds: ValueNormalizer::float(
                     $this->config->get('messaging.retry.maximum_delay_seconds'),
                     60.0,
                 ),
-                jitterRatio: $this->float(
+                jitterRatio: ValueNormalizer::float(
                     $this->config->get('messaging.retry.jitter_ratio'),
                     0.0,
                 ),
             ),
             failures: null,
             clock: $this->clock,
-            scope: $this->scope,
+            scope: $scope,
             runwire: $this->runwire,
-            failureStoreResolver: $this->failureStore(...),
+            failureStoreResolver: $failureResolver,
         );
     }
 
@@ -94,10 +129,22 @@ final readonly class ConsumerFactory
         return $failures;
     }
 
-    private function float(mixed $value, float $default): float
+    /**
+     * @throws \LogicException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     */
+    private function telemetry(): ?TelemetrySink
     {
-        return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))
-            ? (float) $value
-            : $default;
+        if (!$this->services->has(TelemetrySink::class)) {
+            return null;
+        }
+
+        $telemetry = $this->services->get(TelemetrySink::class);
+        if (!$telemetry instanceof TelemetrySink) {
+            throw new \LogicException('Messaging TelemetrySink binding is invalid.');
+        }
+
+        return $telemetry;
     }
 }

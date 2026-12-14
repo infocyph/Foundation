@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Runtime;
 
 use Infocyph\Foundation\Application\RuntimeMode;
+use Infocyph\Foundation\Container\DevelopmentRuntimeBindings;
 use Infocyph\Foundation\Container\FoundationGraph;
 use Infocyph\InterMix\Exceptions\ContainerException;
 
@@ -29,6 +30,7 @@ final class GeneratedRuntimeCompiler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function compile(
         array $config,
@@ -39,7 +41,7 @@ final class GeneratedRuntimeCompiler
         $graph = new NonWebGraphFactory()->compose($config, $runtime, $capabilities);
         $builder = FoundationGraph::compose($graph->context);
         $graph->bootstrapper->contribute($builder, $graph->context, $graph->providers);
-        new NonWebProductionGraph()->prepare($builder);
+        DevelopmentRuntimeBindings::remove($builder);
 
         $artifactPath = GeneratedRuntimeMetadata::resolvePath($graph->application, $artifactPath);
         $directory = dirname($artifactPath);
@@ -69,7 +71,7 @@ final class GeneratedRuntimeCompiler
             $artifactPath,
             GeneratedRuntimeMetadata::create($graph, [
                 'compiled' => $report['compiled'],
-                'skipped' => $report['skipped'],
+                'skipped' => [],
                 'digest' => $report['digest'],
             ]),
         );
@@ -83,7 +85,7 @@ final class GeneratedRuntimeCompiler
             'path' => $artifactPath,
             'digest' => $report['digest'],
             'compiled' => $report['compiled'],
-            'skipped' => $report['skipped'],
+            'skipped' => [],
             'metadata_path' => GeneratedRuntimeMetadata::path($artifactPath),
             'metadata_sha256' => $metadataSha256,
             'capabilities' => $graph->context->capabilities,
@@ -91,7 +93,7 @@ final class GeneratedRuntimeCompiler
     }
 
     /**
-     * @param array<string,string> $skipped
+     * @param array<int|string,string> $skipped
      * @throws \RuntimeException
      */
     private function assertNoSkippedDefinitions(array $skipped): void

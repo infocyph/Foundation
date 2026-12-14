@@ -9,10 +9,7 @@ use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Database\AuthSchema\AuthMfaRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRecordSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthPasskeyRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessTokenSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthSchemaInstaller;
@@ -36,6 +33,7 @@ final class DatabaseServiceProvider extends ServiceProvider
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public static function scopedConnection(DBLayerFactory $factory): Connection
     {
@@ -44,6 +42,8 @@ final class DatabaseServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -85,18 +85,6 @@ final class DatabaseServiceProvider extends ServiceProvider
             AuthSchema::class,
             [new ServiceReference(AuthTables::class)],
         ));
-        $builder->factory(AuthMfaRevisionSchema::class, FactoryDefinition::construct(
-            AuthMfaRevisionSchema::class,
-            [new ServiceReference(AuthTables::class)],
-        ));
-        $builder->factory(AuthPasskeyRevisionSchema::class, FactoryDefinition::construct(
-            AuthPasskeyRevisionSchema::class,
-            [new ServiceReference(AuthTables::class)],
-        ));
-        $builder->factory(AuthPasskeyRecordSchema::class, FactoryDefinition::construct(
-            AuthPasskeyRecordSchema::class,
-            [new ServiceReference(AuthTables::class)],
-        ));
         if ($oauthEnabled) {
             $builder->factory(AuthOAuthRevisionSchema::class, FactoryDefinition::construct(
                 AuthOAuthRevisionSchema::class,
@@ -114,9 +102,6 @@ final class DatabaseServiceProvider extends ServiceProvider
             [
                 new ServiceReference(DBLayerFactory::class),
                 new ServiceReference(AuthSchema::class),
-                new ServiceReference(AuthMfaRevisionSchema::class),
-                new ServiceReference(AuthPasskeyRevisionSchema::class),
-                new ServiceReference(AuthPasskeyRecordSchema::class),
                 new ServiceReference(AuthTables::class),
                 $oauthEnabled ? new ServiceReference(AuthOAuthRevisionSchema::class) : null,
                 $oauthEnabled,

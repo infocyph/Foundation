@@ -44,3 +44,30 @@ it('completes the confidential client credentials flow as a service authorizatio
         $fixture->close();
     }
 });
+
+it('preserves numeric-looking OAuth scope and audience identifiers as strings', function (): void {
+    $fixture = new OAuth21FlowFixture();
+
+    try {
+        $registration = $fixture->clients->register(
+            OAuthClientType::Confidential,
+            [OAuthGrantType::ClientCredentials],
+            [],
+            ['1', '01'],
+            ['2', '02'],
+        );
+        $client = $registration->client;
+        expect($client->audiences)->toBe(['2', '02'])
+            ->and($fixture->clients->enabled($client->clientId)?->audiences)->toBe(['2', '02'])
+            ->and($fixture->clients->scopes($client->clientId))->toBe(['01', '1']);
+
+        $selection = $fixture->scopes->resolve($client, ['1', '01'], ['2', '02']);
+        expect($selection->scopes)->toBe(['1', '01'])
+            ->and($selection->audiences)->toBe(['2', '02'])
+            ->and($fixture->scopes->narrow(['1', '01'], ['01']))->toBe(['01'])
+            ->and(fn() => $fixture->scopes->narrow(['1', '01'], ['1', '1']))->toThrow(\InvalidArgumentException::class)
+            ->and(fn() => $fixture->scopes->resolve($client, ['1'], ['3']))->toThrow(\InvalidArgumentException::class);
+    } finally {
+        $fixture->close();
+    }
+});

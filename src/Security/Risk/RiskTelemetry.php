@@ -50,7 +50,7 @@ final readonly class RiskTelemetry
         $this->atomic = $cache instanceof AtomicCacheProviderInterface ? $cache->atomic() : null;
         $this->qualified = $shared && $this->atomic !== null
             && $cache instanceof AuthenticationStateCacheInterface
-            && $cache->isAuthoritative() && !$cache->isFailOpen();
+            && $cache->isAuthoritative() && !$cache->isFailOpen() && $cache->hasPayloadIntegrity();
     }
 
     /**
@@ -68,11 +68,17 @@ final readonly class RiskTelemetry
         }
 
         $values = [];
+        $expected = array_fill_keys(array_values($keys), true);
         $reliable = $this->qualified;
 
         try {
             /** @var mixed $value Cache payload is validated before use. */
             foreach ($this->cache->getMultiple(array_values($keys)) as $key => $value) {
+                if (!isset($expected[$key]) || array_key_exists($key, $values)) {
+                    $reliable = false;
+
+                    continue;
+                }
                 // Cache values are untrusted until the observation reducer validates them.
                 $values[$key] = self::observationValue($value);
             }
@@ -80,7 +86,7 @@ final readonly class RiskTelemetry
             $reliable = false;
         }
 
-        return $this->summarize($keys, $values, $reliable);
+        return $this->summarize($keys, $values, $reliable && count($values) === count($expected));
     }
 
     /**

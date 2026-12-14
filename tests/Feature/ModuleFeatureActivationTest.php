@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Module\ModuleActivationManager;
+use Symfony\Component\Process\Process;
 
 /**
  * @return array{
@@ -20,12 +21,12 @@ function featureActivationContext(): array
     return [
         'root_known' => true,
         'root_requirements' => [
-            'infocyph/otp' => '^7.0.1',
-            'web-auth/webauthn-lib' => '^5.3.12',
+            'infocyph/otp' => '^7.1',
+            'web-auth/webauthn-lib' => '^5.3.18',
         ],
         'installed' => [
-            'infocyph/otp' => '7.0.1',
-            'web-auth/webauthn-lib' => '5.3.12',
+            'infocyph/otp' => '7.1',
+            'web-auth/webauthn-lib' => '5.3.18',
         ],
         'enabled' => [],
         'config' => [],
@@ -127,7 +128,7 @@ it('refuses to disable a dependency while an enabled feature still requires it',
         $context['config'] = ['messaging' => ['durable' => ['enabled' => true]]];
 
         expect(fn() => $activation->applyFeatures('disable', ['data.database'], $context))
-            ->toThrow(RuntimeException::class, 'still depends on data.database')
+            ->toThrow(RuntimeException::class, 'Enable required feature data.database before execution.messaging.')
             ->and(file_get_contents($path . '/config/modules.php'))->toBe($original);
     } finally {
         featureActivationCleanup($path);
@@ -172,34 +173,22 @@ it('serializes overlapping feature plans without silently losing changes', funct
                 . '(new \\Infocyph\\Foundation\\Module\\ModuleActivationManager($application))'
                 . '->applyFeatures("enable", [' . var_export($feature, true) . '], $context);';
 
-            $pipes = [];
-            $process = proc_open(
-                [PHP_BINARY, '-r', $script],
-                [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
-                $pipes,
-            );
-            if (!is_resource($process)) {
-                throw new RuntimeException('Unable to start concurrent activation fixture.');
-            }
-            fclose($pipes[0]);
-            $processes[] = [$process, $pipes[1], $pipes[2]];
+            $process = new Process([PHP_BINARY, '-r', $script], timeout: 30);
+            $processes[] = $process;
+            $process->start();
         }
 
-        file_put_contents($barrier, 'go');
+        if (file_put_contents($barrier, 'go') !== 2) {
+            throw new RuntimeException('Unable to release concurrent activation fixture.');
+        }
         $successes = 0;
-        foreach ($processes as [$process, $stdout, $stderr]) {
-            stream_get_contents($stdout);
-            $error = stream_get_contents($stderr);
-            fclose($stdout);
-            fclose($stderr);
-            $code = proc_close($process);
-            if ($code === 0) {
+        foreach ($processes as $process) {
+            if ($process->wait() === 0) {
                 $successes++;
             } else {
-                expect($error)->toContain('Feature activation changed');
+                expect($process->getErrorOutput())->toContain('Feature activation changed');
             }
         }
-        $processes = [];
 
         $config = \Infocyph\foundationReadPhpFixtureArray($path . '/config/modules.php');
 
@@ -208,11 +197,8 @@ it('serializes overlapping feature plans without silently losing changes', funct
             ->and(count($config['features']))->toBe(1)
             ->and(in_array(array_keys($config['features']), [['security.passkey'], ['security.mfa']], true))->toBeTrue();
     } finally {
-        foreach ($processes as [$process, $stdout, $stderr]) {
-            fclose($stdout);
-            fclose($stderr);
-            proc_terminate($process);
-            proc_close($process);
+        foreach ($processes as $process) {
+            $process->stop();
         }
         featureActivationCleanup($path);
     }
@@ -262,6 +248,24 @@ it('rejects an enabled feature removed from the authoritative on-disk snapshot',
         expect(fn() => $activation->applyFeatures('enable', ['security.passkey'], $context))
             ->toThrow(RuntimeException::class)
             ->and(file_get_contents($path . '/config/modules.php'))->toBe($original);
+    } finally {
+        featureActivationCleanup($path);
+    }
+});
+
+it('rejects dangling module activation configuration links without replacing them', function (): void {
+    $path = featureActivationBasePath();
+
+    try {
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $config = $path . '/config/modules.php';
+        $missing = $path . '/missing.php';
+        symlink($missing, $config);
+
+        expect(fn() => new ModuleActivationManager($app)->applyFeatures('enable', ['security.passkey'], featureActivationContext()))
+            ->toThrow(RuntimeException::class, 'Refusing to mutate symbolic-linked module activation config')
+            ->and(is_link($config))->toBeTrue()
+            ->and(file_exists($missing))->toBeFalse();
     } finally {
         featureActivationCleanup($path);
     }

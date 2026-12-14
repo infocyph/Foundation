@@ -1,0 +1,21 @@
+    // Both independently configured OAuth and OIDC signing keys must be published.
+    $expectedKeys = ['lab-key' => 'oauth', 'oidc-key' => 'oidc'];
+    ensure(is_array($jwks['keys'] ?? null) && count($jwks['keys']) === count($expectedKeys), 'JWKS key count mismatch.');
+    foreach ($jwks['keys'] as $key) {
+        ensure(is_array($key) && is_string($key['kid'] ?? null) && isset($expectedKeys[$key['kid']]), 'Unexpected or duplicate JWKS key identity.');
+        $purpose = $expectedKeys[$key['kid']];
+        $public = openssl_pkey_get_public('file://' . getenv('PROJECT') . '/storage/lab-' . $purpose . '-keys/public.pem');
+        ensure($public instanceof \OpenSSLAsymmetricKey, 'Configured public verification key unavailable.');
+        $details = openssl_pkey_get_details($public);
+        ensure(is_array($details) && is_string($details['ec']['x'] ?? null) && is_string($details['ec']['y'] ?? null), 'Expected EC public key coordinates.');
+        $encode = static fn(string $bytes): string => rtrim(strtr(base64_encode(str_pad($bytes, 32, "\0", STR_PAD_LEFT)), '+/', '-_'), '=');
+        $expected = [
+            'kid' => $key['kid'], 'kty' => 'EC', 'alg' => 'ES256', 'use' => 'sig', 'crv' => 'P-256',
+            'x' => $encode($details['ec']['x']), 'y' => $encode($details['ec']['y']),
+        ];
+        ksort($key);
+        ksort($expected);
+        ensure($key === $expected, 'JWKS does not exactly match configured public key material.');
+        unset($expectedKeys[$key['kid']]);
+    }
+    ensure($expectedKeys === [], 'Configured JWKS key missing.');

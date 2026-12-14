@@ -11,12 +11,12 @@ use Infocyph\Foundation\Exception\BootstrapException;
 use Infocyph\Foundation\Filesystem\FilesystemServiceProvider;
 use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Foundation;
-use Infocyph\Foundation\Http\HttpKernel;
 use Infocyph\Foundation\Http\HttpServiceProvider;
 use Infocyph\Foundation\Http\Middleware\AuthMiddleware;
 use Infocyph\Foundation\Process\ProcessOptions;
 use Infocyph\Foundation\Process\ProcessRunner;
 use Infocyph\Foundation\Routing\RouteFileLoader;
+use Infocyph\Webrick\Router\Kernel\RouterKernel;
 
 it('keeps CLI and web boot graphs isolated', function (): void {
     $basePath = sys_get_temp_dir() . '/foundation-runtime-' . bin2hex(random_bytes(5));
@@ -43,13 +43,13 @@ it('keeps CLI and web boot graphs isolated', function (): void {
             ->and($cli->basePath())->toBe($basePath)
             ->and($cli->container()->has(PathManager::class))->toBeTrue()
             ->and($explicitlyBound($cli, RouteFileLoader::class))->toBeFalse()
-            ->and($explicitlyBound($cli, HttpKernel::class))->toBeFalse()
+            ->and($explicitlyBound($cli, RouterKernel::class))->toBeFalse()
             ->and($cli->make(RuntimeMode::class))->toBe(RuntimeMode::Cli);
 
         $cli->boot();
         expect(is_file($sentinel))->toBeFalse()
             ->and($explicitlyBound($cli, RouteFileLoader::class))->toBeFalse()
-            ->and($explicitlyBound($cli, HttpKernel::class))->toBeFalse()
+            ->and($explicitlyBound($cli, RouterKernel::class))->toBeFalse()
             ->and(fn() => $cli->http())->toThrow(LogicException::class, 'HTTP kernel is unavailable');
 
         $cli->make(AuthManager::class);
@@ -59,7 +59,7 @@ it('keeps CLI and web boot graphs isolated', function (): void {
         expect($web->runtimeMode())->toBe(RuntimeMode::Web)
             ->and($web->runningInWeb())->toBeTrue()
             ->and($explicitlyBound($web, RouteFileLoader::class))->toBeTrue()
-            ->and($explicitlyBound($web, HttpKernel::class))->toBeTrue()
+            ->and($explicitlyBound($web, RouterKernel::class))->toBeTrue()
             ->and($web->make(RuntimeMode::class))->toBe(RuntimeMode::Web);
         $web->boot();
         expect(file_get_contents($sentinel))->toBe('loaded');

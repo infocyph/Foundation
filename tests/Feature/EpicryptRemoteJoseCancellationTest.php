@@ -4,22 +4,26 @@ declare(strict_types=1);
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
 use Infocyph\Epicrypt\Integration\Runwire\RunwireExecutionContext;
-use Infocyph\Epicrypt\Token\Jwt\RemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Token\Jwt\ContextAwareRemoteJoseHostResolverInterface;
+use Infocyph\Epicrypt\Token\Jwt\RemoteJoseTransportInterface;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwks;
 use Infocyph\Epicrypt\Token\Jwt\RemoteJwksConfiguration;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
-use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\SimpleCache\CacheInterface;
 
 it('never serves stale remote JOSE keys when a selected resolver cancels the borrowed Foundation host', function (bool $throwDuringResolution): void {
+    if (PHP_SAPI !== 'cli') {
+        throw new \LogicException('The remote JOSE qualification requires CLI.');
+    }
+
     $runtime = RuntimeContext::standalone();
     $hostRequest = RequestContext::create($runtime);
 
-    $resolver = new class($hostRequest, $throwDuringResolution) implements RemoteJoseHostResolverInterface {
+    $resolver = new class($hostRequest, $throwDuringResolution) implements ContextAwareRemoteJoseHostResolverInterface {
         public int $calls = 0;
 
         public function __construct(
@@ -31,9 +35,10 @@ it('never serves stale remote JOSE keys when a selected resolver cancels the bor
          * @throws \Infocyph\Runwire\Exception\CancelledException
          */
         #[\Override]
-        public function resolve(string $hostname): array
+        public function resolve(string $hostname, ?RunwireExecutionContext $context = null): array
         {
-            expect($hostname)->toBe('issuer.example');
+            expect($hostname)->toBe('issuer.example')
+                ->and($context?->request)->toBe($this->hostRequest);
             ++$this->calls;
             $this->hostRequest->cancel(CancellationReason::HOST_CANCELLED);
             if ($this->throwDuringResolution) {
@@ -44,8 +49,8 @@ it('never serves stale remote JOSE keys when a selected resolver cancels the bor
         }
     };
 
-    $client = $this->createMock(ClientInterface::class);
-    $client->expects($this->never())->method('sendRequest');
+    $client = $this->createMock(RemoteJoseTransportInterface::class);
+    $client->expects($this->never())->method('sendRequestToApprovedPeers');
     $factory = $this->createMock(RequestFactoryInterface::class);
     $factory->expects($this->never())->method('createRequest');
 

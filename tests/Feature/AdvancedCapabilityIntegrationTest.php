@@ -48,6 +48,10 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
 
     $app->container()->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static function () use ($app): void {
         $mfa = $app->make(AuthServices::class)->mfa();
+        $accounts = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        foreach (['account-hotp', 'account-canonical-totp', 'account-ocra'] as $accountId) {
+            $accounts->save(new \Infocyph\Foundation\Auth\Account\Account($accountId, $accountId . '@example.test'));
+        }
         $hotpSecret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
         $hotp = new HOTP($hotpSecret);
         $hotpEnrollment = $mfa->enrollFactor(
@@ -75,9 +79,11 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
             $now,
             $now + 300,
             $now,
+            securityEpoch: 1,
         );
+        $app->make(\Infocyph\Foundation\Auth\Contract\Storage\SessionStoreInterface::class)->create($session);
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'mfa']))->toBeTrue();
-        $stepUp->markSatisfied($session->accountId, $session->id, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::MFA);
+        $stepUp->markSatisfied($session, 'payment', \Infocyph\Foundation\Auth\Authentication\StepUp\StepUpMethod::MFA);
         expect($stepUp->requiresStepUp($session, 'payment', ['method' => 'mfa']))->toBeFalse()
             ->and($stepUp->requiresStepUp($session, 'payment', ['method' => 'passkey']))->toBeTrue()
             ->and($stepUp->requiresStepUp($session, 'other-payment', ['method' => 'mfa']))->toBeTrue();
@@ -108,6 +114,7 @@ it('supports secure HOTP and OCRA MFA workflows', function (): void {
         foreach ($invalidBase32 as $index => $malformedSecret) {
             expect(fn() => new TOTP($malformedSecret))->toThrow(InvalidArgumentException::class);
             $account = 'account-invalid-totp-' . $index;
+            $accounts->save(new \Infocyph\Foundation\Auth\Account\Account($account, $account . '@example.test'));
             $badFactor = $mfa->enrollFactor(
                 $account,
                 MfaFactorType::TOTP,
@@ -172,6 +179,10 @@ it('rejects host-cancelled native HOTP mutation and retains the unconsumed count
 
     $app->container()->withinScope(RuntimeRequestContext::REQUEST_SCOPE, static function () use ($app): void {
         $mfa = $app->make(AuthServices::class)->mfa();
+        $accounts = $app->make(\Infocyph\Foundation\Auth\Contract\Storage\AccountStoreInterface::class);
+        foreach (['account-cancelled-hotp', 'account-committed-hotp'] as $accountId) {
+            $accounts->save(new \Infocyph\Foundation\Auth\Account\Account($accountId, $accountId . '@example.test'));
+        }
         $secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
         $factor = $mfa->enrollFactor(
             'account-cancelled-hotp',

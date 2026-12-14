@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Logging;
 
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final class ExceptionReporter
 {
@@ -29,6 +30,10 @@ final class ExceptionReporter
      */
     public function report(string $level, array $context): void
     {
+        if ($this->logger instanceof NullLogger) {
+            return;
+        }
+
         $exception = $context['exception'] ?? null;
         $status = is_int($context['status'] ?? null) ? $context['status'] : 500;
         if (!$this->shouldReport($exception, $status)) {
@@ -50,6 +55,27 @@ final class ExceptionReporter
             sprintf('[http:%d] %s', $status, $exceptionClass),
             $context,
         );
+    }
+
+    private function admitSignature(string $signature, int $now): bool
+    {
+        $window = $this->throttleWindows[$signature] ?? null;
+        if ($window === null || $now - $window['started_at'] >= $this->throttleSeconds) {
+            if ($window === null && count($this->throttleWindows) >= 256) {
+                unset($this->throttleWindows[array_key_first($this->throttleWindows)]);
+            }
+            $this->throttleWindows[$signature] = ['count' => 1, 'started_at' => $now];
+
+            return true;
+        }
+
+        if ($window['count'] >= $this->throttleLimit) {
+            return false;
+        }
+
+        ++$this->throttleWindows[$signature]['count'];
+
+        return true;
     }
 
     private function ignored(\Throwable $exception): bool
@@ -82,19 +108,7 @@ final class ExceptionReporter
         $file = $exception instanceof \Throwable ? $exception->getFile() : '';
         $line = $exception instanceof \Throwable ? $exception->getLine() : 0;
         $signature = $class . ':' . $file . ':' . $line . ':' . $status;
-        $now = time();
-        $window = $this->throttleWindows[$signature] ?? null;
-        if ($window === null || $now - $window['started_at'] >= $this->throttleSeconds) {
-            if (count($this->throttleWindows) >= 256) {
-                array_shift($this->throttleWindows);
-            }
-            $this->throttleWindows[$signature] = ['count' => 1, 'started_at' => $now];
 
-            return true;
-        }
-
-        ++$this->throttleWindows[$signature]['count'];
-
-        return $this->throttleWindows[$signature]['count'] <= $this->throttleLimit;
+        return $this->admitSignature($signature, time());
     }
 }

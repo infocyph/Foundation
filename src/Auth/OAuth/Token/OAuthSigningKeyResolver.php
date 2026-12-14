@@ -87,6 +87,7 @@ final readonly class OAuthSigningKeyResolver
     /**
      * @return list<KeyRingEntry>
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function publicKeyEntries(
         string $issuer,
@@ -206,6 +207,7 @@ final readonly class OAuthSigningKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function resolveConfigured(): OAuthSigningKeySet
     {

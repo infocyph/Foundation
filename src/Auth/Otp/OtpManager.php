@@ -6,11 +6,12 @@ namespace Infocyph\Foundation\Auth\Otp;
 
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpMfaVerifier;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpProvisioningService;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengePurpose;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengeResult;
 use Infocyph\Foundation\Auth\Mfa\MfaEnrollmentResult;
 use Infocyph\Foundation\Auth\Mfa\MfaFactor;
-use Infocyph\Foundation\Auth\Mfa\MfaFactorStoreInterface;
+use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorType;
 use Infocyph\Foundation\Auth\Mfa\MfaManager;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
@@ -35,13 +36,16 @@ final readonly class OtpManager
 {
     public function __construct(
         private MfaManager $mfa,
-        private MfaFactorStoreInterface $factors,
+        private MfaFactorCompareAndSwapStoreInterface $factors,
         private OtpProvisioningService $provisioning,
         private OtpMfaVerifier $verifier,
     ) {}
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Exception
+     * @throws \TypeError
+     * @throws \Throwable
      */
     public function beginEnrollment(
         string $accountId,
@@ -69,6 +73,10 @@ final readonly class OtpManager
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function completeAotpEnrollment(
         string $accountId,
@@ -77,21 +85,28 @@ final readonly class OtpManager
         AotpResponse $response,
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
-        $factor = $this->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
-            return $this->missingFactorConfirmation($context);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            return $this->invalidEnrollmentConfirmation($context, 'mfa_account_invalid');
+        }
+        $factor = $this->factors->findFactor($accountId, $factorId);
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
+            return $this->invalidEnrollmentConfirmation($context);
         }
         if ($factor->type !== MfaFactorType::AOTP->value) {
             return $this->unsupportedFactorConfirmation($factor, $context);
         }
 
+        if (!hash_equals($this->enrollmentBinding($factor, $epoch), $challenge->context)) {
+            return $this->invalidEnrollmentConfirmation($context, 'mfa_enrollment_challenge_invalid');
+        }
         $verification = $this->verifier->challengeFactors()->verifyAotpResponse(
             $factor,
             $challenge,
             $response,
         );
 
-        return $this->activateVerifiedFactor($accountId, $factor, $verification, $context);
+        return $this->activateVerifiedFactor($accountId, $factor, $verification, $context, $epoch);
     }
 
     /**
@@ -99,6 +114,8 @@ final readonly class OtpManager
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     public function completeEnrollment(
         string $accountId,
@@ -106,9 +123,13 @@ final readonly class OtpManager
         string $code,
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
-        $factor = $this->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
-            return $this->missingFactorConfirmation($context);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            return $this->invalidEnrollmentConfirmation($context, 'mfa_account_invalid');
+        }
+        $factor = $this->factors->findFactor($accountId, $factorId);
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
+            return $this->invalidEnrollmentConfirmation($context);
         }
         if (!in_array($factor->type, [MfaFactorType::MOBILE_OTP->value, MfaFactorType::TOTP->value], true)) {
             return $this->unsupportedFactorConfirmation($factor, $context);
@@ -119,6 +140,7 @@ final readonly class OtpManager
             $factor,
             $this->verifyFactor($factor, $code),
             $context,
+            $epoch,
         );
     }
 
@@ -126,6 +148,9 @@ final readonly class OtpManager
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     public function completeGridEnrollment(
         string $accountId,
@@ -134,9 +159,13 @@ final readonly class OtpManager
         string $response,
         array $context = [],
     ): OtpEnrollmentConfirmationResult {
-        $factor = $this->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
-            return $this->missingFactorConfirmation($context);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            return $this->invalidEnrollmentConfirmation($context, 'mfa_account_invalid');
+        }
+        $factor = $this->factors->findFactor($accountId, $factorId);
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
+            return $this->invalidEnrollmentConfirmation($context);
         }
         if ($factor->type !== MfaFactorType::GRID_OTP->value) {
             return $this->unsupportedFactorConfirmation($factor, $context);
@@ -146,13 +175,16 @@ final readonly class OtpManager
             $factor,
             $challenge,
             $response,
+            $this->enrollmentBinding($factor, $epoch),
         );
 
-        return $this->activateVerifiedFactor($accountId, $factor, $verification, $context);
+        return $this->activateVerifiedFactor($accountId, $factor, $verification, $context, $epoch);
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \Throwable
      */
     public function enrollAotp(
         string $accountId,
@@ -180,6 +212,7 @@ final readonly class OtpManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     public function enrollGridOtp(
         string $accountId,
@@ -220,6 +253,7 @@ final readonly class OtpManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     public function importLegacyMobileOtp(
         string $accountId,
@@ -257,6 +291,10 @@ final readonly class OtpManager
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueAotpChallenge(
         string $accountId,
@@ -265,6 +303,7 @@ final readonly class OtpManager
         MfaChallengePurpose|string $purpose = MfaChallengePurpose::LOGIN,
         int $ttlSeconds = 120,
         array $context = [],
+        ?AuthSession $session = null,
     ): MfaChallengeResult {
         $factor = $this->activeFactor($accountId, $factorId, MfaFactorType::AOTP);
         if (!$factor instanceof MfaFactor) {
@@ -278,11 +317,15 @@ final readonly class OtpManager
         );
         $context['aotp_challenge'] = $native->toArray();
 
-        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context);
+        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context, $session);
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \LogicException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueAotpEnrollmentChallenge(
         string $accountId,
@@ -290,20 +333,27 @@ final readonly class OtpManager
         int $ttlSeconds = 120,
     ): AotpChallenge {
         $factor = $this->requireFactor($accountId, $factorId, MfaFactorType::AOTP);
-        $context = 'foundation:aotp:enrollment:v1:' . hash('sha3-256', $accountId . "\0" . $factorId);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            throw new \InvalidArgumentException('MFA enrollment account is ineligible.');
+        }
 
-        return $this->verifier->challengeFactors()->issueAotp($factor, $context, $ttlSeconds);
+        return $this->verifier->challengeFactors()->issueAotp($factor, $this->enrollmentBinding($factor, $epoch), $ttlSeconds);
     }
 
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueGridChallenge(
         string $accountId,
         string $factorId,
         MfaChallengePurpose|string $purpose = MfaChallengePurpose::LOGIN,
         array $context = [],
+        ?AuthSession $session = null,
     ): MfaChallengeResult {
         $factor = $this->activeFactor($accountId, $factorId, MfaFactorType::GRID_OTP);
         if (!$factor instanceof MfaFactor) {
@@ -312,21 +362,29 @@ final readonly class OtpManager
 
         $context['grid_challenge'] = $this->verifier->challengeFactors()->issueGrid($factor)->toArray();
 
-        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context);
+        return $this->mfa->issueChallenge($accountId, $purpose, $factorId, $context, $session);
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function issueGridEnrollmentChallenge(string $accountId, string $factorId): GridChallenge
     {
-        return $this->verifier->challengeFactors()->issueGrid(
-            $this->requireFactor($accountId, $factorId, MfaFactorType::GRID_OTP),
-        );
+        $factor = $this->requireFactor($accountId, $factorId, MfaFactorType::GRID_OTP);
+        $epoch = $this->mfa->enrollmentEpoch($accountId);
+        if ($epoch === null) {
+            throw new \InvalidArgumentException('MFA enrollment account is ineligible.');
+        }
+
+        return $this->verifier->challengeFactors()->issueGrid($factor, $this->enrollmentBinding($factor, $epoch));
     }
 
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function verifyFactor(MfaFactor $factor, string $code): MfaVerificationResult
     {
@@ -337,14 +395,16 @@ final readonly class OtpManager
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
      * @throws \OverflowException
+     * @throws \Throwable
      */
     private function activateVerifiedFactor(
         string $accountId,
         MfaFactor $factor,
         MfaVerificationResult $verification,
         array $context,
+        int $securityEpoch,
     ): OtpEnrollmentConfirmationResult {
-        if (!$verification->verified) {
+        if (!$verification->verified || $verification->factorId !== $factor->id) {
             return new OtpEnrollmentConfirmationResult(
                 verified: false,
                 activated: false,
@@ -354,18 +414,7 @@ final readonly class OtpManager
                 context: $context,
             );
         }
-        if ($factor->enabled) {
-            return new OtpEnrollmentConfirmationResult(
-                verified: true,
-                activated: true,
-                factor: $factor,
-                verification: $verification,
-                code: 'mfa_factor_already_active',
-                context: $context,
-            );
-        }
-
-        $activation = $this->mfa->activateFactor($accountId, $factor->id, $context);
+        $activation = $this->mfa->activateFactor($accountId, $factor->id, $context, $factor->revision, $securityEpoch);
 
         return new OtpEnrollmentConfirmationResult(
             verified: true,
@@ -380,22 +429,25 @@ final readonly class OtpManager
 
     private function activeFactor(string $accountId, string $factorId, MfaFactorType $type): ?MfaFactor
     {
-        $factor = $this->findFactor($accountId, $factorId);
+        $factor = $this->factors->findFactor($accountId, $factorId);
 
-        return $factor instanceof MfaFactor && $factor->type === $type->value && $factor->enabled
+        return $factor instanceof MfaFactor && $factor->accountId === $accountId && $factor->id === $factorId
+            && $factor->type === $type->value && $factor->enabled
             ? $factor
             : null;
     }
 
-    private function findFactor(string $accountId, string $factorId): ?MfaFactor
+    private function enrollmentBinding(MfaFactor $factor, int $securityEpoch): string
     {
-        foreach ($this->factors->findForAccount($accountId) as $factor) {
-            if ($factor->id === $factorId) {
-                return $factor;
-            }
-        }
-
-        return null;
+        return 'foundation:otp:enrollment:v2:' . hash('sha3-256', sprintf(
+            '%d:%d:%d:%s%d:%s',
+            $securityEpoch,
+            $factor->revision,
+            strlen($factor->accountId),
+            $factor->accountId,
+            strlen($factor->id),
+            $factor->id,
+        ));
     }
 
     /** @param array<string, mixed> $context */
@@ -404,6 +456,17 @@ final readonly class OtpManager
         return new MfaChallengeResult(
             MfaStatus::INVALID,
             code: 'mfa_factor_not_available',
+            context: $context,
+        );
+    }
+
+    /** @param array<string, mixed> $context */
+    private function invalidEnrollmentConfirmation(array $context, string $code = 'mfa_factor_not_found'): OtpEnrollmentConfirmationResult
+    {
+        return new OtpEnrollmentConfirmationResult(
+            verified: false,
+            activated: false,
+            code: $code,
             context: $context,
         );
     }
@@ -417,24 +480,13 @@ final readonly class OtpManager
         return $fallback . ' - ' . $accountId;
     }
 
-    /** @param array<string, mixed> $context */
-    private function missingFactorConfirmation(array $context): OtpEnrollmentConfirmationResult
-    {
-        return new OtpEnrollmentConfirmationResult(
-            verified: false,
-            activated: false,
-            code: 'mfa_factor_not_found',
-            context: $context,
-        );
-    }
-
     /**
      * @throws \InvalidArgumentException
      */
     private function requireFactor(string $accountId, string $factorId, MfaFactorType $type): MfaFactor
     {
-        $factor = $this->findFactor($accountId, $factorId);
-        if (!$factor instanceof MfaFactor) {
+        $factor = $this->factors->findFactor($accountId, $factorId);
+        if (!$factor instanceof MfaFactor || $factor->accountId !== $accountId || $factor->id !== $factorId) {
             throw new \InvalidArgumentException('MFA factor was not found for the requested account.');
         }
         if ($factor->type !== $type->value) {

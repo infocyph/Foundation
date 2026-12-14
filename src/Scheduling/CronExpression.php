@@ -161,18 +161,19 @@ final readonly class CronExpression
         $parts = explode('/', $segment, 2);
         $base = $parts[0];
         $step = $parts[1] ?? null;
-        $this->validateStep($step);
+        $this->validateStep($step, $range);
         $this->validateRangeOrder($base);
-        $this->validateValues($segment, $range);
+        $this->validateValues($base, $range);
     }
 
     /**
+     * @param array{int,int} $range
      * @throws \InvalidArgumentException
      */
-    private function validateStep(?string $step): void
+    private function validateStep(?string $step, array $range): void
     {
-        if ($step !== null && (int) $step < 1) {
-            throw new \InvalidArgumentException('Cron steps must be positive.');
+        if ($step !== null && ((int) $step < 1 || (int) $step > $range[1] - $range[0] + 1)) {
+            throw new \InvalidArgumentException('Cron steps must be positive and within the field width.');
         }
     }
 

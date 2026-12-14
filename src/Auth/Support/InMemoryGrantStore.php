@@ -19,6 +19,17 @@ final class InMemoryGrantStore implements GrantStoreInterface
         private readonly ClockInterface $clock = new SystemClock(),
     ) {}
 
+    /** @throws \LogicException */
+    #[\Override]
+    public function create(AccessGrant $grant): void
+    {
+        if (isset($this->grants[$grant->id])) {
+            throw new \LogicException('Duplicate grant identity.');
+        }
+
+        $this->grants[$grant->id] = $grant;
+    }
+
     #[\Override]
     public function grantsForPrincipal(string $principalId): array
     {
@@ -47,11 +58,5 @@ final class InMemoryGrantStore implements GrantStoreInterface
             revokedAt: $this->clock->now(),
             metadata: $grant->metadata,
         );
-    }
-
-    #[\Override]
-    public function save(AccessGrant $grant): void
-    {
-        $this->grants[$grant->id] = $grant;
     }
 }

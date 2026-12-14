@@ -25,14 +25,14 @@ final class SessionExecutionState
      */
     public function reset(bool $throw = true): void
     {
-        $active = array_reverse($this->active);
+        $active = $this->active;
         $this->active = [];
         $this->store = null;
         $failure = null;
 
-        foreach ($active as $session) {
+        for ($index = count($active) - 1; $index >= 0; --$index) {
             try {
-                $session->release();
+                $active[$index]->release();
             } catch (\Throwable $exception) {
                 $failure ??= $exception;
             }

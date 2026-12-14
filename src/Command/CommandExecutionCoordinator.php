@@ -11,11 +11,10 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Cache\CacheLayerFactory;
 use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Process\ProcessOptions;
-use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
-use Infocyph\Foundation\Process\ProcessTerminationReason;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Runwire\Process\ProcessResult;
 
 final class CommandExecutionCoordinator
 {
@@ -85,16 +84,12 @@ final class CommandExecutionCoordinator
                 $history,
                 $executionId,
                 $name,
-                $this->status($result),
-                $result->exitCode,
-                [
-                    'reason' => $result->reason->value,
-                    'signal' => $result->signal,
-                    'duration_ns' => $result->durationNanoseconds,
-                ],
+                CommandStatus::fromProcess($result),
+                ProcessRunner::exitCode($result),
+                ProcessRunner::historyMetadata($result),
             );
 
-            return $result->exitCode;
+            return ProcessRunner::exitCode($result);
         } catch (\Throwable $exception) {
             $primaryFailure = $exception;
             CleanupGuard::run(
@@ -136,8 +131,8 @@ final class CommandExecutionCoordinator
             return null;
         }
 
-        $interval = max(100_000_000, (int) round($policy->leaseSeconds * (1_000_000_000.0 / 3.0)));
-        $nextRefresh = hrtime(true) + $interval;
+        $interval = (int) round(min(60.0, $policy->leaseSeconds / 3.0) * 1_000_000_000.0);
+        $nextRefresh = hrtime(true);
 
         return static function () use ($handle, $interval, $lock, $policy, &$nextRefresh): bool {
             $now = hrtime(true);
@@ -288,16 +283,5 @@ final class CommandExecutionCoordinator
 
             throw $exception;
         }
-    }
-
-    private function status(ProcessResult $result): CommandStatus
-    {
-        return match ($result->reason) {
-            ProcessTerminationReason::TimedOut,
-            ProcessTerminationReason::IdleTimedOut => CommandStatus::TimedOut,
-            ProcessTerminationReason::Cancelled,
-            ProcessTerminationReason::Interrupted => CommandStatus::Cancelled,
-            default => $result->successful() ? CommandStatus::Succeeded : CommandStatus::Failed,
-        };
     }
 }

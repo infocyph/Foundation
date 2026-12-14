@@ -46,11 +46,6 @@ final class RuntimeSystemCommand extends SystemCommand
         };
     }
 
-    private static function tableValue(mixed $value): bool|float|int|string|null
-    {
-        return $value === null || is_scalar($value) ? $value : json_encode($value, JSON_THROW_ON_ERROR);
-    }
-
     /**
      * @throws \InvalidArgumentException
      */
@@ -88,6 +83,10 @@ final class RuntimeSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Exception
      */
     private function dispatchScheduledMessage(): int
     {
@@ -135,10 +134,7 @@ final class RuntimeSystemCommand extends SystemCommand
      */
     private function positiveInt(string $name, string $value, ?int $maximum = null): int
     {
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1) {
-            throw new \InvalidArgumentException(sprintf('--%s must be a positive integer.', $name));
-        }
-        $resolved = (int) $value;
+        $resolved = $this->unsignedInt($name, $value, 1);
         if ($maximum !== null && $resolved > $maximum) {
             throw new \InvalidArgumentException(sprintf('--%s must not exceed %d.', $name, $maximum));
         }
@@ -180,6 +176,7 @@ final class RuntimeSystemCommand extends SystemCommand
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function routeList(): int
     {

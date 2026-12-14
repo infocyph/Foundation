@@ -6,8 +6,6 @@ use Infocyph\DBLayer\Connection\ConnectionConfig;
 use Infocyph\DBLayer\DB;
 use Infocyph\DBLayer\Migration\MigrationRunner;
 use Infocyph\DBLayer\Schema\SchemaManager;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptProtocolSchema;
-use Infocyph\Foundation\Database\AuthSchema\AuthOAuthEpicryptRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthOAuthRevisionSchema;
 use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 
@@ -19,38 +17,36 @@ it('keeps OAuth tables outside the released base auth table set', function (): v
             'auth_oauth_clients',
             'auth_oauth_redirect_uris',
             'auth_oauth_client_scopes',
-            'auth_oauth_authorization_codes',
             'auth_oauth_authorization_code_states',
             'auth_oauth_consents',
             'auth_oauth_authorizations',
             'auth_oauth_refresh_tokens',
-            'auth_oauth_access_revocations',
+            'auth_oauth_refresh_families',
             'auth_oauth_access_statuses',
             'auth_oauth_replay_states',
         ]);
 });
 
-it('installs and rolls back OAuth revisions independently from the base auth schema', function (): void {
+it('installs and rolls back OAuth revisions independently from the base auth schema', function (string $prefix): void {
     DB::purge();
     $connection = DB::addConnection(ConnectionConfig::fromArray([
         'driver' => 'sqlite',
         'database' => ':memory:',
+        'prefix' => $prefix,
     ]));
     $tables = new AuthTables();
     $oauth = new AuthOAuthRevisionSchema($tables);
-    $epicrypt = new AuthOAuthEpicryptRevisionSchema($tables);
-    $protocol = new AuthOAuthEpicryptProtocolSchema($tables);
-    $runner = new MigrationRunner($connection, [$oauth, $epicrypt, $protocol]);
+    $runner = new MigrationRunner($connection, [$oauth]);
     $schema = new SchemaManager($connection);
 
     try {
-        expect($runner->run())->toBe([$oauth->id(), $epicrypt->id(), $protocol->id()]);
+        expect($runner->run())->toBe([$oauth->id()]);
 
         foreach ($tables->oauth() as $table) {
             expect($schema->hasTable($table))->toBeTrue();
         }
 
-        expect($runner->reset(true))->toBe([$protocol->id(), $epicrypt->id(), $oauth->id()]);
+        expect($runner->reset(true))->toBe([$oauth->id()]);
 
         foreach ($tables->oauth() as $table) {
             expect($schema->hasTable($table))->toBeFalse();
@@ -58,4 +54,4 @@ it('installs and rolls back OAuth revisions independently from the base auth sch
     } finally {
         DB::purge();
     }
-});
+})->with(['', 'tenant_']);

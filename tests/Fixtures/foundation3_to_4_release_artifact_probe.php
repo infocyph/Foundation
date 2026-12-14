@@ -87,7 +87,7 @@ if ($active['generation'] !== $generation) {
     throw new RuntimeException('Versioned source did not activate its expected generation.');
 }
 
-$manifestPath = $active['manifest'];
+$manifestPath = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::path($active['manifest']);
 $manifest = FoundationReleaseManifest::load($manifestPath);
 $fingerprint = FoundationReleaseManifest::dependencyFingerprint();
 if (($manifest['dependency_fingerprint'] ?? null) !== $fingerprint) {

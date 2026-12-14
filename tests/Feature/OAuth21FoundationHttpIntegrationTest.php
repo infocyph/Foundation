@@ -47,6 +47,9 @@ it('keeps the Foundation-owned OAuth HTTP surface absent while disabled', functi
     $observer = new class extends ServiceProvider {
         public bool $resolved = false;
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -204,7 +207,11 @@ function foundationOAuthHttpRoutes(Registrar $registrar): array
     return $routes;
 }
 
-/** @return array{0:string,1:string,2:string} */
+/**
+ * @return array{0:string,1:string,2:string}
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+ * @throws \RuntimeException
+ */
 function foundationOAuthHttpKeyProject(): array
 {
     $root = foundationOAuthHttpProject();
@@ -217,10 +224,13 @@ function foundationOAuthHttpKeyProject(): array
     return [$root, $privateKey, $publicKey];
 }
 
+/** @throws \RuntimeException */
 function foundationOAuthHttpProject(): string
 {
     $root = sys_get_temp_dir() . '/foundation-oauth-http-' . bin2hex(random_bytes(5));
-    mkdir($root . '/routes', 0775, true);
+    if (!mkdir($root . '/routes', 0700, true)) {
+        throw new \RuntimeException('Unable to create the OAuth fixture directory.');
+    }
 
     return $root;
 }
@@ -325,7 +335,7 @@ function foundationOAuthHttpRemoveProject(string $root): void
     );
     foreach ($files as $file) {
         \PHPUnit\Framework\Assert::assertInstanceOf(\SplFileInfo::class, $file);
-        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
     }
     rmdir($root);
 }
@@ -488,6 +498,12 @@ final class FoundationOAuthClientStoreProbe implements OAuthClientStoreInterface
         $this->inner->replaceScopes($clientId, $scopes, $createdAt);
     }
 
+    #[\Override]
+    public function replaceSecretHash(OAuthClient $expected, #[\SensitiveParameter] string $hash, int $updatedAt): bool
+    {
+        return $this->inner->replaceSecretHash($expected, $hash, $updatedAt);
+    }
+
     public function resetCounts(): void
     {
         $this->findReads = 0;
@@ -496,16 +512,16 @@ final class FoundationOAuthClientStoreProbe implements OAuthClientStoreInterface
     }
 
     #[\Override]
-    public function save(OAuthClient $client): void
-    {
-        $this->inner->save($client);
-    }
-
-    #[\Override]
     public function scopes(string $clientId): array
     {
         ++$this->scopeReads;
 
         return $this->inner->scopes($clientId);
+    }
+
+    #[\Override]
+    public function setEnabled(string $clientId, bool $enabled, int $updatedAt): bool
+    {
+        return $this->inner->setEnabled($clientId, $enabled, $updatedAt);
     }
 }

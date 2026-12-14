@@ -170,6 +170,9 @@ not need a logger, do not eagerly build large log context objects.
 The built-in JSON logger appends one JSON object per line; choose
 file permissions, write throughput and rotation appropriate to
 the actual host. Aggregation/transport is the deployment's decision.
+The log-tail utility reads at most 8 MiB per tail operation or followed
+line; requests exceeding this bound fail explicitly instead of returning
+partial records. Use the deployment's log reader for larger records.
 
 For persistent workers, log only safe identifiers such as
 request/operation IDs, worker generation and error category.

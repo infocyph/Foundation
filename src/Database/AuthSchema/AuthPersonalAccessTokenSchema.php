@@ -13,6 +13,15 @@ final readonly class AuthPersonalAccessTokenSchema implements Migration
 {
     public function __construct(private AuthTables $tables) {}
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \LogicException
+     * @throws \Throwable
+     */
     #[\Override]
     public function down(SchemaManager $schema, MigrationContext $context): void
     {
@@ -27,6 +36,16 @@ final readonly class AuthPersonalAccessTokenSchema implements Migration
         return '20260922000000_foundation_auth_personal_access_tokens';
     }
 
+    /**
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \LogicException
+     * @throws \Throwable
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     */
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
@@ -42,6 +61,7 @@ final readonly class AuthPersonalAccessTokenSchema implements Migration
                 $table->string('token_id', 128)->primary();
                 $table->string('subject_hash', 64)->index();
                 $table->text('subject');
+                $table->bigInteger('security_epoch')->default(0);
                 $table->string('name', 255);
                 $table->json('abilities');
                 $table->bigInteger('created_at')->index();

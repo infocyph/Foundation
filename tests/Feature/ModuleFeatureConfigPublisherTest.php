@@ -145,3 +145,18 @@ it('rejects symbolic-linked project config directories without writing outside a
         rmdir($outside);
     }
 });
+
+it('refuses stale configuration publication snapshots before writing templates', function (): void {
+    $path = featureConfigBasePath();
+    try {
+        $app = Foundation::cli(['base_path' => $path, '_config_cache' => false]);
+        $context = featureConfigContext();
+        $context['configuration_fingerprint'] = str_repeat('0', 64);
+        $context['activation_fingerprint'] = str_repeat('0', 64);
+        expect(fn() => new ModuleFeatureConfigPublisher($app)->publish(['data.database'], $context))
+            ->toThrow(RuntimeException::class, 'Feature configuration changed')
+            ->and($path . '/config')->not->toBeDirectory();
+    } finally {
+        featureConfigCleanup($path);
+    }
+});

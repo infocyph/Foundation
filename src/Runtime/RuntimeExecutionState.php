@@ -53,12 +53,10 @@ final class RuntimeExecutionState
         }
 
         $this->cleaned = true;
-        $callbacks = array_reverse($this->cleanupCallbacks);
-        $leases = array_values($this->connectionLeases);
-        $connections = [
-            ...array_values($this->connections),
-            ...array_values($this->freshConnections),
-        ];
+        $callbacks = $this->cleanupCallbacks;
+        $leases = $this->connectionLeases;
+        $connections = $this->connections;
+        $freshConnections = $this->freshConnections;
         $this->cleanupCallbacks = [];
         $this->connectionLeases = [];
         $this->connections = [];
@@ -67,6 +65,7 @@ final class RuntimeExecutionState
         $failure = $this->cleanupDeferred($callbacks);
         $failure = $this->cleanupLeases($leases, $failure);
         $failure = $this->cleanupConnections($connections, $failure);
+        $failure = $this->cleanupConnections($freshConnections, $failure);
 
         if ($throw && $failure !== null) {
             throw $failure;
@@ -98,6 +97,7 @@ final class RuntimeExecutionState
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function freshConnection(string $name, ConnectionConfig $config): Connection
     {
@@ -119,6 +119,7 @@ final class RuntimeExecutionState
     /**
      * Own one exclusive DBLayer lease for this execution/name until cleanup.
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function leasedConnection(string $name, PoolManager $pool): Connection
     {
@@ -146,7 +147,7 @@ final class RuntimeExecutionState
     }
 
     /**
-     * @param list<Connection> $connections
+     * @param array<array-key, Connection> $connections
      */
     private function cleanupConnections(array $connections, ?Throwable $failure): ?Throwable
     {
@@ -173,9 +174,9 @@ final class RuntimeExecutionState
     private function cleanupDeferred(array $callbacks): ?Throwable
     {
         $failure = null;
-        foreach ($callbacks as $cleanup) {
+        for ($index = count($callbacks) - 1; $index >= 0; --$index) {
             try {
-                $cleanup();
+                $callbacks[$index]();
             } catch (Throwable $exception) {
                 $failure ??= $exception;
             }
@@ -188,7 +189,7 @@ final class RuntimeExecutionState
      * DBLayer owns pooled-connection sanitation. Foundation only releases the
      * execution's lease and never duplicates reset/rollback logic here.
      *
-     * @param list<ConnectionLease> $leases
+     * @param array<string, ConnectionLease> $leases
      */
     private function cleanupLeases(array $leases, ?Throwable $failure): ?Throwable
     {

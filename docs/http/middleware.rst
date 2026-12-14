@@ -146,6 +146,14 @@ compression, validators or CORS rules
 can introduce inconsistent headers
 and unnecessary work.
 
+For response security headers without enabling cross-origin access,
+select the native Webrick ``security_policy`` driver in
+``router.middleware.globals.post`` or a configured alias. It accepts
+``hsts``, ``hsts_include_subdomains``, ``csp``, ``accept_ch`` and
+``timing_allow_origins``. The combined ``cors`` driver already
+includes response security policy; do not stack both by default.
+Explicit middleware definition values override driver preset values.
+
 Step 5 — validate after parsing input
 -------------------------------------
 

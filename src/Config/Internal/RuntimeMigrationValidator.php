@@ -42,21 +42,6 @@ final readonly class RuntimeMigrationValidator
     }
 
     /** @return list<ConfigIssue> */
-    private function finiteNumber(string $key, float $minimum): array
-    {
-        $value = $this->config->get($key);
-        if (!is_int($value) && !is_float($value)) {
-            return [new ConfigIssue($key . ' must be a finite number.', $key)];
-        }
-
-        $number = (float) $value;
-
-        return is_finite($number) && $number >= $minimum
-            ? []
-            : [new ConfigIssue($key . ' is outside its supported range.', $key)];
-    }
-
-    /** @return list<ConfigIssue> */
     private function settings(): array
     {
         $issues = [];
@@ -78,8 +63,8 @@ final readonly class RuntimeMigrationValidator
 
         return [
             ...$issues,
-            ...$this->finiteNumber('database.migrations.lock_wait_seconds', 0.0),
-            ...$this->finiteNumber('database.migrations.lock_lease_seconds', PHP_FLOAT_MIN),
+            ...RuntimeCoreValidator::finiteNumber('database.migrations.lock_wait_seconds', $this->config->get('database.migrations.lock_wait_seconds'), 0.0),
+            ...RuntimeCoreValidator::finiteNumber('database.migrations.lock_lease_seconds', $this->config->get('database.migrations.lock_lease_seconds'), PHP_FLOAT_MIN),
         ];
     }
 }

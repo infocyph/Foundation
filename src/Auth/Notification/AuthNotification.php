@@ -12,6 +12,7 @@ final readonly class AuthNotification
     public function __construct(
         public AuthNotificationType $type,
         public ?string $accountId,
+        #[\SensitiveParameter]
         public array $payload = [],
     ) {}
 }

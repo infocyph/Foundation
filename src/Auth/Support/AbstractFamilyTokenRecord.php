@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Support;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+
 abstract readonly class AbstractFamilyTokenRecord
 {
     /**
@@ -18,6 +21,7 @@ abstract readonly class AbstractFamilyTokenRecord
         public ?int $rotatedAt = null,
         public ?int $revokedAt = null,
         public array $metadata = [],
+        public int $securityEpoch = 0,
     ) {}
 
     abstract protected function recreate(?int $rotatedAt, ?int $revokedAt): static;
@@ -30,6 +34,12 @@ abstract readonly class AbstractFamilyTokenRecord
     public function isRevoked(): bool
     {
         return $this->revokedAt !== null;
+    }
+
+    public function matchesAccount(AccountInterface $account): bool
+    {
+        return $this->accountId === $account->id() && $this->securityEpoch > 0
+            && $this->securityEpoch === $account->securityEpoch() && $account->status() === AccountStatus::ACTIVE;
     }
 
     public function withRevokedAt(int $revokedAt): static

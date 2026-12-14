@@ -24,6 +24,11 @@ final readonly class DatabaseTestManager
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
      */
     public function begin(?string $connection = null): void
     {
@@ -37,6 +42,8 @@ final readonly class DatabaseTestManager
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Throwable
      */
     public function refresh(?string $connection = null): array
     {
@@ -48,6 +55,7 @@ final readonly class DatabaseTestManager
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function rollback(?string $connection = null): void
     {
@@ -66,6 +74,11 @@ final readonly class DatabaseTestManager
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\TransactionException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
      */
     public function transaction(callable $test, ?string $connection = null): mixed
     {

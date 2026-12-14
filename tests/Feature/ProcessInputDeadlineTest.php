@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Process\ProcessOptions;
 use Infocyph\Foundation\Process\ProcessRunner;
-use Infocyph\Foundation\Process\ProcessTerminationReason;
+use Infocyph\Runwire\Process\Enum\TerminationReason;
 
 it('enforces wall-clock timeout while a child refuses to read stdin', function (): void {
     $started = hrtime(true);
@@ -19,10 +19,10 @@ it('enforces wall-clock timeout while a child refuses to read stdin', function (
     );
     $wallSeconds = (hrtime(true) - $started) / 1_000_000_000;
 
-    expect($result->timedOut)->toBeTrue()
-        ->and($result->reason)->toBe(ProcessTerminationReason::TimedOut)
+    expect($result->timedOut())->toBeTrue()
+        ->and($result->terminationReason)->toBe(TerminationReason::TIMEOUT)
         ->and($wallSeconds)->toBeLessThan(0.5)
-        ->and($result->durationNanoseconds)->toBeGreaterThan(40_000_000);
+        ->and($result->durationSeconds)->toBeGreaterThan(0.04);
 });
 
 it('simultaneously drains child output and supplies stdin without deadlock', function (): void {
@@ -35,7 +35,7 @@ it('simultaneously drains child output and supplies stdin without deadlock', fun
         ),
     );
 
-    expect($result->timedOut)->toBeFalse()
+    expect($result->timedOut())->toBeFalse()
         ->and($result->exitCode)->toBe(0)
         ->and($result->stdout)->toEndWith('131072');
 });
@@ -57,8 +57,8 @@ it('observes cancellation while a child blocks stdin consumption', function (): 
     );
     $wallSeconds = (hrtime(true) - $started) / 1_000_000_000;
 
-    expect($result->reason)->toBe(ProcessTerminationReason::Cancelled)
-        ->and($result->timedOut)->toBeFalse()
+    expect($result->terminationReason)->toBe(TerminationReason::CANCELLED)
+        ->and($result->timedOut())->toBeFalse()
         ->and($wallSeconds)->toBeLessThan(0.5);
 });
 
@@ -74,7 +74,7 @@ it('cleans up when a child exits before consuming all standard input', function 
         ),
     );
 
-    expect($result->timedOut)->toBeFalse()
+    expect($result->timedOut())->toBeFalse()
         ->and($result->stdout)->toContain('done')
         ->and((hrtime(true) - $started) / 1_000_000_000)->toBeLessThan(1.0);
 });
@@ -99,9 +99,9 @@ PHP;
         new ProcessOptions(timeoutSeconds: 3.0, input: $input, handleSignals: false),
     );
 
-    expect($result->reason)->toBe(ProcessTerminationReason::Exited)
+    expect($result->terminationReason)->toBe(TerminationReason::EXITED)
         ->and($result->exitCode)->toBe(0)
-        ->and($result->timedOut)->toBeFalse()
+        ->and($result->timedOut())->toBeFalse()
         ->and($result->stdout)->toBe(hash('sha256', $input));
 });
 
@@ -118,7 +118,7 @@ it('terminates a chatty child at the output limit while stdin is pending', funct
         ),
     );
 
-    expect($result->reason)->toBe(ProcessTerminationReason::OutputLimit)
+    expect($result->outputLimitExceeded())->toBeTrue()
         ->and(strlen($result->stdout))->toBeLessThanOrEqual(4096)
         ->and((hrtime(true) - $started) / 1_000_000_000)->toBeLessThan(1.5);
 });
@@ -203,69 +203,46 @@ it('reaps a noninteractive child when an output callback fails with pending stdi
     }
 });
 
-it('retries deterministic zero and partial stdin writes without skipping bytes', function (): void {
-    $wrapper = new class {
-        public static string $captured = '';
+it('preserves bounded capture and streaming through the native process owner', function (): void {
+    $streamed = '';
+    $result = new ProcessRunner()->run(
+        [PHP_BINARY, '-r', 'echo str_repeat("A", 8192);'],
+        new ProcessOptions(
+            maxOutputBytes: 4096,
+            onStdout: static function (string $chunk) use (&$streamed): void {
+                $streamed .= $chunk;
+            },
+            handleSignals: false,
+        ),
+    );
 
-        public mixed $context = null;
+    expect($result->stdout)->toBe(str_repeat('A', 4096))
+        ->and($streamed)->toBe($result->stdout)
+        ->and($result->outputLimitExceeded())->toBeTrue()
+        ->and(ProcessRunner::exitCode($result))->toBe(1);
+});
 
-        private int $calls = 0;
+it('rejects unbounded capture and supports unbounded streaming without retaining output', function (): void {
+    $runner = new ProcessRunner();
+    expect(fn() => $runner->run([PHP_BINARY, '-r', 'echo "unsafe";'], new ProcessOptions(maxOutputBytes: null)))
+        ->toThrow(InvalidArgumentException::class, 'finite output limit');
 
-        public function stream_close(): void {}
+    $bytes = 0;
+    $result = $runner->run(
+        [PHP_BINARY, '-r', 'echo str_repeat("A", 131072);'],
+        new ProcessOptions(
+            maxOutputBytes: null,
+            captureOutput: false,
+            onStdout: static function (string $chunk) use (&$bytes): void {
+                $bytes += strlen($chunk);
+            },
+            handleSignals: false,
+        ),
+    );
 
-        public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
-        {
-            unset($path, $mode, $options, $openedPath);
-
-            return true;
-        }
-
-        public function stream_write(string $data): int
-        {
-            if (++$this->calls % 2 !== 0) {
-                return 0;
-            }
-
-            $partial = substr($data, 0, 3);
-            self::$captured .= $partial;
-
-            return strlen($partial);
-        }
-    };
-    $scheme = 'foundation-stdin-' . bin2hex(random_bytes(5));
-    $class = $wrapper::class;
-    expect(stream_wrapper_register($scheme, $class))->toBeTrue();
-
-    try {
-        $stream = fopen($scheme . '://stdin', 'w');
-        expect($stream)->toBeResource();
-
-        $capture = new \Infocyph\Foundation\Process\Internal\ProcessCapture(
-            new \Infocyph\Foundation\Process\Internal\ProcessTree(),
-            new \Infocyph\Foundation\Process\Internal\ProcessSignals(),
-        );
-        $method = new ReflectionMethod($capture, 'writeReadyInput');
-        $input = 'abcdefgh';
-        $offset = 0;
-        $lastActivityAt = hrtime(true);
-        $pipes = [0 => $stream];
-        $offsets = [];
-        for ($i = 0; $i < 12 && foundationInputPipeOpen($pipes); ++$i) {
-            expect($method->invokeArgs($capture, [
-                $stream, $input, &$offset, &$lastActivityAt, &$pipes,
-            ]))->toBeNull();
-            $offsets[] = $offset;
-        }
-
-        expect($offsets[0])->toBe(0)
-            ->and($offsets)->toContain(3)
-            ->and($offset)->toBe(strlen($input))
-            ->and($class::$captured)->toBe($input)
-            ->and($pipes)->not->toHaveKey(0)
-            ->and(foundationInputStreamOpen($stream))->toBeFalse();
-    } finally {
-        stream_wrapper_unregister($scheme);
-    }
+    expect($result->successful())->toBeTrue()
+        ->and($result->stdout)->toBe('')
+        ->and($bytes)->toBe(131072);
 });
 
 it('restores caller signal handlers and async mode after normal and failed process capture', function (): void {
@@ -283,6 +260,8 @@ it('restores caller signal handlers and async mode after normal and failed proce
     $terminate = foundationSignalHandler($terminate);
 
     try {
+        pcntl_signal(SIGINT, SIG_DFL);
+        pcntl_signal(SIGTERM, SIG_DFL);
         $runner = new ProcessRunner();
         $result = $runner->run(
             [PHP_BINARY, '-r', 'echo "normal";'],
@@ -303,8 +282,8 @@ it('restores caller signal handlers and async mode after normal and failed proce
         ))->toThrow(LogicException::class, 'Signal restoration probe.');
 
         expect(pcntl_async_signals())->toBe($async)
-            ->and(pcntl_signal_get_handler(SIGINT))->toBe($interrupt)
-            ->and(pcntl_signal_get_handler(SIGTERM))->toBe($terminate);
+            ->and(pcntl_signal_get_handler(SIGINT))->toBe(SIG_DFL)
+            ->and(pcntl_signal_get_handler(SIGTERM))->toBe(SIG_DFL);
     } finally {
         pcntl_signal(SIGINT, $interrupt);
         pcntl_signal(SIGTERM, $terminate);
@@ -312,7 +291,31 @@ it('restores caller signal handlers and async mode after normal and failed proce
     }
 });
 
+it('preserves an existing signal owner in automatic mode and rejects explicit takeover', function (): void {
+    if (!function_exists('pcntl_signal_get_handler') || !function_exists('pcntl_signal')) {
+        return;
+    }
+
+    $previous = foundationSignalHandler(pcntl_signal_get_handler(SIGINT));
+    $owner = static function (): void {};
+    pcntl_signal(SIGINT, $owner);
+
+    try {
+        $runner = new ProcessRunner();
+        expect($runner->run([PHP_BINARY, '-r', 'echo "owned";'])->stdout)->toBe('owned')
+            ->and(pcntl_signal_get_handler(SIGINT))->toBe($owner);
+        expect(fn() => $runner->run(
+            [PHP_BINARY, '-r', 'exit(0);'],
+            new ProcessOptions(handleSignals: true),
+        ))->toThrow(\Infocyph\Runwire\Exception\ProcessStartException::class, 'existing signal owner');
+        expect(pcntl_signal_get_handler(SIGINT))->toBe($owner);
+    } finally {
+        pcntl_signal(SIGINT, $previous);
+    }
+});
+
 /**
+ * @return int|callable():void|callable(int):void|callable(int, array<array-key, mixed>):void
  * @throws RuntimeException
  */
 function foundationSignalHandler(mixed $handler): int|callable
@@ -321,16 +324,6 @@ function foundationSignalHandler(mixed $handler): int|callable
         throw new RuntimeException('Unable to capture the original process signal handler.');
     }
 
+    /** @var int|callable():void|callable(int):void|callable(int, array<array-key, mixed>):void $handler */
     return $handler;
-}
-
-/** @param array<array-key,mixed> $pipes */
-function foundationInputPipeOpen(array $pipes): bool
-{
-    return isset($pipes[0]);
-}
-
-function foundationInputStreamOpen(mixed $stream): bool
-{
-    return is_resource($stream);
 }

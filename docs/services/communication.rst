@@ -72,6 +72,10 @@ name that must be configured first. Calling
 ``$profiles->http()`` without a name selects
 the application default when defined.
 
+Production ``httpConfig()`` and ``http()`` both require TLS peer and
+host verification. Direct native typed-config selection does not bypass
+this Foundation policy.
+
 The return type is native
 ``Infocyph\TalkingBytes\Http\HttpClient``;
 the typed client owns request/response behavior.
@@ -160,6 +164,11 @@ Before accepting a callback:
 6. Acknowledge only after the intended
    persistence/dispatch boundary is defined.
 
+Production direct ``webhookReceiver($profile, $replayStore)`` calls,
+including named profiles, must supply an explicit native replay store.
+The default DI receiver composes the configured atomic CacheLayer store;
+custom callers must select a store appropriate to the deployment topology.
+
 A process-local cache is not a distributed
 webhook replay defense. Do not implement
 read-then-set replay checking outside the
@@ -196,7 +205,8 @@ native gRPC client/server and webhook
 integration seams. gRPC is not automatically
 listening just because the feature is enabled.
 It requires an eligible selected host and
-explicit handler/transport setup.
+explicit handler/transport setup. Handler maps must not contain both
+slash-prefixed and unprefixed names that normalize to the same native method.
 
 Do not create long-lived callbacks that retain
 a previous request's authorization or context.

@@ -20,6 +20,9 @@ use Infocyph\Foundation\Routing\RoutingServiceProvider;
  * @throws \Infocyph\Foundation\Exception\BootstrapException
  * @throws \LogicException
  * @throws \UnexpectedValueException
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function foundationB4SelectedProviders(RuntimeMode $mode, array $features): array
 {
@@ -40,9 +43,8 @@ it('keeps Webrick native HTTP and route owners for every selected module topolog
         expect($providers)->toContain(RoutingServiceProvider::class, HttpServiceProvider::class)
             ->not->toContain(MessagingServiceProvider::class);
 
-        if ($features === []) {
-            expect($providers)->not->toContain(DatabaseServiceProvider::class, FilesystemServiceProvider::class);
-        }
+        expect(in_array(DatabaseServiceProvider::class, $providers, true))->toBe($features['data.database'] ?? false)
+            ->and(in_array(FilesystemServiceProvider::class, $providers, true))->toBe($features['data.filesystem'] ?? false);
     }
 });
 

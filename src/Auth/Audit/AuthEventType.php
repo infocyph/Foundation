@@ -88,6 +88,8 @@ enum AuthEventType: string
 
     case RECOVERY_CODE_USED = 'recovery_code_used';
 
+    case RECOVERY_CODES_REGENERATED = 'recovery_codes_regenerated';
+
     case REFRESH_TOKEN_ISSUED = 'refresh_token_issued';
 
     case REFRESH_TOKEN_REUSE_DETECTED = 'refresh_token_reuse_detected';

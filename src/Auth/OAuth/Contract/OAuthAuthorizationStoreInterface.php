@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\OAuth\Contract;
 
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorization;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationStoreInterface as EpicryptAuthorizationStore;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
-interface OAuthAuthorizationStoreInterface
+/** Application administration extends the native protocol persistence contract. */
+interface OAuthAuthorizationStoreInterface extends EpicryptAuthorizationStore
 {
-    public function find(string $authorizationId): ?OAuthAuthorization;
+    /** Bind a newly issued native authorization exactly once to its original authenticated epoch. */
+    public function bindAccountEpoch(OAuthAuthorizationRecord $record, int $securityEpoch, AccountProviderInterface $accounts): bool;
 
-    /** @return list<OAuthAuthorization> */
+    /** @return array{record:OAuthAuthorizationRecord,securityEpoch:int}|null */
+    public function findBound(string $authorizationId): ?array;
+
+    /** @return list<OAuthAuthorizationRecord> */
     public function recent(int $limit = 100, ?string $clientId = null): array;
 
-    public function revoke(string $authorizationId, int $revokedAt): bool;
-
-    public function save(OAuthAuthorization $authorization): void;
+    /** @return array{record:?OAuthAuthorizationRecord,changed:bool} */
+    public function revokeWithResult(string $authorizationId, int $revokedAt): array;
 }

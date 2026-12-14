@@ -57,6 +57,7 @@ final readonly class ModuleFeatureSchemaExecutor
             return [];
         }
 
+        new ModuleFeatureCommandSnapshot($this->application)->assertCurrent($context);
         $manager = new ModuleSchemaManager($this->application, new ModuleCatalog());
         $result = $manager->install('messaging', $connection, true);
         $this->assertReady($result);

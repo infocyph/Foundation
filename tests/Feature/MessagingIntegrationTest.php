@@ -7,6 +7,9 @@ use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Messaging\Job;
+use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Foundation\Runtime\ExecutionScope;
 use Infocyph\Foundation\Testing\TestKit;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
@@ -14,16 +17,19 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\Omnibus\Consumer\Command\ConsumeRequest;
 use Infocyph\Omnibus\Consumer\Command\ConsumerTask;
 use Infocyph\Omnibus\Envelope\Envelope;
+use Infocyph\Omnibus\Handler\HandlerContext;
+use Infocyph\Omnibus\Handler\HandlerMiddleware;
 use Infocyph\Omnibus\Integration\Runwire\RunwireBinding;
 use Infocyph\Omnibus\MessageBus;
 use Infocyph\Omnibus\Scheduling\ScheduledMessageDispatcher;
+use Infocyph\Omnibus\Telemetry\TelemetrySink;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestContext;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Infocyph\Runwire\RuntimeContext;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
-final readonly class FoundationMessage
+final readonly class FoundationMessage implements Job
 {
     public function __construct(public string $value) {}
 }
@@ -41,6 +47,49 @@ final readonly class FoundationFiberMessage
 final readonly class FoundationEvent
 {
     public function __construct(public string $value) {}
+}
+
+final class FoundationNativeJobMiddleware implements HandlerMiddleware
+{
+    /** @var list<array{queue:string,attempt:int,async:bool}> */
+    public static array $observed = [];
+
+    /** @param callable(object, Envelope, HandlerContext): mixed $next */
+    #[\Override]
+    public function process(object $message, Envelope $envelope, HandlerContext $context, callable $next): mixed
+    {
+        if ($message instanceof Job) {
+            self::$observed[] = [
+                'queue' => $context->queue,
+                'attempt' => $context->attempt,
+                'async' => $context->asynchronous,
+            ];
+        }
+
+        return $next($message, $envelope, $context);
+    }
+}
+
+final class FoundationMessagingTelemetrySink implements TelemetrySink
+{
+    /** @var list<string> */
+    public array $metrics = [];
+
+    public bool $fail = false;
+
+    /**
+     * @param array<string, bool|float|int|string> $attributes
+     * @throws \RuntimeException
+     */
+    #[\Override]
+    public function record(string $metric, float|int $value, array $attributes = []): void
+    {
+        unset($value, $attributes);
+        $this->metrics[] = $metric;
+        if ($this->fail) {
+            throw new RuntimeException('Telemetry backend unavailable.');
+        }
+    }
 }
 
 final class FoundationMessageProbe
@@ -66,6 +115,10 @@ final class FoundationMessageHandler
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \LogicException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
+     * @throws \Exception
      */
     public function __invoke(FoundationMessage $message, Envelope $envelope): void
     {
@@ -80,6 +133,18 @@ final class FoundationMessageHandler
             $this->application->make(MessageBus::class)
                 ->dispatch(new FoundationMessage('nested-borrowed-child'));
         }
+    }
+}
+
+final class FoundationSyncMessageHandler
+{
+    /** @var list<string> */
+    public static array $handled = [];
+
+    public function __invoke(FoundationMessage $message, Envelope $envelope): void
+    {
+        expect($envelope->message)->toBe($message);
+        self::$handled[] = $message->value;
     }
 }
 
@@ -144,10 +209,13 @@ final class FoundationScheduledMessageFactory
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
-function foundationMessagingApplication(array $messaging = []): Application
+function foundationMessagingApplication(array $messaging = [], bool $observed = false): Application
 {
-    $provider = new class extends ServiceProvider {
+    $provider = new class($observed) extends ServiceProvider {
+        public function __construct(private readonly bool $observed) {}
+
         /**
          * @throws \Exception
          * @throws \LogicException
@@ -163,6 +231,10 @@ function foundationMessagingApplication(array $messaging = []): Application
                 FactoryDefinition::construct(FoundationMessageProbe::class),
                 LifetimeEnum::Scoped,
             );
+            $builder->factory(FoundationNativeJobMiddleware::class, FactoryDefinition::construct(FoundationNativeJobMiddleware::class), LifetimeEnum::Scoped);
+            if ($this->observed) {
+                $builder->factory(TelemetrySink::class, FactoryDefinition::construct(FoundationMessagingTelemetrySink::class));
+            }
         }
     };
 
@@ -193,6 +265,7 @@ function foundationMessagingApplication(array $messaging = []): Application
 }
 
 beforeEach(function (): void {
+    FoundationNativeJobMiddleware::$observed = [];
     FoundationMessageHandler::$handled = [];
     FoundationFailingMessageHandler::$scopes = [];
     FoundationFiberMessageHandler::$handled = [];
@@ -203,6 +276,9 @@ it('keeps Omnibus deferred until messaging is selected', function (): void {
     $observer = new class extends ServiceProvider {
         public bool $resolved = false;
 
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -235,6 +311,26 @@ it('wires explicit event listeners and Foundation messaging fakes', function ():
 
     expect($recording->count(FoundationMessage::class))->toBe(1)
         ->and(FoundationEventListener::$events)->toBe(['created', 'fake-event']);
+});
+
+it('opts into native consumer telemetry without altering handler or failure outcomes', function (): void {
+    $app = foundationMessagingApplication(observed: true);
+    $sink = $app->make(TelemetrySink::class);
+    \PHPUnit\Framework\Assert::assertInstanceOf(FoundationMessagingTelemetrySink::class, $sink);
+    $bus = $app->make(MessageBus::class);
+    $task = $app->make(ConsumerTask::class);
+
+    $bus->dispatch(new FoundationMessage('observed'));
+    expect($task->run(new ConsumeRequest(limit: 1))->succeeded)->toBe(1)
+        ->and($sink->metrics)->toContain('queue.enqueued', 'queue.received', 'queue.acknowledged', 'queue.age_ms', 'queue.processing.succeeded', 'queue.processing.duration_ms');
+
+    $sink->fail = true;
+    $bus->dispatch(new FoundationFailingMessage('observed-failure'));
+    expect($task->run(new ConsumeRequest(limit: 1))->failed)->toBe(1)
+        ->and($sink->metrics)->toContain('queue.processing.failed', 'queue.failed', 'queue.rejected');
+
+    $bus->dispatch(new FoundationMessage('observed-after-failure'));
+    expect($task->run(new ConsumeRequest(limit: 1))->succeeded)->toBe(1);
 });
 
 it('creates a fresh InterMix scope after successful and failed message handling', function (): void {
@@ -379,4 +475,35 @@ it('dispatches named scheduled messages through the configured route map', funct
     $result = $app->make(ConsumerTask::class)->run(new ConsumeRequest(limit: 1));
     expect($result->succeeded)->toBe(1)
         ->and(FoundationMessageHandler::$handled[0]['value'])->toBe('scheduled');
+});
+
+it('runs job-specific policy in native Omnibus middleware for sync and queued messages', function (): void {
+    $app = foundationMessagingApplication([
+        'handler_middleware' => [FoundationNativeJobMiddleware::class],
+    ]);
+    $bus = $app->make(MessageBus::class);
+    $task = $app->make(ConsumerTask::class);
+    $bus->dispatch(new FoundationMessage('queued'));
+    $bus->dispatch(new FoundationFailingMessage('generic'));
+    $result = $task->run(new ConsumeRequest(limit: 2));
+
+    expect($result->succeeded)->toBe(1)
+        ->and($result->failed)->toBe(1)
+        ->and(FoundationNativeJobMiddleware::$observed)->toBe([
+            ['queue' => 'default', 'attempt' => 1, 'async' => true],
+        ]);
+
+    FoundationSyncMessageHandler::$handled = [];
+    $sync = foundationMessagingApplication([
+        'handlers' => [FoundationMessage::class => FoundationSyncMessageHandler::class],
+        'handler_middleware' => [FoundationNativeJobMiddleware::class],
+        'routes' => [FoundationMessage::class => ['transport' => 'sync', 'queue' => 'immediate']],
+    ]);
+    $sync->make(ExecutionScope::class)->run(static function (ExecutionId $id) use ($sync): void {
+        unset($id);
+        $sync->make(MessageBus::class)->dispatch(new FoundationMessage('sync'));
+    });
+    expect(FoundationNativeJobMiddleware::$observed[1] ?? null)->toBe([
+        'queue' => 'immediate', 'attempt' => 1, 'async' => false,
+    ])->and(FoundationSyncMessageHandler::$handled)->toBe(['sync']);
 });

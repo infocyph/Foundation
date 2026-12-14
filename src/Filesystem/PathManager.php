@@ -15,6 +15,47 @@ final readonly class PathManager
     ) {}
 
     /**
+     * Point-in-time local file containment for trusted deployment configuration.
+     * Reject traversal and symlinks at or below the configured directory.
+     */
+    public static function containsLocalFile(string $directory, string $file): bool
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $directory = str_replace('\\', '/', $directory);
+            $file = str_replace('\\', '/', $file);
+        }
+
+        $directory = rtrim($directory, '/');
+        if ($directory === ''
+            || !str_starts_with($file, $directory . '/')
+            || str_ends_with($file, '/')
+            || preg_match('~[\x00-\x1f\x7f]|(?:^|/)\.\.?(?:/|$)~', $directory . '/' . $file) !== 0
+            || is_link($directory)
+            || is_dir($file)
+        ) {
+            return false;
+        }
+
+        $current = $directory;
+        foreach (explode('/', substr($file, strlen($directory) + 1)) as $component) {
+            if ($component === '') {
+                continue;
+            }
+            $current .= '/' . $component;
+            if (is_link($current)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static function isAbsolute(string $path): bool
+    {
+        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function all(): array
@@ -42,6 +83,7 @@ final readonly class PathManager
         return $this->path('app', $path);
     }
 
+    /** @psalm-taint-specialize */
     public function base(string $path = ''): string
     {
         return $this->join($this->basePath, $path);
@@ -137,11 +179,7 @@ final readonly class PathManager
         return $this->path('uploads', $path);
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
+    /** @psalm-taint-specialize */
     private function join(string $base, string $path = ''): string
     {
         $base = rtrim($base, DIRECTORY_SEPARATOR);
@@ -163,7 +201,7 @@ final readonly class PathManager
 
     private function resolve(string $path): string
     {
-        if ($this->absolute($path)) {
+        if (self::isAbsolute($path)) {
             return rtrim($path, DIRECTORY_SEPARATOR);
         }
 

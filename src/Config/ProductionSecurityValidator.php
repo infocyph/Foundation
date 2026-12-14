@@ -7,7 +7,9 @@ namespace Infocyph\Foundation\Config;
 use Infocyph\Foundation\Auth\Driver\AuthCacheDriver;
 use Infocyph\Foundation\Auth\Driver\AuthStorageDriver;
 use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
+use Infocyph\Foundation\Database\DatabaseConnectionResolver;
 use Infocyph\Foundation\Exception\ConfigurationException;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class ProductionSecurityValidator
 {
@@ -34,7 +36,6 @@ final readonly class ProductionSecurityValidator
             $this->validatePasswordPolicy($issues);
             $this->validateAuthStorage($issues);
             $this->validateAuthState($issues);
-            $this->validateAtomicCounter($issues);
         }
         if ($capabilities->enabled('communication')) {
             $this->validateWebhookReplay($issues);
@@ -42,23 +43,6 @@ final readonly class ProductionSecurityValidator
         $this->validateLockTopology($issues);
 
         return $issues;
-    }
-
-    /** @return array<string, mixed> */
-    private function array(mixed $value): array
-    {
-        if (!is_array($value)) {
-            return [];
-        }
-
-        $result = [];
-        foreach ($value as $key => $item) {
-            if (is_string($key)) {
-                $result[$key] = $item;
-            }
-        }
-
-        return $result;
     }
 
     private function integer(mixed $value): ?int
@@ -72,47 +56,9 @@ final readonly class ProductionSecurityValidator
             : null;
     }
 
-    private function normalizeDriver(mixed $driver): ?string
-    {
-        if (!is_string($driver) || trim($driver) === '') {
-            return null;
-        }
-
-        return match (strtolower(trim($driver))) {
-            'array' => 'memory',
-            'memcached' => 'memcache',
-            'null' => 'null_store',
-            'scylla' => 'scylladb',
-            default => strtolower(trim($driver)),
-        };
-    }
-
     private function string(mixed $value): ?string
     {
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
-    }
-
-    /** @param list<ConfigIssue> $issues */
-    private function validateAtomicCounter(array &$issues): void
-    {
-        $counter = $this->string($this->config->get('cache.default_counter'));
-        if ($counter === null) {
-            $issues[] = new ConfigIssue(
-                'cache.default_counter must select an atomic Redis/Valkey counter for production authentication lockouts.',
-                'cache.default_counter',
-            );
-
-            return;
-        }
-
-        $definition = $this->config->get('cache.counters.' . $counter);
-        $driver = is_array($definition) ? $this->normalizeDriver($definition['driver'] ?? null) : null;
-        if (!in_array($driver, ['redis', 'valkey'], true)) {
-            $issues[] = new ConfigIssue(
-                sprintf('cache.counters.%s must use Redis or Valkey for atomic authentication lockouts.', $counter),
-                'cache.counters.' . $counter,
-            );
-        }
     }
 
     /** @param list<ConfigIssue> $issues */
@@ -154,7 +100,7 @@ final readonly class ProductionSecurityValidator
             $issues[] = new ConfigIssue($exception->getMessage(), 'cache.stores.' . $default);
         }
 
-        $store = $this->array($this->config->get('cache.stores.' . $default, []));
+        $store = ValueNormalizer::associativeArray($this->config->get('cache.stores.' . $default, []));
         if (($store['fail_open'] ?? true) !== false) {
             $issues[] = new ConfigIssue(
                 sprintf('cache.stores.%s.fail_open must be false for production authentication state.', $default),
@@ -163,8 +109,8 @@ final readonly class ProductionSecurityValidator
         }
 
         $security = array_replace(
-            $this->array($this->config->get('cache.security', [])),
-            $this->array($store['security'] ?? []),
+            ValueNormalizer::associativeArray($this->config->get('cache.security', [])),
+            ValueNormalizer::associativeArray($store['security'] ?? []),
         );
         if ($this->string($security['integrity_key'] ?? null) === null) {
             $issues[] = new ConfigIssue(
@@ -174,8 +120,8 @@ final readonly class ProductionSecurityValidator
         }
 
         $serialization = array_replace(
-            $this->array($this->config->get('cache.serialization', [])),
-            $this->array($store['serialization'] ?? []),
+            ValueNormalizer::associativeArray($this->config->get('cache.serialization', [])),
+            ValueNormalizer::associativeArray($store['serialization'] ?? []),
         );
         if (($serialization['allow_object_payloads'] ?? true) !== false) {
             $issues[] = new ConfigIssue(
@@ -192,8 +138,14 @@ final readonly class ProductionSecurityValidator
             return;
         }
 
-        $connection = $this->string($this->config->get('database.default'));
-        if ($connection === null || !$this->config->has('database.connections.' . $connection)) {
+        $resolver = new DatabaseConnectionResolver($this->config);
+
+        try {
+            $connection = $resolver->connectionName();
+        } catch (ConfigurationException) {
+            return;
+        }
+        if (($resolver->connections()[$connection] ?? []) === []) {
             return;
         }
 
@@ -274,48 +226,65 @@ final readonly class ProductionSecurityValidator
     /** @param list<ConfigIssue> $issues */
     private function validateWebhookReplay(array &$issues): void
     {
-        $profiles = $this->array($this->config->get('communication.webhooks.inbound', []));
+        $profiles = ValueNormalizer::associativeArray($this->config->get('communication.webhooks.inbound', []));
+        $default = $this->string($this->config->get('communication.webhooks.default_inbound')) ?? 'default';
         foreach ($profiles as $profile => $definition) {
             if (!is_array($definition)) {
                 continue;
             }
-            $replay = $this->array($definition['replay'] ?? []);
-            if (($replay['enabled'] ?? false) !== true) {
-                continue;
-            }
-
-            $store = $this->string($replay['store'] ?? null)
-                ?? $this->string($this->config->get('cache.default'));
-            if ($store === null || !$this->config->has('cache.stores.' . $store)) {
-                $issues[] = new ConfigIssue(
-                    sprintf('Webhook replay profile "%s" requires a configured CacheLayer store.', $profile),
-                    'communication.webhooks.inbound.' . $profile . '.replay.store',
-                );
+            $replay = ValueNormalizer::associativeArray($definition['replay'] ?? []);
+            if (!ValueNormalizer::bool($replay['enabled'] ?? null, $profile === $default)) {
+                if ($profile === $default) {
+                    $issues[] = new ConfigIssue(
+                        'Production WebhookReceiver requires replay protection.',
+                        'communication.webhooks.inbound.' . $profile . '.replay.enabled',
+                    );
+                }
 
                 continue;
             }
 
-            try {
-                $this->state->assertCacheStore(
-                    $store,
-                    sprintf('Webhook replay profile "%s"', $profile),
-                    $this->state->requiredSecurityScope(),
-                    true,
-                );
-            } catch (ConfigurationException $exception) {
-                $issues[] = new ConfigIssue(
-                    $exception->getMessage(),
-                    'communication.webhooks.inbound.' . $profile . '.replay.store',
-                );
-            }
+            $this->validateWebhookStore($profile, $replay, $issues);
+        }
+    }
 
-            $storeDefinition = $this->array($this->config->get('cache.stores.' . $store, []));
-            if (($storeDefinition['fail_open'] ?? true) !== false) {
-                $issues[] = new ConfigIssue(
-                    sprintf('Webhook replay store "%s" must be fail-closed in production.', $store),
-                    'cache.stores.' . $store . '.fail_open',
-                );
-            }
+    /**
+     * @param array<string,mixed> $replay
+     * @param list<ConfigIssue> $issues
+     */
+    private function validateWebhookStore(string $profile, array $replay, array &$issues): void
+    {
+        $store = $this->string($replay['store'] ?? null)
+            ?? $this->string($this->config->get('cache.default'));
+        if ($store === null || !$this->config->has('cache.stores.' . $store)) {
+            $issues[] = new ConfigIssue(
+                sprintf('Webhook replay profile "%s" requires a configured CacheLayer store.', $profile),
+                'communication.webhooks.inbound.' . $profile . '.replay.store',
+            );
+
+            return;
+        }
+
+        try {
+            $this->state->assertCacheStore(
+                $store,
+                sprintf('Webhook replay profile "%s"', $profile),
+                $this->state->requiredSecurityScope(),
+                true,
+            );
+        } catch (ConfigurationException $exception) {
+            $issues[] = new ConfigIssue(
+                $exception->getMessage(),
+                'communication.webhooks.inbound.' . $profile . '.replay.store',
+            );
+        }
+
+        $storeDefinition = ValueNormalizer::associativeArray($this->config->get('cache.stores.' . $store, []));
+        if (($storeDefinition['fail_open'] ?? true) !== false) {
+            $issues[] = new ConfigIssue(
+                sprintf('Webhook replay store "%s" must be fail-closed in production.', $store),
+                'cache.stores.' . $store . '.fail_open',
+            );
         }
     }
 }

@@ -64,6 +64,11 @@ current template selects:
   named application schema contracts.
 * ``overrides`` — per-schema profile policy.
 
+Foundation delegates profile normalization, overlays and application to native
+ReqShield ``ValidatorProfile``. Unknown profile keys and invalid limits fail
+with a native profile configuration exception. ``stop_on_first_error`` is
+available independently of rule-level ``fail_fast``.
+
 The template defaults
 ``defaults.allow_unknown`` to ``true``,
 ``strip_unknown`` to ``false`` and
@@ -160,6 +165,16 @@ request path just to obtain values.
 That performs validation twice. Prefer
 one validation call, then pass the
 verified typed result downstream.
+
+Native typed input and schema export
+-------------------------------------
+
+From the successful native result, use ``$result->input()`` to access
+ReqShield's ``ValidatedInput`` typed getters. A native validator from
+``ValidatorFactory::make()`` exposes ``exportSchema()`` for JSON Schema and
+``exportSchema('introspection')`` for rule metadata. Do not generate public
+schemas for internal authentication inputs indiscriminately; choose the
+application schema explicitly. No Foundation wrapper is required.
 
 Step 5 — distinguish input from business policy
 ------------------------------------------------

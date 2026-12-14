@@ -25,9 +25,12 @@ spl_autoload_register(static function (string $class): void {
     }
 }, prepend: true);
 
-$mode = RuntimeMode::from($argv[1]);
-$boot = $argv[2];
-$project = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::project($argv[3]);
+$mode = RuntimeMode::from(\Infocyph\Foundation\Tests\Fixtures\ProbeInput::argument($argv, 1));
+$boot = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::argument($argv, 2);
+if (!in_array($boot, ['development', 'validated', 'prevalidated'], true)) {
+    throw new \InvalidArgumentException('Unknown non-web isolation boot mode.');
+}
+$project = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::project(\Infocyph\Foundation\Tests\Fixtures\ProbeInput::argument($argv, 3));
 $capabilities = ['auth', 'cache', 'database', 'filesystem', 'session'];
 $config = [
     'base_path' => $project,
@@ -55,7 +58,7 @@ if ($boot === 'development') {
 }
 
 $httpServices = [
-    \Infocyph\Foundation\Http\HttpKernel::class,
+    \Infocyph\Webrick\Router\Kernel\RouterKernel::class,
     \Infocyph\Foundation\Routing\RouteFileLoader::class,
     \Infocyph\Foundation\Http\Resolver\RequestPrincipalResolver::class,
     \Infocyph\Foundation\Session\Middleware\SessionMiddleware::class,

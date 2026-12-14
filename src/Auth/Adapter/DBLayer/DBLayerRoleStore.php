@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Auth\Adapter\DBLayer;
 use Infocyph\Foundation\Auth\Authorization\Role\Role;
 use Infocyph\Foundation\Auth\Authorization\Role\RoleAssignmentStoreInterface;
 use Infocyph\Foundation\Auth\Authorization\Role\RoleStoreInterface;
+use Infocyph\Foundation\Database\AuthSchema\AuthTables;
 
 final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements RoleAssignmentStoreInterface, RoleStoreInterface
 {
@@ -15,21 +16,12 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function assignRole(string $accountId, string $roleId): void
     {
-        if ($this->exists(
-            sprintf('SELECT account_id FROM %s WHERE account_id = ? AND role_id = ?', $this->table('accountRoles')),
-            [$accountId, $roleId],
-        )) {
-            return;
-        }
-
-        $this->execute(
-            sprintf('INSERT INTO %s (account_id, role_id, created_at) VALUES (?, ?, ?)', $this->table('accountRoles')),
-            [$accountId, $roleId, $this->now()],
-        );
+        $this->insertAssignment('accountRoles', ['account_id' => $accountId, 'role_id' => $roleId]);
     }
 
     /**
@@ -37,14 +29,12 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function revokeRole(string $accountId, string $roleId): void
     {
-        $this->execute(
-            sprintf('DELETE FROM %s WHERE account_id = ? AND role_id = ?', $this->table('accountRoles')),
-            [$accountId, $roleId],
-        );
+        $this->revokeAssignment('accountRoles', ['account_id' => $accountId, 'role_id' => $roleId]);
     }
 
     /**
@@ -52,15 +42,24 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[\Override]
     public function rolesForAccount(string $accountId): array
     {
-        return $this->allMapped(
-            sprintf('SELECT r.* FROM %s r INNER JOIN %s ar ON ar.role_id = r.id WHERE ar.account_id = ?', $this->table('roles'), $this->table('accountRoles')),
-            $this->mapRole(...),
+        $connection = $this->connection();
+        $rows = array_values($connection->select(
+            sprintf('SELECT r.*, ar.account_id AS assigned_account, ar.role_id AS assigned_role FROM %s r INNER JOIN %s ar ON ar.role_id = r.id WHERE ar.account_id = ?', AuthTables::physicalName($connection, $this->tables->roles()), AuthTables::physicalName($connection, $this->tables->accountRoles())),
             [$accountId],
-        );
+        ));
+        $roles = [];
+        foreach ($rows as $row) {
+            if (($row['assigned_account'] ?? null) === $accountId && ($row['assigned_role'] ?? null) === ($row['id'] ?? null)) {
+                $roles[] = $this->mapRole($row);
+            }
+        }
+
+        return $roles;
     }
 
     /**
@@ -69,6 +68,7 @@ final readonly class DBLayerRoleStore extends ClockedDBLayerStore implements Rol
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \RuntimeException
+     * @throws \Throwable
      */
     #[\Override]
     public function save(Role $role): void

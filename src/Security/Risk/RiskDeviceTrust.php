@@ -130,10 +130,7 @@ final readonly class RiskDeviceTrust
         try {
             $current = $this->sessions->find($session->id);
 
-            return $current !== null && $current->id === $session->id
-                && $current->accountId === $session->accountId
-                && $current->deviceId === $session->deviceId
-                && !$current->isExpiredAt($now);
+            return $current !== null && $current->matchesCredential($session) && !$current->isExpiredAt($now);
         } catch (Throwable) {
             return false;
         }

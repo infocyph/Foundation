@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Communication;
 
 use Infocyph\Foundation\Config\ConfigRepository;
-use Infocyph\Foundation\Runtime\ExecutionId;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Foundation\Worker\WorkerProvider;
 use Infocyph\Foundation\Worker\WorkerRestartRequested;
@@ -42,18 +41,17 @@ final readonly class GrpcInboundWorker implements WorkerProvider
         $source = $this->source($sourceService);
         $cancellation = $this->cancellationSignal($runtime);
 
-        while (!$cancellation->isRequested()) {
-            $served = $runtime->execute(
-                function (ExecutionId $_executionId) use ($source, $cancellation): bool {
-                    unset($_executionId);
-                    $dispatcher = $this->services->get(GrpcInboundDispatcher::class);
-                    if (!$dispatcher instanceof GrpcInboundDispatcher) {
-                        throw new \LogicException('Foundation inbound gRPC dispatcher binding is invalid.');
-                    }
+        $serve = function () use ($source, $cancellation): bool {
+            $dispatcher = $this->services->get(GrpcInboundDispatcher::class);
+            if (!$dispatcher instanceof GrpcInboundDispatcher) {
+                throw new \LogicException('Foundation inbound gRPC dispatcher binding is invalid.');
+            }
 
-                    return $dispatcher->serveOne($source, $cancellation);
-                },
-            );
+            return $dispatcher->serveOne($source, $cancellation);
+        };
+
+        while (!$cancellation->isRequested()) {
+            $served = $runtime->execute($serve);
 
             if ($served || $cancellation->isRequested()) {
                 continue;
@@ -68,20 +66,13 @@ final readonly class GrpcInboundWorker implements WorkerProvider
         return 0;
     }
 
-    private static function monotonicNanoseconds(): int
-    {
-        $value = hrtime(true);
-
-        return is_int($value) ? $value : (int) ($value * 1_000_000_000.0);
-    }
-
     /**
      * @throws \InvalidArgumentException
      */
     private function cancellationSignal(WorkerRuntime $runtime): CancellationSignal
     {
-        $lastHeartbeat = self::monotonicNanoseconds();
-        $heartbeatInterval = (int) round((float) $this->heartbeatIntervalMilliseconds() * 1_000_000.0);
+        $lastHeartbeat = hrtime(true);
+        $heartbeatInterval = $this->heartbeatIntervalMilliseconds() * 1_000_000;
 
         return CancellationSignal::fromCallable(
             function () use ($runtime, &$lastHeartbeat, $heartbeatInterval): bool {
@@ -89,7 +80,7 @@ final readonly class GrpcInboundWorker implements WorkerProvider
                     return true;
                 }
 
-                $now = self::monotonicNanoseconds();
+                $now = hrtime(true);
                 if (($now - $lastHeartbeat) < $heartbeatInterval) {
                     return false;
                 }

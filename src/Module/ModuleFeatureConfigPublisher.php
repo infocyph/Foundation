@@ -45,6 +45,7 @@ final readonly class ModuleFeatureConfigPublisher
             return ['planned' => $configured, 'published' => [], 'existing' => []];
         }
 
+        new ModuleFeatureCommandSnapshot($this->application)->assertCurrent($context);
         $result = new ModuleConfigPublisher($this->application)->publish($configured, false);
         if ($result['published'] !== []) {
             new ConfigCacheManager($this->application)->clear();

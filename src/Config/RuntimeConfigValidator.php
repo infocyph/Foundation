@@ -14,7 +14,11 @@ final readonly class RuntimeConfigValidator
 {
     public function __construct(private ConfigRepository $config) {}
 
-    /** @return list<ConfigIssue> */
+    /**
+     * @return list<ConfigIssue>
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     public function validate(): array
     {
         $core = new RuntimeCoreValidator($this->config);

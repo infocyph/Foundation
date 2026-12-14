@@ -16,12 +16,12 @@ final readonly class RuntimeLoggingValidator
     public function validate(): array
     {
         $issues = [
-            ...$this->allowedString(
+            ...RuntimeCoreValidator::allowedString(
                 'logging.driver',
                 $this->config->get('logging.driver', 'null'),
                 ['null', 'file', 'error_log'],
             ),
-            ...$this->allowedString(
+            ...RuntimeCoreValidator::allowedString(
                 'logging.level',
                 $this->config->get('logging.level', LogLevel::WARNING),
                 [
@@ -47,26 +47,13 @@ final readonly class RuntimeLoggingValidator
         return [...$issues, ...$this->collections(), ...$this->limits()];
     }
 
-    /**
-     * @param list<string> $allowed
-     * @return list<ConfigIssue>
-     */
-    private function allowedString(string $key, mixed $value, array $allowed): array
-    {
-        return is_string($value) && in_array($value, $allowed, true)
-            ? []
-            : [new ConfigIssue(
-                sprintf('%s must be one of: %s.', $key, implode(', ', $allowed)),
-                $key,
-            )];
-    }
-
     /** @return list<ConfigIssue> */
     private function collections(): array
     {
         $issues = [];
         $redact = $this->config->get('logging.redact', []);
         if (!is_array($redact)
+            || !array_is_list($redact)
             || array_any($redact, static fn(mixed $key): bool => !is_string($key) || trim($key) === '')
         ) {
             $issues[] = new ConfigIssue(
@@ -77,6 +64,7 @@ final readonly class RuntimeLoggingValidator
 
         $ignored = $this->config->get('logging.exceptions.ignore', []);
         if (!is_array($ignored)
+            || !array_is_list($ignored)
             || array_any(
                 $ignored,
                 static fn(mixed $class): bool => !is_string($class)
@@ -94,25 +82,10 @@ final readonly class RuntimeLoggingValidator
     }
 
     /** @return list<ConfigIssue> */
-    private function finiteNumber(string $key, float $minimum, ?float $maximum = null): array
-    {
-        $value = $this->config->get($key);
-        if (!is_int($value) && !is_float($value)) {
-            return [new ConfigIssue($key . ' must be a finite number.', $key)];
-        }
-
-        $number = (float) $value;
-
-        return is_finite($number) && $number >= $minimum && ($maximum === null || $number <= $maximum)
-            ? []
-            : [new ConfigIssue($key . ' is outside its supported range.', $key)];
-    }
-
-    /** @return list<ConfigIssue> */
     private function limits(): array
     {
         $issues = [
-            ...$this->finiteNumber('logging.exceptions.sample_rate', 0.0, 1.0),
+            ...RuntimeCoreValidator::finiteNumber('logging.exceptions.sample_rate', $this->config->get('logging.exceptions.sample_rate'), 0.0, 1.0),
             ...$this->positiveInteger('logging.exceptions.throttle_seconds', 0),
             ...$this->positiveInteger('logging.exceptions.throttle_limit', 1),
         ];

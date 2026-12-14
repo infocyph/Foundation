@@ -5,13 +5,24 @@ declare(strict_types=1);
 namespace {{ namespace }};
 
 use Infocyph\Foundation\Messaging\Job;
-use Infocyph\Foundation\Messaging\JobContext;
-use Infocyph\Foundation\Messaging\JobMiddleware;
+use Infocyph\Omnibus\Envelope\Envelope;
+use Infocyph\Omnibus\Handler\HandlerContext;
+use Infocyph\Omnibus\Handler\HandlerMiddleware;
 
-final readonly class {{ class }} implements JobMiddleware
+final readonly class {{ class }} implements HandlerMiddleware
 {
-    public function process(Job $job, JobContext $context, callable $next): mixed
-    {
-        return $next();
+    /** @param callable(object, Envelope, HandlerContext): mixed $next */
+    #[\Override]
+    public function process(
+        object $message,
+        Envelope $envelope,
+        HandlerContext $context,
+        callable $next,
+    ): mixed {
+        if ($message instanceof Job) {
+            // Application job-specific policy belongs here.
+        }
+
+        return $next($message, $envelope, $context);
     }
 }

@@ -6,8 +6,9 @@ namespace Infocyph\Foundation\Generator;
 
 use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\Seeder;
-use Infocyph\DBLayer\Query\Repository;
+use Infocyph\DBLayer\Query\ConnectionRepository;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Http\Resource\JsonResource;
 use Infocyph\Foundation\Notifications\NotificationChannel;
 use Infocyph\Omnibus\MessageBus;
@@ -42,7 +43,7 @@ final readonly class ArtifactGenerator
         'notification-channel' => ['directory' => 'app/Notifications/Channels', 'namespace' => 'App\\Notifications\\Channels', 'suffix' => 'Channel', 'stub' => 'notification-channel.stub', 'requires' => NotificationChannel::class, 'install' => 'Foundation notification channels are built in'],
         'policy' => ['directory' => 'app/Policies', 'namespace' => 'App\\Policies', 'suffix' => 'Policy', 'stub' => 'policy.stub'],
         'provider' => ['directory' => 'app/Providers', 'namespace' => 'App\\Providers', 'suffix' => 'ServiceProvider', 'stub' => 'provider.stub'],
-        'repository' => ['directory' => 'app/Repositories', 'namespace' => 'App\\Repositories', 'suffix' => 'Repository', 'stub' => 'repository.stub', 'requires' => Repository::class, 'install' => 'php infbyte module:install data.database'],
+        'repository' => ['directory' => 'app/Repositories', 'namespace' => 'App\\Repositories', 'suffix' => 'Repository', 'stub' => 'repository.stub', 'requires' => ConnectionRepository::class, 'install' => 'php infbyte module:install data.database'],
         'request' => ['directory' => 'app/Http/Requests', 'namespace' => 'App\\Http\\Requests', 'suffix' => 'Request', 'stub' => 'request.stub', 'requires' => Validator::class, 'install' => 'php infbyte module:install security.validation'],
         'resource' => ['directory' => 'app/Http/Resources', 'namespace' => 'App\\Http\\Resources', 'suffix' => 'Resource', 'stub' => 'resource.stub', 'requires' => JsonResource::class, 'install' => 'Foundation resources are built in'],
         'rule' => ['directory' => 'app/Validation/Rules', 'namespace' => 'App\\Validation\\Rules', 'suffix' => 'Rule', 'stub' => 'rule.stub', 'requires' => Rule::class, 'install' => 'php infbyte module:install security.validation'],
@@ -169,6 +170,26 @@ final readonly class ArtifactGenerator
     }
 
     /**
+     * @throws \RuntimeException
+     */
+    private function prepareDirectory(string $path): void
+    {
+        $basePath = $this->application->basePath();
+        if (!PathManager::containsLocalFile($basePath, $path)) {
+            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
+        }
+        $base = realpath($basePath);
+        $directory = dirname($path);
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new \RuntimeException(sprintf('Unable to create artifact directory "%s".', $directory));
+        }
+        $resolved = realpath($directory);
+        if ($base === false || $resolved === false || ($resolved !== $base && !str_starts_with($resolved, $base . DIRECTORY_SEPARATOR))) {
+            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
+        }
+    }
+
+    /**
      * @param list<string> $parents
      * @throws \RuntimeException
      */
@@ -249,22 +270,14 @@ final readonly class ArtifactGenerator
         if (is_link($path)) {
             throw new \RuntimeException(sprintf('Refusing to replace symbolic-link artifact "%s".', $path));
         }
-        $base = realpath($this->application->basePath());
-        $directory = dirname($path);
-        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
-            throw new \RuntimeException(sprintf('Unable to create artifact directory "%s".', $directory));
-        }
-        $resolved = realpath($directory);
-        if ($base === false || $resolved === false || ($resolved !== $base && !str_starts_with($resolved, $base . DIRECTORY_SEPARATOR))) {
-            throw new \RuntimeException('Generated artifacts must remain inside the application base path.');
-        }
+        $this->prepareDirectory($path);
 
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
-        if (file_put_contents($temporary, $contents, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to write temporary artifact "%s".', $temporary));
-        }
 
         try {
+            if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents)) {
+                throw new \RuntimeException(sprintf('Unable to write temporary artifact "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate generated artifact "%s".', $path));
             }

@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Internal;
 
+use Infocyph\CacheLayer\Cache\AuthenticationStateCacheInterface;
 use Infocyph\Epicrypt\Generate\KeyMaterial\KeyDeriver;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\MfaSecretProtector;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpChallengeFactorService;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpMfaVerifier;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpProvisioningService;
 use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeService;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpRecoveryCodeStore;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
 use Infocyph\Foundation\Auth\Driver\AuthMfaDriver;
+use Infocyph\Foundation\Auth\Mfa\MfaFactorCompareAndSwapStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaFactorStoreInterface;
 use Infocyph\Foundation\Auth\Mfa\MfaVerifierInterface;
 use Infocyph\Foundation\Auth\Mfa\RecoveryCodeServiceInterface;
@@ -25,7 +29,121 @@ use Infocyph\OTP\TOTP;
 final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
 {
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \LogicException
+     */
+    public static function challengeFactors(
+        CacheManager $cache,
+        ?string $storeName,
+    ): OtpChallengeFactorService {
+        $store = $cache->store($storeName);
+        if (!$store instanceof AuthenticationStateCacheInterface) {
+            throw new \LogicException(
+                'OTP authentication state requires a CacheLayer AuthenticationStateCacheInterface store.',
+            );
+        }
+
+        return new OtpChallengeFactorService($store);
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     */
+    public static function recoveryCodes(
+        RecoveryCodeStoreInterface $store,
+        ConfigRepository $config,
+    ): RecoveryCodes {
+        return new RecoveryCodes(
+            $store,
+            new AuthMfaKeyResolver($config)->recoveryHmacKey(),
+        );
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \LogicException
+     */
+    public static function recoveryCodeStore(MfaFactorStoreInterface $factors): RecoveryCodeStoreInterface
+    {
+        if (!$factors instanceof MfaFactorCompareAndSwapStoreInterface) {
+            throw new \LogicException(
+                'OTP recovery codes require an MFA factor store with atomic compare-and-swap support.',
+            );
+        }
+
+        return new OtpRecoveryCodeStore($factors);
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
+    public static function recoveryService(
+        RecoveryCodeStoreInterface $store,
+        ConfigRepository $config,
+        int $count,
+        int $length,
+    ): OtpRecoveryCodeService {
+        if (!$store instanceof OtpRecoveryCodeStore) {
+            throw new \LogicException('Foundation recovery codes require the native MFA factor storage owner.');
+        }
+
+        return new OtpRecoveryCodeService($store, new AuthMfaKeyResolver($config)->recoveryHmacKey(), $count, $length);
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     */
+    public static function secretProtector(ConfigRepository $config): MfaSecretProtector
+    {
+        $keys = new AuthMfaKeyResolver($config);
+
+        return new MfaSecretProtector(
+            $keys->mfaSecretKeyRing(),
+            $keys->allowLegacyPlaintext(),
+        );
+    }
+
+    /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
+     * @throws \LogicException
+     */
+    public static function verifier(
+        MfaFactorStoreInterface $factors,
+        OtpChallengeFactorService $challengeFactors,
+        int $window,
+        int $ocraReplayTtl,
+    ): OtpMfaVerifier {
+        if (!$factors instanceof MfaFactorCompareAndSwapStoreInterface) {
+            throw new \LogicException(
+                'OTP MFA requires an MFA factor store with atomic compare-and-swap support.',
+            );
+        }
+
+        return new OtpMfaVerifier(
+            factors: $factors,
+            challengeFactors: $challengeFactors,
+            window: $window,
+            ocraReplayTtl: $ocraReplayTtl,
+        );
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {
@@ -44,6 +162,11 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
         $this->recipe(RecoveryCodeServiceInterface::class, InMemoryRecoveryCodeService::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function registerOtpSupport(): void
     {
         $this->recipe(OtpProvisioningService::class, OtpProvisioningService::class, [
@@ -57,13 +180,13 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
 
         $this->staticRecipe(
             RecoveryCodeStoreInterface::class,
-            AuthMfaGraphFactory::class,
+            self::class,
             'recoveryCodeStore',
             [$this->ref(MfaFactorStoreInterface::class)],
         );
         $this->staticRecipe(
             RecoveryCodes::class,
-            AuthMfaGraphFactory::class,
+            self::class,
             'recoveryCodes',
             [
                 $this->ref(RecoveryCodeStoreInterface::class),
@@ -75,7 +198,7 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
         $storeName = is_string($configured) && trim($configured) !== '' ? trim($configured) : null;
         $this->staticRecipe(
             OtpChallengeFactorService::class,
-            AuthMfaGraphFactory::class,
+            self::class,
             'challengeFactors',
             [
                 $this->ref(CacheManager::class),
@@ -85,7 +208,7 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
 
         $this->staticRecipe(
             OtpMfaVerifier::class,
-            AuthMfaGraphFactory::class,
+            self::class,
             'verifier',
             [
                 $this->ref(MfaFactorStoreInterface::class),
@@ -95,13 +218,23 @@ final readonly class AuthMfaRegistrar extends AbstractAuthRegistrar
             ],
         );
 
-        $this->recipe(OtpRecoveryCodeService::class, OtpRecoveryCodeService::class, [
-            $this->ref(RecoveryCodes::class),
-            $this->intConfig('auth.otp.recovery_codes.count', 10),
-            $this->intConfig('auth.otp.recovery_codes.length', 12),
-        ]);
+        $this->staticRecipe(
+            OtpRecoveryCodeService::class,
+            self::class,
+            'recoveryService',
+            [
+                $this->ref(RecoveryCodeStoreInterface::class),
+                $this->ref(ConfigRepository::class),
+                $this->intConfig('auth.otp.recovery_codes.count', 10),
+                $this->intConfig('auth.otp.recovery_codes.length', 12),
+            ],
+        );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function registerOtpDriver(): void
     {
         $this->alias(MfaVerifierInterface::class, OtpMfaVerifier::class);

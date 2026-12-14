@@ -33,10 +33,8 @@ return [
      * implementing Omnibus HandlerMiddleware. It surrounds every message
      * handler, synchronously and asynchronously.
      *
-     * "job_middleware" is an ordered list of service classes implementing
-     * Foundation JobMiddleware. It runs only when the handled message implements
-     * Foundation Job and exposes Foundation JobContext instead of Omnibus
-     * Envelope/HandlerContext details.
+     * Job-specific middleware can filter by the application Job marker within
+     * native HandlerMiddleware, using the same native envelope and context.
      *
      * Live configuration may contain callables or middleware instances, but
      * pooled workers require class-name/declarative configuration so the
@@ -45,7 +43,6 @@ return [
     'routes' => [],
     'handlers' => [],
     'handler_middleware' => [],
-    'job_middleware' => [],
 
     /**
      * Synchronous Events
@@ -74,7 +71,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Durable messaging is opt-in. When enabled, Foundation composes Omnibus
-    | 2.6's DBLayerTransport, DBLayerFailureStore, DBLayerWorkflowStore and
+    | DBLayerTransport, DBLayerFailureStore, DBLayerWorkflowStore and
     | QueueSchema using one process-owned DBLayer infrastructure connection.
     |
     | Message/stamp codecs are an explicit allow-list used by Omnibus's safe
@@ -90,6 +87,7 @@ return [
         'enabled' => env_bool('MESSAGING_DURABLE_ENABLED', false),
         'connection' => env_string('MESSAGING_DURABLE_CONNECTION', ''),
         'failure_store' => env_string('MESSAGING_DURABLE_FAILURE_STORE', ''),
+        'workflows_enabled' => env_bool('MESSAGING_DURABLE_WORKFLOWS_ENABLED', false),
         'tables' => [
             'messages' => env_string('MESSAGING_DURABLE_MESSAGES_TABLE', 'omnibus_messages'),
             'failures' => env_string('MESSAGING_DURABLE_FAILURES_TABLE', 'omnibus_failures'),
@@ -146,7 +144,8 @@ return [
     |
     | `pool.enabled=false` is the normal deployment default: run one worker per
     | process and let Supervisor/systemd/Docker/Kubernetes scale processes.
-    | Enable the built-in pool only on Unix-like systems with pcntl + posix.
+    | Enable the built-in Runwire-supervised Omnibus pool only on Unix-like
+    | systems with pcntl + posix.
     | Pool children construct a fresh Foundation worker application after fork.
     | The built-in `memory` transport is rejected for pool mode because it is
     | process-local; custom pooled transports must be shared/durable.

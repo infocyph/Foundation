@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
-use Infocyph\Foundation\Database\DatabaseRepository;
+use Infocyph\DBLayer\Query\ConnectionRepository;
 
-final class {{ class }} extends DatabaseRepository
+final class {{ class }} extends ConnectionRepository
 {
     #[\Override]
     protected function table(): string

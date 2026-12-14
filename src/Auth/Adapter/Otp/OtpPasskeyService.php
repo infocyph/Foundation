@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Otp;
 
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheRunwire;
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
@@ -27,7 +29,7 @@ use Infocyph\OTP\ValueObjects\PasskeyCeremony;
  */
 final readonly class OtpPasskeyService implements PasskeyServiceInterface
 {
-    private const string AUTHENTICATION_BINDING = 'foundation:passkey:authentication:v1';
+    private const string AUTHENTICATION_BINDING = 'foundation:passkey:authentication:v2';
 
     public function __construct(
         private Passkey $passkey,
@@ -40,6 +42,8 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
     /**
      * @throws \InvalidArgumentException
      * @throws \RuntimeException
+     * @throws \Throwable
+     * @throws \Psr\SimpleCache\InvalidArgumentException
      */
     #[\Override]
     public function finishAuthentication(PasskeyAuthenticationResult $result): PasskeyVerificationResult
@@ -48,7 +52,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         $credentialId = $this->passkey->extractCredentialId($credentialJson);
         $credential = $this->credentials->findByCredentialId($credentialId);
 
-        if (!$credential instanceof PasskeyCredential || $credential->isRevoked()) {
+        if (!$credential instanceof PasskeyCredential || $credential->credentialId !== $credentialId || $credential->isRevoked()) {
             return new PasskeyVerificationResult(
                 false,
                 credentialId: $credentialId,
@@ -56,9 +60,24 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
             );
         }
 
+        $account = $this->accounts->findById($credential->accountId);
+        if ($account === null || $account->id() !== $credential->accountId || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_account_ineligible');
+        }
+
+        $prefix = substr($result->challengeId, 0, 2);
+        $binding = match ($prefix) {
+            'a.' => $this->authenticationBinding($account->id(), $account->securityEpoch()),
+            'd.' => self::AUTHENTICATION_BINDING,
+            default => null,
+        };
+        if ($binding === null) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_challenge_invalid');
+        }
+
         $verification = $this->passkey->finishAuthentication(
-            binding: self::AUTHENTICATION_BINDING,
-            ceremonyId: $result->challengeId,
+            binding: $binding,
+            ceremonyId: substr($result->challengeId, 2),
             credentialRecordJson: $this->credentialRecordJson($credential),
             credentialJson: $credentialJson,
             now: $this->clock->now(),
@@ -67,6 +86,9 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
 
         if (!$verification->matched) {
             return $this->verificationFailure($credential, $verification);
+        }
+        if (!$this->matchesVerifiedOwner($verification, $account->id(), $credentialId)) {
+            return new PasskeyVerificationResult(false, reason: 'passkey_credential_owner_mismatch');
         }
 
         return new PasskeyVerificationResult(
@@ -80,25 +102,34 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
             ],
             credentialRecordJson: $verification->credentialRecordJson,
             expectedRevision: $credential->revision,
+            securityEpoch: $account->securityEpoch(),
         );
     }
 
     /**
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
-    public function finishRegistration(PasskeyRegistrationResult $result): PasskeyCredential
+    public function finishRegistration(PasskeyRegistrationResult $result, AccountInterface $account): PasskeyCredential
     {
+        if ($result->accountId !== $account->id() || $account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            throw new \RuntimeException('Passkey registration account is ineligible.');
+        }
+
         $verification = $this->passkey->finishRegistration(
-            binding: $this->registrationBinding($result->accountId),
+            binding: $this->registrationBinding($account->id(), $account->securityEpoch()),
             ceremonyId: $result->challengeId,
             credentialJson: $this->credentialJson($result->metadata),
             now: $this->clock->now(),
             runwire: CacheRunwire::current(),
         );
 
-        if (!$verification->matched || $verification->credentialId === null || $verification->credentialRecordJson === null) {
+        if (!$verification->matched || $verification->credentialId === null || $verification->credentialRecordJson === null
+            || !$this->matchesVerifiedOwner($verification, $account->id(), $verification->credentialId)
+        ) {
             throw new \RuntimeException(sprintf(
                 'Passkey registration failed: %s.',
                 $verification->reason->value,
@@ -124,41 +155,58 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
 
     /**
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function startAuthentication(?string $accountId = null): PasskeyChallenge
     {
         $records = [];
         $userHandle = null;
+        $binding = self::AUTHENTICATION_BINDING;
 
         if ($accountId !== null) {
-            $records = $this->activeCredentialRecords($accountId);
+            $account = $this->accounts->findById($accountId);
+            $epoch = $account !== null && $account->id() === $accountId && $account->status() === AccountStatus::ACTIVE
+                ? $account->securityEpoch() : 0;
+            if ($epoch > 0) {
+                $records = $this->activeCredentialRecords($accountId);
+            }
             $userHandle = $this->userHandle($accountId);
+            $binding = $this->authenticationBinding($accountId, $epoch);
         }
 
         $now = $this->clock->now();
         $ceremony = $this->passkey->beginAuthentication(
-            binding: self::AUTHENTICATION_BINDING,
+            binding: $binding,
             credentialRecordsJson: $records,
             userHandle: $userHandle,
             now: $now,
             runwire: CacheRunwire::current(),
         );
 
-        return $this->challenge($ceremony, $accountId, $now);
+        return $this->challenge($ceremony, $accountId, $now, $accountId === null ? 'd.' : 'a.');
     }
 
     /**
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Symfony\Component\Serializer\Exception\ExceptionInterface
+     * @throws \LogicException
+     * @throws \Psr\SimpleCache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
-    public function startRegistration(string $accountId): PasskeyChallenge
+    public function startRegistration(AccountInterface $account): PasskeyChallenge
     {
-        $account = $this->accounts->findById($accountId);
-        if ($account === null) {
-            throw new \RuntimeException('Passkey registration account was not found.');
+        if ($account->status() !== AccountStatus::ACTIVE || $account->securityEpoch() < 1) {
+            throw new \RuntimeException('Passkey registration account is ineligible.');
         }
 
+        $accountId = $account->id();
         $metadata = $account->metadata();
         $displayName = $metadata['name'] ?? null;
         if (!is_string($displayName) || trim($displayName) === '') {
@@ -167,7 +215,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
 
         $now = $this->clock->now();
         $ceremony = $this->passkey->beginRegistration(
-            binding: $this->registrationBinding($accountId),
+            binding: $this->registrationBinding($accountId, $account->securityEpoch()),
             userHandle: $this->userHandle($accountId),
             username: $account->identifier(),
             displayName: $displayName,
@@ -188,7 +236,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         $records = [];
 
         foreach ($this->credentials->findForAccount($accountId) as $credential) {
-            if ($credential->isRevoked()) {
+            if ($credential->accountId !== $accountId || $credential->isRevoked()) {
                 continue;
             }
 
@@ -198,10 +246,15 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         return $records;
     }
 
+    private function authenticationBinding(string $accountId, int $securityEpoch): string
+    {
+        return self::AUTHENTICATION_BINDING . ':' . hash('sha3-256', $accountId) . ':' . $securityEpoch;
+    }
+
     /**
      * @throws \RuntimeException
      */
-    private function challenge(PasskeyCeremony $ceremony, ?string $accountId, int $issuedAt): PasskeyChallenge
+    private function challenge(PasskeyCeremony $ceremony, ?string $accountId, int $issuedAt, string $prefix = ''): PasskeyChallenge
     {
         $options = json_decode($ceremony->optionsJson, true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($options)) {
@@ -211,7 +264,7 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         $challenge = $options['challenge'] ?? '';
 
         return new PasskeyChallenge(
-            id: $ceremony->id,
+            id: $prefix . $ceremony->id,
             accountId: $accountId,
             purpose: $ceremony->type,
             challenge: is_string($challenge) ? $challenge : '',
@@ -267,9 +320,17 @@ final readonly class OtpPasskeyService implements PasskeyServiceInterface
         throw new \RuntimeException('Stored passkey credential is missing the authoritative OTP credential record.');
     }
 
-    private function registrationBinding(string $accountId): string
+    private function matchesVerifiedOwner(PasskeyResult $verification, string $accountId, string $credentialId): bool
     {
-        return 'foundation:passkey:registration:v1:' . hash('sha3-256', $accountId);
+        $handle = rtrim(strtr(base64_encode($this->userHandle($accountId)), '+/', '-_'), '=');
+
+        return $verification->credentialId === $credentialId
+            && $verification->userHandle !== null && hash_equals($handle, $verification->userHandle);
+    }
+
+    private function registrationBinding(string $accountId, int $securityEpoch): string
+    {
+        return 'foundation:passkey:registration:v2:' . hash('sha3-256', $accountId) . ':' . $securityEpoch;
     }
 
     private function userHandle(string $accountId): string

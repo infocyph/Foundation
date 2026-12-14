@@ -20,6 +20,7 @@ final readonly class ProviderFileLoader
     /**
      * @return array{common:list<class-string<ServiceProviderInterface>>,web:list<class-string<ServiceProviderInterface>>,cli:list<class-string<ServiceProviderInterface>>,worker:list<class-string<ServiceProviderInterface>>,scheduler:list<class-string<ServiceProviderInterface>>}
      * @throws \Infocyph\Foundation\Exception\BootstrapException
+     * @throws \RuntimeException
      */
     public function groups(): array
     {
@@ -44,6 +45,7 @@ final readonly class ProviderFileLoader
     /**
      * @return list<class-string<ServiceProviderInterface>>
      * @throws BootstrapException
+     * @throws \RuntimeException
      */
     public function providers(RuntimeMode $runtimeMode): array
     {
@@ -67,7 +69,7 @@ final readonly class ProviderFileLoader
                 (string) $group,
             ));
         }
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new BootstrapException(sprintf(
                 'Provider group "%s" in "%s" must be a provider list.',
                 $group,
@@ -79,6 +81,7 @@ final readonly class ProviderFileLoader
     /**
      * @return array<array-key, mixed>
      * @throws \Infocyph\Foundation\Exception\BootstrapException
+     * @throws \RuntimeException
      */
     private function providerConfig(string $file): array
     {

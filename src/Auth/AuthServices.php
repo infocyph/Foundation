@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth;
 
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenIssue;
+use Infocyph\Epicrypt\Auth\Personal\PersonalAccessTokenManager;
+use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Account\AccountManager;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
+use Infocyph\Foundation\Auth\Adapter\DBLayer\DBLayerEpicryptPersonalAccessTokenStore;
 use Infocyph\Foundation\Auth\Authentication\EmailVerification\EmailVerificationManager;
 use Infocyph\Foundation\Auth\Authentication\Impersonation\ImpersonationManager;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager;
@@ -134,6 +139,36 @@ final readonly class AuthServices
     public function impersonation(): ImpersonationManager
     {
         return $this->resolve(ImpersonationManager::class);
+    }
+
+    /**
+     * Issue only from the original authenticated and authorized account snapshot.
+     * @param array<array-key, mixed> $abilities
+     * @throws \Throwable
+     */
+    public function issuePersonalAccessToken(AccountInterface $account, string $name, array $abilities, ?int $expiresAt = null): PersonalAccessTokenIssue
+    {
+        if ($this->config->get('auth.personal_access_tokens.enabled', false) !== true) {
+            throw new \LogicException('Personal access tokens are disabled.');
+        }
+        $accounts = $this->accountProvider();
+        $current = $accounts->findById($account->id());
+        if ($account->securityEpoch() < 1 || $account->status() !== AccountStatus::ACTIVE || $current === null
+            || $current->id() !== $account->id() || $current->status() !== AccountStatus::ACTIVE
+            || $current->securityEpoch() !== $account->securityEpoch()
+        ) {
+            throw new \LogicException('Personal access token issuance requires current account authentication.');
+        }
+        $manager = $this->resolve(PersonalAccessTokenManager::class);
+        $store = $this->resolve(DBLayerEpicryptPersonalAccessTokenStore::class);
+        $issued = $manager->issue($account->id(), $name, $abilities, $expiresAt);
+        if (!$store->bindAccountEpoch($issued->record, $account->securityEpoch(), $accounts)) {
+            $manager->revoke($issued->record->tokenId, $account->id());
+
+            throw new \LogicException('Personal access token issuance requires current account authentication.');
+        }
+
+        return $issued;
     }
 
     /**

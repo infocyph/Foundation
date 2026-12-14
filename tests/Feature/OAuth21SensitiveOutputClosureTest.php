@@ -9,6 +9,7 @@ use Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException;
 use Infocyph\Foundation\Auth\OAuth\Http\OAuthHttpInput;
 use Infocyph\Foundation\Auth\OAuth\Http\OAuthHttpResponseFactory;
 use Infocyph\Foundation\Auth\OAuth\Token\OAuthSigningKeyResolver;
+use Infocyph\Foundation\Auth\OAuth\Token\OAuthTokenResponse;
 use Infocyph\Foundation\Config\AuthDefaults;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Tests\Fixtures\OAuthAuditCapture;
@@ -114,4 +115,37 @@ it('has no direct OAuth logger channel that could bypass the sanitized audit rec
             expect($source)->not->toContain($needle);
         }
     }
+});
+
+it('keeps canonical token response fields under their owning contract', function (): void {
+    $response = new OAuthTokenResponse(
+        accessToken: 'issued-access-token',
+        expiresIn: 300,
+        scopes: ['profile.read'],
+        additionalParameters: [
+            'access_token' => 'substituted-access-token',
+            'token_type' => 'substituted-type',
+            'expires_in' => '9999',
+            'scope' => 'admin',
+            'refresh_token' => 'unissued-refresh-token',
+            'id_token' => 'issued-id-token',
+        ],
+    );
+
+    expect($response->toArray())->toBe([
+        'access_token' => 'issued-access-token',
+        'token_type' => 'Bearer',
+        'expires_in' => 300,
+        'scope' => 'profile.read',
+        'id_token' => 'issued-id-token',
+    ]);
+
+    $withRefresh = new OAuthTokenResponse(
+        accessToken: 'issued-access-token',
+        expiresIn: 300,
+        scopes: ['profile.read'],
+        refreshToken: 'issued-refresh-token',
+        additionalParameters: ['refresh_token' => 'substituted-refresh-token'],
+    );
+    expect($withRefresh->toArray()['refresh_token'])->toBe('issued-refresh-token');
 });

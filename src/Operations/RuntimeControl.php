@@ -18,6 +18,8 @@ use Infocyph\UID\Id;
  */
 final readonly class RuntimeControl
 {
+    private const int MAX_FILE_BYTES = 1_048_576;
+
     public function __construct(private Application $application) {}
 
     /**
@@ -64,20 +66,7 @@ final readonly class RuntimeControl
      */
     public function status(): array
     {
-        $state = $this->read();
-        $normalized = [];
-        foreach ($state as $scope => $entry) {
-            if (!is_array($entry)) {
-                continue;
-            }
-            $token = $entry['token'] ?? null;
-            $signaledAt = $entry['signaled_at'] ?? null;
-            if (is_string($token) && $token !== '' && is_string($signaledAt) && $signaledAt !== '') {
-                $normalized[$scope] = ['token' => $token, 'signaled_at' => $signaledAt];
-            }
-        }
-
-        return $normalized;
+        return $this->read();
     }
 
     /**
@@ -88,11 +77,7 @@ final readonly class RuntimeControl
      */
     public function token(string $scope, ?string $name = null): string
     {
-        $entry = $this->read()[$this->key($scope, $name)] ?? null;
-
-        return is_array($entry) && is_string($entry['token'] ?? null)
-            ? $entry['token']
-            : '';
+        return $this->read()[$this->key($scope, $name)]['token'] ?? '';
     }
 
     /**
@@ -269,7 +254,7 @@ final readonly class RuntimeControl
     }
 
     /**
-     * @return array<string,mixed>
+     * @return array<string,array{token:string,signaled_at:string}>
      * @throws \Psr\SimpleCache\InvalidArgumentException
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
@@ -278,16 +263,23 @@ final readonly class RuntimeControl
     private function read(): array
     {
         if ($this->driver() === 'cache') {
-            return ValueNormalizer::associativeArray($this->cache()->get($this->cacheKey(), []));
+            return $this->validateState($this->cache()->get($this->cacheKey(), []));
         }
 
         $path = $this->path();
+        clearstatcache(true, $path);
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw new \RuntimeException('Invalid runtime-control state file.');
+        }
         if (!is_file($path)) {
             return [];
         }
-        $contents = file_get_contents($path);
+        $contents = file_get_contents($path, length: self::MAX_FILE_BYTES + 1);
         if (!is_string($contents) || $contents === '') {
-            return [];
+            throw new \RuntimeException('Runtime-control state is corrupt or unreadable.');
+        }
+        if (strlen($contents) > self::MAX_FILE_BYTES) {
+            throw new \RuntimeException('Runtime-control state exceeds the file size limit.');
         }
 
         try {
@@ -296,7 +288,35 @@ final readonly class RuntimeControl
             throw new \RuntimeException('Runtime-control state is corrupt.', 0, $exception);
         }
 
-        return ValueNormalizer::associativeArray($decoded);
+        return $this->validateState($decoded);
+    }
+
+    /**
+     * @return array<string,array{token:string,signaled_at:string}>
+     * @throws \RuntimeException
+     */
+    private function validateState(mixed $state): array
+    {
+        if (!is_array($state)) {
+            throw new \RuntimeException('Runtime-control state is corrupt.');
+        }
+
+        $validated = [];
+        foreach ($state as $scope => $entry) {
+            if (!is_string($scope) || preg_match('/^(?:runtime|worker|schedule)(?::[A-Za-z0-9_.:-]{1,191})?$/D', $scope) !== 1 || !is_array($entry)) {
+                throw new \RuntimeException('Runtime-control state is corrupt.');
+            }
+
+            $token = $entry['token'] ?? null;
+            $signaledAt = $entry['signaled_at'] ?? null;
+            if (!is_string($token) || $token === '' || !is_string($signaledAt) || $signaledAt === '') {
+                throw new \RuntimeException('Runtime-control state is corrupt.');
+            }
+
+            $validated[$scope] = ['token' => $token, 'signaled_at' => $signaledAt];
+        }
+
+        return $validated;
     }
 
     /**
@@ -320,11 +340,14 @@ final readonly class RuntimeControl
         $this->ensureDirectory($path);
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
         $payload = json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-        if (file_put_contents($temporary, $payload, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to stage runtime-control state "%s".', $temporary));
+        if (strlen($payload) > self::MAX_FILE_BYTES) {
+            throw new \RuntimeException('Runtime-control state exceeds the file size limit.');
         }
 
         try {
+            if (file_put_contents($temporary, $payload, LOCK_EX) !== strlen($payload)) {
+                throw new \RuntimeException(sprintf('Unable to stage runtime-control state "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate runtime-control state "%s".', $path));
             }

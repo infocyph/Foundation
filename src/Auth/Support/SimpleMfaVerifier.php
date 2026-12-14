@@ -11,18 +11,19 @@ use Infocyph\Foundation\Auth\Mfa\MfaVerifierInterface;
 final readonly class SimpleMfaVerifier implements MfaVerifierInterface
 {
     public function __construct(
+        #[\SensitiveParameter]
         private string $defaultCode = '000000',
     ) {}
 
     #[\Override]
-    public function verify(MfaChallenge $challenge, string $code): MfaVerificationResult
+    public function verify(MfaChallenge $challenge, #[\SensitiveParameter] string $code): MfaVerificationResult
     {
-        $expected = $challenge->metadata['code'] ?? $this->defaultCode;
+        $verified = hash_equals($this->defaultCode, $code);
 
         return new MfaVerificationResult(
-            verified: is_string($expected) && hash_equals($expected, $code),
+            verified: $verified,
             factorId: $challenge->factorId,
-            reason: $code === $expected ? null : 'invalid_mfa_code',
+            reason: $verified ? null : 'invalid_mfa_code',
         );
     }
 }

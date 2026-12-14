@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Logging;
 
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
@@ -20,6 +21,11 @@ use Psr\Log\NullLogger;
  */
 final class LoggingServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -59,11 +65,6 @@ final class LoggingServiceProvider extends ServiceProvider
         $builder->alias('foundation.logging', LoggerInterface::class);
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /** @return list<class-string<\Throwable>> */
     private function ignoredExceptions(mixed $configured): array
     {
@@ -80,7 +81,7 @@ final class LoggingServiceProvider extends ServiceProvider
     private function logPath(FoundationBuildContext $context, mixed $configured): string
     {
         $path = ValueNormalizer::nullableString($configured);
-        if ($path !== null && $this->absolute($path)) {
+        if ($path !== null && PathManager::isAbsolute($path)) {
             return $path;
         }
 
@@ -97,7 +98,7 @@ final class LoggingServiceProvider extends ServiceProvider
 
         $logs = $paths['logs'] ?? 'logs';
         $logs = is_string($logs) && $logs !== '' ? $logs : 'logs';
-        $logs = $this->absolute($logs)
+        $logs = PathManager::isAbsolute($logs)
             ? rtrim($logs, DIRECTORY_SEPARATOR)
             : $base . DIRECTORY_SEPARATOR . trim($logs, DIRECTORY_SEPARATOR);
 

@@ -60,6 +60,14 @@ it('uses UID-backed defaults for auth identifiers', function (): void {
 
     expect($ids)->toBeInstanceOf(UidAuthIdGenerator::class)
         ->and(UUID::isValid($ids->accountId()))->toBeTrue()
+        ->and(UUID::isValid($ids->auditEventId()))->toBeTrue()
+        ->and(UUID::isValid($ids->challengeId()))->toBeTrue()
+        ->and(UUID::isValid($ids->credentialId()))->toBeTrue()
+        ->and(UUID::isValid($ids->deviceId()))->toBeTrue()
+        ->and(UUID::isValid($ids->grantId()))->toBeTrue()
+        ->and(UUID::isValid($ids->permissionId()))->toBeTrue()
+        ->and(UUID::isValid($ids->roleId()))->toBeTrue()
+        ->and(UUID::isValid($ids->sessionId()))->toBeTrue()
         ->and(ULID::isValid($ids->correlationId()))->toBeTrue();
 });
 

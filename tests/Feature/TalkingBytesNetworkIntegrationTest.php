@@ -30,7 +30,6 @@ it('runs configured TalkingBytes HTTP retries, redirects, multipart uploads and 
 
     try {
         $until = hrtime(true) + 10_000_000_000;
-        $port = null;
         do {
             clearstatcache(true, $ready);
             $server = is_file($ready) ? json_decode((string) file_get_contents($ready), true) : null;

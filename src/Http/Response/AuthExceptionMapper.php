@@ -63,7 +63,7 @@ final readonly class AuthExceptionMapper
             401 => $this->responses->unauthorized($request, $this->message($exception, 'Authentication failed.')),
             423 => $this->responses->locked($request, $this->message($exception, 'Access is temporarily locked.')),
             429 => $this->responses->tooManyRequests($request, $this->message($exception, 'Too many authentication attempts.')),
-            500 => $this->responses->serverError($request, $this->message($exception, 'An unexpected error occurred.')),
+            500 => $this->responses->serverError($request, 'An unexpected error occurred.'),
             default => $this->responses->forbidden($request, $this->message($exception, 'Authorization failed.')),
         };
     }

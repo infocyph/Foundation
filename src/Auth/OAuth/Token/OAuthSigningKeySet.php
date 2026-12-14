@@ -13,6 +13,9 @@ final readonly class OAuthSigningKeySet
 {
     public AsymmetricSigningKeySet $epicrypt;
 
+    /**
+     * @throws \Infocyph\Epicrypt\Exception\SigningKeyReadinessException
+     */
     public function __construct(
         public string $issuer,
         public string $activeKeyId,

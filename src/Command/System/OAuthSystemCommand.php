@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Command\System;
 
+use Infocyph\Epicrypt\Auth\OAuth\OAuthAuthorizationRecord;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\OAuth\Audit\OAuthAuditRecorder;
-use Infocyph\Foundation\Auth\OAuth\Authorization\OAuthAuthorization;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClient;
 use Infocyph\Foundation\Auth\OAuth\Client\OAuthClientManager;
 use Infocyph\Foundation\Auth\OAuth\Contract\JwkSetProviderInterface;
@@ -64,15 +64,15 @@ final class OAuthSystemCommand extends SystemCommand
     }
 
     /** @return array<string, mixed> */
-    private function authorizationData(OAuthAuthorization $authorization): array
+    private function authorizationData(OAuthAuthorizationRecord $authorization): array
     {
         return [
-            'authorization_id' => $authorization->id,
+            'authorization_id' => $authorization->authorizationId,
             'client_id' => $authorization->clientId,
-            'account_id' => $authorization->accountId,
+            'account_id' => $authorization->subject,
             'scopes' => $authorization->scopes,
             'audiences' => $authorization->audiences,
-            'created_at' => $authorization->createdAt,
+            'created_at' => $authorization->authorizedAt,
             'expires_at' => $authorization->expiresAt,
             'revoked_at' => $authorization->revokedAt,
         ];
@@ -98,24 +98,25 @@ final class OAuthSystemCommand extends SystemCommand
     private function authorizationRevoke(): int
     {
         $authorizationId = $this->requiredArgument();
-        $authorization = $this->authorizationStore()->find($authorizationId);
-        if (!$authorization instanceof OAuthAuthorization) {
-            $this->io()->error(sprintf('OAuth authorization "%s" was not found.', $authorizationId));
-
-            return ExitCode::FAILURE;
-        }
         if (!$this->authorize(sprintf('Revoke OAuth authorization "%s"?', $authorizationId))) {
             return ExitCode::FAILURE;
         }
 
-        $changed = $this->authorizationStore()->revoke($authorizationId, $this->clock()->now());
+        $result = $this->authorizationStore()->revokeWithResult($authorizationId, $this->clock()->now());
+        $authorization = $result['record'];
+        if ($authorization === null) {
+            $this->io()->error(sprintf('OAuth authorization "%s" was not found.', $authorizationId));
+
+            return ExitCode::FAILURE;
+        }
+        $changed = $result['changed'];
         if ($changed) {
             $this->auditor()->record(
                 AuthEventType::OAUTH_AUTHORIZATION_REVOKED,
-                $authorization->accountId,
+                $authorization->subject,
                 metadata: [
                     'client_id' => $authorization->clientId,
-                    'authorization_id' => $authorization->id,
+                    'authorization_id' => $authorization->authorizationId,
                     'result' => 'revoked',
                 ],
             );
@@ -152,12 +153,17 @@ final class OAuthSystemCommand extends SystemCommand
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function clientCreate(): int
     {
         $type = OAuthClientType::tryFrom($this->option('type', OAuthClientType::Confidential->value) ?? '');
         if (!$type instanceof OAuthClientType) {
             throw new \InvalidArgumentException('--type must be public or confidential.');
+        }
+
+        if ($type === OAuthClientType::Confidential && $this->io()->quiet()) {
+            throw new \InvalidArgumentException('Confidential client creation requires output for its one-time secret.');
         }
 
         $grants = array_map($this->grant(...), $this->values('grant'));
@@ -186,7 +192,7 @@ final class OAuthSystemCommand extends SystemCommand
             $data,
             $registration->secret === null
                 ? sprintf('OAuth public client created: %s', $registration->client->clientId)
-                : sprintf('OAuth confidential client created: %s. The returned client secret is shown once.', $registration->client->clientId),
+                : null,
         );
     }
 
@@ -224,16 +230,19 @@ final class OAuthSystemCommand extends SystemCommand
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \RuntimeException
      */
     private function clientRotateSecret(): int
     {
+        if ($this->io()->quiet()) {
+            throw new \InvalidArgumentException('Client secret rotation requires output for its one-time secret.');
+        }
+
         $clientId = $this->requiredArgument();
         $secret = $this->clients()->rotateSecret($clientId);
 
-        return $this->emit(
-            ['client_id' => $clientId, 'client_secret' => $secret, 'secret_display' => 'one-time'],
-            sprintf('OAuth client secret rotated for %s. The returned secret is shown once.', $clientId),
-        );
+        return $this->emit(['client_id' => $clientId, 'client_secret' => $secret, 'secret_display' => 'one-time']);
     }
 
     /**
@@ -345,15 +354,7 @@ final class OAuthSystemCommand extends SystemCommand
      */
     private function positiveLimit(): int
     {
-        $value = $this->option('limit');
-        if ($value === null) {
-            return 100;
-        }
-        if (preg_match('/^\d+$/D', $value) !== 1 || (int) $value < 1 || (int) $value > 500) {
-            throw new \InvalidArgumentException('--limit must be an integer between 1 and 500.');
-        }
-
-        return (int) $value;
+        return $this->unsignedInt('limit', $this->option('limit') ?? '100', 1, 500);
     }
 
     private function requiredArgument(): string

@@ -39,7 +39,7 @@ final class CommandCatalog
         $definitions = [
             new CommandDefinition('about', 'Show application and runtime information.', 'Application'),
             new CommandDefinition('app:install', 'Install the application runtime structure.', 'Application'),
-            new CommandDefinition('app:ready', 'Run deployment readiness diagnostics.', 'Application'),
+            new CommandDefinition('app:ready', 'Run deployment readiness diagnostics.', 'Application')->scope(),
             new CommandDefinition('env:show', 'Show the active application environment.', 'Application'),
             new CommandDefinition('serve', 'Serve the application through Runwire.', 'Application')
                 ->option('host', 'Bind host.', acceptsValue: true)
@@ -91,13 +91,11 @@ final class CommandCatalog
                 'cache:schema:install',
                 'Provision schemas required by configured database-backed CacheLayer resources.',
                 'Cache',
-                capabilities: ['cache'],
             )),
             $connectionOption(new CommandDefinition(
                 'cache:schema:status',
                 'Show schema readiness for configured database-backed CacheLayer resources.',
                 'Cache',
-                capabilities: ['cache'],
             )),
 
             new CommandDefinition('config:cache', 'Compile application configuration.', 'Configuration'),
@@ -134,7 +132,7 @@ final class CommandCatalog
             $destructive(new CommandDefinition('migrate:fresh', 'Drop schema and rerun migrations.', 'Database', capabilities: ['db'])),
             $destructive(new CommandDefinition('migrate:refresh', 'Rollback and rerun migrations.', 'Database', capabilities: ['db'])),
             $destructive(new CommandDefinition('migrate:reset', 'Rollback all migrations.', 'Database', capabilities: ['db'])),
-            $connection(
+            $destructive(
                 new CommandDefinition('migrate:rollback', 'Rollback migration batches.', 'Database', capabilities: ['db'])
                     ->option('batches', 'Number of latest migration batches to roll back.', acceptsValue: true)
                     ->option('batch', 'Exact migration batch number to roll back.', acceptsValue: true),
@@ -242,41 +240,42 @@ final class CommandCatalog
             )->argument('name', 'Scheduled message name.', required: true),
 
             $connectionOption(
-                new CommandDefinition('module:doctor', 'Inspect a Foundation 4 module or selected feature.', 'Modules')
-                    ->argument('module', 'Group or qualified feature ID.', required: true)
+                new CommandDefinition('module:doctor', 'Inspect selected Foundation 4 optional features.', 'Modules')
+                    ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                     ->option('feature', 'Feature of the named group; repeat as needed.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:disable', 'Disable only explicitly named optional features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             new CommandDefinition('module:enable', 'Enable only installed and allowed optional features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             $connectionOption(
                 new CommandDefinition('module:install', 'Install packages for explicitly selected optional features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true)
-                    ->option('dry-run', 'Preview without modifying Composer or config.'),
+                    ->option('dry-run', 'Preview without modifying Composer or config.')
+                    ->option('enable', 'Activate the explicit selection after successful installation.'),
             ),
             new CommandDefinition('module:list', 'List three Foundation 4 module groups and eight optional features.', 'Modules'),
             new CommandDefinition('module:plan', 'Plan explicit selected feature requirements without mutation.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             $connectionOption(
-                new CommandDefinition('module:show', 'Show a Foundation 4 group or qualified feature.', 'Modules')
-                    ->argument('module', 'Group or qualified feature ID.', required: true)
+                new CommandDefinition('module:show', 'Show selected Foundation 4 optional features.', 'Modules')
+                    ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                     ->option('feature', 'Feature of named group; repeat as needed.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:config:publish', 'Publish missing selected feature configuration without overwriting.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             $connectionOption(
                 new CommandDefinition('module:repair', 'Repair explicitly selected feature dependencies and schemas.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                     ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true),
             ),
             new CommandDefinition('module:remove', 'Remove only unshared packages for explicitly selected features.', 'Modules')
-                ->argument('module', 'Group or qualified feature ID.', required: true)
+                ->argument('module', 'All, group or qualified feature IDs.', required: true, variadic: true)
                 ->option('feature', 'Explicit group feature.', acceptsValue: true, multiple: true)
                 ->option('dry-run', 'Preview without removing packages.'),
             $connectionOption(

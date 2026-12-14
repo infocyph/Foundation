@@ -62,3 +62,44 @@ it('generates a stable Zsh function name for a hyphenated executable', function 
     expect($script)->toContain('_inf_byte() {')
         ->and($script)->toContain('compdef _inf_byte inf-byte');
 });
+
+it('generates an instantiable service provider for the Foundation graph contract', function (): void {
+    $root = dirname(__DIR__, 2);
+    $probe = new Process([PHP_BINARY, '-r', <<<'PHP'
+        require $argv[1];
+        $base = sys_get_temp_dir() . '/foundation-provider-stub-' . bin2hex(random_bytes(8));
+        if (!mkdir($base, 0700)) {
+            throw new RuntimeException('Unable to create provider fixture.');
+        }
+        try {
+            $app = \Infocyph\Foundation\Foundation::cli([
+                'app' => ['base_path' => $base, 'env' => 'testing', 'capabilities' => []],
+                '_config_cache' => false,
+            ]);
+            $generated = new \Infocyph\Foundation\Generator\ArtifactGenerator($app)->create('provider', 'GeneratedProbe');
+            require $generated['path'];
+            $provider = new \App\Providers\GeneratedProbeServiceProvider();
+            $context = \Infocyph\Foundation\Application\FoundationBuildContext::fromConfig(
+                $app->config(),
+                \Infocyph\Foundation\Application\RuntimeMode::Cli,
+                [],
+            );
+            $provider->contribute(\Infocyph\Foundation\Container\FoundationGraph::compose($context), $context);
+            echo 'provider-ready';
+        } finally {
+            $files = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST,
+            );
+            foreach ($files as $file) {
+                $file->isLink() || !$file->isDir() ? unlink($file->getPathname()) : rmdir($file->getPathname());
+            }
+            rmdir($base);
+        }
+        PHP,
+        $root . '/vendor/autoload.php',
+    ]);
+    $probe->mustRun();
+
+    expect($probe->getOutput())->toBe('provider-ready');
+});

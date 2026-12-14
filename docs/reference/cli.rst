@@ -5,8 +5,7 @@ Command reference
 
 This is a task-oriented **Foundation 4 development** command reference
 for compatible Infbyte applications. All commands use the root
-``php infbyte`` executable. The currently published Infbyte
-3 skeleton may expose different module names and flags.
+``php infbyte`` executable. Infbyte 3 installations may expose different module names and flags.
 
 Inspect
 -------
@@ -36,13 +35,15 @@ Manage optional modules
    php infbyte module:doctor data.database
    php infbyte module:plan data.database
    php infbyte module:install data.database
+   php infbyte module:enable data.database
    php infbyte module:config:publish data.database
    php infbyte module:schema:status data.database
    php infbyte module:schema:sync
 
-Groups such as ``data``, ``security`` and ``execution``
-are read-only grouping concepts unless individual features are
-selected. A bare group does not install every sibling feature.
+Groups such as ``data``, ``security`` and ``execution`` select every feature
+in that group. ``all`` selects all eight optional features. Multiple selectors
+are canonicalized together; ``--feature`` filters a single named group.
+Install does not activate features by default.
 
 Generate code
 -------------

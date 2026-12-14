@@ -26,6 +26,7 @@ final class AuthEventRecorder
         AuthEventType $type,
         ?string $accountId,
         ?string $actorId = null,
+        #[\SensitiveParameter]
         array $metadata = [],
         AuthEventSeverity $severity = AuthEventSeverity::INFO,
         ?string $deviceId = null,
@@ -53,7 +54,7 @@ final class AuthEventRecorder
      * @param array<TKey, mixed> $metadata
      * @return array<TKey, mixed>
      */
-    private static function safeMetadata(array $metadata, int $depth = 0): array
+    private static function safeMetadata(#[\SensitiveParameter] array $metadata, int $depth = 0): array
     {
         if ($depth >= 8) {
             foreach (array_keys($metadata) as $key) {

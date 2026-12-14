@@ -18,6 +18,7 @@ final readonly class AuthorizationServerMetadata
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function epicrypt(): EpicryptAuthorizationServerMetadata
     {
@@ -53,6 +54,7 @@ final readonly class AuthorizationServerMetadata
     /**
      * @return array<string, mixed>
      * @throws \LogicException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function toArray(): array
     {

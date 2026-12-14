@@ -46,6 +46,9 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
     /**
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {
@@ -73,6 +76,9 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
     /**
      * @param class-string $implementation
      * @param class-string $dependency
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function bindClockedToken(string $service, string $implementation, string $dependency): void
     {
@@ -82,6 +88,11 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
         ]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function bindRememberTokens(): void
     {
         $this->recipe(RememberTokenServiceInterface::class, SimpleRememberTokenService::class, [
@@ -95,6 +106,9 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
     /**
      * @param class-string $implementation
      * @param class-string $dependency
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function bindSingleDependencyToken(string $service, string $implementation, string $dependency): void
     {
@@ -104,6 +118,9 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
     /**
      * @param class-string $implementation
      * @param class-string $dependency
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function bindTimedSingleDependencyToken(
         string $service,
@@ -120,6 +137,9 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function registerEpicryptTokens(): void
     {
@@ -148,6 +168,11 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
         $this->bindTimedSingleDependencyToken(PasswordlessTokenServiceInterface::class, EpicryptPasswordlessTokenService::class, EpicryptTokenFactory::class, 'auth.passwordless_ttl', 900);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerSecretResolver(): void
     {
         $this->recipe(AuthSecretResolver::class, AuthSecretResolver::class, [
@@ -155,6 +180,11 @@ final readonly class AuthTokenRegistrar extends AbstractAuthRegistrar
         ]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function registerSimpleTokens(): void
     {
         $this->bindClockedToken(AccessTokenServiceInterface::class, SimpleAccessTokenService::class, EpicryptPurposeTokenFactory::class);

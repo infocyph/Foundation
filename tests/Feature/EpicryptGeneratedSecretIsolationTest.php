@@ -66,12 +66,15 @@ it('keeps runtime token roots out of generated InterMix artifacts', function (st
             ['auth'],
         );
         $services = $runtime->application->make(AuthServices::class);
+        $account = $services->accounts()->create('access-token-owner@example.test')->account;
+        \PHPUnit\Framework\Assert::assertNotNull($account);
         $now = time();
         $issued = $services->tokens()->issueAccessToken(new AccessTokenClaims(
-            subjectId: 'account-1',
+            subjectId: $account->id(),
             actorId: null,
             issuedAt: $now,
             expiresAt: $now + 60,
+            securityEpoch: $account->securityEpoch(),
             scopes: ['profile.read'],
         ));
 

@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Routing;
 use Infocyph\CacheLayer\Cache\CacheInterface;
 use Infocyph\Foundation\Cache\CacheManager;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\Webrick\Middleware\CacheValidatorsMiddleware;
 use Infocyph\Webrick\Middleware\CompressionMiddleware;
@@ -19,6 +20,7 @@ use Infocyph\Webrick\Middleware\NegotiationMiddleware;
 use Infocyph\Webrick\Middleware\RequestLimitsMiddleware;
 use Infocyph\Webrick\Middleware\ResponseCacheMiddleware;
 use Infocyph\Webrick\Middleware\ResponseLinterMiddleware;
+use Infocyph\Webrick\Middleware\SecurityPolicyMiddleware;
 use Infocyph\Webrick\Middleware\TelemetryMiddleware;
 use Infocyph\Webrick\Middleware\ThrottleMiddleware;
 use Infocyph\Webrick\Middleware\VaryAccumulatorMiddleware;
@@ -84,7 +86,7 @@ final readonly class WebrickMiddlewareFactory
      */
     private function aliasMiddleware(array $definition, string ...$parameters): object|string
     {
-        $driver = $this->driverName($definition['driver'] ?? null);
+        $driver = ValueNormalizer::nullableString($definition['driver'] ?? null);
 
         if ($driver === 'throttle') {
             if (isset($parameters[0]) && is_numeric($parameters[0])) {
@@ -155,8 +157,9 @@ final readonly class WebrickMiddlewareFactory
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
-    private function cookieEncryption(array $definition): ?CookieEncryptionMiddleware
+    private function cookieEncryption(array $definition): CookieEncryptionMiddleware
     {
         $keys = ValueNormalizer::stringList($definition['keys'] ?? []);
         $key = ValueNormalizer::nullableString($definition['key'] ?? null);
@@ -166,7 +169,7 @@ final readonly class WebrickMiddlewareFactory
         }
 
         if ($keys === []) {
-            return null;
+            throw new \InvalidArgumentException('Enabled cookie encryption middleware requires an encryption key.');
         }
 
         return new CookieEncryptionMiddleware(
@@ -215,13 +218,6 @@ final readonly class WebrickMiddlewareFactory
             acceptCh: ValueNormalizer::stringList($definition['accept_ch'] ?? []),
             timingAllowOrigins: ValueNormalizer::stringList($definition['timing_allow_origins'] ?? []),
         );
-    }
-
-    private function driverName(mixed $value): ?string
-    {
-        return is_string($value) && $value !== ''
-            ? $value
-            : null;
     }
 
     /**
@@ -310,7 +306,7 @@ final readonly class WebrickMiddlewareFactory
             return null;
         }
 
-        $driver = $this->driverName($definition['driver'] ?? null);
+        $driver = ValueNormalizer::nullableString($definition['driver'] ?? null);
         if ($driver === null) {
             return null;
         }
@@ -369,6 +365,7 @@ final readonly class WebrickMiddlewareFactory
                     ? $definition['checks']
                     : false,
             ),
+            'security_policy' => $this->securityPolicy($definition),
             'telemetry' => new TelemetryMiddleware(
                 log: $this->logger,
                 addXResponseTime: ValueNormalizer::bool($definition['add_x_response_time'] ?? null, true),
@@ -426,7 +423,7 @@ final readonly class WebrickMiddlewareFactory
     private function normalizeDefinition(mixed $definition): ?array
     {
         if (is_string($definition) && $definition !== '') {
-            $driver = $this->driverName($definition);
+            $driver = ValueNormalizer::nullableString($definition);
 
             if ($driver === null) {
                 return null;
@@ -440,7 +437,7 @@ final readonly class WebrickMiddlewareFactory
         }
 
         $normalized = ValueNormalizer::associativeArray($definition);
-        $driver = $this->driverName($normalized['driver'] ?? null);
+        $driver = ValueNormalizer::nullableString($normalized['driver'] ?? null);
 
         if ($driver === null && isset($normalized['class']) && is_string($normalized['class'])) {
             $driver = $normalized['class'];
@@ -452,12 +449,12 @@ final readonly class WebrickMiddlewareFactory
 
         $presetConfig = $this->middlewarePreset($driver);
 
-        return ['driver' => $driver] + $presetConfig + $normalized;
+        return ['driver' => $driver] + $normalized + $presetConfig;
     }
 
     private function path(string $path): string
     {
-        if ($path === '' || preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
+        if ($path === '' || PathManager::isAbsolute($path)) {
             return $path;
         }
 
@@ -503,6 +500,20 @@ final readonly class WebrickMiddlewareFactory
         }
 
         return $middleware;
+    }
+
+    /** @param array<string, mixed> $definition */
+    private function securityPolicy(array $definition): SecurityPolicyMiddleware
+    {
+        return new SecurityPolicyMiddleware(
+            hsts: ValueNormalizer::bool($definition['hsts'] ?? null, true),
+            hstsIncludeSubdomains: ValueNormalizer::bool($definition['hsts_include_subdomains'] ?? null, true),
+            csp: array_key_exists('csp', $definition)
+                ? ValueNormalizer::nullableString($definition['csp'])
+                : "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self';",
+            acceptCh: ValueNormalizer::stringList($definition['accept_ch'] ?? []),
+            timingAllowOrigins: ValueNormalizer::stringList($definition['timing_allow_origins'] ?? []),
+        );
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Http\Middleware;
 
+use Infocyph\Foundation\Auth\Authorization\Gate\Ability;
 use Infocyph\Foundation\Auth\Authorization\Gate\AuthorizerInterface;
 use Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext;
 use Infocyph\Foundation\Http\Response\AuthExceptionMapper;
@@ -27,6 +28,7 @@ final readonly class PermissionMiddleware
         private AuthExceptionMapper $exceptions,
         private AuthResponseFactory $responses,
         private array $abilities,
+        private bool $requireAll = false,
     ) {}
 
     /**
@@ -43,16 +45,22 @@ final readonly class PermissionMiddleware
             return $this->responses->unauthorized($request, 'Authentication is required.');
         }
 
+        if ($this->abilities === [] || !array_all($this->abilities, Ability::isConcrete(...))) {
+            return $this->responses->forbidden($request, 'Permission denied.');
+        }
+
         foreach ($this->abilities as $ability) {
             try {
-                if ($this->authorizer->can($principal, $ability)->allowed) {
-                    return $next($request);
-                }
+                $allowed = $this->authorizer->can($principal, $ability)->allowed;
             } catch (\Throwable $e) {
                 return $this->exceptions->toResponse($request, $e);
             }
+
+            if ($allowed !== $this->requireAll) {
+                return $allowed ? $next($request) : $this->responses->forbidden($request, 'Permission denied.');
+            }
         }
 
-        return $this->responses->forbidden($request, 'Permission denied.');
+        return $this->requireAll ? $next($request) : $this->responses->forbidden($request, 'Permission denied.');
     }
 }

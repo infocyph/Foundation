@@ -26,6 +26,7 @@ final readonly class ExecutionId implements \Stringable
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     public static function generate(): self
     {

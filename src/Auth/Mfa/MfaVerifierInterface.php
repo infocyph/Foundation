@@ -6,5 +6,5 @@ namespace Infocyph\Foundation\Auth\Mfa;
 
 interface MfaVerifierInterface
 {
-    public function verify(MfaChallenge $challenge, string $code): MfaVerificationResult;
+    public function verify(MfaChallenge $challenge, #[\SensitiveParameter] string $code): MfaVerificationResult;
 }

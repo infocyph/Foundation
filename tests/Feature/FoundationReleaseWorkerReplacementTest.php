@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use Closure;
+use FilesystemIterator;
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Application\ServiceProvider;
@@ -12,11 +16,16 @@ use Infocyph\Foundation\Release\FoundationReleaseBootstrap;
 use Infocyph\Foundation\Release\FoundationReleaseCompiler;
 use Infocyph\Foundation\Release\FoundationReleaseRuntime;
 use Infocyph\Foundation\Runtime\ExecutionId;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
 use Infocyph\Foundation\Worker\WorkerManager;
 use Infocyph\Foundation\Worker\WorkerProvider;
 use Infocyph\Foundation\Worker\WorkerRuntime;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionMethod;
+use RuntimeException;
 
 final class FoundationReleaseReplacementWorker implements WorkerProvider
 {
@@ -64,6 +73,11 @@ final class FoundationReleaseReplacementWorker implements WorkerProvider
  */
 final class FoundationReleaseReplacementProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -104,7 +118,7 @@ it('gracefully replaces a release worker when the active Foundation generation c
             ],
             generation: 'release-worker-a',
         );
-        $trustedA = hash_file('sha256', $releaseA['manifest']);
+        $trustedA = hash_file('sha256', ProbeInput::path($releaseA['manifest']));
         \PHPUnit\Framework\Assert::assertIsString($trustedA);
         expect($trustedA)->toMatch('/^[a-f0-9]{64}$/D');
 
@@ -173,7 +187,7 @@ it('keeps an unbooted release-selected pool supervisor generation-aware', functi
             ],
             generation: 'pool-supervisor-a',
         );
-        $trustedA = hash_file('sha256', $releaseA['manifest']);
+        $trustedA = hash_file('sha256', ProbeInput::path($releaseA['manifest']));
         \PHPUnit\Framework\Assert::assertIsString($trustedA);
         expect($trustedA)->toMatch('/^[a-f0-9]{64}$/D');
 
@@ -365,11 +379,11 @@ function foundationReleaseReplacementProject(): string
 
     file_put_contents(
         $project . '/bootstrap/providers.php',
-        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['common' => [FoundationReleaseReplacementProvider::class]];\n",
+        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['common' => [\\Infocyph\\FoundationReleaseReplacementProvider::class]];\n",
     );
     file_put_contents(
         $project . '/routes/workers.php',
-        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['generation-aware' => FoundationReleaseReplacementWorker::class];\n",
+        "<?php\n\ndeclare(strict_types=1);\n\nreturn ['generation-aware' => \\Infocyph\\FoundationReleaseReplacementWorker::class];\n",
     );
     file_put_contents($project . '/routes/web.php', "<?php\n\ndeclare(strict_types=1);\n");
 

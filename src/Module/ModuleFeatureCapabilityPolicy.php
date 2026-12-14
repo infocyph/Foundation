@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Module;
 
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
  * Compile-time-only policy for the staged 3-module/8-feature topology.
@@ -24,6 +25,16 @@ final class ModuleFeatureCapabilityPolicy
         'security' => 'security.crypto',
         'validation' => 'security.validation',
     ];
+
+    /**
+     * @param array{key:string,operator:'equals'|'not-empty',value?:bool|int|string} $when
+     */
+    public static function condition(mixed $value, array $when): bool
+    {
+        return $when['operator'] === 'equals'
+            ? $value === ($when['value'] ?? null)
+            : (is_string($value) ? trim($value) !== '' : $value !== null && $value !== false && $value !== []);
+    }
 
     /**
      * Without an explicit map, ordinary app.capabilities remains the
@@ -63,9 +74,41 @@ final class ModuleFeatureCapabilityPolicy
         return $selected;
     }
 
+    /**
+     * @param array<int|string, mixed> $capabilities
+     * @return array<string, bool>
+     */
+    public static function normalizeCapabilities(array $capabilities): array
+    {
+        $normalized = [];
+        foreach ($capabilities as $name => $value) {
+            if (is_int($name)) {
+                if (is_string($value) && $value !== '') {
+                    $normalized[$value] = true;
+                }
+
+                continue;
+            }
+
+            if ($name !== '') {
+                $normalized[$name] = ValueNormalizer::bool($value, false);
+            }
+        }
+
+        ksort($normalized);
+
+        return $normalized;
+    }
+
     public static function owner(string $capability): ?string
     {
         return self::CAPABILITY_OWNERS[$capability] ?? null;
+    }
+
+    /** @return array<string,string> Capability names mapped to their optional feature owners. */
+    public static function owners(): array
+    {
+        return self::CAPABILITY_OWNERS;
     }
 
     /** @param array<string,bool>|null $selections */
@@ -106,7 +149,7 @@ final class ModuleFeatureCapabilityPolicy
             }
             foreach ($catalog->resolve($feature)['definition']['dependencies'] as $dependency) {
                 $when = $dependency['when'] ?? null;
-                if ($when !== null && !self::condition($config, $when)) {
+                if ($when !== null && !self::condition($config->get($when['key']), $when)) {
                     continue;
                 }
                 if (!($selected[$dependency['target']] ?? false)) {
@@ -118,17 +161,5 @@ final class ModuleFeatureCapabilityPolicy
                 }
             }
         }
-    }
-
-    /**
-     * @param array{key:string,operator:'equals'|'not-empty',value?:bool|int|string} $when
-     */
-    private static function condition(ConfigRepository $config, array $when): bool
-    {
-        $value = $config->get($when['key']);
-
-        return $when['operator'] === 'equals'
-            ? $value === ($when['value'] ?? null)
-            : (is_string($value) ? trim($value) !== '' : $value !== null && $value !== false && $value !== []);
     }
 }

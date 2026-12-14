@@ -31,6 +31,7 @@ final readonly class FoundationGrpcFixtureStub
 
     /**
      * @throws \UnexpectedValueException
+     * @throws \InvalidArgumentException
      */
     public function call(string $method, FoundationGrpcFixtureMessage $message, ?float $deadline): \Infocyph\TalkingBytes\Grpc\Native\NativeGrpcResult
     {

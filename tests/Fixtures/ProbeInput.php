@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Tests\Fixtures;
 
-/** Local-only CLI inputs for isolated fixtures and benchmark subprocesses. */
+/**
+ * Local-only CLI inputs for isolated fixtures and benchmark subprocesses.
+ *
+ * @api Shared development-only fixture entry point, including global-namespace Pest tests.
+ */
 final class ProbeInput
 {
     /**
@@ -145,6 +149,7 @@ final class ProbeInput
      * consumer working directory or temporary test workspace. Stream wrappers,
      * traversal segments and symlink escapes cannot cross those authorities.
      *
+     * @api Shared local path validation for fixture callers outside this namespace.
      * @psalm-taint-escape file
      * @psalm-taint-escape ssrf
      * @psalm-taint-escape url_component

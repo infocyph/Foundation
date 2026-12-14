@@ -45,9 +45,9 @@ final readonly class MessagingRuntimeResolver
      * @return list<HandlerMiddleware>
      * @throws \InvalidArgumentException
      */
-    public function handlerMiddleware(mixed $configured, mixed $configuredJobs): array
+    public function handlerMiddleware(mixed $configured): array
     {
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new \InvalidArgumentException('messaging.handler_middleware must be an ordered middleware list.');
         }
 
@@ -58,18 +58,13 @@ final readonly class MessagingRuntimeResolver
 
                 continue;
             }
-            if (!is_string($definition) || $definition === '') {
+            if (!is_string($definition) || trim($definition) === '') {
                 throw new \InvalidArgumentException(
                     'Messaging handler middleware must be service class names or HandlerMiddleware instances.',
                 );
             }
 
             $middleware[] = new ResolvingHandlerMiddleware($this->container, $definition);
-        }
-
-        $jobs = $this->jobMiddleware($configuredJobs);
-        if ($jobs !== []) {
-            $middleware[] = new JobMiddlewarePipeline($jobs);
         }
 
         return $middleware;
@@ -93,35 +88,6 @@ final readonly class MessagingRuntimeResolver
     }
 
     /**
-     * @return list<JobMiddleware>
-     * @throws \InvalidArgumentException
-     */
-    public function jobMiddleware(mixed $configured): array
-    {
-        if (!is_array($configured)) {
-            throw new \InvalidArgumentException('messaging.job_middleware must be an ordered middleware list.');
-        }
-
-        $middleware = [];
-        foreach ($configured as $definition) {
-            if ($definition instanceof JobMiddleware) {
-                $middleware[] = $definition;
-
-                continue;
-            }
-            if (!is_string($definition) || $definition === '') {
-                throw new \InvalidArgumentException(
-                    'Messaging job middleware must be service class names or JobMiddleware instances.',
-                );
-            }
-
-            $middleware[] = new ResolvingJobMiddleware($this->container, $definition);
-        }
-
-        return $middleware;
-    }
-
-    /**
      * @return array<class-string, list<callable>>
      * @throws \InvalidArgumentException
      */
@@ -132,6 +98,7 @@ final readonly class MessagingRuntimeResolver
             if (!is_string($event)
                 || (!class_exists($event) && !interface_exists($event))
                 || !is_array($definitions)
+                || !array_is_list($definitions)
             ) {
                 throw new \InvalidArgumentException('Messaging listeners must map event classes to listener lists.');
             }
@@ -189,10 +156,17 @@ final readonly class MessagingRuntimeResolver
         return $service;
     }
 
-    /** @return array<array-key, mixed> */
+    /**
+     * @return array<array-key, mixed>
+     * @throws \InvalidArgumentException
+     */
     private function map(mixed $value): array
     {
-        return is_array($value) ? $value : [];
+        if (!is_array($value)) {
+            throw new \InvalidArgumentException('Messaging definitions must be an explicit map.');
+        }
+
+        return $value;
     }
 
     /**

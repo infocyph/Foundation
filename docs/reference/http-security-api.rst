@@ -64,7 +64,7 @@ Avoid exposing exception traces or untrusted sensitive input in
 an issue message.
 
 ``Infocyph\Foundation\Http\Resource\JsonResource`` maps an
-application-owned object through ``resolve(): array``;
+application-owned object through ``resolve(): mixed``;
 it does not provide a database model or object repository.
 
 Authentication: AuthServices
@@ -122,8 +122,8 @@ Other application-facing seams
 
 * ``Infocyph\Foundation\Session\BrowserSession`` —
   request-scoped browser data, CSRF and ID rotation.
-* ``Infocyph\Foundation\Filesystem\StorageRegistry`` —
-  selected Pathwise disk/policy adapter when ``data.filesystem``
+* ``Infocyph\Pathwise\Storage\StorageContext`` —
+  native application-scoped Pathwise storage context when ``data.filesystem``
   is enabled.
 * ``Infocyph\Foundation\Communication\CommunicationProfiles``
   — named TalkingBytes outbound communication profiles when

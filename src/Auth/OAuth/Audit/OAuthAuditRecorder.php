@@ -28,6 +28,12 @@ final readonly class OAuthAuditRecorder
         'token_type',
     ];
 
+    private const int MAX_LIST_ITEMS = 64;
+
+    private const int MAX_LIST_SCAN = 256;
+
+    private const int MAX_METADATA_BYTES = 2048;
+
     public function __construct(
         private AuditEventStoreInterface $audit,
         private AuthIdGeneratorInterface $ids,
@@ -38,6 +44,7 @@ final readonly class OAuthAuditRecorder
     public function record(
         AuthEventType $type,
         ?string $accountId = null,
+        #[\SensitiveParameter]
         array $metadata = [],
         AuthEventSeverity $severity = AuthEventSeverity::INFO,
     ): void {
@@ -53,16 +60,11 @@ final readonly class OAuthAuditRecorder
         );
     }
 
-    private function allowedScalar(mixed $value): bool
-    {
-        return is_bool($value) || is_int($value) || is_string($value) || $value === null;
-    }
-
     /**
      * @param array<string, mixed> $metadata
      * @return array<string, mixed>
      */
-    private function sanitize(array $metadata): array
+    private function sanitize(#[\SensitiveParameter] array $metadata): array
     {
         /** @var array<string, mixed> $safe */
         $safe = [];
@@ -71,19 +73,45 @@ final readonly class OAuthAuditRecorder
                 continue;
             }
             $value = $metadata[$key];
-            if ($this->allowedScalar($value)) {
-                $safe[$key] = is_string($value) ? mb_substr($value, 0, 2048) : $value;
+            if (is_string($value)) {
+                $safe[$key] = mb_strcut($value, 0, self::MAX_METADATA_BYTES, 'UTF-8');
+
+                continue;
+            }
+            if (is_bool($value) || is_int($value) || $value === null) {
+                $safe[$key] = $value;
 
                 continue;
             }
             if (in_array($key, ['scopes', 'audiences'], true) && is_array($value)) {
-                $safe[$key] = array_slice(array_values(array_filter(
-                    $value,
-                    static fn(mixed $item): bool => is_string($item) && $item !== '',
-                )), 0, 64);
+                $safe[$key] = $this->sanitizeList($value);
             }
         }
 
         return $safe;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     * @return list<string>
+     */
+    private function sanitizeList(#[\SensitiveParameter] array $value): array
+    {
+        $items = [];
+        $scanned = 0;
+        foreach ($value as $item) {
+            if (++$scanned > self::MAX_LIST_SCAN) {
+                break;
+            }
+            if (!is_string($item) || $item === '') {
+                continue;
+            }
+            $items[] = mb_strcut($item, 0, self::MAX_METADATA_BYTES, 'UTF-8');
+            if (count($items) === self::MAX_LIST_ITEMS) {
+                break;
+            }
+        }
+
+        return $items;
     }
 }

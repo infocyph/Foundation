@@ -21,6 +21,7 @@ final readonly class OAuthAuthorization
         public ?int $expiresAt = null,
         public ?int $revokedAt = null,
         public array $metadata = [],
+        public ?int $securityEpoch = null,
     ) {}
 
     public function activeAt(int $now): bool

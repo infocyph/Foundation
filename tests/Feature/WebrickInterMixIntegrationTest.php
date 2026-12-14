@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\ServiceProvider;
+use Infocyph\Foundation\Auth\Adapter\Epicrypt\EpicryptPasswordHasher;
 use Infocyph\Foundation\Auth\Authentication\Login\Authenticator;
 use Infocyph\Foundation\Auth\AuthManager;
 use Infocyph\Foundation\Auth\AuthServices;
@@ -13,6 +14,7 @@ use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
 use Infocyph\Foundation\Auth\Contract\Security\AccessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordHasherInterface;
+use Infocyph\Foundation\Auth\Contract\Security\PasswordVerifierInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Http\AuthActions;
 use Infocyph\Foundation\Auth\Mfa\MfaManager;
@@ -48,6 +50,7 @@ final class FoundationResolutionProbe extends ServiceProvider
     /** @var array<string, true> */
     private array $resolved = [];
 
+    /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -65,6 +68,7 @@ final class FoundationResolutionProbe extends ServiceProvider
             MfaVerifierInterface::class,
             PasskeyServiceInterface::class,
             PasswordHasherInterface::class,
+            EpicryptPasswordHasher::class,
             TtlStoreInterface::class,
             Authenticator::class,
             MfaManager::class,
@@ -124,6 +128,7 @@ final class FoundationScopedProbe
 
 it('applies InterMix environment bindings from the application environment', function (): void {
     $provider = new class extends ServiceProvider {
+        /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -140,12 +145,12 @@ it('applies InterMix environment bindings from the application environment', fun
     ]);
 
     $consumer = $app->container()->make(FoundationGatewayConsumer::class);
-    \PHPUnit\Framework\Assert::assertInstanceOf(FoundationGatewayConsumer::class, $consumer);
     \PHPUnit\Framework\Assert::assertInstanceOf(LocalFoundationGateway::class, $consumer->gateway);
 });
 
 it('scopes request-lifetime services through the HTTP kernel', function (): void {
     $provider = new class extends ServiceProvider {
+        /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {
@@ -199,6 +204,8 @@ PHP,
         $kernel = $app->make(RouterKernel::class);
         expect($routes->findByName('facade.route'))->not->toBeNull()
             ->and($kernel)->toBe($app->make(RouterKernel::class))
+            ->and($app->http())->toBe($kernel)
+            ->and($app->make('foundation.http'))->toBe($kernel)
             ->and(foundationJsonResponse($app->handle(foundationRequest('/facade-route'))))->toBe(['registered' => true]);
     } finally {
         foundationIntegrationRemoveDirectory($project);
@@ -214,6 +221,7 @@ use Infocyph\Webrick\Response\Response;
 use Infocyph\Webrick\Router\Facade\Router;
 Router::get('/lean', static fn(): Response => Response::json(['ok' => true]));
 Router::get('/auth-error', static fn(): never => throw new AuthenticationException('Authentication required.'));
+Router::get('/validation-error', static fn(): never => throw new \Infocyph\ReqShield\Exceptions\ValidationException(errors: ['name' => ['Required.']]));
 PHP,
     ]);
 
@@ -231,6 +239,20 @@ PHP,
             ->and($probe->saw(HttpExceptionLogger::class))->toBeTrue();
         expect($app->handle(foundationRequest('/auth-error'))->getStatusCode())->toBe(401)
             ->and($probe->saw(ExceptionRenderer::class))->toBeTrue();
+        $plain = $app->handle(foundationRequest('/validation-error'));
+        $json = $app->handle(Request::fake(
+            headers: ['Host' => 'example.test', 'Accept' => 'application/json'],
+            uri: 'https://example.test/validation-error',
+        ));
+        expect($plain->getStatusCode())->toBe(422)
+            ->and((string) $plain->getBody())->toBe('Validation failed.')
+            ->and($json->getStatusCode())->toBe(422)
+            ->and(foundationJsonResponse($json))->toBe([
+                'ok' => false,
+                'message' => 'Validation failed.',
+                'status' => 422,
+                'errors' => ['name' => ['Required.']],
+            ]);
     } finally {
         foundationIntegrationRemoveDirectory($project);
     }
@@ -326,12 +348,13 @@ it('keeps optional auth adapters lazy until their capabilities are selected', fu
         foreach ([
             AccessTokenServiceInterface::class, AccountProviderInterface::class, AuthIdGeneratorInterface::class,
             AuthNotifierInterface::class, CounterStoreInterface::class, MfaVerifierInterface::class,
-            PasskeyServiceInterface::class, PasswordHasherInterface::class, TtlStoreInterface::class,
+            PasskeyServiceInterface::class, PasswordHasherInterface::class, EpicryptPasswordHasher::class, TtlStoreInterface::class,
         ] as $service) {
             expect($probe->saw($service))->toBeFalse();
         }
         expect($app->make(AuthServices::class)->passwordHasher())->toBe($app->make(PasswordHasherInterface::class))
-            ->and($probe->saw(PasswordHasherInterface::class))->toBeTrue()
+            ->and($app->make(PasswordVerifierInterface::class))->toBe($app->make(EpicryptPasswordHasher::class))
+            ->and($probe->saw(EpicryptPasswordHasher::class))->toBeTrue()
             ->and($probe->saw(AccessTokenServiceInterface::class))->toBeFalse();
     } finally {
         foundationIntegrationRemoveDirectory($project);
@@ -347,11 +370,12 @@ it('resolves auth actions and selected auth capabilities through DI only', funct
         ->and($probe->saw(MfaManager::class))->toBeFalse()
         ->and($app->make(AuthActions::class))->toBe($app->make(AuthActions::class))
         ->and($probe->saw(Authenticator::class))->toBeFalse()
-        ->and($app->container()->withinScope(
-            'webrick.request',
-            static fn(): MfaManager => $app->make(AuthServices::class)->mfa(),
-        ))->toBeInstanceOf(MfaManager::class)
-        ->and($probe->saw(MfaManager::class))->toBeTrue();
+        ->and($probe->saw(MfaManager::class))->toBeFalse();
+    $app->container()->withinScope(
+        'webrick.request',
+        static fn(): MfaManager => $app->make(AuthServices::class)->mfa(),
+    );
+    expect($probe->saw(MfaManager::class))->toBeTrue();
 });
 
 it('isolates current principals between concurrent fibers and restores failed request context', function (): void {
@@ -364,8 +388,6 @@ it('isolates current principals between concurrent fibers and restores failed re
 
             return $context->require()->id();
         });
-        \PHPUnit\Framework\Assert::assertIsString($nativeResult);
-
         return $nativeResult;
     });
     $second = new Fiber(static function () use ($app): ?string {
@@ -377,10 +399,6 @@ it('isolates current principals between concurrent fibers and restores failed re
 
             return $context->get()?->id();
         });
-        if ($nativeResult !== null) {
-            \PHPUnit\Framework\Assert::assertIsString($nativeResult);
-        }
-
         return $nativeResult;
     });
     expect($first->start())->toBe('first')->and($second->start())->toBe('second');
@@ -416,7 +434,7 @@ it('isolates current principals between concurrent fibers and restores failed re
         $middleware = new ResolvePrincipalMiddleware($context, $resolver);
         expect(fn() => $middleware(
             foundationRequest('/auth-failure'),
-            static function (Request $request) use ($context): Response {
+            static function (Request $request) use ($context): never {
                 unset($request);
                 expect($context->require()->id())->toBe('request');
 

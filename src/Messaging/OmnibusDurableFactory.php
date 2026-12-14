@@ -42,6 +42,7 @@ final readonly class OmnibusDurableFactory
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
      */
     public function afterCommit(MessageBus $bus): AfterCommitDispatcher
     {
@@ -55,6 +56,8 @@ final readonly class OmnibusDurableFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public function failureStore(EnvelopeSerializer $serializer): DBLayerFailureStore
     {
@@ -90,6 +93,8 @@ final readonly class OmnibusDurableFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public function transport(EnvelopeSerializer $serializer): DBLayerTransport
     {
@@ -105,6 +110,8 @@ final readonly class OmnibusDurableFactory
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \InvalidArgumentException
      */
     public function workflowStore(EnvelopeSerializer $serializer): DBLayerWorkflowStore
     {
@@ -149,7 +156,7 @@ final readonly class OmnibusDurableFactory
     private function messageCodecs(): array
     {
         $configured = $this->config->get('messaging.serialization.message_codecs', []);
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new ConfigurationException('messaging.serialization.message_codecs must be an ordered list.');
         }
 
@@ -177,7 +184,7 @@ final readonly class OmnibusDurableFactory
     private function stampCodecs(): array
     {
         $configured = $this->config->get('messaging.serialization.stamp_codecs', []);
-        if (!is_array($configured)) {
+        if (!is_array($configured) || !array_is_list($configured)) {
             throw new ConfigurationException('messaging.serialization.stamp_codecs must be an ordered list.');
         }
 

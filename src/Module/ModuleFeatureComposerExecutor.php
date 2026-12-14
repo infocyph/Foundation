@@ -6,8 +6,9 @@ namespace Infocyph\Foundation\Module;
 
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Process\ProcessOptions;
-use Infocyph\Foundation\Process\ProcessResult;
 use Infocyph\Foundation\Process\ProcessRunner;
+use Infocyph\Runwire\Process\Enum\TerminationReason;
+use Infocyph\Runwire\Process\ProcessResult;
 
 /**
  * Composer phase of the Foundation 4 feature lifecycle. Does not activate,
@@ -64,7 +65,7 @@ final readonly class ModuleFeatureComposerExecutor
             $this->assertRootRequirements($context);
 
             return $packages === []
-                ? new ProcessResult(0)
+                ? new ProcessResult(0, '', '', 0, 0, false, false, TerminationReason::EXITED, null, 0.0)
                 : $this->runComposer($operation, $packages, true);
         }
 
@@ -102,26 +103,13 @@ final readonly class ModuleFeatureComposerExecutor
             throw new \RuntimeException('Application Composer ownership is unavailable or unsafe.');
         }
 
-        try {
-            $contents = file_get_contents($path);
-            $composer = json_decode($contents === false ? '' : $contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException $failure) {
-            throw new \RuntimeException('Application composer.json is malformed.', previous: $failure);
-        }
-        if (!is_array($composer)) {
-            throw new \RuntimeException('Application composer.json must be a JSON object.');
+        $contents = file_get_contents($path);
+        $root = ModuleFeatureCommandSnapshot::rootRequirements($contents === false ? null : $contents);
+        if (!$root['known']) {
+            throw new \RuntimeException('Application Composer ownership is unavailable or malformed.');
         }
 
-        $requirements = $composer['require'] ?? [];
-        if (!is_array($requirements)) {
-            throw new \RuntimeException('Application Composer requirements must be an object.');
-        }
-        foreach ($requirements as $package => $constraint) {
-            if (!is_string($package) || !is_string($constraint)) {
-                throw new \RuntimeException('Application Composer requirements contain invalid entries.');
-            }
-        }
-
+        $requirements = $root['requirements'];
         ksort($requirements);
         $expected = $context['root_requirements'];
         ksort($expected);

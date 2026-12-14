@@ -45,6 +45,7 @@ final readonly class SignedUrlKeyResolver
      * @param array<string, mixed>|null $behaviorOptions
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function resolve(?array $behaviorOptions = null): ?SignedUrlConfig
     {
@@ -133,6 +134,7 @@ final readonly class SignedUrlKeyResolver
 
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function entry(mixed $definition, string $algorithm): KeyRingEntry
     {

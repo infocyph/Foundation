@@ -24,5 +24,5 @@ it('contributes native route and HTTP factories without a partially resolved App
     expect(array_key_exists(Application::class, $definitions))->toBeFalse()
         ->and(array_key_exists(Registrar::class, $definitions))->toBeTrue()
         ->and(array_key_exists(WebrickRouterFactory::class, $definitions))->toBeTrue()
-        ->and(array_key_exists(\Infocyph\Foundation\Http\HttpKernel::class, $definitions))->toBeTrue();
+        ->and(array_key_exists(\Infocyph\Webrick\Router\Kernel\RouterKernel::class, $definitions))->toBeTrue();
 });

@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Auth\Support;
 
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessTokenServiceInterface;
 use Infocyph\Foundation\Auth\Contract\Security\TokenVerificationResult;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class SimplePasswordlessTokenService extends AbstractSimpleTimedTokenService implements PasswordlessTokenServiceInterface
 {
@@ -14,6 +15,9 @@ final readonly class SimplePasswordlessTokenService extends AbstractSimpleTimedT
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(string $identifier, array $context = []): string
@@ -30,9 +34,10 @@ final readonly class SimplePasswordlessTokenService extends AbstractSimpleTimedT
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $verification = $this->verifyTimedToken($token, self::PURPOSE);
         if ($verification instanceof TokenVerificationResult) {
@@ -44,7 +49,7 @@ final readonly class SimplePasswordlessTokenService extends AbstractSimpleTimedT
             is_string($verification->claims['identifier'] ?? null)
                 ? $verification->claims['identifier']
                 : null,
-            $this->normalizeClaims(
+            ValueNormalizer::associativeArray(
                 is_array($verification->claims['ctx'] ?? null)
                     ? $verification->claims['ctx']
                     : [],

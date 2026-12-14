@@ -33,6 +33,10 @@ final class FoundationMessagingCommandStateProvider extends ServiceProvider
 
     public static ?TransportRegistry $transports = null;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -332,6 +336,9 @@ it('gracefully stops an Omnibus message worker after a named restart signal and 
     }
 });
 
+/**
+ * @throws \InvalidArgumentException
+ */
 function foundationMessagingFailure(string $id, string $value, string $failedAt): FailedMessage
 {
     return FailedMessage::decoded(

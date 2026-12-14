@@ -2,14 +2,20 @@
 
 declare(strict_types=1);
 
+use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration;
+use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Validation\FormRequest;
 use Infocyph\Foundation\Validation\ValidatorFactory;
 use Infocyph\ReqShield\CompiledValidator;
 use Infocyph\ReqShield\Exceptions\FrozenSchemaRegistryException;
 use Infocyph\ReqShield\Exceptions\InputLimitException;
+use Infocyph\ReqShield\Exceptions\InvalidValidatorProfileException;
 use Infocyph\ReqShield\Schema\SchemaRegistry;
 use Infocyph\ReqShield\Support\ValidationContext;
+use Infocyph\Runwire\Runtime\Enum\RuntimeDriver;
+use Infocyph\Runwire\RuntimeCapabilities;
+use Infocyph\Runwire\RuntimeContext;
 use Infocyph\Webrick\Request\Request;
 
 final class FoundationValidationUserData
@@ -40,7 +46,7 @@ it('accepts validation policy only from documented defaults and schema overrides
         ->and($result->errors())->not->toHaveKey('extra');
 });
 
-it('exposes ReqShield 3.3 runtime features through the thin Foundation validator factory', function (): void {
+it('exposes native ReqShield runtime features through the thin Foundation validator factory', function (): void {
     $app = Foundation::web([
         'validation' => [
             'defaults' => [
@@ -325,4 +331,108 @@ it('keeps frozen compiled validator state isolated across sequential and Fiber r
 
     expect(foundationStringMap($fiberA->getReturn())['email'] ?? null)->toBe('a@example.test')
         ->and(foundationStringMap($fiberB->getReturn())['email'] ?? null)->toBe('b@example.test');
+});
+
+it('applies native ReqShield profiles and exposes typed input and schema export directly', function (): void {
+    $app = Foundation::web([
+        'validation' => [
+            'defaults' => [
+                'sanitizers' => ['email' => ['trim', 'lowercase']],
+                'casts' => ['age' => 'integer'],
+            ],
+            'schemas' => ['users.native' => ['email' => 'required|email', 'age' => 'required|integer']],
+            'overrides' => ['users.native' => ['strict' => true]],
+        ],
+    ]);
+    $factory = $app->make(ValidatorFactory::class);
+    $validator = $factory->make('users.native');
+    $result = $validator->validate(['email' => ' ADA@EXAMPLE.TEST ', 'age' => '21']);
+    expect($result->passes())->toBeTrue()
+        ->and($result->input()->string('email'))->toBe('ada@example.test')
+        ->and($result->input()->int('age'))->toBe(21)
+        ->and($validator->exportSchema())->toHaveKey('properties');
+
+    expect(fn(): mixed => $factory->makeRules(['email' => 'required'], ['unknown_profile_option' => true]))
+        ->toThrow(InvalidValidatorProfileException::class);
+    expect(fn(): mixed => $factory->makeRules(['email' => 'required'], ['limits' => ['max_fields' => 0]]))
+        ->toThrow(InvalidValidatorProfileException::class);
+});
+
+it('uses the same canonical schema name for native rules and Foundation profile overrides', function (): void {
+    $app = Foundation::web([
+        'validation' => [
+            'schemas' => ['users.strict' => ['email' => 'required|email']],
+            'overrides' => ['users.strict' => ['strict' => true]],
+        ],
+    ])->boot();
+    $factory = $app->make(ValidatorFactory::class);
+    $input = ['email' => 'ada@example.test', 'extra' => 'rejected'];
+
+    expect($factory->make(' users.strict ')->validate($input)->errors())->toHaveKey('extra')
+        ->and($factory->compile(' users.strict ')->validate($input)->errors())->toHaveKey('extra');
+});
+
+
+it('rejects foreign native validation ownership before application rule hooks run', function (): void {
+    $app = Foundation::web()->boot();
+    $form = new class ($app->make(ValidatorFactory::class)) extends FormRequest {
+        public int $calls = 0;
+
+        #[\Override]
+        protected function rules(Request $request): array
+        {
+            unset($request);
+            ++$this->calls;
+
+            return ['email' => 'required|email'];
+        }
+    };
+    $request = Request::fake(post: ['email' => 'ada@example.test'], method: 'POST');
+    $foreign = RuntimeContext::fromCapabilities(
+        new RuntimeCapabilities(RuntimeDriver::NATIVE),
+        'foreign-validation',
+        pid: (int) getmypid() + 1,
+    );
+
+    RunwireIntegration::share(null, null, static function () use ($form, $request): void {
+        expect(fn() => $form->validate($request))->toThrow(LogicException::class, 'different process')
+            ->and($form->calls)->toBe(0);
+    }, $foreign);
+
+    expect($form->validate($request)->passes())->toBeTrue()
+        ->and($form->calls)->toBe(1);
+});
+
+
+it('retains the named profile string-key boundary for numeric schema names', function (): void {
+    $registry = new SchemaRegistry();
+    $registry->define('42', ['email' => 'required|email']);
+    $registry->define('042', ['email' => 'required|email']);
+    $factory = new ValidatorFactory(new ConfigRepository([
+        'validation' => ['overrides' => [42 => ['strict' => true], '042' => ['strict' => true]]],
+    ]), $registry->freeze());
+    $input = ['email' => 'ada@example.test', 'extra' => 'present'];
+
+    expect($factory->make('42')->validate($input)->passes())->toBeTrue()
+        ->and($factory->make('042')->validate($input)->errors())->toHaveKey('extra');
+});
+
+it('fails closed on malformed or colliding configured schema definitions', function (mixed $schemas): void {
+    foreach (['schemas', 'extend'] as $key) {
+        $config = new ConfigRepository(['validation' => [$key => $schemas]]);
+        expect(fn() => \Infocyph\Foundation\Validation\ValidationServiceProvider::schemaRegistry($config))
+            ->toThrow(\Infocyph\ReqShield\Exceptions\InvalidSchemaException::class);
+    }
+})->with([
+    'scalar' => ['invalid'],
+    'invalid rule map' => [['users.profile' => 'required']],
+    'invalid name' => [[' ' => ['email' => 'required']]],
+    'duplicate normalized name' => [['users.profile' => ['email' => 'required'], ' users.profile ' => ['email' => 'email']]],
+]);
+
+it('preserves string schema keys through native normalization without PHP integer key coercion', function (): void {
+    $registry = \Infocyph\Foundation\Validation\ValidationServiceProvider::schemaRegistry(new ConfigRepository([
+        'validation' => ['schemas' => [' 42 ' => ['email' => 'required']]],
+    ]));
+    expect($registry->schema('42'))->toBe(['email' => 'required']);
 });

@@ -114,7 +114,7 @@ try {
         'direct_reqshield_construct_validate' => \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::measure(
             static function () use ($flatRules, $flatPayload, $assertPass): void {
                 $validator = Validator::make($flatRules)
-                    ->enableNestedValidation(false)
+                    ->setNestedFlattenMode('required')
                     ->stripUnknown();
                 $assertPass($validator->validate($flatPayload), 'Direct ReqShield construct');
             },
@@ -193,7 +193,9 @@ try {
     }
 
     $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    file_put_contents($build . '/reqshield-3.2-benchmark.json', $encoded . PHP_EOL);
+    if (file_put_contents($build . '/reqshield-3.2-benchmark.json', $encoded . PHP_EOL) !== strlen($encoded . PHP_EOL)) {
+        throw new RuntimeException('Unable to persist benchmark evidence.');
+    }
     fwrite(STDOUT, $encoded . PHP_EOL);
 } finally {
     DB::resetRuntimeState();

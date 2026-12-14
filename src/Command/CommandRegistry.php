@@ -117,6 +117,7 @@ final class CommandRegistry
             }
         }
 
+        $descriptor->definition->freeze();
         $this->commands[$name] = $descriptor;
         foreach ($descriptor->definition->aliases() as $alias) {
             $this->aliases[$alias] = $descriptor;
@@ -132,15 +133,18 @@ final class CommandRegistry
 
         $needle = strtolower($name);
         $candidates = [];
-        foreach ($this->routeNames() as $candidate) {
-            $descriptor = $this->find($candidate);
-            if ($descriptor?->definition->isHidden()) {
-                continue;
-            }
-            $distance = levenshtein($needle, strtolower($candidate));
-            $threshold = max(2, (int) floor(max(strlen($needle), strlen($candidate)) / 3));
-            if ($distance <= $threshold || str_contains(strtolower($candidate), $needle)) {
-                $candidates[$candidate] = $distance;
+        $needleLength = strlen($needle);
+        foreach ([$this->commands, $this->aliases] as $routes) {
+            foreach ($routes as $candidate => $descriptor) {
+                if ($descriptor->definition->isHidden()) {
+                    continue;
+                }
+                $normalized = strtolower($candidate);
+                $distance = levenshtein($needle, $normalized);
+                $threshold = max(2, (int) floor(max($needleLength, strlen($candidate)) / 3));
+                if ($distance <= $threshold || str_contains($normalized, $needle)) {
+                    $candidates[$candidate] = $distance;
+                }
             }
         }
 
@@ -195,11 +199,5 @@ final class CommandRegistry
         }
 
         return $normalized;
-    }
-
-    /** @return list<string> */
-    private function routeNames(): array
-    {
-        return [...array_keys($this->commands), ...array_keys($this->aliases)];
     }
 }

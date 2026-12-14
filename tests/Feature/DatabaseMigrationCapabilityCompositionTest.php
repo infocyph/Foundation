@@ -68,3 +68,25 @@ it('applies the same native provider-selection policy to explicit and discovered
         ->and($overridden->permitsCapability('database'))->toBeFalse()
         ->and($overridden->permitsCapability('cache'))->toBeTrue();
 });
+
+it('rejects associative migration and seeder class configurations', function (): void {
+    $application = Foundation::cli([
+        'app' => ['capabilities' => ['database']],
+        'database' => [
+            'default' => 'testing',
+            'connections' => ['testing' => ['driver' => 'sqlite', 'database' => ':memory:']],
+            'migrations' => ['classes' => ['named' => MigrationRunner::class]],
+            'seeders' => ['named' => MigrationRunner::class],
+        ],
+    ]);
+
+    try {
+        $application->execution()->run(static function () use ($application): void {
+            $manager = $application->make(DatabaseMigrationManager::class);
+            expect(fn() => $manager->runner())->toThrow(InvalidArgumentException::class, 'must be an explicit class list')
+                ->and(fn() => $manager->seed())->toThrow(InvalidArgumentException::class, 'must be an explicit class list');
+        });
+    } finally {
+        DB::purge();
+    }
+});

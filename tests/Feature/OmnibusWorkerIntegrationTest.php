@@ -62,6 +62,11 @@ beforeEach(function (): void {
 
 it('runs bounded Omnibus workers with a fresh Foundation execution scope per message', function (): void {
     $provider = new class extends ServiceProvider {
+        /**
+         * @throws \Infocyph\InterMix\Exceptions\ContainerException
+         * @throws \InvalidArgumentException
+         * @throws \ReflectionException
+         */
         #[\Override]
         public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
         {

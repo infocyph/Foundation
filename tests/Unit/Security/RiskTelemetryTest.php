@@ -43,3 +43,18 @@ it('reports uncertainty without atomic capability and does not emulate atomic in
     expect(fn() => $telemetry->recordFailure($context, -1))->toThrow(InvalidArgumentException::class)
         ->and(fn() => new RiskTelemetry(Cache::nullStore(), 'short'))->toThrow(InvalidArgumentException::class);
 });
+
+it('requires integrity-protected observations before treating distributed absence as reliable', function (): void {
+    $context = RiskContext::fromTransport('tenant', 'login', '10.0.0.1', [IpCidr::from('10.0.0.0/8')], ['192.0.2.1'], ['t13d1516h2_8daaf6152771_02713d6af862']);
+    $unprotected = Cache::memory(namespace: 'risk-unprotected-' . bin2hex(random_bytes(8)), options: new CacheOptions(failOpen: false));
+    $telemetry = new RiskTelemetry($unprotected, str_repeat('k', 32), shared: true);
+    expect($telemetry->observe($context, 120)['reliable'])->toBeFalse()
+        ->and($telemetry->observe($context, 120)['familiar'])->toBeNull()
+        ->and($telemetry->recordFailure($context, 120))->toBeTrue()
+        ->and($telemetry->observe($context, 120)['failedSignatureAttempts'])->toBe(1);
+
+    $protected = Cache::memory(namespace: 'risk-protected-' . bin2hex(random_bytes(8)), options: new CacheOptions(integrityKey: str_repeat('i', 32), failOpen: false));
+    $qualified = new RiskTelemetry($protected, str_repeat('k', 32), shared: true);
+    expect($qualified->observe($context, 120)['reliable'])->toBeTrue()
+        ->and($qualified->observe($context, 120)['familiar'])->toBeFalse();
+});

@@ -42,7 +42,9 @@ final readonly class RiskLogin
      * @throws \Random\RandomException
      */
     public function handle(
+        #[\SensitiveParameter]
         Request $request,
+        #[\SensitiveParameter]
         LoginRequest $login,
         RiskContext $context,
         int $now,
@@ -86,7 +88,7 @@ final readonly class RiskLogin
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
      */
-    private function authenticate(LoginRequest $login, RiskContext $context, int $now, callable $render, bool $shadow): Response
+    private function authenticate(#[\SensitiveParameter] LoginRequest $login, RiskContext $context, int $now, callable $render, bool $shadow): Response
     {
         $feedback = $shadow ? null : function (bool $success) use ($context, $now, $login): void {
             if ($success) {

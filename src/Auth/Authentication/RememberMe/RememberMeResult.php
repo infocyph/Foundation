@@ -15,6 +15,7 @@ final readonly class RememberMeResult
      */
     public function __construct(
         public RememberTokenStatus $status,
+        #[\SensitiveParameter]
         public ?RememberToken $token = null,
         public ?RememberTokenRecord $record = null,
         public ?string $code = null,

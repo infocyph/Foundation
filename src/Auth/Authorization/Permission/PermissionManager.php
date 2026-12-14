@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Authorization\Permission;
 
+use Infocyph\Foundation\Auth\Authorization\Gate\Ability;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 
 /**
@@ -31,9 +32,14 @@ final readonly class PermissionManager
 
     /**
      * @param array<string, mixed> $metadata
+     * @throws \InvalidArgumentException
      */
     public function create(string $name, array $metadata = []): Permission
     {
+        if (!Ability::isGrantPattern($name)) {
+            throw new \InvalidArgumentException('Invalid permission name.');
+        }
+
         $permission = new Permission(
             id: $this->ids->permissionId(),
             name: $name,

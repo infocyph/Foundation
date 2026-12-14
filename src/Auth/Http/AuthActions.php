@@ -12,6 +12,7 @@ use Infocyph\Foundation\Auth\Authentication\Login\LoginResult;
 use Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessResult;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetResult;
 use Infocyph\Foundation\Auth\Authentication\PasswordReset\PasswordResetStatus;
+use Infocyph\Foundation\Auth\Authentication\Session\AuthSession;
 use Infocyph\Foundation\Auth\AuthServices;
 use Infocyph\Foundation\Auth\Mfa\MfaChallengeResult;
 use Infocyph\Foundation\Auth\Mfa\MfaStatus;
@@ -35,6 +36,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     public function finishPasskeyAuthentication(array $payload): PasskeyAuthenticationOutcome
     {
@@ -50,19 +52,20 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function finishPasskeyRegistration(array $payload): PasskeyRegistrationOutcome
+    public function finishPasskeyRegistration(array $payload, AccountInterface $account): PasskeyRegistrationOutcome
     {
         $accountId = $this->accountId($payload);
-        if ($accountId === null) {
+        if ($accountId !== null && $accountId !== $account->id()) {
             return new PasskeyRegistrationOutcome(
                 PasskeyRegistrationStatus::INVALID,
-                code: 'account_not_found',
+                code: 'passkey_account_mismatch',
                 context: $this->context($payload),
             );
         }
 
         return $this->services->passkeys()->finishRegistration(
-            $this->passkeyRegistrationResult($payload, $accountId),
+            $this->passkeyRegistrationResult($payload, $account->id()),
+            $account,
             $this->context($payload),
         );
     }
@@ -72,6 +75,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \InvalidArgumentException
      */
     public function login(array $payload): LoginResult
     {
@@ -154,7 +158,7 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function requestMfa(array $payload): MfaChallengeResult
+    public function requestMfa(array $payload, ?AuthSession $session = null): MfaChallengeResult
     {
         $accountId = $this->accountId($payload);
         if ($accountId === null) {
@@ -170,6 +174,7 @@ final readonly class AuthActions
             purpose: $this->string($payload, 'purpose', 'login'),
             factorId: $this->nullableString($payload, 'factor_id', $this->nullableString($payload, 'factorId')),
             context: $this->context($payload),
+            session: $session,
         );
     }
 
@@ -189,8 +194,8 @@ final readonly class AuthActions
         );
 
         return new PasswordlessResult(
-            $result->status,
-            code: $result->code,
+            \Infocyph\Foundation\Auth\Authentication\Passwordless\PasswordlessStatus::ISSUED,
+            code: 'passwordless_token_issued',
             context: $result->context,
         );
     }
@@ -262,19 +267,19 @@ final readonly class AuthActions
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
      */
-    public function startPasskeyRegistration(array $payload): PasskeyRegistrationOutcome
+    public function startPasskeyRegistration(array $payload, AccountInterface $account): PasskeyRegistrationOutcome
     {
         $accountId = $this->accountId($payload);
-        if ($accountId === null) {
+        if ($accountId !== null && $accountId !== $account->id()) {
             return new PasskeyRegistrationOutcome(
                 PasskeyRegistrationStatus::INVALID,
-                code: 'account_not_found',
+                code: 'passkey_account_mismatch',
                 context: $this->context($payload),
             );
         }
 
         return $this->services->passkeys()->startRegistration(
-            $accountId,
+            $account,
             $this->context($payload),
         );
     }
@@ -299,8 +304,9 @@ final readonly class AuthActions
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \UnexpectedValueException
+     * @throws \InvalidArgumentException
      */
-    public function verifyMfa(array $payload): MfaChallengeResult
+    public function verifyMfa(array $payload, ?AuthSession $session = null): MfaChallengeResult
     {
         $challengeId = $this->nullableString($payload, 'challenge_id', $this->nullableString($payload, 'challengeId'));
         $code = $this->string($payload, 'code');
@@ -310,6 +316,7 @@ final readonly class AuthActions
                 $challengeId,
                 $code,
                 $this->context($payload),
+                $session,
             );
         }
 
@@ -326,6 +333,7 @@ final readonly class AuthActions
             $accountId,
             $code,
             $this->context($payload),
+            $session,
         );
     }
 

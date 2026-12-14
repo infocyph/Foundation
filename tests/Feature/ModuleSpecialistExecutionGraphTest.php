@@ -23,6 +23,9 @@ use LogicException;
  * @throws \Infocyph\Foundation\Exception\BootstrapException
  * @throws \LogicException
  * @throws \UnexpectedValueException
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function moduleB5ExecutionGraph(array $features): array
 {

@@ -22,27 +22,13 @@ final readonly class RuntimeOperationsValidator
             ...$this->paths(),
             ...$this->stateSurface('maintenance'),
             ...$this->stateSurface('runtime_control'),
-            ...$this->allowedString(
+            ...RuntimeCoreValidator::allowedString(
                 'operations.runtime_registry.visibility',
                 $this->config->get('operations.runtime_registry.visibility', 'host'),
                 ['host', 'shared'],
             ),
             ...$this->limits(),
         ];
-    }
-
-    /**
-     * @param list<string> $allowed
-     * @return list<ConfigIssue>
-     */
-    private function allowedString(string $key, mixed $value, array $allowed): array
-    {
-        return is_string($value) && in_array($value, $allowed, true)
-            ? []
-            : [new ConfigIssue(
-                sprintf('%s must be one of: %s.', $key, implode(', ', $allowed)),
-                $key,
-            )];
     }
 
     /** @return list<ConfigIssue> */
@@ -151,7 +137,7 @@ final readonly class RuntimeOperationsValidator
     private function stateSurface(string $surface): array
     {
         $prefix = 'operations.' . $surface;
-        $issues = $this->allowedString(
+        $issues = RuntimeCoreValidator::allowedString(
             $prefix . '.driver',
             $this->config->get($prefix . '.driver', 'file'),
             ['file', 'cache'],

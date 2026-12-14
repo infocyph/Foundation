@@ -7,9 +7,7 @@ use Infocyph\Epicrypt\Security\KeyPurpose;
 use Infocyph\Epicrypt\Security\KeyRing;
 use Infocyph\Epicrypt\Security\KeyRingEntry;
 use Infocyph\Epicrypt\Security\KeyStatus;
-use Infocyph\Epicrypt\Token\Jwt\AsymmetricJwt;
 use Infocyph\Epicrypt\Token\Jwt\Enum\AsymmetricJwtAlgorithm;
-use Infocyph\Epicrypt\Token\Jwt\JwtClaims;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\OAuth\EpicryptOAuthAccessTokenService;
 use Infocyph\Foundation\Auth\Adapter\Epicrypt\OAuth\EpicryptOAuthJwkSetProvider;
 use Infocyph\Foundation\Auth\OAuth\Exception\OAuthTokenException;
@@ -45,7 +43,6 @@ it('publishes bounded authorization server metadata', function (): void {
 it('keeps old access tokens verifiable through fallback keys and rejects unknown kid values', function (): void {
     $issuer = 'https://issuer.example.test';
     $audience = 'https://api.example.test';
-    $algorithm = AsymmetricJwtAlgorithm::ES256;
     $old = KeyPairGenerator::ec()->generate();
     $new = KeyPairGenerator::ec()->generate();
     $unknown = KeyPairGenerator::ec()->generate();
@@ -111,28 +108,21 @@ it('keeps old access tokens verifiable through fallback keys and rejects unknown
         expect($jwk)->not->toHaveKey('d');
     }
 
-    $unknownToken = AsymmetricJwt::issuer(
-        $unknown['private'],
-        'at+jwt',
+    $unknownService = new EpicryptOAuthAccessTokenService(oauth21SigningKeySet(
+        $issuer,
         'unknown-key',
-        $algorithm,
-    )->issue(JwtClaims::issue(
-        issuer: $issuer,
-        subject: 'account-1',
-        audiences: [$audience],
-        ttlSeconds: 300,
-        custom: [
-            'client_id' => 'client-1',
-            'token_use' => OAuthAccessTokenClaims::TOKEN_USE,
-            'scope' => 'profile.read',
-        ],
+        $unknown['private'],
+        [['unknown-key', $unknown['public'], KeyStatus::ACTIVE]],
     ));
+    $unknownToken = $unknownService->issue($claims);
+    expect($unknownService->verify($unknownToken, $audience))->toEqual($claims);
     expect(fn() => $rotatedService->verify($unknownToken, $audience))
         ->toThrow(OAuthTokenException::class);
 });
 
 /**
  * @param list<array{0:string,1:string,2:KeyStatus}> $publicKeys
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  */
 function oauth21SigningKeySet(string $issuer, string $activeId, string $privateKey, array $publicKeys): OAuthSigningKeySet
 {

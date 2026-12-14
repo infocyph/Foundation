@@ -12,6 +12,7 @@ final readonly class PasswordResetResult
     public function __construct(
         public PasswordResetStatus $status,
         public ?PasswordResetRequest $request = null,
+        #[\SensitiveParameter]
         public ?string $token = null,
         public ?string $code = null,
         public array $context = [],

@@ -7,11 +7,12 @@ use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Filesystem\FilesystemMalwareScannerResolver;
 use Infocyph\Foundation\Filesystem\FilesystemPublicFileResolver;
 use Infocyph\Foundation\Filesystem\FilesystemResponseFactory;
+use Infocyph\Foundation\Filesystem\FilesystemServiceProvider;
 use Infocyph\Foundation\Filesystem\FilesystemTransferFactory;
 use Infocyph\Foundation\Filesystem\FilesystemUploadRequestHandler;
 use Infocyph\Foundation\Filesystem\PathManager;
-use Infocyph\Foundation\Filesystem\StorageRegistry;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Pathwise\StreamHandler\MalwareScannerInterface;
 use Infocyph\Pathwise\StreamHandler\MalwareScanRequest;
 use Infocyph\Pathwise\StreamHandler\MalwareScanVerdict;
@@ -26,6 +27,7 @@ use Psr\Container\ContainerInterface;
  * @throws \Exception
  * @throws \LogicException
  * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
  */
 function foundationFilesystemApp(): array
 {
@@ -42,10 +44,10 @@ function foundationFilesystemApp(): array
 it('preserves conditional and ranged local files as native Webrick file bodies', function (): void {
     [$app, $basePath] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
     $transfers = $app->make(FilesystemTransferFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/http-' . bin2hex(random_bytes(8));
     $relativePath = $directory . '/payload.txt';
     $contents = 'Foundation ranged download bridge';
@@ -113,9 +115,9 @@ it('preserves conditional and ranged local files as native Webrick file bodies',
 it('exposes context-routed Pathwise responses as Webrick chunk iterables without direct output', function (): void {
     [$app, $basePath] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/stream-' . bin2hex(random_bytes(8));
     $relativePath = $directory . '/payload.txt';
     $contents = str_repeat('stream-body-', 64);
@@ -151,9 +153,9 @@ it('exposes context-routed Pathwise responses as Webrick chunk iterables without
 it('honors original Runwire cancellation during nonlocal lazy response advancement', function (): void {
     [$app, $root] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/lazy-owner-' . bin2hex(random_bytes(6));
     $path = $directory . '/download.txt';
     $disk->write($path, str_repeat('chunk-owner-', 1800));
@@ -224,9 +226,9 @@ it('honors original Runwire cancellation during nonlocal lazy response advanceme
 it('isolates lazy streamed downloads across Fibers and rejects an abandoned completed owner', function (): void {
     [$app, $root] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/lazy-fibers-' . bin2hex(random_bytes(6));
     $file = $directory . '/transfer.bin';
     $disk->write($file, str_repeat('isolated-stream-', 10_000));
@@ -304,9 +306,9 @@ it('isolates lazy streamed downloads across Fibers and rejects an abandoned comp
 it('restores the original borrowed Runwire context after a lazy stream read failure', function (): void {
     [$app, $root] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
+    $storage = $app->make(StorageContext::class);
     $responses = $app->make(FilesystemResponseFactory::class);
-    $disk = $storage->disk('uploads');
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/lazy-read-error-' . bin2hex(random_bytes(6));
     $path = $directory . '/transfer.bin';
     $disk->write($path, str_repeat('read-failure-payload-', 20_000));
@@ -353,8 +355,8 @@ it('handles normal and chunked upload requests through Pathwise UploadSource', f
     [$app, $basePath] = foundationFilesystemApp();
     $app->boot();
     $uploads = $app->make(FilesystemUploadRequestHandler::class);
-    $storage = $app->make(StorageRegistry::class);
-    $disk = $storage->disk('uploads');
+    $storage = $app->make(StorageContext::class);
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/uploads-' . bin2hex(random_bytes(8));
 
     $uploadTemp = tempnam(sys_get_temp_dir(), 'foundation-source-');
@@ -379,7 +381,7 @@ it('handles normal and chunked upload requests through Pathwise UploadSource', f
                 'type' => 'text/plain',
             ]]);
         $storedPath = $uploads->processUploadRequest($uploadRequest, directory: $directory, disk: 'uploads');
-        [$storedDisk, $storedLocation] = $storage->context()->resolve($storedPath, 'uploads');
+        [$storedDisk, $storedLocation] = $storage->resolve($storedPath, 'uploads');
         expect($storedPath)->toStartWith('uploads://' . $directory . '/')
             ->and($storedDisk->read($storedLocation))->toBe('single upload body');
 
@@ -453,6 +455,30 @@ it('handles normal and chunked upload requests through Pathwise UploadSource', f
             expect(is_file($chunkOne))->toBeTrue();
         }
 
+        foreach ([
+            ['upload_id' => 'one', 'uploadId' => 'two'],
+            ['upload_id' => true, 'uploadId' => 'bridge-conflicting'],
+            ['upload_id' => ' ', 'uploadId' => 'bridge-conflicting'],
+            ['original_filename' => 'one.txt', 'originalFilename' => 'two.txt'],
+            ['original_filename' => 42, 'originalFilename' => 'chunked.txt'],
+        ] as $metadata) {
+            $malformed = Request::fake(
+                post: $metadata + ['uploadId' => 'bridge-conflicting', 'chunkIndex' => 0, 'totalChunks' => 2, 'originalFilename' => 'chunked.txt'],
+                headers: ['Host' => 'localhost'],
+                method: 'POST',
+                uri: 'http://localhost/upload/chunk',
+            )->withUploadedFiles(['file' => [
+                'tmp_name' => $chunkOne,
+                'size' => ((int) filesize($chunkOne)),
+                'error' => UPLOAD_ERR_OK,
+                'name' => 'chunked.txt',
+                'type' => 'text/plain',
+            ]]);
+            expect(fn() => $uploads->processChunkUploadRequest($malformed, directory: $directory, disk: 'uploads'))
+                ->toThrow(InvalidArgumentException::class);
+            expect(is_file($chunkOne))->toBeTrue();
+        }
+
         $firstState = $uploads->processChunkUploadRequest($first, directory: $directory, disk: 'uploads');
 
         // An existing chunk session cannot be repurposed under a different
@@ -479,7 +505,7 @@ it('handles normal and chunked upload requests through Pathwise UploadSource', f
 
         $secondState = $uploads->processChunkUploadRequest($second, directory: $directory, disk: 'uploads');
         $finalized = $uploads->finalizeChunkUpload('bridge-upload', $directory, 'uploads');
-        [$finalDisk, $finalLocation] = $storage->context()->resolve($finalized, 'uploads');
+        [$finalDisk, $finalLocation] = $storage->resolve($finalized, 'uploads');
 
         expect($firstState->complete)->toBeFalse()
             ->and($secondState->complete)->toBeTrue()
@@ -502,8 +528,8 @@ it('blocks HTTP upload directory traversal before moving the source and permits 
     [$app, $root] = foundationFilesystemApp();
     $app->boot();
     $uploads = $app->make(FilesystemUploadRequestHandler::class);
-    $storage = $app->make(StorageRegistry::class);
-    $disk = $storage->disk('uploads');
+    $storage = $app->make(StorageContext::class);
+    $disk = $storage->filesystem('uploads');
     $source = tempnam(sys_get_temp_dir(), 'foundation-contained-upload-');
     if ($source === false) {
         throw new RuntimeException('Unable to allocate contained upload fixture.');
@@ -525,7 +551,7 @@ it('blocks HTTP upload directory traversal before moving the source and permits 
         expect(is_file($source))->toBeTrue();
 
         $stored = $uploads->processUploadRequest($request, directory: 'tests/contained', disk: 'uploads');
-        [$storedDisk, $location] = $storage->context()->resolve($stored, 'uploads');
+        [$storedDisk, $location] = $storage->resolve($stored, 'uploads');
         expect($stored)->toStartWith('uploads://tests/contained/upload_')
             ->and($storedDisk->read($location))->toBe('contained-body');
     } finally {
@@ -542,8 +568,8 @@ it('blocks HTTP upload directory traversal before moving the source and permits 
 it('fails closed on a malicious HTTP upload before publishing a Pathwise storage object', function (): void {
     [$app, $root] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
-    $disk = $storage->disk('uploads');
+    $storage = $app->make(StorageContext::class);
+    $disk = $storage->filesystem('uploads');
     $directory = 'tests/scanner-' . bin2hex(random_bytes(8));
     $temporary = tempnam(sys_get_temp_dir(), 'foundation-scanned-upload-');
     if ($temporary === false) {
@@ -762,7 +788,7 @@ it('prepares Pathwise download metadata once for full and stale If-Range respons
         ],
     ]);
     $paths = new PathManager($basePath);
-    $storage = new StorageRegistry(
+    $storage = FilesystemServiceProvider::storageContext(
         $config,
         $paths,
         ['probe' => static function (array $definition) use ($filesystem): Filesystem {
@@ -897,8 +923,8 @@ final class FoundationFilesystemMetadataProbe extends Filesystem
 it('rejects cancelled Runwire uploads and downloads before Pathwise file side effects', function (): void {
     [$app, $root] = foundationFilesystemApp();
     $app->boot();
-    $storage = $app->make(StorageRegistry::class);
-    $disk = $storage->disk('uploads');
+    $storage = $app->make(StorageContext::class);
+    $disk = $storage->filesystem('uploads');
     $responses = $app->make(FilesystemResponseFactory::class);
     $uploads = $app->make(FilesystemUploadRequestHandler::class);
     $directory = 'tests/runwire-' . bin2hex(random_bytes(6));

@@ -52,17 +52,19 @@ for ($attempt = 0; $attempt < 30; ++$attempt) {
     if (!$curl instanceof CurlHandle) {
         throw new RuntimeException('Unable to inspect Mailpit messages.');
     }
-    curl_setopt_array($curl, [
+    if (!curl_setopt_array($curl, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 2,
         CURLOPT_TIMEOUT => 3,
-    ]);
+    ])) {
+        throw new RuntimeException('Unable to configure Mailpit inspection.');
+    }
     $body = curl_exec($curl);
     $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
     // CurlHandle closes automatically when the scoped object is released.
     if (is_string($body) && $status === 200) {
         $page = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        $messages = is_array($page) ? ($page['messages'] ?? []) : [];
+        $messages = is_array($page) ? ($page['messages'] ?? null) : null;
         if (!is_array($messages)) {
             throw new RuntimeException('Mailpit returned an unexpected message-list shape.');
         }

@@ -19,5 +19,6 @@ final readonly class PasskeyVerificationResult
         #[\SensitiveParameter]
         public ?string $credentialRecordJson = null,
         public ?int $expectedRevision = null,
+        public ?int $securityEpoch = null,
     ) {}
 }

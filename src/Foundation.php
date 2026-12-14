@@ -20,10 +20,11 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function cli(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Cli, $config);
+        return Application::create($config, RuntimeMode::Cli);
     }
 
     /**
@@ -33,12 +34,13 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function preset(RuntimeMode $runtime, FoundationPreset $preset, array $config = []): Application
     {
         $config['_preset'] = $preset->config();
 
-        return self::createFor($runtime, $config);
+        return Application::create($config, $runtime);
     }
 
     /**
@@ -46,10 +48,11 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function scheduler(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Scheduler, $config);
+        return Application::create($config, RuntimeMode::Scheduler);
     }
 
     /**
@@ -57,10 +60,11 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function web(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Web, $config);
+        return Application::create($config, RuntimeMode::Web);
     }
 
     /**
@@ -68,20 +72,10 @@ final class Foundation
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function worker(array $config = []): Application
     {
-        return self::createFor(RuntimeMode::Worker, $config);
-    }
-
-    /**
-     * @param array<string, mixed> $config
-     * @throws \Exception
-     * @throws \LogicException
-     * @throws \Psr\Cache\InvalidArgumentException
-     */
-    private static function createFor(RuntimeMode $runtime, array $config): Application
-    {
-        return Application::create($config, $runtime);
+        return Application::create($config, RuntimeMode::Worker);
     }
 }

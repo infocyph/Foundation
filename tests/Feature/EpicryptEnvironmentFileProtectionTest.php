@@ -2,16 +2,26 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
+use FilesystemIterator;
 use Infocyph\Epicrypt\Exception\Crypto\DecryptionException;
 use Infocyph\Epicrypt\Generate\KeyMaterial\KeyMaterialGenerator;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Security\EnvironmentFileProtector;
+use Infocyph\Foundation\Tests\Fixtures\ProbeInput;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
 
 it('round trips protected environment files and preserves an existing target on failure', function (): void {
     $root = sys_get_temp_dir() . '/foundation-env-protection-' . bin2hex(random_bytes(6));
     mkdir($root, 0700, true);
     $environment = 'FOUNDATION_TEST_ENV_FILE_KEY';
     $key = (new KeyMaterialGenerator())->forSecretStream();
+    $previousEnv = array_intersect_key($_ENV, [$environment => true]);
+    $previousServer = array_intersect_key($_SERVER, [$environment => true]);
+    $previousProcess = getenv($environment);
     $_ENV[$environment] = $key;
     $_SERVER[$environment] = $key;
     putenv($environment . '=' . $key);
@@ -29,7 +39,7 @@ it('round trips protected environment files and preserves an existing target on 
             keyEnvironment: $environment,
         );
         expect($encrypted)->toBe($root . '/.env.encrypted')
-            ->and(file_get_contents($encrypted))->not->toContain('not-for-artifacts');
+            ->and(file_get_contents(ProbeInput::path($encrypted)))->not->toContain('not-for-artifacts');
 
         unlink($root . '/.env');
         $decrypted = $protector->decrypt(
@@ -37,10 +47,10 @@ it('round trips protected environment files and preserves an existing target on 
             output: '.env',
             keyEnvironment: $environment,
         );
-        expect(file_get_contents($decrypted))->toBe($plain);
+        expect(file_get_contents(ProbeInput::path($decrypted)))->toBe($plain);
 
         $tampered = $root . '/.env.tampered';
-        $payload = file_get_contents($encrypted);
+        $payload = file_get_contents(ProbeInput::path($encrypted));
         if (!is_string($payload) || $payload === '') {
             throw new RuntimeException('Expected protected environment payload.');
         }
@@ -60,7 +70,9 @@ it('round trips protected environment files and preserves an existing target on 
             ->and(file_get_contents($preserved))->toBe('preserve-me');
     } finally {
         unset($_ENV[$environment], $_SERVER[$environment]);
-        putenv($environment);
+        $_ENV = array_replace($_ENV, $previousEnv);
+        $_SERVER = array_replace($_SERVER, $previousServer);
+        is_string($previousProcess) ? putenv($environment . '=' . $previousProcess) : putenv($environment);
         foundationEnvironmentProtectionRemove($root);
     }
 });
@@ -92,6 +104,7 @@ it('rejects cancelled borrowed Runwire context before writing an encrypted envir
     mkdir($root, 0700, true);
     file_put_contents($root . '/.env', "APP_ENV=testing\n");
     $environment = 'FOUNDATION_TEST_ENV_RUNWIRE_KEY';
+    $previousProcess = getenv($environment);
     $key = (new KeyMaterialGenerator())->forSecretStream();
     putenv($environment . '=' . $key);
     $runtime = \Infocyph\Runwire\RuntimeContext::standalone();
@@ -116,7 +129,7 @@ it('rejects cancelled borrowed Runwire context before writing an encrypted envir
     } finally {
         $request->complete();
         \Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration::release($runtime);
-        putenv($environment);
+        is_string($previousProcess) ? putenv($environment . '=' . $previousProcess) : putenv($environment);
         expect(is_file($root . '/.env.encrypted'))->toBeFalse();
         foundationEnvironmentProtectionRemove($root);
     }

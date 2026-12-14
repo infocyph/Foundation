@@ -29,9 +29,15 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     public function exchange(
+        #[\SensitiveParameter]
         array $parameters,
+        #[\SensitiveParameter]
         OAuthClientAuthentication $authentication,
         #[\SensitiveParameter]
         ?string $dpopProof = null,
@@ -53,10 +59,17 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function authorizationCode(
+        #[\SensitiveParameter]
         array $parameters,
+        #[\SensitiveParameter]
         OAuthClientAuthentication $authentication,
+        #[\SensitiveParameter]
         ?string $dpopProof,
     ): OAuthTokenResult {
         return $this->endpoint->authorizationCode(
@@ -72,10 +85,14 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     private function clientCredentials(
+        #[\SensitiveParameter]
         array $parameters,
+        #[\SensitiveParameter]
         OAuthClientAuthentication $authentication,
+        #[\SensitiveParameter]
         ?string $dpopProof,
     ): OAuthTokenResult {
         if (array_key_exists('audience', $parameters)) {
@@ -101,7 +118,7 @@ final readonly class OAuthTokenManager
      * @return list<string>|null
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      */
-    private function optionalSpaceList(array $parameters, string $name): ?array
+    private function optionalSpaceList(#[\SensitiveParameter] array $parameters, string $name): ?array
     {
         if (!array_key_exists($name, $parameters)) {
             return null;
@@ -122,10 +139,17 @@ final readonly class OAuthTokenManager
     /**
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \JsonException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \Infocyph\Epicrypt\Exception\Token\KeyResolutionException
      */
     private function refresh(
+        #[\SensitiveParameter]
         array $parameters,
+        #[\SensitiveParameter]
         OAuthClientAuthentication $authentication,
+        #[\SensitiveParameter]
         ?string $dpopProof,
     ): OAuthTokenResult {
         if (array_key_exists('audience', $parameters)) {
@@ -176,7 +200,7 @@ final readonly class OAuthTokenManager
      * @param array<string, mixed> $parameters
      * @throws \Infocyph\Foundation\Auth\OAuth\Exception\OAuthProtocolException
      */
-    private function requiredString(array $parameters, string $name, int $maximumBytes, bool $trim = true): string
+    private function requiredString(#[\SensitiveParameter] array $parameters, string $name, int $maximumBytes, bool $trim = true): string
     {
         $value = $parameters[$name] ?? null;
         if (!is_string($value) || $value === '' || strlen($value) > $maximumBytes) {

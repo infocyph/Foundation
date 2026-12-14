@@ -8,10 +8,27 @@ use Infocyph\Foundation\Benchmarks\RepresentativeBenchmark;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$repetitions = max(1, (int) ((($__foundation154_9 = getenv('FOUNDATION_BENCHMARK_REPETITIONS')) !== false && $__foundation154_9 !== '' && $__foundation154_9 !== '0' ? $__foundation154_9 : 3)));
-$warmup = max(0, (int) ((($__foundation154_10 = getenv('FOUNDATION_BENCHMARK_WARMUP')) !== false && $__foundation154_10 !== '' && $__foundation154_10 !== '0' ? $__foundation154_10 : 100)));
-$operations = max(1, (int) ((($__foundation154_11 = getenv('FOUNDATION_BENCHMARK_OPERATIONS')) !== false && $__foundation154_11 !== '' && $__foundation154_11 !== '0' ? $__foundation154_11 : 1_000)));
-$output = (($__foundation157_12 = getenv('FOUNDATION_BENCHMARK_OUTPUT')) !== false && $__foundation157_12 !== '' && $__foundation157_12 !== '0') ? $__foundation157_12 : dirname(__DIR__) . '/build/benchmark-result.json';
+/** @throws \InvalidArgumentException */
+$integer = static function (string $name, int $default, int $minimum): int {
+    $raw = getenv($name);
+    if ($raw === false || $raw === '') {
+        return $default;
+    }
+    $value = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => $minimum]]);
+    if ($value === false) {
+        throw new \InvalidArgumentException(sprintf('%s must be an integer >= %d.', $name, $minimum));
+    }
+
+    return $value;
+};
+
+$repetitions = $integer('FOUNDATION_BENCHMARK_REPETITIONS', 3, 1);
+$warmup = $integer('FOUNDATION_BENCHMARK_WARMUP', 100, 0);
+$operations = $integer('FOUNDATION_BENCHMARK_OPERATIONS', 1_000, 1);
+$output = getenv('FOUNDATION_BENCHMARK_OUTPUT');
+if ($output === false || $output === '') {
+    $output = dirname(__DIR__) . '/build/benchmark-result.json';
+}
 
 (new RepresentativeBenchmark($repetitions, $warmup, $operations))->run($output);
 

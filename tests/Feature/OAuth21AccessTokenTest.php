@@ -134,6 +134,7 @@ it('rejects OAuth signing keys whose EC curve does not match the selected JOSE a
 /**
  * @param array{private:string,public:string} $keys
  * @throws \InvalidArgumentException
+ * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
  */
 function oauth21AccessTokenService(array $keys, string $issuer, AsymmetricJwtAlgorithm $algorithm = AsymmetricJwtAlgorithm::ES256): EpicryptOAuthAccessTokenService
 {

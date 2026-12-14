@@ -101,14 +101,14 @@ PHP);
             for ($i = 0; $i < $operations; ++$i) {
                 $runtime->server->handle();
             }
-            $samples[] = (float) (hrtime(true) - $started) / (float) $operations;
+            $samples[] = (float) max(1, hrtime(true) - $started) / (float) $operations;
         }
     } finally {
         \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::removeDirectory($project);
     }
 
     sort($samples);
-    $medianNs = $samples[(int) floor((count($samples) - 1) / 2)];
+    $medianNs = \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::sortedMedian($samples);
 
     return [
         'mode' => $mode,
@@ -203,11 +203,15 @@ $document = [
         : 'retain-compiled-middleware-gate',
 ];
 $output = (($__foundation157_190 = getenv('FOUNDATION_MAINTENANCE_BENCHMARK_OUTPUT')) !== false && $__foundation157_190 !== '' && $__foundation157_190 !== '0') ? $__foundation157_190 : dirname(__DIR__) . '/build/maintenance-overhead.json';
+$output = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::path($output);
 $directory = dirname($output);
 if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
     throw new RuntimeException(sprintf('Unable to create benchmark output directory "%s".', $directory));
 }
-file_put_contents($output, json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+$encoded = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+if (file_put_contents($output, $encoded) !== strlen($encoded)) {
+    throw new RuntimeException('Unable to persist maintenance benchmark evidence.');
+}
 
 fwrite(STDOUT, sprintf(
     "Maintenance gate: disabled %.1f ns/op, enabled %.1f ns/op, overhead %.2f%%, decision %s\n",

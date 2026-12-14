@@ -7,18 +7,18 @@ namespace Infocyph\Foundation\Auth\Authorization\Gate;
 use Infocyph\Foundation\Auth\Authorization\Decision\AuthorizationDecision;
 use Infocyph\Foundation\Auth\Authorization\Grant\GrantResolver;
 use Infocyph\Foundation\Auth\Authorization\Permission\Permission;
-use Infocyph\Foundation\Auth\Authorization\Permission\PermissionResolver;
-use Infocyph\Foundation\Auth\Authorization\Role\RolePermissionResolver;
+use Infocyph\Foundation\Auth\Authorization\Permission\PermissionStoreInterface;
+use Infocyph\Foundation\Auth\Authorization\Role\Role;
+use Infocyph\Foundation\Auth\Authorization\Role\RoleStoreInterface;
 use Infocyph\Foundation\Auth\Exception\AuthorizationException;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 
 final readonly class PermissionAuthorizer implements AuthorizerInterface
 {
     public function __construct(
-        private PermissionResolver $permissions,
-        private RolePermissionResolver $rolePermissions,
+        private PermissionStoreInterface $permissions,
+        private RoleStoreInterface $roles,
         private GrantResolver $grants,
-        private AbilityMatcher $matcher = new AbilityMatcher(),
         private bool $allowGuests = false,
     ) {}
 
@@ -46,6 +46,10 @@ final readonly class PermissionAuthorizer implements AuthorizerInterface
         mixed $resource = null,
         array $context = [],
     ): AuthorizationDecision {
+        if (!Ability::isConcrete($ability)) {
+            return AuthorizationDecision::deny('invalid_ability', 'A concrete authorization ability is required.', $context);
+        }
+
         $accountId = $principal->accountId();
         if ($accountId === null) {
             return $this->allowGuests
@@ -56,7 +60,7 @@ final readonly class PermissionAuthorizer implements AuthorizerInterface
         $requestedAbility = Ability::from($ability, $resource, $context);
 
         foreach ($this->directAndRolePermissions($accountId) as $permission) {
-            if ($this->matcher->matches($permission->name, $requestedAbility->name)) {
+            if ($requestedAbility->accepts($permission->name)) {
                 return AuthorizationDecision::allow('permission_granted', context: ['permission' => $permission->name] + $context);
             }
         }
@@ -75,7 +79,10 @@ final readonly class PermissionAuthorizer implements AuthorizerInterface
      */
     private function directAndRolePermissions(string $accountId): iterable
     {
-        yield from $this->permissions->forAccount($accountId);
-        yield from $this->rolePermissions->forAccount($accountId);
+        yield from $this->permissions->permissionsForAccount($accountId);
+        $roleIds = array_map(static fn(Role $role): string => $role->id, $this->roles->rolesForAccount($accountId));
+        if ($roleIds !== []) {
+            yield from $this->permissions->permissionsForRoles($roleIds);
+        }
     }
 }

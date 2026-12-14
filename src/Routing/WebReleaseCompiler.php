@@ -35,6 +35,7 @@ final readonly class WebReleaseCompiler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function compile(
         array|ConfigRepository $config,

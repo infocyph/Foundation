@@ -25,6 +25,9 @@ final readonly class SimpleRefreshTokenService implements RefreshTokenServiceInt
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
+     * @throws \Infocyph\Epicrypt\Exception\Token\InvalidTokenException
+     * @throws \JsonException
      */
     #[\Override]
     public function issue(RefreshTokenClaims $claims): IssuedRefreshToken
@@ -49,7 +52,7 @@ final readonly class SimpleRefreshTokenService implements RefreshTokenServiceInt
 
         return new IssuedRefreshToken(
             value: $token,
-            tokenHash: hash('sha256', $token),
+            tokenHash: hash('sha3-256', $token),
             tokenId: $issued->tokenId,
             familyId: $claims->familyId,
             expiresAt: $issued->expiresAt,
@@ -59,9 +62,10 @@ final readonly class SimpleRefreshTokenService implements RefreshTokenServiceInt
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
-    public function verify(string $token): TokenVerificationResult
+    public function verify(#[\SensitiveParameter] string $token): TokenVerificationResult
     {
         $verification = $this->tokens
             ->forPurpose(self::PURPOSE, 3600)

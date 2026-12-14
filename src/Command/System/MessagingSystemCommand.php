@@ -16,6 +16,15 @@ final class MessagingSystemCommand extends SystemCommand
 {
     public function __construct(private readonly Application $application) {}
 
+    /**
+     * @throws \Throwable
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Omnibus\Failure\FailureNotFound
+     * @throws \Infocyph\Omnibus\Failure\FailureRetryClaimUnavailable
+     * @throws \Infocyph\Omnibus\Failure\UndecodableFailure
+     * @throws \Infocyph\Omnibus\Failure\WorkflowFailureRequiresRecovery
+     * @throws \Infocyph\Omnibus\Failure\FailureRemovalAfterRetryFailed
+     */
     #[\Override]
     protected function handle(): int
     {
@@ -132,6 +141,7 @@ final class MessagingSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Throwable
      */
     private function flush(): int
     {
@@ -146,6 +156,7 @@ final class MessagingSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Throwable
      */
     private function forget(): int
     {
@@ -191,7 +202,6 @@ final class MessagingSystemCommand extends SystemCommand
             'routes' => $this->map($config->get('messaging.routes', [])),
             'handlers' => $this->map($config->get('messaging.handlers', [])),
             'handler_middleware' => $this->map($config->get('messaging.handler_middleware', [])),
-            'job_middleware' => $this->map($config->get('messaging.job_middleware', [])),
             'listeners' => $this->map($config->get('messaging.listeners', [])),
             'scheduled_messages' => $this->map($config->get('messaging.scheduled_messages', [])),
             'workers' => $this->map($config->get('messaging.workers', [])),
@@ -207,7 +217,6 @@ final class MessagingSystemCommand extends SystemCommand
                 ['Routes', count($data['routes'])],
                 ['Handlers', count($data['handlers'])],
                 ['Handler middleware', count($data['handler_middleware'])],
-                ['Job middleware', count($data['job_middleware'])],
                 ['Listener groups', count($data['listeners'])],
                 ['Scheduled messages', count($data['scheduled_messages'])],
                 ['Workers', count($data['workers'])],
@@ -260,6 +269,7 @@ final class MessagingSystemCommand extends SystemCommand
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \Throwable
      */
     private function pruneFailed(): int
     {
@@ -275,6 +285,13 @@ final class MessagingSystemCommand extends SystemCommand
 
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Omnibus\Failure\FailureNotFound
+     * @throws \Infocyph\Omnibus\Failure\FailureRetryClaimUnavailable
+     * @throws \Infocyph\Omnibus\Failure\UndecodableFailure
+     * @throws \Infocyph\Omnibus\Failure\WorkflowFailureRequiresRecovery
+     * @throws \Infocyph\Omnibus\Failure\FailureRemovalAfterRetryFailed
+     * @throws \Throwable
      */
     private function retry(): int
     {

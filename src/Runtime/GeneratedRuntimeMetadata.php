@@ -7,12 +7,15 @@ namespace Infocyph\Foundation\Runtime;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Config\ConfigExportValidator;
-use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Foundation\Module\ModuleFeatureCapabilityPolicy;
 use JsonException;
 
 /** @internal Foundation identity sidecar for one generated non-web InterMix artifact. */
 final class GeneratedRuntimeMetadata
 {
+    private const int MAX_METADATA_BYTES = 4 * 1024 * 1024;
+
     private const int SCHEMA_VERSION = 2;
 
     /**
@@ -56,7 +59,7 @@ final class GeneratedRuntimeMetadata
     ): void {
         if (($metadata['schema_version'] ?? null) !== self::SCHEMA_VERSION
             || ($metadata['runtime'] ?? null) !== $runtime->value
-            || ($metadata['capabilities'] ?? null) !== self::normalizeCapabilities($capabilities)
+            || ($metadata['capabilities'] ?? null) !== ModuleFeatureCapabilityPolicy::normalizeCapabilities($capabilities)
         ) {
             throw new \RuntimeException('Foundation generated runtime identity does not match trusted runtime inputs.');
         }
@@ -125,9 +128,15 @@ final class GeneratedRuntimeMetadata
             throw new \RuntimeException(sprintf('Foundation generated runtime metadata is not readable: "%s".', $path));
         }
 
-        $contents = file_get_contents($path);
+        $contents = file_get_contents($path, length: self::MAX_METADATA_BYTES + 1);
         if (!is_string($contents)) {
             throw new \RuntimeException(sprintf('Unable to read generated runtime metadata: "%s".', $path));
+        }
+        if (strlen($contents) > self::MAX_METADATA_BYTES) {
+            throw new \RuntimeException('Foundation generated runtime metadata exceeds 4 MiB.');
+        }
+        if (!str_starts_with(ltrim($contents), '{')) {
+            throw new \UnexpectedValueException('Foundation generated runtime metadata must decode to an object.');
         }
         if ($trustedSha256 !== null && !hash_equals($trustedSha256, hash('sha256', $contents))) {
             throw new \RuntimeException('Foundation generated-runtime metadata trust identity mismatch.');
@@ -156,13 +165,14 @@ final class GeneratedRuntimeMetadata
     /**
      * @throws \InvalidArgumentException
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
+     * @psalm-taint-specialize
      */
     public static function resolvePath(Application $application, string $path): string
     {
         if ($path === '') {
             throw new \InvalidArgumentException('Generated runtime artifact path must not be empty.');
         }
-        if (preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1) {
+        if (PathManager::isAbsolute($path)) {
             return $path;
         }
 
@@ -188,6 +198,10 @@ final class GeneratedRuntimeMetadata
             ) . "\n";
         } catch (JsonException $exception) {
             throw new \RuntimeException('Unable to encode generated runtime metadata.', 0, $exception);
+        }
+
+        if (strlen($contents) > self::MAX_METADATA_BYTES) {
+            throw new \RuntimeException('Foundation generated runtime metadata exceeds 4 MiB.');
         }
 
         $temporary = tempnam($directory, '.foundation-runtime-');
@@ -236,30 +250,5 @@ final class GeneratedRuntimeMetadata
         ConfigExportValidator::assertExportable($graph->context->config);
 
         return hash('xxh128', serialize(self::canonicalize($graph->context->config)));
-    }
-
-    /**
-     * @param array<int|string,mixed> $capabilities
-     * @return array<string,bool>
-     */
-    private static function normalizeCapabilities(array $capabilities): array
-    {
-        $normalized = [];
-        foreach ($capabilities as $name => $enabled) {
-            if (is_int($name)) {
-                if (is_string($enabled) && $enabled !== '') {
-                    $normalized[$enabled] = true;
-                }
-
-                continue;
-            }
-
-            if ($name !== '') {
-                $normalized[$name] = ValueNormalizer::bool($enabled, false);
-            }
-        }
-        ksort($normalized);
-
-        return $normalized;
     }
 }

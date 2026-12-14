@@ -133,6 +133,13 @@ worker name to selected transport/queue,
 concurrency, visibility/backoff,
 resource bounds and lifecycle policy.
 
+Foundation's optional pooled worker path explicitly selects Omnibus 4.1's
+native ``RunwireWorkerPoolBackend`` with Runwire 4.1.1. The pool is still disabled
+by default; single-process deployment and external process managers are
+unchanged. Child applications are constructed after fork, and the parent
+lifecycle remains responsible for Foundation stop tokens and registry
+heartbeats. Standalone Omnibus continues to offer its native PCNTL backend.
+
 A contextual worker profile:
 
 .. code-block:: php
@@ -305,6 +312,26 @@ Production monitoring should record backlog,
 time-in-queue, retries, terminal failures,
 worker restarts, actual backend connection
 pressure and generation identity.
+
+Native consumer telemetry
+-------------------------
+
+Register a process-safe implementation of Omnibus
+``Infocyph\Omnibus\Telemetry\TelemetrySink`` under that interface
+in an application service provider, using a declarative container
+factory for compiled releases. Foundation opts queued consumers into
+the native execution-scope and failure-store decorators when that
+binding exists; without it, neither decorator is created.
+The sink records processing duration, success/failure and terminal
+failure persistence. A sink exception cannot replace the handler
+result or change settlement. The configured queue transports (memory and database) also use the
+native ObservedTransport, recording enqueue, receive, age, settlement
+and explicitly requested depth. Native workflow settlement preserves
+its atomic DBLayer store contract through this decorator. Direct access
+to the raw DBLayerTransport or InMemoryTransport bypasses instrumentation;
+synchronous dispatch is not covered. Observed sends add the native
+EnqueuedAtStamp, so allow room for that stamp in durable serializer limits. Keep sink work
+bounded and avoid recording message payloads or secrets.
 
 Where to go next
 ----------------

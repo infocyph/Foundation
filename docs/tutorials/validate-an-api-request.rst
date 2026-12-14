@@ -45,6 +45,7 @@ before mutation:
    php infbyte module:list
    php infbyte module:plan security.validation
    php infbyte module:install security.validation
+   php infbyte module:enable security.validation
    php infbyte module:doctor security.validation
 
 The feature selects ReqShield. Merely installing the Composer package is
@@ -114,12 +115,7 @@ application route configuration:
 .. code-block:: php
 
    $result = $storeUserRequest->validate($request);
-
-   if (!$result->passes()) {
-       // Translate issues through the selected HTTP error boundary.
-   }
-
-   $values = $storeUserRequest->validated($request);
+   $values = $result->throw()->typed();
 
 ``validate()`` returns a native ReqShield
 ``ValidationResult``. ``validated()`` throws on a failed

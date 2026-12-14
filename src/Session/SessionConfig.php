@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Session;
 
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Filesystem\PathManager;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 /**
  * Public immutable session configuration contract.
@@ -55,28 +57,23 @@ final readonly class SessionConfig
             maxPayloadBytes: self::positiveInt($config->get('session.max_payload_bytes', 65_536), 'session.max_payload_bytes'),
             cookieName: self::nonEmptyString($config->get('session.cookie.name', 'infbyte_session'), 'session.cookie.name'),
             cookiePath: self::nonEmptyString($config->get('session.cookie.path', '/'), 'session.cookie.path'),
-            cookieDomain: self::nullableString($config->get('session.cookie.domain')),
+            cookieDomain: ValueNormalizer::nullableString($config->get('session.cookie.domain')),
             cookieSecure: $secure,
             cookieHttpOnly: self::bool($config->get('session.cookie.http_only', true), 'session.cookie.http_only'),
             cookieSameSite: $sameSite,
             filePath: self::filePath($config, $defaultFilePath),
-            cacheStore: self::nullableString($config->get('session.stores.cache.store')),
-            databaseConnection: self::nullableString($config->get('session.stores.database.connection')),
+            cacheStore: ValueNormalizer::nullableString($config->get('session.stores.cache.store')),
+            databaseConnection: ValueNormalizer::nullableString($config->get('session.stores.database.connection')),
             databaseTable: self::identifier($config->get('session.stores.database.table', 'sessions'), 'session.stores.database.table'),
             lockEnabled: self::bool($config->get('session.lock.enabled', false), 'session.lock.enabled'),
-            lockStore: self::nullableString($config->get('session.lock.store')),
+            lockStore: ValueNormalizer::nullableString($config->get('session.lock.store')),
             lockWaitSeconds: self::nonNegativeFloat($config->get('session.lock.wait', 2.0), 'session.lock.wait'),
             lockLeaseSeconds: self::positiveFloat($config->get('session.lock.lease', 30.0), 'session.lock.lease'),
             csrfHeader: self::nonEmptyString($config->get('session.csrf.header', 'X-CSRF-Token'), 'session.csrf.header'),
             csrfField: self::nonEmptyString($config->get('session.csrf.field', '_token'), 'session.csrf.field'),
             csrfCheckOrigin: self::bool($config->get('session.csrf.check_origin', true), 'session.csrf.check_origin'),
-            csrfOrigin: self::nullableString($config->get('session.csrf.origin')),
+            csrfOrigin: ValueNormalizer::nullableString($config->get('session.csrf.origin')),
         );
-    }
-
-    private static function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     /**
@@ -93,15 +90,15 @@ final readonly class SessionConfig
 
     private static function filePath(ConfigRepository $config, string $default): string
     {
-        $configured = self::nullableString($config->get('session.stores.file.path'));
+        $configured = ValueNormalizer::nullableString($config->get('session.stores.file.path'));
         if ($configured === null) {
             return $default;
         }
-        if (self::absolute($configured)) {
+        if (PathManager::isAbsolute($configured)) {
             return rtrim($configured, DIRECTORY_SEPARATOR);
         }
 
-        $base = self::nullableString($config->get('app.base_path')) ?? (getcwd() ?: '.');
+        $base = ValueNormalizer::nullableString($config->get('app.base_path')) ?? (getcwd() ?: '.');
 
         return rtrim($base, DIRECTORY_SEPARATOR)
             . DIRECTORY_SEPARATOR
@@ -143,11 +140,6 @@ final readonly class SessionConfig
         }
 
         return (float) $value;
-    }
-
-    private static function nullableString(mixed $value): ?string
-    {
-        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**

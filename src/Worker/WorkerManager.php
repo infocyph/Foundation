@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Worker;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Cache\CacheManager;
+use Infocyph\Foundation\Config\ConfigExportValidator;
 use Infocyph\Foundation\Foundation;
 use Infocyph\Foundation\Messaging\OmnibusWorkerFactory;
 use Infocyph\Foundation\Operations\RuntimeControl;
@@ -16,6 +17,7 @@ use Infocyph\Foundation\Release\FoundationReleaseBootstrap;
 use Infocyph\Foundation\Runtime\CleanupGuard;
 use Infocyph\Foundation\Runtime\LoadedReleaseGeneration;
 use Infocyph\Foundation\Support\ValueNormalizer;
+use Infocyph\Omnibus\Consumer\RunwireWorkerPoolBackend;
 use Infocyph\Omnibus\Consumer\Worker;
 use Infocyph\Omnibus\Consumer\WorkerLifecycle;
 use Infocyph\Omnibus\Consumer\WorkerPool;
@@ -153,36 +155,21 @@ final readonly class WorkerManager
      */
     private function assertForkSafeConfig(array $config): void
     {
-        $this->assertForkSafeValue($config, 'config');
-    }
-
-    /**
-     * @throws \LogicException
-     */
-    private function assertForkSafeValue(mixed $value, string $path): void
-    {
-        if ($value === null || is_scalar($value)) {
-            return;
+        $unsafe = ConfigExportValidator::forkUnsafe($config);
+        if ($unsafe !== null) {
+            throw new \LogicException(sprintf(
+                'Pooled workers require scalar/array configuration; %s contains %s. Use class names and declarative configuration before forking.',
+                $unsafe['path'],
+                $unsafe['type'],
+            ));
         }
-        if (is_array($value)) {
-            foreach ($value as $key => $child) {
-                $this->assertForkSafeValue($child, $path . '.' . $key);
-            }
-
-            return;
-        }
-
-        throw new \LogicException(sprintf(
-            'Pooled workers require scalar/array configuration; %s contains %s. Use class names and declarative configuration before forking.',
-            $path,
-            get_debug_type($value),
-        ));
     }
 
     /**
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function assertPoolParentClean(): void
     {
@@ -338,6 +325,7 @@ final readonly class WorkerManager
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     private function runMessaging(
         string $name,
@@ -346,7 +334,7 @@ final readonly class WorkerManager
         callable $processHeartbeat,
     ): int {
         if (!class_exists(Worker::class) || !interface_exists(WorkerLifecycle::class)) {
-            throw new \LogicException('Messaging workers require infocyph/omnibus ^3.0.2.');
+            throw new \LogicException('Messaging workers require infocyph/omnibus ^4.1.');
         }
 
         $configuredPool = ValueNormalizer::associativeArray($definition['pool'] ?? []);
@@ -395,6 +383,7 @@ final readonly class WorkerManager
             maximumRestarts: $pool['maximum_restarts'],
             restartBackoffSeconds: $pool['restart_backoff_seconds'],
             shutdownGraceSeconds: $pool['shutdown_grace_seconds'],
+            backend: new RunwireWorkerPoolBackend(),
             lifecycle: $lifecycle,
         );
         $workerPool->run();

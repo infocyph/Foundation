@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Module;
 use Infocyph\Foundation\Application\Application;
 use Infocyph\Foundation\Config\ConfigLoader;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Config\Internal\ConfiguredCapabilities;
 
 /**
  * CLI-only fresh Composer/project snapshot for the v2 feature planner.
@@ -17,6 +18,36 @@ use Infocyph\Foundation\Config\ConfigRepository;
 final readonly class ModuleFeatureCommandSnapshot
 {
     public function __construct(private Application $application) {}
+
+    /** @return array{known:bool,requirements:array<string,string>} */
+    public static function rootRequirements(?string $contents): array
+    {
+        if ($contents === null) {
+            return ['known' => false, 'requirements' => []];
+        }
+
+        try {
+            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return ['known' => false, 'requirements' => []];
+        }
+        if (!is_array($decoded) || !str_starts_with(ltrim($contents), '{')) {
+            return ['known' => false, 'requirements' => []];
+        }
+        if (array_key_exists('require', $decoded) && !is_array($decoded['require'])) {
+            return ['known' => false, 'requirements' => []];
+        }
+
+        $requirements = [];
+        foreach ($decoded['require'] ?? [] as $name => $constraint) {
+            if (!is_string($name) || !is_string($constraint)) {
+                return ['known' => false, 'requirements' => []];
+            }
+            $requirements[$name] = $constraint;
+        }
+
+        return ['known' => true, 'requirements' => $requirements];
+    }
 
     /**
      * @phpstan-param Context $context
@@ -56,8 +87,8 @@ final readonly class ModuleFeatureCommandSnapshot
             }
         }
         $metadata = $this->composerMetadata();
-        $fingerprint = hash('xxh3', serialize($metadata));
-        $root = $this->rootRequirements($metadata['composer.json']);
+        $fingerprint = hash('sha3-256', serialize($metadata));
+        $root = self::rootRequirements($metadata['composer.json']);
         $installed = $this->installedVersions($metadata['vendor/composer/installed.json']);
         if ($fingerprint !== $this->composerFingerprint()) {
             throw new \RuntimeException('Composer metadata changed while capturing the feature snapshot; retry.');
@@ -67,7 +98,16 @@ final readonly class ModuleFeatureCommandSnapshot
             throw new \RuntimeException('Application configuration changed while capturing the feature snapshot; retry.');
         }
 
+        $policy = new ConfiguredCapabilities($config);
+        $allowlist = [];
+        foreach (ModuleFeatureCapabilityPolicy::owners() as $capability => $feature) {
+            if ($policy->permitsSelection($capability)) {
+                $allowlist[] = $feature;
+            }
+        }
+
         return [
+            'allowlist' => $allowlist,
             'configuration_fingerprint' => $configuration['sources'],
             'activation_fingerprint' => $configuration['activation'],
             'root_known' => $root['known'],
@@ -85,14 +125,14 @@ final readonly class ModuleFeatureCommandSnapshot
     }
 
     /**
-     * Change detector, not a security signature. Both the CLI and the locked
-     * activation path read the same authoritative Composer root/lock/install data.
+     * Collision-resistant change detector, not a security signature. Both the CLI
+     * and locked activation path read the same authoritative Composer metadata.
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \RuntimeException
      */
     private function composerFingerprint(): string
     {
-        return hash('xxh3', serialize($this->composerMetadata()));
+        return hash('sha3-256', serialize($this->composerMetadata()));
     }
 
     /**
@@ -131,8 +171,14 @@ final readonly class ModuleFeatureCommandSnapshot
             throw new \RuntimeException('Module configuration directory must not be symlinked.');
         }
         $sources = [];
-        $files = glob($directory . '/*.php');
-        foreach ($files === false ? [] : $files as $file) {
+        $files = is_dir($directory) ? glob($directory . '/*.php', GLOB_ERR) : [];
+        if ($files === [] && file_exists($directory) && !is_dir($directory)) {
+            throw new \RuntimeException('Module configuration path must be a directory.');
+        }
+        if ($files === false) {
+            throw new \RuntimeException('Unable to enumerate module configuration sources.');
+        }
+        foreach ($files as $file) {
             if (is_link($file)) {
                 throw new \RuntimeException('Module configuration sources must not be symlinked.');
             }
@@ -147,8 +193,8 @@ final readonly class ModuleFeatureCommandSnapshot
         ksort($sources);
 
         return [
-            'sources' => hash('xxh3', serialize($sources)),
-            'activation' => hash('xxh3', serialize($activation)),
+            'sources' => hash('sha3-256', serialize($sources)),
+            'activation' => hash('sha3-256', serialize($activation)),
         ];
     }
 
@@ -208,36 +254,11 @@ final readonly class ModuleFeatureCommandSnapshot
         return $files;
     }
 
-    /** @return array{known:bool,requirements:array<string,string>} */
-    private function rootRequirements(?string $contents): array
-    {
-        if ($contents === null) {
-            return ['known' => false, 'requirements' => []];
-        }
-
-        try {
-            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            return ['known' => false, 'requirements' => []];
-        }
-        if (!is_array($decoded) || !is_array($decoded['require'] ?? [])) {
-            return ['known' => false, 'requirements' => []];
-        }
-
-        $requirements = [];
-        foreach ($decoded['require'] ?? [] as $name => $constraint) {
-            if (!is_string($name) || !is_string($constraint)) {
-                return ['known' => false, 'requirements' => []];
-            }
-            $requirements[$name] = $constraint;
-        }
-
-        return ['known' => true, 'requirements' => $requirements];
-    }
-
     /**
      * @throws \Infocyph\Foundation\Exception\ServiceResolutionException
      * @throws \UnexpectedValueException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function sourceConfiguration(): ConfigRepository
     {

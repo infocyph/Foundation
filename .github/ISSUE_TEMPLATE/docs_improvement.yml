@@ -3,6 +3,11 @@ description: Report missing, outdated, unclear or incorrect documentation
 labels:
   - documentation
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Follow `SECURITY.md` and use private vulnerability reporting.
+
   - type: dropdown
     id: problem_type
     attributes:

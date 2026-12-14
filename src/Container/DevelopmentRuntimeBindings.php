@@ -14,6 +14,9 @@ final class DevelopmentRuntimeBindings
 {
     private ?Application $application = null;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     public static function register(ContainerBuilder $builder): self
     {
         $bindings = new self();
@@ -40,6 +43,18 @@ final class DevelopmentRuntimeBindings
         }
 
         return $bindings;
+    }
+
+    /**
+     * Remove development-only application and container identities before production compilation.
+     *
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
+    public static function remove(ContainerBuilder $builder): void
+    {
+        $builder->unbind(Application::class);
+        $builder->unbind(Container::class);
     }
 
     /**

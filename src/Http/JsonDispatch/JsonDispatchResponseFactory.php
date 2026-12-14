@@ -28,7 +28,7 @@ final readonly class JsonDispatchResponseFactory
         private string $applicationVersion = '1.0.0',
         private bool $tunnelErrors = false,
     ) {
-        if (preg_match('/^[a-z0-9][a-z0-9.-]*$/', $vendor) !== 1) {
+        if (preg_match('/^[a-z0-9][a-z0-9.-]*$/D', $vendor) !== 1) {
             throw new \InvalidArgumentException('JsonDispatch vendor must be a media-type-safe token.');
         }
         if ($applicationVersion === '') {
@@ -102,6 +102,7 @@ final readonly class JsonDispatchResponseFactory
         int $status = 200,
         ?string $message = null,
     ): Response {
+        self::assertSuccessStatus($status);
         $items = $transform === null
             ? $paginator->items()
             : array_map($transform, $paginator->items());
@@ -143,15 +144,21 @@ final readonly class JsonDispatchResponseFactory
         int $status = 200,
         ?string $message = null,
     ): Response {
-        if ($status < 200 || $status > 299 || in_array($status, [204, 205], true)) {
-            throw new \InvalidArgumentException('JsonDispatch success envelopes require a body-bearing 2xx status.');
-        }
+        self::assertSuccessStatus($status);
 
         return $this->respond([
             'status' => 'success',
             'message' => $message,
             'data' => $this->normalize($data),
         ], $status);
+    }
+
+    /** @throws \InvalidArgumentException */
+    private static function assertSuccessStatus(int $status): void
+    {
+        if ($status < 200 || $status > 299 || in_array($status, [204, 205], true)) {
+            throw new \InvalidArgumentException('JsonDispatch success envelopes require a body-bearing 2xx status.');
+        }
     }
 
     private function mediaType(): string
@@ -285,11 +292,18 @@ final readonly class JsonDispatchResponseFactory
 
         $parts = explode('?', $uri, 2);
         $query = [];
-        if (isset($parts[1])) {
-            parse_str($parts[1], $query);
-        }
-        $query[$key] = $value;
+        foreach (explode('&', $parts[1] ?? '') as $pair) {
+            if ($pair === '') {
+                continue;
+            }
 
-        return $parts[0] . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) . $fragment;
+            $name = urldecode(explode('=', $pair, 2)[0]);
+            if ($name !== $key && !str_starts_with($name, $key . '[')) {
+                $query[] = $pair;
+            }
+        }
+        $query[] = rawurlencode($key) . '=' . rawurlencode($value);
+
+        return $parts[0] . '?' . implode('&', $query) . $fragment;
     }
 }

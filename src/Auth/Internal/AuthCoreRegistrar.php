@@ -9,6 +9,7 @@ use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Security\PasswordPolicyInterface;
 use Infocyph\Foundation\Auth\Driver\AuthDriverResolver;
+use Infocyph\Foundation\Auth\Driver\AuthPasswordDriver;
 use Infocyph\Foundation\Auth\Support\BaselinePasswordPolicy;
 use Infocyph\Foundation\Auth\Support\SystemClock;
 use Infocyph\Foundation\Config\ConfigRepository;
@@ -20,6 +21,11 @@ final readonly class AuthCoreRegistrar
 {
     public function __construct(private ContainerBuilder $builder, private ConfigRepository $config) {}
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function register(AuthDriverResolver $drivers): void
     {
         $this->builder->factory(
@@ -44,12 +50,8 @@ final readonly class AuthCoreRegistrar
             FactoryDefinition::construct(BaselinePasswordPolicy::class, [
                 $this->config->getInt('auth.password_policy.min_length', 12) ?? 12,
                 $this->config->getInt('auth.password_policy.max_length', 1024) ?? 1024,
+                $drivers->passwords() === AuthPasswordDriver::NATIVE,
             ]),
         );
-
-        // Force driver normalization during composition so invalid configuration
-        // fails before any runtime container is created.
-        $validatedDrivers = $drivers->summary();
-        unset($validatedDrivers);
     }
 }

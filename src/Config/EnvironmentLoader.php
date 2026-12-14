@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Config;
 
 use Infocyph\ArrayKit\Config\EnvParser;
 use Infocyph\ArrayKit\Config\Support\Environment;
+use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
 
 final class EnvironmentLoader
@@ -17,6 +18,8 @@ final class EnvironmentLoader
 
     /**
      * @param array<string, mixed> $inline
+     * @throws \InvalidArgumentException
+     * @throws \UnexpectedValueException
      */
     public function load(string $basePath, array $inline = []): void
     {
@@ -26,7 +29,6 @@ final class EnvironmentLoader
         }
 
         $protected = array_fill_keys(array_keys(Environment::all(true)), true);
-        $loaded = [];
 
         foreach ($this->files($basePath, $app) as $file) {
             if (!is_file($file)) {
@@ -36,14 +38,8 @@ final class EnvironmentLoader
             $this->hydrate(
                 EnvParser::parseFile($file),
                 $protected,
-                $loaded,
             );
         }
-    }
-
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
     }
 
     /**
@@ -63,7 +59,7 @@ final class EnvironmentLoader
 
         $resolved = [];
         foreach ($files as $file) {
-            $path = $this->absolute($file)
+            $path = PathManager::isAbsolute($file)
                 ? $file
                 : $basePath . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $file);
 
@@ -78,22 +74,16 @@ final class EnvironmentLoader
     /**
      * @param array<string, string|null> $variables
      * @param array<string, true> $protected
-     * @param array<string, true> $loaded
      */
-    private function hydrate(array $variables, array $protected, array &$loaded): void
+    private function hydrate(array $variables, array $protected): void
     {
         foreach ($variables as $key => $value) {
-            if ($key === '') {
-                continue;
-            }
-
-            if (isset($protected[$key]) && !isset($loaded[$key])) {
+            if ($key === '' || isset($protected[$key])) {
                 continue;
             }
 
             $_ENV[$key] = $value;
             $_SERVER[$key] = $value;
-            $loaded[$key] = true;
 
             if ($value === null) {
                 putenv($key);

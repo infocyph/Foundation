@@ -53,6 +53,11 @@ final class Phase9ParityScopedProbe
 
 final class Phase9ParityProvider extends ServiceProvider
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
@@ -133,6 +138,7 @@ it('keeps InterMix development and generated production semantics aligned for no
             $production = GeneratedRuntime::load($config, $mode, $artifact);
             $productionNode = $production->application->make(Phase9ParityNode::class);
             $productionScopes = phase9ParityScopes($production->application);
+            expect($developmentScopes)->toBe(['same_within_scope' => true, 'isolated_between_scopes' => true]);
 
             expect([
                 $developmentNode->leaf->value,

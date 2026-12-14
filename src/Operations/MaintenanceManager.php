@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Operations;
 
 use Infocyph\Foundation\Cache\CacheManager;
+use Infocyph\Foundation\Cache\FoundationCacheKey;
 use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Filesystem\PathManager;
 use Infocyph\Foundation\Support\ValueNormalizer;
@@ -114,11 +115,21 @@ final readonly class MaintenanceManager
         return $manager->store(is_string($store) && $store !== '' ? $store : null);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \LogicException
+     */
     private function cacheKey(): string
     {
         $key = $this->config->get('operations.maintenance.key', 'foundation:maintenance');
+        $key = is_string($key) && $key !== '' ? $key : 'foundation:maintenance';
 
-        return is_string($key) && $key !== '' ? $key : 'foundation:maintenance';
+        // Preserve previously valid explicit physical keys.
+        if (strlen($key) <= 64 && preg_match('/^[A-Za-z0-9_.-]+$/D', $key) === 1) {
+            return $key;
+        }
+
+        return FoundationCacheKey::security('maintenance', 'foundation.maintenance.v1', $key);
     }
 
     /**
@@ -170,7 +181,7 @@ final readonly class MaintenanceManager
         }
         $contents = file_get_contents($path);
         if (!is_string($contents) || $contents === '') {
-            return [];
+            throw new \RuntimeException('Unable to read maintenance state.');
         }
 
         try {
@@ -207,11 +218,11 @@ final readonly class MaintenanceManager
         }
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
         $payload = json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-        if (file_put_contents($temporary, $payload, LOCK_EX) === false) {
-            throw new \RuntimeException(sprintf('Unable to stage maintenance state "%s".', $temporary));
-        }
 
         try {
+            if (file_put_contents($temporary, $payload, LOCK_EX) !== strlen($payload)) {
+                throw new \RuntimeException(sprintf('Unable to stage maintenance state "%s".', $temporary));
+            }
             if (!rename($temporary, $path)) {
                 throw new \RuntimeException(sprintf('Unable to activate maintenance state "%s".', $path));
             }

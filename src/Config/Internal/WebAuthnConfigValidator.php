@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Config\Internal;
 
 use Infocyph\Foundation\Config\ConfigIssue;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class WebAuthnConfigValidator
 {
@@ -14,6 +15,11 @@ final readonly class WebAuthnConfigValidator
     /** @param list<ConfigIssue> $issues */
     public function validate(array &$issues, bool $assumeProduction): void
     {
+        $configured = $this->config->get('auth.webauthn', []);
+        if (!is_array($configured) || array_any(array_keys($configured), static fn(int|string $key): bool => !is_string($key))) {
+            $issues[] = new ConfigIssue('auth.webauthn must be a string-keyed map.', 'auth.webauthn');
+        }
+
         $rpId = $this->config->get('auth.webauthn.rp_id');
         $challengeTtl = $this->config->get('auth.webauthn.challenge_ttl', 300);
         $allowSubdomains = $this->config->get('auth.webauthn.allow_subdomains', false);
@@ -26,19 +32,15 @@ final readonly class WebAuthnConfigValidator
         }
 
         $origin = $this->webAuthnOrigin($issues, $this->config->get('auth.webauthn.origin'));
-        if ($origin === null) {
-            return;
-        }
-
-        if ($assumeProduction && $origin['scheme'] !== 'https' && !$this->isLocalWebAuthnHost($origin['host'])) {
+        if ($origin !== null && $assumeProduction && $origin['scheme'] !== 'https' && !$this->isLocalWebAuthnHost($origin['host'])) {
             $issues[] = new ConfigIssue(
                 'auth.webauthn.origin must use https outside localhost/local development.',
                 'auth.webauthn.origin',
             );
         }
 
-        $ttl = $this->positiveIntegerValue($challengeTtl);
-        if ($ttl === null || $ttl > 600) {
+        $ttl = ValueNormalizer::unsignedInt($challengeTtl);
+        if ($ttl === null || $ttl < 1 || $ttl > 600) {
             $issues[] = new ConfigIssue(
                 'auth.webauthn.challenge_ttl must be between 1 and 600 seconds.',
                 'auth.webauthn.challenge_ttl',
@@ -73,19 +75,6 @@ final readonly class WebAuthnConfigValidator
     private function isLocalWebAuthnHost(string $host): bool
     {
         return in_array(strtolower($host), ['localhost', '127.0.0.1', '::1'], true);
-    }
-
-    private function positiveIntegerValue(mixed $value): ?int
-    {
-        if (!is_int($value) && !is_string($value)) {
-            return null;
-        }
-
-        $validated = filter_var($value, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-
-        return is_int($validated) ? $validated : null;
     }
 
     /**

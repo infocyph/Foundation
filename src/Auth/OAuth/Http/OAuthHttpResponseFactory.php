@@ -47,7 +47,7 @@ final readonly class OAuthHttpResponseFactory
      * @throws \LogicException
      * @throws \RuntimeException
      */
-    public function authorizationSuccess(AuthorizationRequest $request, string $code, string $issuer): Response
+    public function authorizationSuccess(AuthorizationRequest $request, #[\SensitiveParameter] string $code, string $issuer): Response
     {
         $parameters = [
             'code' => $code,
@@ -153,7 +153,7 @@ final readonly class OAuthHttpResponseFactory
      * @param array<string, string> $parameters
      * @throws \LogicException
      */
-    private function appendQuery(string $redirectUri, array $parameters): string
+    private function appendQuery(string $redirectUri, #[\SensitiveParameter] array $parameters): string
     {
         if (str_contains($redirectUri, '#')) {
             throw new \LogicException('Validated OAuth redirect URIs must not contain fragments.');

@@ -53,6 +53,9 @@ final class FoundationCacheKey
         if ($domain === '') {
             throw new \InvalidArgumentException('Foundation cache key domain must not be empty.');
         }
+        if (str_contains($domain, "\0")) {
+            throw new \InvalidArgumentException('Foundation cache key domain must not contain a NUL byte.');
+        }
 
         return $domain . "\0" . $logicalKey;
     }

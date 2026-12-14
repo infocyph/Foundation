@@ -161,6 +161,7 @@ final readonly class WebReleaseConfiguration
     /**
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     public function signedUrlConfig(): ?SignedUrlConfig
     {

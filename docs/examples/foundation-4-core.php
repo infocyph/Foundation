@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 // From repository checkout: php docs/examples/foundation-4-core.php
+if (PHP_SAPI !== 'cli') {
+    throw new LogicException('This example requires PHP CLI.');
+}
+
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Infocyph\Foundation\Foundation;
@@ -14,5 +18,5 @@ $app = Foundation::cli([
 ])->boot();
 
 $app->execution()->run(static function (ExecutionId $id): void {
-    printf("Foundation 4 CLI execution: %s\n", (string) $id);
+    fwrite(STDOUT, sprintf("Foundation 4 CLI execution: %s\n", (string) $id));
 });

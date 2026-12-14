@@ -38,7 +38,7 @@ final class RememberMePrincipalResolver extends AbstractPrincipalResolver
     #[\Override]
     public function resolve(Request $request): ?PrincipalInterface
     {
-        $token = $this->rememberToken($request);
+        $token = $this->credentialFromHeaderOrCookie($request, $this->header, $this->cookie);
         if ($token === null) {
             return null;
         }
@@ -53,7 +53,7 @@ final class RememberMePrincipalResolver extends AbstractPrincipalResolver
         }
 
         $account = $this->service(AccountProviderInterface::class)->findById($verified->record->accountId);
-        if ($account === null) {
+        if ($account === null || !$verified->record->matchesAccount($account)) {
             return null;
         }
 
@@ -62,20 +62,5 @@ final class RememberMePrincipalResolver extends AbstractPrincipalResolver
             'device_id' => $verified->record->deviceId,
             'remember_token_id' => $verified->record->id,
         ]);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function rememberToken(Request $request): ?string
-    {
-        $header = $request->header($this->header);
-        if (is_string($header) && $header !== '') {
-            return $header;
-        }
-
-        $cookie = $request->cookie($this->cookie);
-
-        return is_string($cookie) && $cookie !== '' ? $cookie : null;
     }
 }

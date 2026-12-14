@@ -311,6 +311,13 @@ the current schema and preserve its account, session, MFA and application-token
 state when enabling OAuth. Previous-major schema conversion is outside the
 Foundation 4 contract; see the :doc:`setup guide </foundation-4-migration>`.
 
+The current OAuth schema provisions code state, access status, replay state,
+sender constraints and the durable refresh-family registry in one installation.
+Historical OAuth schema upgrades and family backfills are not supported.
+Prepare a fresh schema or migrate explicitly outside Foundation with a verified
+backup and application-owned data-transfer plan. Revocation remains family-wide.
+Do not run old and new OAuth writers concurrently.
+
 Enablement sequence
 ~~~~~~~~~~~~~~~~~~~
 
@@ -365,8 +372,8 @@ maintenance:
 
 
 OAuth pruning removes expired authorization codes, expired refresh-token rows,
-expired access-revocation evidence and sufficiently old revoked consent or
-authorization state according to the existing pruning policy. It is idempotent.
+expired family identities with no remaining token history, and expired
+access-revocation evidence. It is idempotent.
 Active authorizations and unexpired refresh-token rotation/replay evidence must
 not be removed early.
 
@@ -495,3 +502,19 @@ release decision before they are advertised.
 Browser-based clients should also evaluate the current browser OAuth best
 practices applicable to their deployment; Foundation's protocol implementation
 does not replace client-side/browser architecture guidance.
+
+Client persistence contract
+---------------------------
+
+OAuth client registration is insert-only. Use the explicit client store operations
+``replaceSecretHash`` and ``setEnabled`` for security-state changes and
+``replaceRedirectUris`` and ``replaceScopes`` for policy replacement. The old
+whole-client ``save`` operation is removed; it could overwrite a concurrent
+secret rotation or enablement update. Custom store implementations must provide
+the explicit operations and enforce exact client identity and atomic updates.
+
+Consent persistence uses an atomic ``grant`` operation returning the stored
+consent. Custom consent stores must implement idempotent grant/regrant with
+exact account, client and scope/audience identity. The unrestricted ``save``
+operation has been removed. Existing consent identity and metadata are retained
+when regranting a revoked record.

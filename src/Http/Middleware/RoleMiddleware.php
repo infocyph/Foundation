@@ -28,6 +28,7 @@ final readonly class RoleMiddleware
         private RoleManager $roleManager,
         private AuthResponseFactory $responses,
         array $roles,
+        private bool $requireAll = false,
     ) {
         $this->roleLookup = array_fill_keys($roles, true);
     }
@@ -48,8 +49,16 @@ final readonly class RoleMiddleware
             return $this->responses->unauthorized($request, 'Authentication is required.');
         }
 
+        $remaining = $this->roleLookup;
+        if ($remaining === []) {
+            return $this->responses->forbidden($request, 'Role requirement was not satisfied.');
+        }
         foreach ($this->roleManager->forAccount($accountId) as $role) {
-            if (isset($this->roleLookup[$role->name])) {
+            if (!isset($remaining[$role->name])) {
+                continue;
+            }
+            unset($remaining[$role->name]);
+            if (!$this->requireAll || $remaining === []) {
                 return $next($request);
             }
         }

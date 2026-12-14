@@ -168,7 +168,9 @@ try {
     }
 
     $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    file_put_contents($buildDirectory . '/arraykit-5.2-benchmark.json', $encoded . PHP_EOL);
+    if (file_put_contents($buildDirectory . '/arraykit-5.2-benchmark.json', $encoded . PHP_EOL) !== strlen($encoded . PHP_EOL)) {
+        throw new RuntimeException('Unable to persist benchmark evidence.');
+    }
     fwrite(STDOUT, $encoded . PHP_EOL);
 
     foreach ($workloads as $workload) {

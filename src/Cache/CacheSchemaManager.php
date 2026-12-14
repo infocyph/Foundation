@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Cache;
 use Infocyph\CacheLayer\Cache\Adapter\PdoCacheSchema;
 use Infocyph\CacheLayer\Cluster\Transport\Pdo\PdoInvalidationSchema;
 use Infocyph\Foundation\Application\Application;
+use Infocyph\Foundation\Cache\Internal\CacheTierDescriptorResolver;
 use Infocyph\Foundation\Database\DBLayerFactory;
 use Infocyph\Foundation\Support\ValueNormalizer;
 use PDO;
@@ -40,6 +41,7 @@ final readonly class CacheSchemaManager
 
     /**
      * @return list<array{name:string,applicable:bool,installed:bool,state:string,detail:string}>
+     * @throws \RuntimeException
      */
     public function statuses(?string $connection = null, bool $afterInstall = false): array
     {
@@ -60,13 +62,9 @@ final readonly class CacheSchemaManager
         );
     }
 
-    private function absolute(string $path): bool
-    {
-        return preg_match('/^(?:[A-Z]:[\\\\\/]|\\\\\\\\|\/)/i', $path) === 1;
-    }
-
     /**
      * @return list<array{name:string,table:string,pdo:?PDO,detail:string,type:'cache'|'invalidation',state:string,allow_sqlite_for_testing:bool}>
+     * @throws \RuntimeException
      */
     private function activeResources(?string $connection, bool $forInstall = false): array
     {
@@ -127,9 +125,14 @@ final readonly class CacheSchemaManager
     /**
      * @param array<string,mixed> $store
      * @return array{pdo:?PDO,detail:string,state:string}
+     * @throws \RuntimeException
      */
     private function cachePdo(array $store, string $driver, ?string $connection, bool $forInstall): array
     {
+        if ($driver === 'sqlite') {
+            return $this->sqlitePdo($store, $forInstall);
+        }
+
         $client = $store['client'] ?? null;
         if ($client instanceof PDO) {
             return ['pdo' => $client, 'detail' => 'Configured PDO client.', 'state' => 'ready'];
@@ -140,9 +143,7 @@ final readonly class CacheSchemaManager
             return $this->databasePdo($named);
         }
 
-        return $driver === 'sqlite'
-            ? $this->sqlitePdo($store, $forInstall)
-            : $this->dsnPdo($store);
+        return $this->dsnPdo($store);
     }
 
     /** @return array{pdo:?PDO,detail:string,state:string} */
@@ -266,12 +267,11 @@ final readonly class CacheSchemaManager
      */
     private function sqlitePdo(array $store, bool $forInstall): array
     {
-        $path = $this->nullableString($store['path'] ?? $store['file'] ?? $store['sqlite_file'] ?? null);
+        $path = CacheTierDescriptorResolver::sqliteFile($this->application->config(), $store);
         if ($path === null) {
             return ['pdo' => null, 'detail' => 'SQLite cache store has no configured path.', 'state' => 'unavailable'];
         }
 
-        $path = $this->absolute($path) ? $path : $this->application->basePath($path);
         if (!$forInstall && !is_file($path)) {
             return [
                 'pdo' => null,
@@ -293,6 +293,7 @@ final readonly class CacheSchemaManager
 
     /**
      * @return list<array{name:string,table:string,pdo:?PDO,detail:string,type:'cache'|'invalidation',state:string,allow_sqlite_for_testing:bool}>
+     * @throws \RuntimeException
      */
     private function storeResources(?string $connection, bool $forInstall): array
     {

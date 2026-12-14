@@ -158,12 +158,16 @@ try {
     ];
 
     $output = (($__foundation157_152 = getenv('PHASE9_DI_OUTPUT')) !== false && $__foundation157_152 !== '' && $__foundation157_152 !== '0') ? $__foundation157_152 : dirname(__DIR__) . '/build/phase9-di-attribution.json';
+    $output = \Infocyph\Foundation\Tests\Fixtures\ProbeInput::path($output);
     $directory = dirname($output);
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException(sprintf('Unable to create benchmark output directory "%s".', $directory));
     }
-    file_put_contents($output, json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL, LOCK_EX);
-    fwrite(STDOUT, json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL);
+    $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
+    if (file_put_contents($output, $encoded, LOCK_EX) !== strlen($encoded)) {
+        throw new RuntimeException('Unable to persist DI attribution evidence.');
+    }
+    fwrite(STDOUT, $encoded);
 } finally {
     \Infocyph\Foundation\Benchmarks\Support\BenchmarkSupport::removeDirectory($root);
 }

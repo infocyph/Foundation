@@ -74,6 +74,10 @@ final class Gate implements AuthorizerInterface
         mixed $resource = null,
         array $context = [],
     ): AuthorizationDecision {
+        if (!Ability::isConcrete($ability)) {
+            return AuthorizationDecision::deny('invalid_ability', 'A concrete authorization ability is required.', $context);
+        }
+
         foreach ($this->beforeCallbacks as $callback) {
             $result = $callback($principal, $ability, $resource, $context);
 
@@ -97,9 +101,14 @@ final class Gate implements AuthorizerInterface
 
     /**
      * @param callable(PrincipalInterface, mixed, array<string, mixed>): (AuthorizationDecision|bool|null) $callback
+     * @throws \InvalidArgumentException
      */
     public function define(string $ability, callable $callback): self
     {
+        if (!Ability::isConcrete($ability)) {
+            throw new \InvalidArgumentException('A concrete gate ability is required.');
+        }
+
         $this->abilities[$ability] = $callback;
 
         return $this;

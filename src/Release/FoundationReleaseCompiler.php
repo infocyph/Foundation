@@ -46,6 +46,7 @@ final readonly class FoundationReleaseCompiler
      * @throws \Exception
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function buildAndActivate(
         array $config,
@@ -53,7 +54,7 @@ final readonly class FoundationReleaseCompiler
         array $capabilities = [],
         ?string $generation = null,
     ): array {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $generation ??= gmdate('YmdHis') . '-' . bin2hex(random_bytes(8));
         $this->assertGeneration($generation);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
@@ -96,12 +97,18 @@ final readonly class FoundationReleaseCompiler
      */
     public function clear(string $releaseRoot): bool
     {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
+        $leases = [];
+
         try {
+            $generations = ReleasePath::generationsDirectory($releaseRoot);
+            if (is_dir($generations)) {
+                $this->acquireClearLeases($releaseRoot, $generations, $leases);
+            }
+
             $removed = $this->active->clear($releaseRoot);
-            $generations = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
             if (is_dir($generations)) {
                 $this->removeDirectory($generations);
                 $removed = true;
@@ -109,6 +116,9 @@ final readonly class FoundationReleaseCompiler
 
             return $removed;
         } finally {
+            foreach ($leases as $lease) {
+                $lease->release();
+            }
             $lock->release();
         }
     }
@@ -125,11 +135,11 @@ final readonly class FoundationReleaseCompiler
         if ($keep < 1) {
             throw new \InvalidArgumentException('Foundation release pruning must keep at least one generation.');
         }
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         $lock = FoundationReleaseBuildLock::acquire($releaseRoot);
 
         try {
-            $generations = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
+            $generations = ReleasePath::generationsDirectory($releaseRoot);
             if (!is_dir($generations)) {
                 return [];
             }
@@ -181,7 +191,7 @@ final readonly class FoundationReleaseCompiler
      */
     public function status(string $releaseRoot): array
     {
-        $releaseRoot = $this->root($releaseRoot);
+        $releaseRoot = ReleasePath::root($releaseRoot);
         if (!$this->active->exists($releaseRoot)) {
             return [
                 'ready' => false,
@@ -203,13 +213,32 @@ final readonly class FoundationReleaseCompiler
         ];
     }
 
+    /**
+     * @param list<ReleaseGenerationLease> $leases
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
+    private function acquireClearLeases(string $releaseRoot, string $generations, array &$leases): void
+    {
+        foreach (array_keys($this->generationTimes($generations)) as $generation) {
+            $lease = ReleaseGenerationLease::tryExclusive($releaseRoot, $generation);
+            if ($lease === null) {
+                throw new \RuntimeException(sprintf('Cannot clear while Foundation generation "%s" is in use.', $generation));
+            }
+
+            $leases[] = $lease;
+        }
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     */
     private function activeGenerationOrNull(string $releaseRoot): ?string
     {
-        try {
-            return $this->active->current($releaseRoot)['generation'];
-        } catch (\Throwable) {
-            return null;
-        }
+        return $this->active->exists($releaseRoot)
+            ? $this->active->current($releaseRoot)['generation']
+            : null;
     }
 
     /**
@@ -232,6 +261,7 @@ final readonly class FoundationReleaseCompiler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function compileGeneration(
         array $config,
@@ -308,6 +338,7 @@ final readonly class FoundationReleaseCompiler
      * @throws \InvalidArgumentException
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function compileNonWebSection(
         array $config,
@@ -361,11 +392,11 @@ final readonly class FoundationReleaseCompiler
      */
     private function generationPaths(string $releaseRoot, string $generation): array
     {
-        $generations = $releaseRoot . DIRECTORY_SEPARATOR . 'generations';
+        $generations = ReleasePath::generationsDirectory($releaseRoot);
         $this->mkdir($generations);
         $stage = $generations . DIRECTORY_SEPARATOR . '.staging-' . $generation . '-' . bin2hex(random_bytes(4));
         $final = $generations . DIRECTORY_SEPARATOR . $generation;
-        if (file_exists($final)) {
+        if (is_link($final) || file_exists($final)) {
             throw new \RuntimeException(sprintf('Foundation release generation "%s" already exists.', $generation));
         }
         $this->mkdir($stage, 0700);
@@ -378,7 +409,7 @@ final readonly class FoundationReleaseCompiler
     {
         $entries = [];
         foreach (new \DirectoryIterator($generations) as $entry) {
-            if (!$entry->isDir() || $entry->isDot() || str_starts_with($entry->getFilename(), '.staging-')) {
+            if ($entry->isLink() || !$entry->isDir() || $entry->isDot() || str_starts_with($entry->getFilename(), '.staging-')) {
                 continue;
             }
             $entries[$entry->getFilename()] = $entry->getMTime();
@@ -539,8 +570,14 @@ final readonly class FoundationReleaseCompiler
         ];
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private function removeDirectory(string $directory): void
     {
+        if (is_link($directory)) {
+            throw new \RuntimeException('Refusing to recursively remove a linked Foundation generation directory.');
+        }
         if (!is_dir($directory)) {
             return;
         }
@@ -550,24 +587,16 @@ final readonly class FoundationReleaseCompiler
         );
         foreach ($files as $file) {
             /** @var \SplFileInfo $file */
-            $file->isLink() || !$file->isDir()
+            $removed = $file->isLink() || !$file->isDir()
                 ? unlink($file->getPathname())
                 : rmdir($file->getPathname());
+            if (!$removed) {
+                throw new \RuntimeException('Unable to remove a Foundation release entry.');
+            }
         }
-        rmdir($directory);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     */
-    private function root(string $releaseRoot): string
-    {
-        $releaseRoot = rtrim($releaseRoot, DIRECTORY_SEPARATOR);
-        if ($releaseRoot === '') {
-            throw new \InvalidArgumentException('Foundation release root must not be empty.');
+        if (!rmdir($directory)) {
+            throw new \RuntimeException('Unable to remove a Foundation release directory.');
         }
-
-        return $releaseRoot;
     }
 
     /**
@@ -676,7 +705,7 @@ final readonly class FoundationReleaseCompiler
     private function writeAtomic(string $path, string $contents): void
     {
         $temporary = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
-        if (file_put_contents($temporary, $contents, LOCK_EX) === false || !rename($temporary, $path)) {
+        if (file_put_contents($temporary, $contents, LOCK_EX) !== strlen($contents) || !rename($temporary, $path)) {
             if (is_file($temporary)) {
                 unlink($temporary);
             }

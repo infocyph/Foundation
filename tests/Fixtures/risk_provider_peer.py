@@ -22,15 +22,21 @@ class Provider(http.server.BaseHTTPRequestHandler):
                     if self.rfile.readline(64) != b"\r\n":
                         raise ValueError("unexpected trailer")
                     return bytes(chunks)
-                if size > 8192 - len(chunks):
+                if size < 0 or size > 8192 - len(chunks):
                     raise ValueError("oversized request")
-                chunks.extend(self.rfile.read(size))
+                chunk = self.rfile.read(size)
+                if len(chunk) != size:
+                    raise ValueError("truncated chunk")
+                chunks.extend(chunk)
                 if self.rfile.read(2) != b"\r\n":
                     raise ValueError("invalid chunk delimiter")
         length = int(self.headers.get("Content-Length", "0"))
         if not 0 < length <= 8192:
             raise ValueError("invalid request size")
-        return self.rfile.read(length)
+        body = self.rfile.read(length)
+        if len(body) != length:
+            raise ValueError("truncated request")
+        return body
 
     def do_POST(self):
         parsed = urllib.parse.urlsplit(self.path)

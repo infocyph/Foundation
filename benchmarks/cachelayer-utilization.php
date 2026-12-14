@@ -527,5 +527,8 @@ if (!is_dir($buildDirectory) && !mkdir($buildDirectory, 0777, true) && !is_dir($
 }
 
 $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-file_put_contents($buildDirectory . '/cachelayer-33-utilization.json', $encoded . PHP_EOL, LOCK_EX);
+$document = $encoded . PHP_EOL;
+if (file_put_contents($buildDirectory . '/cachelayer-33-utilization.json', $document, LOCK_EX) !== strlen($document)) {
+    throw new RuntimeException('Unable to write CacheLayer benchmark results.');
+}
 fwrite(STDOUT, $encoded . PHP_EOL);

@@ -32,8 +32,8 @@ final class ProductionPreset implements FoundationPreset
             ],
             'cache' => [
                 // `local` is deliberately a single-node cache. Distributed
-                // deployments must replace it with a shared backend and select
-                // an atomic Redis/Valkey counter for auth lockouts.
+                // deployments must replace it with a shared backend. Auth
+                // lockout budgets belong to the configured database.
                 'default' => 'auth',
                 'stores' => [
                     'auth' => [

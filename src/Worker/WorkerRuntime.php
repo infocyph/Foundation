@@ -59,11 +59,11 @@ final readonly class WorkerRuntime
         if ($this->stopRequested()) {
             throw new WorkerRestartRequested('Worker restart requested.');
         }
-        ($this->heartbeat ?? static fn(): null => null)();
+        $this->heartbeat?->__invoke();
     }
 
     public function stopRequested(): bool
     {
-        return ($this->stopRequested ?? static fn(): bool => false)();
+        return $this->stopRequested?->__invoke() ?? false;
     }
 }

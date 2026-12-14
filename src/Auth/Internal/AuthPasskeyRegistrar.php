@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Internal;
 
+use Infocyph\CacheLayer\Cache\AuthenticationStateCacheInterface;
+use Infocyph\Foundation\Auth\Adapter\Otp\OtpPasskeyService;
 use Infocyph\Foundation\Auth\Adapter\WebAuthn\WebAuthnConfigResolver;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
@@ -22,7 +24,38 @@ use Webauthn\PublicKeyCredential;
 final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
 {
     /**
+     * @api InterMix generated runtime factory entrypoint.
+     *
      * @throws \LogicException
+     * @throws \Infocyph\Foundation\Exception\ConfigurationException
+     */
+    public static function passkey(
+        WebAuthnConfigResolver $config,
+        CacheManager $cache,
+        ?string $storeName,
+    ): Passkey {
+        $resolved = $config->resolve();
+        $store = $cache->store($storeName);
+
+        if (!$store instanceof AuthenticationStateCacheInterface) {
+            throw new \LogicException(
+                'OTP Passkey ceremony state requires a CacheLayer AuthenticationStateCacheInterface store.',
+            );
+        }
+
+        return new Passkey(
+            cache: $store,
+            rpId: (string) $resolved->rpId,
+            allowedOrigins: [(string) $resolved->origin],
+            ttlSeconds: $resolved->challengeTtl,
+            allowSubdomains: $resolved->allowSubdomains,
+        );
+    }
+
+    /**
+     * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function register(AuthDriverResolver $drivers): void
     {
@@ -46,7 +79,7 @@ final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
 
             $this->staticRecipe(
                 Passkey::class,
-                AuthPasskeyGraphFactory::class,
+                self::class,
                 'passkey',
                 [
                     $this->ref(WebAuthnConfigResolver::class),
@@ -54,10 +87,9 @@ final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
                     $storeName,
                 ],
             );
-            $this->staticRecipe(
+            $this->recipe(
                 PasskeyServiceInterface::class,
-                AuthPasskeyGraphFactory::class,
-                'service',
+                OtpPasskeyService::class,
                 [
                     $this->ref(Passkey::class),
                     $this->ref(PasskeyCredentialStoreInterface::class),
@@ -73,6 +105,7 @@ final readonly class AuthPasskeyRegistrar extends AbstractAuthRegistrar
         $this->recipe(PasskeyServiceInterface::class, InMemoryPasskeyService::class, [
             $this->ref(PasskeyCredentialStoreInterface::class),
             $this->ref(ClockInterface::class),
+            $this->ref(AccountProviderInterface::class),
             $this->intConfig('auth.passkey_challenge_ttl', 300),
         ]);
     }

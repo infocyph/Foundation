@@ -6,6 +6,7 @@ use Infocyph\Foundation\Command\CommandDispatcher;
 use Infocyph\Foundation\Command\CommandIO;
 use Infocyph\Foundation\Command\ExitCode;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Operations\ExecutionHistory;
 use Infocyph\Foundation\Operations\RuntimeControl;
 use Infocyph\Foundation\Operations\RuntimeProcessRegistry;
 
@@ -259,6 +260,34 @@ it('closes maintenance runtime control and process registry operations through r
     }
 });
 
+it('confines registry record identifiers to canonical native UUIDs and ignores mismatched filenames', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-runtime-registry-' . bin2hex(random_bytes(6));
+    $directory = $basePath . '/storage/framework/runtime';
+    mkdir($directory, 0775, true);
+    $registry = new RuntimeProcessRegistry(Foundation::cli([
+        'app' => ['base_path' => $basePath, 'env' => 'testing'],
+        'operations' => ['runtime_registry' => ['path' => $directory]],
+    ]));
+    $outside = dirname($directory) . '/outside.json';
+    file_put_contents($outside, 'unchanged');
+
+    try {
+        $record = $registry->register('worker', 'jobs');
+        $invalid = ['id' => '../outside'] + $record;
+        expect(fn() => $registry->heartbeat($invalid))->toThrow(InvalidArgumentException::class)
+            ->and(fn() => $registry->unregister($invalid))->toThrow(InvalidArgumentException::class)
+            ->and(file_get_contents($outside))->toBe('unchanged');
+
+        $duplicate = $directory . '/' . \Infocyph\UID\Id::uuid7() . '.json';
+        file_put_contents($duplicate, json_encode($record, JSON_THROW_ON_ERROR));
+        expect($registry->all('worker', 'jobs'))->toHaveCount(1);
+        $registry->unregister($record);
+        expect($registry->all('worker', 'jobs'))->toBe([]);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+});
+
 /**
  * @param array{id:string,kind:string,name:string,pid:int,started_at:string,heartbeat_at:string,host:string,running:true} $record
  * @throws \RuntimeException
@@ -326,7 +355,7 @@ function foundationOperationsRemove(string $directory): void
         }
 
         $path = $directory . DIRECTORY_SEPARATOR . $entry;
-        if (is_dir($path)) {
+        if (is_dir($path) && !is_link($path)) {
             foundationOperationsRemove($path);
         } else {
             unlink($path);
@@ -335,3 +364,94 @@ function foundationOperationsRemove(string $directory): void
 
     rmdir($directory);
 }
+
+
+it('retains bounded newest history records across rotations and filters', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-history-ring-' . bin2hex(random_bytes(6));
+    mkdir($basePath, 0775, true);
+
+    try {
+        $app = Foundation::cli([
+            'base_path' => $basePath,
+            '_config_cache' => false,
+            'operations' => [
+                'history' => ['enabled' => true, 'path' => 'history.jsonl', 'retained_files' => 2],
+            ],
+        ])->boot();
+        $history = new ExecutionHistory($app);
+        $path = $history->path();
+        for ($file = 2; $file >= 0; --$file) {
+            $payload = '';
+            for ($offset = 1; $offset <= 5; ++$offset) {
+                $id = (2 - $file) * 5 + $offset;
+                $payload .= json_encode([
+                    'execution_id' => (string) $id,
+                    'kind' => $id % 2 === 0 ? 'worker' : 'command',
+                    'name' => 'jobs',
+                ], JSON_THROW_ON_ERROR) . "\n";
+            }
+            file_put_contents($file === 0 ? $path : $path . '.' . $file, $payload);
+        }
+
+        expect(array_column($history->recent(4), 'execution_id'))->toBe(['15', '14', '13', '12'])
+            ->and(array_column($history->recent(3, 'worker', 'jobs'), 'execution_id'))->toBe(['14', '12', '10'])
+            ->and(array_column($history->recent(20, 'worker'), 'execution_id'))->toBe(['14', '12', '10', '8', '6', '4', '2'])
+            ->and($history->latest('worker')['execution_id'] ?? null)->toBe('14')
+            ->and($history->recent(1, 'unknown'))->toBe([]);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+});
+
+it('preserves corrupt runtime-control state instead of replacing it with a new signal', function (string $contents): void {
+    $basePath = sys_get_temp_dir() . '/foundation-runtime-corrupt-' . bin2hex(random_bytes(6));
+    mkdir($basePath, 0775, true);
+    $path = $basePath . '/control.json';
+
+    try {
+        $app = Foundation::cli([
+            'base_path' => $basePath,
+            '_config_cache' => false,
+            'operations' => ['runtime_control' => ['driver' => 'file', 'path' => $path]],
+        ])->boot();
+        $control = new RuntimeControl($app);
+        expect($control->token('runtime'))->toBe('');
+        file_put_contents($path, $contents);
+        expect(fn() => $control->token('runtime'))->toThrow(RuntimeException::class, 'Runtime-control state is corrupt')
+            ->and(fn() => $control->signal('runtime'))->toThrow(RuntimeException::class, 'Runtime-control state is corrupt')
+            ->and(file_get_contents($path))->toBe($contents);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+})->with([
+    '',
+    'null',
+    '42',
+    '[1]',
+    '{"runtime":false}',
+    '{"runtime":{"token":"present"}}',
+    '{"invalid":{"token":"present","signaled_at":"now"}}',
+    '{"runtime":{"token":"","signaled_at":"now"}}',
+]);
+
+it('bounds runtime-control file reads without replacing oversized state', function (): void {
+    $basePath = sys_get_temp_dir() . '/foundation-runtime-budget-' . bin2hex(random_bytes(6));
+    mkdir($basePath, 0775, true);
+    $path = $basePath . '/control.json';
+    $contents = str_repeat(' ', 1_048_577);
+
+    try {
+        $app = Foundation::cli([
+            'base_path' => $basePath,
+            '_config_cache' => false,
+            'operations' => ['runtime_control' => ['driver' => 'file', 'path' => $path]],
+        ])->boot();
+        $control = new RuntimeControl($app);
+        file_put_contents($path, $contents);
+        expect(fn() => $control->status())->toThrow(RuntimeException::class, 'Runtime-control state exceeds the file size limit.')
+            ->and(fn() => $control->signal('runtime'))->toThrow(RuntimeException::class, 'Runtime-control state exceeds the file size limit.')
+            ->and(file_get_contents($path))->toBe($contents);
+    } finally {
+        foundationOperationsRemove($basePath);
+    }
+});

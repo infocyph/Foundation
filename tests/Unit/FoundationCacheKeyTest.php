@@ -42,3 +42,15 @@ it('separates fast fingerprints from security-sensitive key derivation', functio
 it('rejects invalid physical key prefixes', function (): void {
     FoundationCacheKey::security('bad:prefix', 'foundation.auth.ttl.v1', 'logical');
 })->throws(InvalidArgumentException::class);
+
+it('rejects ambiguous cache key domains while preserving binary logical keys', function (): void {
+    $logical = "second\0value";
+    $domain = 'first';
+
+    expect(FoundationCacheKey::security('sec', $domain, $logical))
+        ->not->toBe(FoundationCacheKey::security('sec', $domain, 'secondvalue'))
+        ->and(fn() => FoundationCacheKey::security('sec', "first\0second", 'value'))
+        ->toThrow(InvalidArgumentException::class, 'NUL byte')
+        ->and(fn() => FoundationCacheKey::fingerprint('fp', "first\0second", 'value'))
+        ->toThrow(InvalidArgumentException::class, 'NUL byte');
+});

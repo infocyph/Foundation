@@ -20,6 +20,8 @@ final readonly class FilesystemPublicFileResolver
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\Pathwise\Exceptions\DownloadException
+     * @throws \Infocyph\Pathwise\Exceptions\FileNotFoundException
      */
     public function resolve(string $relativePath): PublicFileResolution
     {

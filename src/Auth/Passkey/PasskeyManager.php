@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Auth\Passkey;
 
+use Infocyph\Foundation\Auth\Account\AccountInterface;
+use Infocyph\Foundation\Auth\Account\AccountStatus;
 use Infocyph\Foundation\Auth\Audit\AuthEventSeverity;
 use Infocyph\Foundation\Auth\Audit\AuthEventType;
 use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutManager;
@@ -11,6 +13,7 @@ use Infocyph\Foundation\Auth\Authentication\Lockout\LockoutStatus;
 use Infocyph\Foundation\Auth\Contract\Clock\ClockInterface;
 use Infocyph\Foundation\Auth\Contract\Id\AuthIdGeneratorInterface;
 use Infocyph\Foundation\Auth\Contract\Notification\AuthNotifierInterface;
+use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AuditEventStoreInterface;
 use Infocyph\Foundation\Auth\Notification\AuthNotification;
 use Infocyph\Foundation\Auth\Notification\AuthNotificationType;
@@ -25,13 +28,15 @@ final readonly class PasskeyManager
         private AuditEventStoreInterface $audit,
         private AuthNotifierInterface $notifier,
         private AuthIdGeneratorInterface $ids,
-        private ?LockoutManager $lockouts = null,
+        private AccountProviderInterface $accounts,
+        private LockoutManager $lockouts,
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
     /**
      * @param array<string, mixed> $context
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     public function finishAuthentication(PasskeyAuthenticationResult $result, array $context = []): PasskeyAuthenticationOutcome
     {
@@ -57,7 +62,6 @@ final readonly class PasskeyManager
                 );
             }
 
-            $this->lockouts?->clearFailures($verification->accountId);
             $this->record(
                 AuthEventType::PASSKEY_USED,
                 $verification->accountId,
@@ -74,18 +78,14 @@ final readonly class PasskeyManager
 
         $code = $verification->reason ?? 'passkey_invalid';
         if ($verification->accountId !== null) {
-            $lockout = $this->lockouts?->recordPasskeyFailure(
+            $lockout = $this->lockouts->recordPasskeyFailure(
                 $verification->accountId,
                 ['credential_id' => $verification->credentialId, 'reason' => $verification->reason] + $context,
             );
 
-            if ($lockout !== null) {
-                if ($lockout->status === LockoutStatus::LOCKED) {
-                    $code = $lockout->code ?? 'account_locked';
-                } elseif ($lockout->code !== null) {
-                    $code = $lockout->code;
-                }
-            }
+            $code = $lockout->status === LockoutStatus::LOCKED
+                ? ($lockout->code ?? 'account_locked')
+                : ($lockout->code ?? $code);
         }
 
         return new PasskeyAuthenticationOutcome(
@@ -99,10 +99,16 @@ final readonly class PasskeyManager
     /**
      * @param array<string, mixed> $context
      */
-    public function finishRegistration(PasskeyRegistrationResult $result, array $context = []): PasskeyRegistrationOutcome
+    public function finishRegistration(PasskeyRegistrationResult $result, AccountInterface $account, array $context = []): PasskeyRegistrationOutcome
     {
-        $credential = $this->service->finishRegistration($result);
-        if (!$this->credentials->compareAndSwap(null, $credential)) {
+        if ($result->accountId !== $account->id() || !$this->registrationAccountIsCurrent($account)) {
+            return new PasskeyRegistrationOutcome(PasskeyRegistrationStatus::INVALID, code: 'passkey_account_ineligible', context: $context);
+        }
+
+        $credential = $this->service->finishRegistration($result, $account);
+        if ($credential->accountId !== $account->id()
+            || !$this->credentials->compareAndSwapForAccount(null, $credential, $account->securityEpoch(), $this->accounts)
+        ) {
             return new PasskeyRegistrationOutcome(
                 PasskeyRegistrationStatus::INVALID,
                 credential: $credential,
@@ -142,14 +148,15 @@ final readonly class PasskeyManager
      */
     public function revokeCredential(string $accountId, string $credentialId, array $context = []): void
     {
-        $credential = array_find(
+        $matches = array_values(array_filter(
             $this->credentials->findForAccount($accountId),
-            static fn(PasskeyCredential $candidate): bool => $candidate->id === $credentialId
-                || $candidate->credentialId === $credentialId,
-        );
-        if (!$credential instanceof PasskeyCredential) {
-            throw new \InvalidArgumentException('Passkey credential does not belong to the requested account.');
+            static fn(PasskeyCredential $candidate): bool => $candidate->accountId === $accountId
+                && !$candidate->isRevoked() && ($candidate->id === $credentialId || $candidate->credentialId === $credentialId),
+        ));
+        if (count($matches) !== 1) {
+            throw new \InvalidArgumentException('Passkey credential does not uniquely belong to the requested account.');
         }
+        $credential = $matches[0];
         if (!$this->credentials->compareAndSwap($credential, $credential->revokedAt($this->clock->now()))) {
             throw new \RuntimeException('Passkey credential changed concurrently during revocation.');
         }
@@ -185,9 +192,13 @@ final readonly class PasskeyManager
     /**
      * @param array<string, mixed> $context
      */
-    public function startRegistration(string $accountId, array $context = []): PasskeyRegistrationOutcome
+    public function startRegistration(AccountInterface $account, array $context = []): PasskeyRegistrationOutcome
     {
-        $challenge = $this->service->startRegistration($accountId);
+        if (!$this->registrationAccountIsCurrent($account)) {
+            return new PasskeyRegistrationOutcome(PasskeyRegistrationStatus::INVALID, code: 'passkey_account_ineligible', context: $context);
+        }
+
+        $challenge = $this->service->startRegistration($account);
 
         return new PasskeyRegistrationOutcome(
             PasskeyRegistrationStatus::STARTED,
@@ -213,6 +224,7 @@ final readonly class PasskeyManager
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \OverflowException
      */
     private function persistVerifiedCredential(PasskeyVerificationResult $verification): ?PasskeyVerificationResult
     {
@@ -220,6 +232,8 @@ final readonly class PasskeyManager
             $verification->credentialId === null
             || $verification->credentialRecordJson === null
             || $verification->expectedRevision === null
+            || $verification->securityEpoch === null || $verification->securityEpoch < 1
+            || $verification->accountId === null
         ) {
             return $this->persistenceFailure($verification, 'passkey_state_invalid');
         }
@@ -228,6 +242,8 @@ final readonly class PasskeyManager
         if (
             !$expected instanceof PasskeyCredential
             || $expected->revision !== $verification->expectedRevision
+            || $expected->credentialId !== $verification->credentialId
+            || $expected->accountId !== $verification->accountId
         ) {
             return $this->persistenceFailure($verification, 'passkey_state_stale');
         }
@@ -238,7 +254,7 @@ final readonly class PasskeyManager
             $verification->signCount,
         );
 
-        return $this->credentials->compareAndSwap($expected, $updated)
+        return $this->credentials->compareAndSwapForAccount($expected, $updated, $verification->securityEpoch, $this->accounts, $this->lockouts->store())
             ? null
             : $this->persistenceFailure($verification, 'passkey_state_stale');
     }
@@ -261,5 +277,14 @@ final readonly class PasskeyManager
             metadata: $metadata,
             severity: $severity,
         );
+    }
+
+    private function registrationAccountIsCurrent(AccountInterface $expected): bool
+    {
+        $account = $this->accounts->findById($expected->id());
+
+        return $expected->status() === AccountStatus::ACTIVE && $expected->securityEpoch() > 0
+            && $account !== null && $account->id() === $expected->id()
+            && $account->status() === AccountStatus::ACTIVE && $account->securityEpoch() === $expected->securityEpoch();
     }
 }

@@ -34,6 +34,10 @@ final class ArraySessionStore implements SessionStoreInterface
     #[\Override]
     public function prune(int $now, int $limit = 1_000): int
     {
+        if ($limit <= 0) {
+            return 0;
+        }
+
         $pruned = 0;
         foreach ($this->sessions as $id => $payload) {
             if ($payload->expiresAt > $now) {

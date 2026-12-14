@@ -8,12 +8,16 @@ use Closure;
 
 final readonly class ProcessOptions
 {
+    /** @var (Closure():bool)|null */
     public ?Closure $cancelled;
 
+    /** @var (Closure():bool)|null */
     public ?Closure $heartbeat;
 
+    /** @var (Closure(string):void)|null */
     public ?Closure $onStderr;
 
+    /** @var (Closure(string):void)|null */
     public ?Closure $onStdout;
 
     /**
@@ -26,8 +30,10 @@ final readonly class ProcessOptions
      */
     public function __construct(
         public ?string $cwd = null,
+        #[\SensitiveParameter]
         public array $environment = [],
         public ?float $timeoutSeconds = null,
+        #[\SensitiveParameter]
         public ?string $input = null,
         public bool $interactive = false,
         public ?float $idleTimeoutSeconds = null,
@@ -40,7 +46,7 @@ final readonly class ProcessOptions
         ?callable $onStdout = null,
         ?callable $onStderr = null,
         public float $terminationGraceSeconds = 2.0,
-        public bool $handleSignals = true,
+        public ?bool $handleSignals = null,
     ) {
         $this->validateDurations();
         $this->validateOutputLimit();

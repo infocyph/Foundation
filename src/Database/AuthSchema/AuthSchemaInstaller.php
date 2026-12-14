@@ -14,9 +14,6 @@ final readonly class AuthSchemaInstaller
     public function __construct(
         private DBLayerFactory $factory,
         private AuthSchema $schema,
-        private AuthMfaRevisionSchema $mfaRevisionSchema,
-        private AuthPasskeyRevisionSchema $passkeyRevisionSchema,
-        private AuthPasskeyRecordSchema $passkeyRecordSchema,
         private AuthTables $tables,
         private ?AuthOAuthRevisionSchema $oauthRevisionSchema = null,
         private bool $oauthEnabled = false,
@@ -29,6 +26,8 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Throwable
      */
     public function install(?string $connection = null): void
     {
@@ -40,6 +39,11 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Throwable
+     * @throws \Infocyph\Runwire\Exception\CancelledException
      */
     public function installed(?string $connection = null): bool
     {
@@ -57,6 +61,11 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
+     * @throws \Infocyph\DBLayer\Exceptions\SecurityException
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \Throwable
      */
     public function readiness(?string $connection = null): array
     {
@@ -64,7 +73,7 @@ final readonly class AuthSchemaInstaller
         $installed = [];
         $missing = [];
 
-        $requiredTables = $this->tables->all();
+        $requiredTables = [...$this->tables->all(), $this->tables->lockoutBudgets()];
         if ($this->oauthEnabled) {
             array_push($requiredTables, ...$this->tables->oauth());
         }
@@ -81,14 +90,9 @@ final readonly class AuthSchemaInstaller
         }
 
         $missingColumns = [];
-        $requiredColumns = [
-            [$this->tables->mfaFactors(), 'revision'],
-            [$this->tables->passkeyCredentials(), 'revision'],
-            [$this->tables->passkeyCredentials(), 'credential_record'],
-            [$this->tables->passkeyCredentials(), 'credential_id_hash'],
-        ];
-        foreach ($requiredColumns as [$table, $column]) {
-            if ($schema->hasTable($table) && !$schema->hasColumn($table, $column)) {
+        $installedLookup = array_fill_keys($installed, true);
+        foreach ($this->requiredColumns() as [$table, $column]) {
+            if (isset($installedLookup[$table]) && !$schema->hasColumn($table, $column)) {
                 $missingColumns[] = $table . '.' . $column;
             }
         }
@@ -106,21 +110,17 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     * @throws \Infocyph\DBLayer\Exceptions\SchemaException
      */
     public function runner(?string $connection = null): MigrationRunner
     {
         $migrations = [
             $this->schema,
-            $this->mfaRevisionSchema,
-            $this->passkeyRevisionSchema,
-            $this->passkeyRecordSchema,
-            new AuthPasskeyIdentityHashSchema($this->tables),
-            ...($this->oauthEnabled ? [
-                $this->oauthSchema(),
-                new AuthOAuthEpicryptRevisionSchema($this->tables),
-                new AuthOAuthEpicryptProtocolSchema($this->tables),
-            ] : []),
+            ...($this->oauthEnabled ? [$this->oauthSchema()] : []),
             ...($this->personalAccessTokensEnabled ? [$this->personalAccessTokenSchema()] : []),
+            new AuthLockoutBudgetSchema($this->tables),
         ];
 
         return new MigrationRunner(
@@ -134,6 +134,8 @@ final readonly class AuthSchemaInstaller
      * @throws \LogicException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Infocyph\DBLayer\Exceptions\MigrationException
+     * @throws \Throwable
      */
     public function uninstall(?string $connection = null): void
     {
@@ -164,5 +166,37 @@ final readonly class AuthSchemaInstaller
         }
 
         return $this->personalAccessTokenSchema;
+    }
+
+    /** @return list<array{string,string}> */
+    private function requiredColumns(): array
+    {
+        $requiredColumns = [
+            [$this->tables->accounts(), 'security_epoch'],
+            [$this->tables->sessions(), 'security_epoch'],
+            [$this->tables->rememberTokens(), 'security_epoch'],
+            [$this->tables->refreshTokens(), 'security_epoch'],
+            [$this->tables->mfaFactors(), 'revision'],
+            [$this->tables->mfaFactors(), 'removed'],
+            [$this->tables->passkeyCredentials(), 'revision'],
+            [$this->tables->passkeyCredentials(), 'credential_record'],
+            [$this->tables->passkeyCredentials(), 'credential_id_hash'],
+            [$this->tables->lockoutBudgets(), 'account_id'],
+            [$this->tables->lockoutBudgets(), 'login_count'],
+            [$this->tables->lockoutBudgets(), 'login_until'],
+            [$this->tables->lockoutBudgets(), 'mfa_count'],
+            [$this->tables->lockoutBudgets(), 'mfa_until'],
+            [$this->tables->lockoutBudgets(), 'passkey_count'],
+            [$this->tables->lockoutBudgets(), 'passkey_until'],
+            [$this->tables->lockoutBudgets(), 'expires_at'],
+        ];
+        if ($this->oauthEnabled) {
+            $requiredColumns[] = [$this->tables->oauthAuthorizations(), 'security_epoch'];
+        }
+        if ($this->personalAccessTokensEnabled) {
+            $requiredColumns[] = [$this->tables->personalAccessTokens(), 'security_epoch'];
+        }
+
+        return $requiredColumns;
     }
 }

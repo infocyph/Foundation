@@ -29,6 +29,33 @@ final class ConfigExportValidator
     }
 
     /**
+     * Locate the first configuration value that cannot safely cross a fork.
+     *
+     * @return array{path:string,type:string}|null
+     */
+    public static function forkUnsafe(mixed $value, string $path = 'config', int $depth = 0): ?array
+    {
+        if ($depth > self::MAX_DEPTH) {
+            return ['path' => $path, 'type' => 'excessive nesting'];
+        }
+        if (self::allowedLeaf($value, false)) {
+            return null;
+        }
+        if (!is_array($value)) {
+            return ['path' => $path, 'type' => get_debug_type($value)];
+        }
+
+        foreach ($value as $key => $entry) {
+            $unsafe = self::forkUnsafe($entry, $path . '.' . $key, $depth + 1);
+            if ($unsafe !== null) {
+                return $unsafe;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param array<string, mixed> $config
      */
     public static function isExportable(array $config): bool
@@ -40,6 +67,26 @@ final class ConfigExportValidator
         }
 
         return true;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    public static function validatedNamespaces(mixed $values): ?array
+    {
+        if (!is_array($values) || !array_is_list($values)) {
+            return null;
+        }
+
+        $namespaces = [];
+        foreach ($values as $namespace) {
+            if (!is_string($namespace) || preg_match('/^[A-Za-z0-9_-]+$/D', $namespace) !== 1 || in_array($namespace, ['__manifest', '__flat'], true)) {
+                return null;
+            }
+            $namespaces[] = $namespace;
+        }
+
+        return count(array_unique($namespaces)) === count($namespaces) ? $namespaces : null;
     }
 
     private static function allowedLeaf(mixed $value, bool $allowDelayed): bool

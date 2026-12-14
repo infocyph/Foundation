@@ -42,8 +42,8 @@ return [
         | Outbound Sender Profiles
         |--------------------------------------------------------------------------
         |
-        | "default_sender" selects the Foundation sender profile used when a
-        | MailMessage does not select one. "default_from" is applied only when
+        | "default_sender" selects the Foundation sender profile used when no
+        | explicit sender profile is selected. "default_from" is applied only when
         | the native TalkingBytes EmailMessage does not already define From.
         |
         | A sender chooses one transport and may wrap it with fallback, retry,

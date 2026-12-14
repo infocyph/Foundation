@@ -16,10 +16,13 @@ final readonly class PasswordlessResult
      */
     public function __construct(
         public PasswordlessStatus $status,
+        #[\SensitiveParameter]
         public ?string $token = null,
         public ?TokenVerificationResult $verification = null,
         public ?string $code = null,
         public array $context = [],
+        public ?string $accountId = null,
+        public ?int $securityEpoch = null,
     ) {}
 
     /**

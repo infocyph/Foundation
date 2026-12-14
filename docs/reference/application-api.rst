@@ -88,7 +88,7 @@ application-runtime object. Its checked public methods include:
      - Get the explicitly selected runtime
    * - ``runningInWeb()/runningInCli()/runningInWorker()/runningInScheduler()``
      - Runtime-mode checks; no SAPI guessing
-   * - ``http(): HttpKernel`` / ``handle(Request $request): Response``
+   * - ``http(): RouterKernel`` / ``handle(Request $request): Response``
      - Web HTTP execution; requires a web graph
    * - ``container(): Container`` / ``runtime(): ContainerInterface``
      - Access Foundation's composed/native container

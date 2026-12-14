@@ -8,6 +8,7 @@ use Infocyph\Foundation\Application\FoundationBuildContext;
 use Infocyph\Foundation\Application\RuntimeMode;
 use Infocyph\Foundation\Application\ServiceProvider;
 use Infocyph\Foundation\Config\ConfigRepository;
+use Infocyph\Foundation\Support\ValueNormalizer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
@@ -15,6 +16,7 @@ use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\Pathwise\Storage\StorageContext;
 use Infocyph\Pathwise\StreamHandler\DownloadProcessor;
 use Infocyph\Pathwise\StreamHandler\UploadProcessor;
+use Infocyph\Pathwise\Utils\PathHelper;
 use League\Flysystem\FilesystemOperator;
 use Psr\Container\ContainerInterface;
 
@@ -25,19 +27,46 @@ use Psr\Container\ContainerInterface;
  */
 final class FilesystemServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\Pathwise\Exceptions\DownloadException
+     */
     public static function download(FilesystemTransferFactory $transfers): DownloadProcessor
     {
         return $transfers->download();
     }
 
-    public static function operator(StorageRegistry $storage): FilesystemOperator
+    /**
+     * @throws \InvalidArgumentException
+     */
+    public static function operator(StorageContext $storage): FilesystemOperator
     {
-        return $storage->disk();
+        return $storage->filesystem();
+    }
+
+    /**
+     * @param array<array-key, mixed> $drivers Optional native custom-driver factories.
+     * @throws \InvalidArgumentException
+     */
+    public static function storageContext(
+        ConfigRepository $config,
+        PathManager $paths,
+        array $drivers = [],
+    ): StorageContext {
+        $configured = $config->get('filesystem.default', 'local');
+        $default = is_string($configured) && trim($configured) !== ''
+            ? trim($configured)
+            : 'local';
+
+        return new StorageContext(self::normalizeConfigurations($config->get('filesystem.disks', []), $paths), $default, $drivers);
     }
 
     /**
      * @throws \Infocyph\Pathwise\Exceptions\UploadException
      * @throws \LogicException
+     * @throws \League\Flysystem\FilesystemException
+     * @throws \League\Flysystem\UnableToCreateDirectory
+     * @throws \RuntimeException
      */
     public static function upload(FilesystemTransferFactory $transfers): UploadProcessor
     {
@@ -46,17 +75,19 @@ final class FilesystemServiceProvider extends ServiceProvider
 
     /**
      * @throws \LogicException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
     {
         if (!class_exists(StorageContext::class)) {
             throw new \LogicException(
-                'Foundation filesystem services require infocyph/pathwise ^4.2; run "php infbyte module:install data.filesystem".',
+                'Foundation filesystem services require infocyph/pathwise ^4.3; run "php infbyte module:install data.filesystem".',
             );
         }
 
-        $builder->factory(StorageRegistry::class, FactoryDefinition::construct(StorageRegistry::class, [
+        $builder->factory(StorageContext::class, FactoryDefinition::staticFactory(self::class, 'storageContext', [
             new ServiceReference(ConfigRepository::class),
             new ServiceReference(PathManager::class),
         ]));
@@ -70,13 +101,13 @@ final class FilesystemServiceProvider extends ServiceProvider
         $builder->factory(FilesystemTransferFactory::class, FactoryDefinition::construct(FilesystemTransferFactory::class, [
             new ServiceReference(ConfigRepository::class),
             new ServiceReference(PathManager::class),
-            new ServiceReference(StorageRegistry::class),
+            new ServiceReference(StorageContext::class),
             new ServiceReference(FilesystemMalwareScannerResolver::class),
         ]));
         $builder->factory(FilesystemOperator::class, FactoryDefinition::staticFactory(
             self::class,
             'operator',
-            [new ServiceReference(StorageRegistry::class)],
+            [new ServiceReference(StorageContext::class)],
         ));
         $builder->factory(
             UploadProcessor::class,
@@ -110,7 +141,7 @@ final class FilesystemServiceProvider extends ServiceProvider
                 [
                     new ServiceReference(ConfigRepository::class),
                     new ServiceReference(FilesystemTransferFactory::class),
-                    new ServiceReference(StorageRegistry::class),
+                    new ServiceReference(StorageContext::class),
                     new ServiceReference(FilesystemPublicFileResolver::class),
                 ],
             ));
@@ -120,7 +151,42 @@ final class FilesystemServiceProvider extends ServiceProvider
             new ServiceReference(PathManager::class),
         ]));
 
-        $builder->alias('foundation.files', StorageRegistry::class);
-        $builder->alias('foundation.filesystem', StorageRegistry::class);
+        $builder->alias('foundation.files', StorageContext::class);
+        $builder->alias('foundation.filesystem', StorageContext::class);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     * @throws \InvalidArgumentException
+     */
+    private static function normalizeConfigurations(mixed $configured, PathManager $paths): array
+    {
+        if (!is_array($configured)) {
+            throw new \InvalidArgumentException('filesystem.disks must be an associative disk map.');
+        }
+
+        $filesystems = [];
+        foreach (array_keys($configured) as $name) {
+            if (!is_string($name) || trim($name) === '' || !is_array($configured[$name])) {
+                throw new \InvalidArgumentException(
+                    'filesystem.disks must map non-empty disk names to configuration arrays.',
+                );
+            }
+
+            $normalized = ValueNormalizer::associativeArray($configured[$name]);
+            if (
+                is_string($normalized['root'] ?? null)
+                && trim($normalized['root']) !== ''
+                && (!isset($normalized['driver'])
+                    || (is_string($normalized['driver']) && strtolower(trim($normalized['driver'])) === 'local'))
+                && !PathHelper::isAbsolute($normalized['root'])
+            ) {
+                $normalized['root'] = $paths->base($normalized['root']);
+            }
+
+            $filesystems[$name] = $normalized;
+        }
+
+        return $filesystems;
     }
 }

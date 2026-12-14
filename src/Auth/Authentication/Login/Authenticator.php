@@ -21,8 +21,8 @@ use Infocyph\Foundation\Auth\Principal\Principal;
 use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
 use Infocyph\Foundation\Auth\Support\AuthEventRecorder;
-use Infocyph\Foundation\Auth\Support\ContextValue;
 use Infocyph\Foundation\Auth\Support\SystemClock;
+use Infocyph\Foundation\Support\ValueNormalizer;
 
 final readonly class Authenticator implements AuthenticatorInterface
 {
@@ -37,7 +37,10 @@ final readonly class Authenticator implements AuthenticatorInterface
         private ClockInterface $clock = new SystemClock(),
     ) {}
 
-    /** @param null|\Closure(bool):void $feedback Best-effort protected-route outcome observer, after authoritative auth state and audit. */
+    /**
+     * @param null|\Closure(bool):void $feedback Best-effort protected-route outcome observer, after authoritative auth state and audit.
+     * @throws \InvalidArgumentException
+     */
     #[\Override]
     public function login(LoginRequest $request, ?\Closure $feedback = null): LoginResult
     {
@@ -77,14 +80,21 @@ final readonly class Authenticator implements AuthenticatorInterface
             );
         }
 
-        $this->lockouts->clearFailures($account->id());
-
-        if ($verification->needsRehash && $verification->rehash !== null) {
-            $this->accountStore->updatePasswordHash($account->id(), $verification->rehash);
+        $session = $this->sessions->createAuthenticated(
+            $this->accountStore,
+            $this->lockouts->store(),
+            $account,
+            $verification->needsRehash ? $verification->rehash : null,
+            ValueNormalizer::nullableString($request->context['device_id'] ?? null),
+            $request->context,
+        );
+        if ($session === null) {
+            return $this->failure(LoginStatus::INVALID_CREDENTIALS, $account, 'invalid_credentials', $request->context, $feedback);
         }
-
-        $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), $account->metadata());
-        $session = $this->sessions->create($account->id(), ContextValue::stringOrNull($request->context, 'device_id'), $request->context);
+        $principal = new Principal($account->id(), PrincipalType::ACCOUNT, $account->id(), [
+            'security_epoch' => $session->securityEpoch,
+            'auth_time' => $session->recentAuthAt,
+        ] + $account->metadata());
 
         AuthEventRecorder::record(
             $this->audit,

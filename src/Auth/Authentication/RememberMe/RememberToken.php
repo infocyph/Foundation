@@ -7,6 +7,7 @@ namespace Infocyph\Foundation\Auth\Authentication\RememberMe;
 final readonly class RememberToken
 {
     public function __construct(
+        #[\SensitiveParameter]
         public string $value,
         public string $selector,
         public string $familyId,

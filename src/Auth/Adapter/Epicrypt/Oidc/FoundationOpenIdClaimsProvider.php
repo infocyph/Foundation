@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Auth\Adapter\Epicrypt\Oidc;
 
 use Infocyph\Epicrypt\Auth\Oidc\OpenIdClaimsProviderInterface;
+use Infocyph\Foundation\Auth\Account\Account;
+use Infocyph\Foundation\Auth\Account\AccountInterface;
 use Infocyph\Foundation\Auth\Contract\Storage\AccountProviderInterface;
 
 final readonly class FoundationOpenIdClaimsProvider implements OpenIdClaimsProviderInterface
@@ -24,7 +26,7 @@ final readonly class FoundationOpenIdClaimsProvider implements OpenIdClaimsProvi
         unset($clientId);
 
         $account = $this->accounts->findById($principalId);
-        if ($account === null) {
+        if ($account === null || $account->id() !== $principalId) {
             return [];
         }
 
@@ -32,30 +34,28 @@ final readonly class FoundationOpenIdClaimsProvider implements OpenIdClaimsProvi
 
         return [
             ...$this->profileClaims($metadata, $scopes),
-            ...$this->emailClaims($metadata, $account->identifier(), $scopes),
+            ...$this->emailClaims($account, $scopes),
         ];
     }
 
     /**
-     * @param array<string, mixed> $metadata
      * @param list<string> $scopes
      * @return array<string, mixed>
      */
-    private function emailClaims(array $metadata, string $identifier, array $scopes): array
+    private function emailClaims(AccountInterface $account, array $scopes): array
     {
         if (!in_array('email', $scopes, true)) {
             return [];
         }
 
-        $email = $metadata['email'] ?? $identifier;
-        if (!is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        $email = Account::emailDestination($account->identifier(), $account->metadata());
+        if ($email === null) {
             return [];
         }
 
         $claims = ['email' => $email];
-        $verified = $metadata['email_verified'] ?? null;
-        if (is_bool($verified)) {
-            $claims['email_verified'] = $verified;
+        if (Account::hasVerifiedEmail($account)) {
+            $claims['email_verified'] = true;
         }
 
         return $claims;

@@ -2,10 +2,22 @@
 
 declare(strict_types=1);
 
+namespace Infocyph;
+
 use Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext;
 use Infocyph\Foundation\Auth\Principal\Principal;
+use Infocyph\Foundation\Auth\Principal\PrincipalInterface;
 use Infocyph\Foundation\Auth\Principal\PrincipalType;
+use Infocyph\Foundation\Config\ConfigRepository;
 use Infocyph\Foundation\Foundation;
+use Infocyph\Foundation\Http\Middleware\ResolvePrincipalMiddleware;
+use Infocyph\Foundation\Http\Resolver\PrincipalResolverInterface;
+use Infocyph\Foundation\Http\Resolver\RequestPrincipalResolver;
+use Infocyph\Foundation\Tests\Fixtures\RuntimeStateContainer;
+use Infocyph\Webrick\Request\Request;
+use Infocyph\Webrick\Response\Response;
+use LogicException;
+use RuntimeException;
 
 it('clears OAuth account principal metadata at the persistent execution reset boundary', function (): void {
     $app = Foundation::worker(['app' => ['env' => 'testing']]);
@@ -68,4 +80,89 @@ it('clears OAuth service principal metadata at the same reset boundary', functio
     $app->execution()->run(static function () use ($app): void {
         expect($app->make(CurrentPrincipalContext::class)->get())->toBeNull();
     });
+});
+
+
+it('restores the prior principal when request attribute projection fails', function (): void {
+    $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
+    $previous = new Principal('previous');
+    $context->set($previous);
+    $broken = new class implements PrincipalInterface {
+        /** @throws RuntimeException */
+        #[\Override]
+        public function accountId(): ?string
+        {
+            throw new RuntimeException('Principal attribute projection failed.');
+        }
+
+        #[\Override]
+        public function id(): string
+        {
+            return 'broken';
+        }
+
+        #[\Override]
+        public function metadata(): array
+        {
+            return [];
+        }
+
+        #[\Override]
+        public function type(): PrincipalType
+        {
+            return PrincipalType::ACCOUNT;
+        }
+    };
+    $resolver = new class($broken) implements PrincipalResolverInterface {
+        public function __construct(private readonly PrincipalInterface $principal) {}
+
+        #[\Override]
+        public function name(): string
+        {
+            return 'fixture';
+        }
+
+        #[\Override]
+        public function resolve(Request $request): PrincipalInterface
+        {
+            unset($request);
+
+            return $this->principal;
+        }
+    };
+    $middleware = new ResolvePrincipalMiddleware($context, new RequestPrincipalResolver(new ConfigRepository(), ['fixture' => $resolver]));
+    $next = static fn(): never => throw new LogicException('Unexpected handler execution.');
+
+    expect(fn() => $middleware(Request::fake(), $next))->toThrow(RuntimeException::class, 'Principal attribute projection failed.')
+        ->and($context->get())->toBe($previous);
+
+    $context->clear();
+    expect(fn() => $middleware(Request::fake(), $next))->toThrow(RuntimeException::class, 'Principal attribute projection failed.')
+        ->and($context->get())->toBeNull();
+});
+
+it('clears stale request identity projection when no credential resolves', function (): void {
+    $context = new CurrentPrincipalContext(RuntimeStateContainer::principal());
+    $previous = new Principal('previous', accountId: 'previous');
+    $context->set($previous);
+    $middleware = new ResolvePrincipalMiddleware($context, new RequestPrincipalResolver(new ConfigRepository(), []));
+    $request = Request::fake()->withAttributes([
+        'auth.account_id' => 'previous',
+        'auth.principal' => $previous,
+        'auth.principal_id' => 'previous',
+        'auth.principal_type' => 'account',
+    ]);
+
+    $response = $middleware($request, static function (Request $request) use ($context): Response {
+        expect($context->get())->toBeNull()
+            ->and($request->getAttribute('auth.account_id'))->toBeNull()
+            ->and($request->getAttribute('auth.principal'))->toBeNull()
+            ->and($request->getAttribute('auth.principal_id'))->toBeNull()
+            ->and($request->getAttribute('auth.principal_type'))->toBeNull();
+
+        return Response::plaintext('ok', 200);
+    });
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($context->get())->toBe($previous);
 });

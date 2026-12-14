@@ -17,6 +17,7 @@ vendor export-ignore
 .gitignore export-ignore
 tests export-ignore
 docs export-ignore
+qa export-ignore
 .github export-ignore
 .readthedocs.yaml export-ignore
 captainhook.json export-ignore

@@ -40,12 +40,12 @@ final readonly class PasswordChangeManager
     /**
      * @param array<string, mixed> $context
      */
-    public function change(string $accountId, string $currentPassword, string $newPasswordHash, array $context = []): PasswordChangeResult
+    public function change(string $accountId, #[\SensitiveParameter] string $currentPassword, #[\SensitiveParameter] string $newPasswordHash, array $context = []): PasswordChangeResult
     {
         $account = $this->accounts->findById($accountId);
 
         $passwordHash = $account?->passwordHash();
-        if ($passwordHash === null) {
+        if ($account === null || $passwordHash === null) {
             return new PasswordChangeResult(PasswordChangeStatus::ACCOUNT_NOT_FOUND, 'account_not_found', $context);
         }
 
@@ -55,7 +55,10 @@ final readonly class PasswordChangeManager
             return new PasswordChangeResult(PasswordChangeStatus::INVALID_CREDENTIALS, 'invalid_credentials', $context);
         }
 
-        $this->accountStore->updatePasswordHash($accountId, $newPasswordHash);
+        if (!$this->accountStore->compareAndSwapPasswordHash($accountId, $passwordHash, $newPasswordHash, $account->securityEpoch())) {
+            return new PasswordChangeResult(PasswordChangeStatus::INVALID_CREDENTIALS, 'invalid_credentials', $context);
+        }
+
         AuthEventRecorder::record(
             $this->audit,
             $this->ids,
@@ -75,7 +78,9 @@ final readonly class PasswordChangeManager
      */
     public function changeWithPlainPassword(
         string $accountId,
+        #[\SensitiveParameter]
         string $currentPassword,
+        #[\SensitiveParameter]
         string $newPlainPassword,
         PasswordHasherInterface $hasher,
         ?PasswordPolicyInterface $policy = null,

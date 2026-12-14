@@ -14,7 +14,6 @@ use Infocyph\Foundation\Auth\Driver\AuthPasskeyDriver;
 use Infocyph\Foundation\Auth\Internal\AuthAuthorizationRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthCacheRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthCoreRegistrar;
-use Infocyph\Foundation\Auth\Internal\AuthHttpGraphFactory;
 use Infocyph\Foundation\Auth\Internal\AuthManagerRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthMfaRegistrar;
 use Infocyph\Foundation\Auth\Internal\AuthNotificationRegistrar;
@@ -58,6 +57,10 @@ final class AuthServiceProvider extends ServiceProvider
      * @throws \LogicException
      * @throws \Infocyph\Foundation\Exception\ConfigurationException
      * @throws \UnexpectedValueException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Infocyph\Epicrypt\Exception\ConfigurationException
      */
     #[\Override]
     public function contribute(ContainerBuilder $builder, FoundationBuildContext $context): void
@@ -98,6 +101,11 @@ final class AuthServiceProvider extends ServiceProvider
         $builder->alias('foundation.auth', AuthDriverResolver::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function contributeHttp(
         ContainerBuilder $builder,
         FoundationBuildContext $context,
@@ -123,8 +131,8 @@ final class AuthServiceProvider extends ServiceProvider
         }
 
         $builder->factory(RequestPrincipalResolver::class, FactoryDefinition::staticFactory(
-            AuthHttpGraphFactory::class,
-            'requestPrincipalResolver',
+            RequestPrincipalResolver::class,
+            'fromResolvers',
             [
                 new ServiceReference(ConfigRepository::class),
                 new ServiceReference(SessionPrincipalResolver::class),
