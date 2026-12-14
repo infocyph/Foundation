@@ -196,6 +196,17 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.md`: `900f85249613f48ccd57b0956019c6292090f1aa` → `d7ef1d541e2e1f22ffb7b07ee788511e4249f946`
   - `qa/plans/foundation-auth-schema.sql`: `6b039f324fb354be3221b718f43c2bde7bec9eca` → `90c04c8bcafa9d6a3796e198068823dcc26d28e0`
 
+### AUTH-DDL-02d — Restore mandatory gate and isolated SQLite OAuth mutation ownership
+
+- Incoming `5580048fff8fbeea9d1202e2cdadfe7899c1edf7`. [Security & Standards 49210141839](https://github.com/infocyph/Foundation/actions/runs/49210141839): 16 success, nine failed, five extended skips in observed job inventory. Representative PHP 8.4/8.5 QA logs show stale DBLayer floor and isolated OAuth consent failure; Psalm reports missing ConnectionException declaration in identity collation; Pint reports DBLayerStore ordering/braces.
+- CORE-01 / FLOW-02 / SEC / DATA: retain native network row locks and SQLite owning transaction, reserve writer on actual concrete mutation table instead of assuming accounts exists. Zero-row DELETE uses validated prefix-aware table identity and a fixed false predicate; no row changes or row triggers. Existing isolated OAuth regression explicitly asserts absence of accounts table; existing account epoch/transaction regression remains. PHP 8.4 support preserved. Raw fixed SQLite reservation is necessary for current deferred transaction API; no generic SQL engine. Native immediate mode remains PHP 8.5+ only. No throughput claim.
+- COMPAT / TYPE / CONFIG: align stale Composer floor assertion and declare native exception; reorder protected methods and normalize multiline control braces. No gate or fixture relaxation.
+- EXEC-03: source reviewed, mandatory hosted verification pending. Ledger records touched paths with current reviewed blob; unrelated stale paths remain for AUTH-14. No live schema activation, release or merge.
+  - `src/Auth/Adapter/DBLayer/DBLayerStore.php`: `585ba0647aaabdc4e81b5edfc649e9a51cb29ecc` → `740d9e8bdbb070e84cca861b649eb98fd2f2428d`
+  - `src/Database/AuthSchema/AuthIdentitySchema.php`: `8205153bfaecd82beb0c3a8e0d6628b7f29bd3e3` → `09f42c96bfd7173b8147a3f4d6fb98256296457b`
+  - `tests/Feature/ConfigCacheIntegrationTest.php`: `c9ac652bd50abacd980a005fc3103c020ca865ac` → `5038695b4c8135df099a2349f2721f1282ecd598`
+  - `tests/Feature/OAuth21PersistenceAtomicityTest.php`: `9742ccada9cefe91cbfecfe0666ac519babda164` → `68cb3df9a88fa20293c78edf1c20d795653067e9`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

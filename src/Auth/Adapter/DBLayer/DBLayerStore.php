@@ -46,7 +46,8 @@ abstract readonly class DBLayerStore
             ->addSelectAs('a.status', 'epoch_account_status')
             ->where('g.id', '=', $authorizationId)
             ->first();
-        if ($row === null || ($row['id'] ?? null) !== $authorizationId
+        if (
+            $row === null || ($row['id'] ?? null) !== $authorizationId
             || ($row['account_id'] ?? null) !== ($row['epoch_account_id'] ?? null)
             || ($row['epoch_account_status'] ?? null) !== AccountStatus::ACTIVE->value
         ) {
@@ -125,32 +126,6 @@ abstract readonly class DBLayerStore
         }
     }
 
-    /**
-     * Native row locks on network engines; SQLite reserves its database
-     * writer inside the owning mutation transaction before reading.
-     *
-     * @throws \Throwable
-     */
-    protected function mutationQuery(QueryBuilder $query): QueryBuilder
-    {
-        $connection = $query->getConnection();
-        if ($connection->getDriverName() !== 'sqlite') {
-            return $query->lockForUpdate();
-        }
-        if ($connection->transactionLevel() < 1) {
-            throw new \LogicException('SQLite authentication mutation requires an owning transaction.');
-        }
-
-        // A zero-row UPDATE acquires the SQLite write reservation without
-        // changing account data or firing row triggers. A competing writer
-        // or stale snapshot must fail or retry the owning transaction.
-        $connection->execute(
-            sprintf('UPDATE %s SET security_epoch = security_epoch WHERE 0 = 1', AuthTables::physicalName($connection, $this->table('accounts'))),
-        );
-
-        return $query;
-    }
-
     /** @throws \Throwable */
     protected function lockEligibleAccount(Connection $connection, string $accountId, int $securityEpoch): bool
     {
@@ -184,7 +159,8 @@ abstract readonly class DBLayerStore
         }
 
         $row = $this->mutationQuery($connection->table($this->table('oauthAuthorizations'))->where('id', '=', $authorizationId))->first();
-        if ($row === null || ($row['id'] ?? null) !== $authorizationId
+        if (
+            $row === null || ($row['id'] ?? null) !== $authorizationId
             || ($row['account_id'] ?? null) !== $accountId || $this->epoch($row['security_epoch'] ?? null) !== $epoch
             || ($row['revoked_at'] ?? null) !== null
         ) {
@@ -192,6 +168,34 @@ abstract readonly class DBLayerStore
         }
 
         return $row;
+    }
+
+    /**
+     * Native row locks on network engines; SQLite reserves its database
+     * writer inside the owning mutation transaction before reading.
+     *
+     * @throws \Throwable
+     */
+    protected function mutationQuery(QueryBuilder $query): QueryBuilder
+    {
+        $connection = $query->getConnection();
+        if ($connection->getDriverName() !== 'sqlite') {
+            return $query->lockForUpdate();
+        }
+        if ($connection->transactionLevel() < 1) {
+            throw new \LogicException('SQLite authentication mutation requires an owning transaction.');
+        }
+
+        $table = $query->getComponents()['from'] ?? null;
+        if (!is_string($table) || $table === '') {
+            throw new \LogicException('SQLite authentication mutation requires a concrete table.');
+        }
+
+        // A zero-row DELETE reserves the database writer without changing
+        // rows or firing row triggers, including in isolated OAuth schemas.
+        $connection->execute(sprintf('DELETE FROM %s WHERE 0 = 1', AuthTables::physicalName($connection, $table)));
+
+        return $query;
     }
 
     /**

@@ -63,7 +63,10 @@ final readonly class AuthIdentitySchema implements Migration
         return 'ck_' . $name . '_' . hash('xxh128', $physical . ':' . $name);
     }
 
-    /** @throws \LogicException */
+    /**
+     * @throws \LogicException
+     * @throws \Infocyph\DBLayer\Exceptions\ConnectionException
+     */
     private function collation(SchemaManager $schema): string
     {
         return match ($schema->connection()->getDriverName()) {

@@ -60,6 +60,7 @@ it('regrants revoked consent and rolls back partial client registration atomical
 
     try {
         $runner->run();
+        expect((new \Infocyph\DBLayer\Schema\SchemaManager($factory->connection()))->hasTable($tables->accounts()))->toBeFalse();
         $clients->register($client, ['https://client.example.test/callback'], $scopes);
         $consents->grant(new OAuthConsent(
             id: 'consent-existing-id',
