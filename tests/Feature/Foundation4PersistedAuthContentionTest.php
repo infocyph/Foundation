@@ -1986,6 +1986,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         [
             new \Infocyph\Foundation\Database\AuthSchema\AuthIdentitySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthAuthorizationSchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthPermissionSchema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2052,13 +2053,24 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and(fn() => $database->table($tables->groupMemberships())->insert(['account_id' => 'missing'] + $groupMember))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->groupMemberships())->insert($groupMember))->toBeTrue();
+        $role = ['id' => 'role-a', 'scope_id' => 'team-a', 'realm_id' => 'realm-a', 'name' => 'operator'] + $timestamps;
+        $permission = ['id' => 'permission-a', 'name' => 'reports.read'] + $timestamps;
+        expect($database->table($tables->roles())->insert($role))->toBeTrue()
+            ->and(fn() => $database->table($tables->roles())->insert(['id' => 'foreign-role', 'realm_id' => 'realm-b'] + $role))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->roles())->insert(['id' => 'duplicate-role'] + $role))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->permissions())->insert($permission))->toBeTrue()
+            ->and(fn() => $database->table($tables->permissions())->insert(['id' => 'duplicate-permission'] + $permission))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
-        expect($schema->hasTable($tables->groups()))->toBeFalse()
+        expect($schema->hasTable($tables->roles()))->toBeFalse()
+            ->and($schema->hasTable($tables->groups()))->toBeFalse()
             ->and($schema->hasTable($tables->scopes()))->toBeFalse()
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

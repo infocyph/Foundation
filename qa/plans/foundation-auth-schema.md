@@ -63,3 +63,7 @@ Native staged authorization migration adds scopes, realm roots and scope members
 ## AUTH-DDL-03c1 — Native group membership
 
 Added groups and group memberships to staged authorization migration. Group membership references the exact scope membership and group scope; duplicate scoped names and invalid expiry rejected. Effective activity and expiry intersection remain service-owned. Candidate 12/49 tables declared; hosted acceptance pending.
+
+## AUTH-DDL-03c2 — Catalogs
+
+Native staged role and permission catalogs with same-realm role ownership and unique canonical names. Separate migration isolates catalog/assignment ownership from scope topology. Five-engine candidate tests cover valid and invalid rows. 14/49 declared.

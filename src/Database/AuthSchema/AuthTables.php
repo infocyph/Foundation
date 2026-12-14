@@ -236,6 +236,15 @@ final class AuthTables
         return 'auth_password_resets';
     }
 
+    /** @return list<string> */
+    public function permissionAuthorization(): array
+    {
+        return [
+            $this->roles(),
+            $this->permissions(),
+        ];
+    }
+
     public function permissions(): string
     {
         return 'auth_permissions';

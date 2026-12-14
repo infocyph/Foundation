@@ -224,6 +224,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `682691ab4c5d3fb5c967f6c5e184711fe61e783c` → `b8dde06137fa70af2c9f1ac4f8658ffdfa8df4bf`
   - `qa/plans/foundation-auth-schema.md`: `2e737d60318cfd818d0eccc601b98aefdaca49e8` → `152a6a3bcaa5f840dfc47b1cdecac035fda7a8db`
 
+### AUTH-DDL-03c2 — stage scoped role and permission catalogs
+
+- Incoming `6541062bb5944f8a456071f2b42e6fbc8cd9198a`; CORE-01 / DATA / SEC / STRUCT: native catalog migration owns role/permission tables separately from scope graph; scoped role names, global permission names, realm-bound FK, reverse reset; five-engine fixture verifies duplicate and cross-realm rejection. Prior recovery run 49211593742 completed success with all six QA and three analysis jobs green. 14/49 declared. Hosted exact-head acceptance pending. No live installer change (EXEC-03).
+  - `src/Database/AuthSchema/AuthTables.php`: `ef924223583e0fb4deef3d365a4cb5efb68ea408` → `213635704d07dff2d035234cec5ccf7447bedfcd`
+  - `src/Database/AuthSchema/AuthPermissionSchema.php`: `new` → `7a7165bef12e605e4f6e77a67b0fef3b0cd254e7`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `b8dde06137fa70af2c9f1ac4f8658ffdfa8df4bf` → `9af180065350b5951667e88dc97dff2df258a60c`
+  - `qa/plans/foundation-auth-schema.md`: `152a6a3bcaa5f840dfc47b1cdecac035fda7a8db` → `147492a790d73963472ca9473f817009cfa697cc`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
