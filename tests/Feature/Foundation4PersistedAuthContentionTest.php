@@ -1992,6 +1992,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthTokenFamilySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthFactorSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessV2Schema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2197,8 +2198,21 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->lockoutBudgets())->insert(['account_id' => 'account-a']))->toBeTrue()
             ->and($database->table($tables->auditEvents())->insert(['id' => 'event-a', 'type' => 'auth.test', 'severity' => 'info', 'account_id' => 'retired-account', 'occurred_at' => 100]))->toBeTrue();
+        $subject = ['subject_hash' => str_repeat('d', 64), 'account_id' => 'account-a'];
+        expect(fn() => $database->table($tables->personalAccessTokenSubjects())->insert(['revision' => -1] + $subject))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->personalAccessTokenSubjects())->insert($subject))->toBeTrue()
+            ->and(fn() => $database->table($tables->personalAccessTokenSubjects())->insert(['subject_hash' => str_repeat('e', 64)] + $subject))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $pat = ['token_id' => 'pat-a', 'subject_hash' => $subject['subject_hash'], 'account_id' => 'account-a', 'name' => 'Automation', 'abilities' => '["reports.read"]', 'created_at' => 100];
+        expect(fn() => $database->table($tables->personalAccessTokens())->insert(['account_id' => 'account-b'] + $pat))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->personalAccessTokens())->insert(['security_epoch' => 0] + $pat))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->personalAccessTokens())->insert($pat))->toBeTrue();
         $runner->reset(true);
-        expect($schema->hasTable($tables->auditEvents()))->toBeFalse()
+        expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
+            ->and($schema->hasTable($tables->auditEvents()))->toBeFalse()
             ->and($schema->hasTable($tables->mfaFactors()))->toBeFalse()
             ->and($schema->hasTable($tables->tokenFamilies()))->toBeFalse()
             ->and($schema->hasTable($tables->emailVerifications()))->toBeFalse()
@@ -2211,7 +2225,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity(), ...$tables->personalAccess()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Infocyph\Foundation\Database\AuthSchema;
+
+use Infocyph\DBLayer\Migration\Migration;
+use Infocyph\DBLayer\Migration\MigrationContext;
+use Infocyph\DBLayer\Schema\Blueprint;
+use Infocyph\DBLayer\Schema\CheckPredicate;
+use Infocyph\DBLayer\Schema\SchemaManager;
+
+/**
+ * Target optional personal access token persistence, staged separately from core auth.
+ */
+final readonly class AuthPersonalAccessV2Schema implements Migration
+{
+    public function __construct(private AuthTables $tables) {}
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function down(SchemaManager $schema, MigrationContext $context): void
+    {
+        foreach (array_reverse($this->tables->personalAccess()) as $table) {
+            $schema->dropIfExists($table);
+            $context->checkpoint();
+        }
+    }
+
+    #[\Override]
+    public function id(): string
+    {
+        return '20261214000008_foundation_auth_personal_access_v2';
+    }
+
+    /** @throws \Throwable */
+    #[\Override]
+    public function up(SchemaManager $schema, MigrationContext $context): void
+    {
+        $collation = AuthTables::schemaCollation($schema);
+        $this->createSubjects($schema, $collation);
+        $context->checkpoint();
+        $this->createTokens($schema, $collation);
+        $context->checkpoint();
+    }
+
+    /** @throws \Throwable */
+    private function createSubjects(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->personalAccessTokenSubjects(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->char('subject_hash', 64)->collation($collation)->primary();
+            $table->string('account_id', 64)->collation($collation)->unique();
+            $table->bigInteger('revision')->default(0);
+            $table->unique(['subject_hash', 'account_id']);
+            $table->foreign('account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->check(AuthTables::checkName($schema, $table, 'revision'), CheckPredicate::compare('revision', '>=', 0));
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createTokens(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->personalAccessTokens(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('token_id', 128)->collation($collation)->primary();
+            $table->char('subject_hash', 64)->collation($collation);
+            $table->string('account_id', 64)->collation($collation);
+            $table->bigInteger('security_epoch')->default(1);
+            $table->string('name', 255)->collation($collation);
+            $table->json('abilities');
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->bigInteger('revoked_at')->nullable();
+            $table->bigInteger('last_used_at')->nullable();
+            $table->foreign(['subject_hash', 'account_id'])->references(['subject_hash', 'account_id'])->on($this->tables->personalAccessTokenSubjects())->onDelete('NO ACTION');
+            $table->index(['subject_hash', 'revoked_at']);
+            $table->index('expires_at');
+            $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
+        });
+    }
+}

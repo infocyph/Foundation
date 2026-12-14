@@ -305,6 +305,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `aa6b71de22791d41d6a07baf813038a14548dbbf` → `feb3332ae0f0190364394d0b3e942e9505337f54`
   - `qa/plans/foundation-auth-schema.md`: `c7b6a1fb054244e7049e0736a40dd25285a49772` → `a6c0e6b150c12984e8e4213796b98531896d8da1`
 
+### AUTH-DDL-03e1 — Optional personal access token persistence
+
+- Incoming `969ec01153234699f2a0061c9d3a725da2783236`; DATA / SEC / STRUCT: two native staged optional PAT tables, unique subject/account, composite owner FK, positive epoch and nonnegative revision; reverse rollback and five-engine fixture. Digest verification, epoch revalidation, revision claim and ability intersection remain atomic service rules. 37/49 declared; hosted acceptance pending; live installer unchanged.
+  - `src/Database/AuthSchema/AuthPersonalAccessV2Schema.php`: `new` → `39c247e138cd14509220cbf965b003174e9bd4d4`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `feb3332ae0f0190364394d0b3e942e9505337f54` → `9e94d7763e001e92b6350b20175db779e3167ddf`
+  - `qa/plans/foundation-auth-schema.md`: `a6c0e6b150c12984e8e4213796b98531896d8da1` → `3c7ee9e46e8502b0738bac52616a9ca0204dbe67`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

@@ -103,3 +103,7 @@ Native staged factor and passkey tables retain 128-character MFA identities, non
 ## AUTH-DDL-03d5 — Impersonation, lockouts and audit persistence
 
 Native staged operational security tables enforce impersonation session and scope ownership, distinct actor/target, positive epochs, expiry, and nonnegative lockout budgets. Audit events intentionally preserve historical detached identifiers rather than FK-cascading or blocking account deletion. Impersonation authority, proof consumption, budget transitions and audit redaction/retention remain service-owned. Five-engine fixture verifies wrong membership, self-target, invalid epoch, negative budget and detached audit identity. Mandatory core 35/35 declarations; overall 35/49, hosted acceptance pending.
+
+## AUTH-DDL-03e1 — Optional personal access token persistence
+
+Native staged PAT subject/token migration, separate from mandatory core and existing live PAT migration. Unique subject/account, composite subject ownership, positive epoch and nonnegative revision; indexes and reverse rollback. Current account epoch, subject digest verification, atomic revision claim and ability intersection remain service-owned. Five-engine fixture covers mismatched owner and invalid epoch/revision. 37/49 declared.
