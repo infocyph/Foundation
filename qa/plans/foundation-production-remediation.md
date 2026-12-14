@@ -355,6 +355,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthOAuthTokenV2Schema.php`: `95c5beb37a4886b7b4e1d9523e7e82b695d27abb` → `8bfe5a4ae61bed4c8d018281fa3724ff9eebe94e`
   - `qa/plans/foundation-auth-schema.md`: `8cbc7df74279e51110b31ac2f1a061511b5c2ea4` → `9a3a63b3e903f941b856d17bf6f36f30d456877a`
 
+### AUTH-DDL-04d — Staged target migration catalog and feature selection
+
+- Incoming `7942ea483883f85acaa914d373f585c32acb01fc`; CORE-01 / STRUCT-04 / DATA-01: AuthTargetSchema owns ordered selection and inspection from shared native Blueprints, rejects duplicate names, no second SQL compiler; mandatory 35 and optional 2/10 independently selected, five-engine count/order assertions. New internal type justified by migration/inspection ownership, not request path. No live installer binding. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `new` → `4242d5eec39950b412cc22ade1c8b0f342ed5ab9`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `c7043912e150f88107ad41c581b967989d27fd9c` → `7a55be7159df50bbdc476cd355ee927cec7c98a6`
+  - `qa/plans/foundation-auth-schema.md`: `9a3a63b3e903f941b856d17bf6f36f30d456877a` → `10791c9772af7513fb21669486428a5432ac9a04`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

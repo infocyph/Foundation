@@ -127,3 +127,7 @@ All fourteen remaining mandatory core security declarations now expose their ori
 ## AUTH-DDL-04c — Optional protocol declaration reuse
 
 The optional PAT and OAuth migrations now expose the same native declaration contract; all 47 approved tables have a single DDL/readiness source. Existing optional installers and production bindings remain unchanged. Hosted verification pending.
+
+## AUTH-DDL-04d — Staged target migration selection
+
+AuthTargetSchema owns the staged native migration ordering and feature selection, exposing fresh Blueprints from the same callbacks used by DDL. Duplicate table definitions fail closed. Core/PAT/OAuth/all selections are 35/37/45/47 tables, tested against explicit ordered table groups on five engines. No production installer binding, no destructive action; existing live feature selection unchanged. Hosted verification pending.

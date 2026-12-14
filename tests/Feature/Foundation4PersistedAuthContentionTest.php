@@ -1981,25 +1981,34 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
     $database = $fixture->factory->connection();
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
+    $target = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetSchema($tables, personalAccessTokensEnabled: true, oauthEnabled: true);
     $runner = new MigrationRunner(
         $database,
-        [
-            new \Infocyph\Foundation\Database\AuthSchema\AuthIdentitySchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthAuthorizationSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthPermissionSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthSessionSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthRecoverySchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthTokenFamilySchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthFactorSchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessV2Schema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthOAuthGrantV2Schema($tables),
-            new \Infocyph\Foundation\Database\AuthSchema\AuthOAuthTokenV2Schema($tables),
-        ],
+        $target->migrations(),
         table: 'foundation_identity_migrations',
     );
 
     try {
+        $core = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetSchema($tables);
+        $patOnly = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetSchema($tables, personalAccessTokensEnabled: true);
+        $oauthOnly = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetSchema($tables, oauthEnabled: true);
+        expect($core->blueprints($schema))->toHaveCount(35)
+            ->and($patOnly->blueprints($schema))->toHaveCount(37)
+            ->and($oauthOnly->blueprints($schema))->toHaveCount(45)
+            ->and($target->blueprints($schema))->toHaveCount(47)
+            ->and(array_keys($target->blueprints($schema)))->toBe([
+                ...$tables->identity(),
+                ...$tables->scopedAuthorization(),
+                ...$tables->permissionAuthorization(),
+                ...$tables->sessionSecurity(),
+                ...$tables->recoverySecurity(),
+                ...$tables->tokenSecurity(),
+                ...$tables->factorSecurity(),
+                ...$tables->operationalSecurity(),
+                ...$tables->personalAccess(),
+                ...$tables->oauthGrantV2(),
+                ...$tables->oauthTokenV2(),
+            ]);
         $runner->run();
         expect($runner->run())->toBe([])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
