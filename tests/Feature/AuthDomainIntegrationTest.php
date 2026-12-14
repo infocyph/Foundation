@@ -1242,3 +1242,43 @@ it('refuses malformed passkey state at the in-memory persistence boundary', func
         ->and($store->compareAndSwap($credential, $credential->used(1, -1)))->toBeFalse()
         ->and($store->findByCredentialId('opaque-valid'))->toBe($credential);
 });
+
+it('enforces explicit all-of route requirements without changing existing any-of aliases', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $services = $app->make(AuthServices::class);
+        $principals = $app->make(\Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext::class);
+        $principals->set(new Principal('alpha', accountId: 'alpha'));
+        $permissions = $services->permissions();
+        $roles = $services->roles();
+        $read = $permissions->create('reports:read');
+        $write = $permissions->create('reports:write');
+        $reader = $roles->create('reader');
+        $writer = $roles->create('writer');
+        $permissions->assignToAccount('alpha', $read->id);
+        $roles->assign('alpha', $reader->id);
+        $request = \Infocyph\Webrick\Request\Request::fake();
+        $next = static fn(\Infocyph\Webrick\Request\Request $request): \Infocyph\Webrick\Response\Response => \Infocyph\Webrick\Response\Response::plaintext('ok');
+        $responses = new \Infocyph\Foundation\Http\Response\AuthResponseFactory();
+        $exceptions = new \Infocyph\Foundation\Http\Response\AuthExceptionMapper($responses);
+        $authorizer = $services->authorizer();
+        $any = \Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::permission('reports:read', 'reports:write');
+        $all = \Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::permissionAll('reports:read', 'reports:write');
+        $anyRole = \Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::role('reader', 'writer');
+        $allRoles = \Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::roleAll('reader', 'writer');
+        expect($any($request, $next, $principals, $authorizer, $exceptions, $responses)->getStatusCode())->toBe(200)
+            ->and($all($request, $next, $principals, $authorizer, $exceptions, $responses)->getStatusCode())->toBe(403)
+            ->and($anyRole($request, $next, $principals, $roles, $responses)->getStatusCode())->toBe(200)
+            ->and($allRoles($request, $next, $principals, $roles, $responses)->getStatusCode())->toBe(403);
+        $permissions->assignToAccount('alpha', $write->id);
+        $roles->assign('alpha', $writer->id);
+        expect($all($request, $next, $principals, $authorizer, $exceptions, $responses)->getStatusCode())->toBe(200)
+            ->and($allRoles($request, $next, $principals, $roles, $responses)->getStatusCode())->toBe(200)
+            ->and(\Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::permissionAll()($request, $next, $principals, $authorizer, $exceptions, $responses)->getStatusCode())->toBe(403)
+            ->and(\Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::roleAll()($request, $next, $principals, $roles, $responses)->getStatusCode())->toBe(403);
+        $permissions->revokeFromAccount('alpha', $write->id);
+        $roles->revoke('alpha', $writer->id);
+        expect($all($request, $next, $principals, $authorizer, $exceptions, $responses)->getStatusCode())->toBe(403)
+            ->and($allRoles($request, $next, $principals, $roles, $responses)->getStatusCode())->toBe(403);
+    });
+});

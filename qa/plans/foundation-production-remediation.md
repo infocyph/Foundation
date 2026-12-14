@@ -634,6 +634,17 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Auth/Authorization/Gate/PermissionAuthorizer.php`: `27122cb7390ab6b40236e63a12c8ee24f828ab8a` → `b8565f35db369e07bd18da02004c02fa3fd2f62c`
   - `tests/Feature/AuthDomainIntegrationTest.php`: `8788697ccf3d4b86c796c95e874661b407415fee` → `b3625b7f98622f488707966bd914615160b84f8b`
 
+
+### AUTH-05b — Explicit all-of route permissions and roles
+
+- Incoming `c1dfb75a21b651d69e6c7471ac252901612c9d43`; AUTH-05 / SEC-01 / FLOW-02: Existing Webrick parameterized aliases retain any-of semantics; new role-all and permission-all aliases require every listed item. Empty requirements fail closed, malformed permission names deny even in an any-of list, and role duplicates do not multiply requirements. Existing request-local resolution preserved. Runtime resolver regression covers allow/deny, empty and revocation. No scope/deny hierarchy or compiled route qualification claim; hosted acceptance pending.
+  - `src/Http/Middleware/PermissionMiddleware.php`: `695d5dc90b4ee705de6fab806dcfa80df7acd963` → `4d7b53f03cd4149db768587b8becaffd3d1c0aad`
+  - `src/Http/Middleware/RoleMiddleware.php`: `588277d564d900c70c6dce688142839030a779a4` → `863d0e414a2eba2794267729bf518f3317deccbe`
+  - `src/Routing/RouteMiddlewareRegistrar.php`: `da0721a65de16e585672e06bb69127932bd88f84` → `a2041989bd2f1a15534b727cd48a05c0a1f44f15`
+  - `src/Routing/RouteMiddlewareRuntimeResolver.php`: `4cd2f0d6d53b0c792452c09cc1a350d84469e00e` → `da4b8b4bf46cf2069f0716b8a97b429c280f78a5`
+  - `tests/Feature/AuthDomainIntegrationTest.php`: `b3625b7f98622f488707966bd914615160b84f8b` → `932e021c36cbd0359148dd98879f1caa2aed495f`
+  - `docs/security/authorization.rst`: `6ffd8f67826b42d39b1ec36b621373f580f58938` → `067875a80c3ac8681a9d285f971239aa6c25304c`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

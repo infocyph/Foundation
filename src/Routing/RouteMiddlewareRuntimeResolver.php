@@ -88,7 +88,21 @@ final class RouteMiddlewareRuntimeResolver
     /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, AuthorizerInterface, AuthExceptionMapper, AuthResponseFactory):Response */
     public static function permission(string ...$abilities): Closure
     {
-        $abilities = array_values($abilities);
+        return self::permissionRequirement(array_values($abilities), false);
+    }
+
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, AuthorizerInterface, AuthExceptionMapper, AuthResponseFactory):Response */
+    public static function permissionAll(string ...$abilities): Closure
+    {
+        return self::permissionRequirement(array_values($abilities), true);
+    }
+
+    /**
+     * @param list<string> $abilities
+     * @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, AuthorizerInterface, AuthExceptionMapper, AuthResponseFactory):Response
+     */
+    private static function permissionRequirement(array $abilities, bool $requireAll): Closure
+    {
 
         return static fn(
             Request $request,
@@ -103,6 +117,7 @@ final class RouteMiddlewareRuntimeResolver
             $exceptions,
             $responses,
             $abilities,
+            $requireAll,
         )($request, $next);
     }
 
@@ -129,7 +144,21 @@ final class RouteMiddlewareRuntimeResolver
     /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, RoleManager, AuthResponseFactory):Response */
     public static function role(string ...$roles): Closure
     {
-        $roles = array_values($roles);
+        return self::roleRequirement(array_values($roles), false);
+    }
+
+    /** @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, RoleManager, AuthResponseFactory):Response */
+    public static function roleAll(string ...$roles): Closure
+    {
+        return self::roleRequirement(array_values($roles), true);
+    }
+
+    /**
+     * @param list<string> $roles
+     * @return Closure(Request, Closure(Request):Response, CurrentPrincipalContext, RoleManager, AuthResponseFactory):Response
+     */
+    private static function roleRequirement(array $roles, bool $requireAll): Closure
+    {
 
         return static fn(
             Request $request,
@@ -137,7 +166,7 @@ final class RouteMiddlewareRuntimeResolver
             CurrentPrincipalContext $principals,
             RoleManager $roleManager,
             AuthResponseFactory $responses,
-        ): Response => new RoleMiddleware($principals, $roleManager, $responses, $roles)($request, $next);
+        ): Response => new RoleMiddleware($principals, $roleManager, $responses, $roles, $requireAll)($request, $next);
     }
 
     /** @return Closure(Request, Closure(Request):Response, ConfigRepository):Response */
