@@ -1282,3 +1282,24 @@ it('enforces explicit all-of route requirements without changing existing any-of
             ->and($allRoles($request, $next, $principals, $roles, $responses)->getStatusCode())->toBe(403);
     });
 });
+
+it('denies missing and malformed required policy route resources before invoking an allowing gate', function (): void {
+    $app = foundationAuthApplication();
+    $app->container()->withinScope('webrick.request', static function () use ($app): void {
+        $principals = $app->make(\Infocyph\Foundation\Auth\Principal\CurrentPrincipalContext::class);
+        $principals->set(new Principal('alpha', accountId: 'alpha'));
+        $gate = new \Infocyph\Foundation\Auth\Authorization\Gate\Gate();
+        $gate->before(static fn(): bool => true);
+        $responses = new \Infocyph\Foundation\Http\Response\AuthResponseFactory();
+        $exceptions = new \Infocyph\Foundation\Http\Response\AuthExceptionMapper($responses);
+        $policy = \Infocyph\Foundation\Routing\RouteMiddlewareRuntimeResolver::policy('reports:read', 'id');
+        $next = static fn(): \Infocyph\Webrick\Response\Response => \Infocyph\Webrick\Response\Response::plaintext('ok');
+        $request = \Infocyph\Webrick\Request\Request::fake();
+        foreach ([[], ['id' => null], ['id' => ''], ['id' => []], ['id' => true]] as $params) {
+            expect($policy($request->withAttribute('route.params', $params), $next, $principals, $gate, $exceptions, $responses)->getStatusCode())->toBe(403);
+        }
+        foreach ([0, '01', 'report-a'] as $id) {
+            expect($policy($request->withAttribute('route.params', ['id' => $id]), $next, $principals, $gate, $exceptions, $responses)->getStatusCode())->toBe(200);
+        }
+    });
+});

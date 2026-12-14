@@ -651,6 +651,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
 - Incoming `a1900d57f69a7077da939e7c536cc322b45731b0`; [49228584669](https://github.com/infocyph/Foundation/actions/runs/49228584669) Psalm UnusedClosureParam on all analysis lanes. FLOW-02 / TYPE: use a zero-argument terminal fixture callback rather than declaring an unused request. No production behavior, assertions or detector changes. Hosted acceptance pending.
   - `tests/Feature/AuthDomainIntegrationTest.php`: `932e021c36cbd0359148dd98879f1caa2aed495f` → `9b2fcc08ed596c2095acddab4fa510232fca3b8f`
 
+
+### AUTH-05c — Required policy route resource fail-closed
+
+- Incoming `afa7571d5e31f363b4b5a7df118509872be44c85`; AUTH-05 / SEC-01 / TYPE: configured resource keys require a nonempty string or integer matched route parameter before any policy/gate invocation. Reject absent, null, array and boolean values; preserve exact string and typed integer IDs, including zero. Resource-less policies remain supported. Regression uses an otherwise allowing gate. Hosted acceptance pending.
+  - `src/Http/Middleware/PolicyMiddleware.php`: `08c306253dc87ff79bebcae80898470f158941a1` → `e9a09c7ca7667687ee710c921b3184ce6f539dbb`
+  - `tests/Feature/AuthDomainIntegrationTest.php`: `9b2fcc08ed596c2095acddab4fa510232fca3b8f` → `27e18dcfc95eb93a3b9debc21b3be858cded5113`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

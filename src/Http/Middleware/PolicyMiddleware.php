@@ -46,6 +46,10 @@ final readonly class PolicyMiddleware
             ? ($params[$this->resourceKey] ?? null)
             : null;
 
+        if ($this->resourceKey !== null && (!is_int($resource) && (!is_string($resource) || $resource === ''))) {
+            return $this->responses->forbidden($request, 'Required policy resource is missing or invalid.');
+        }
+
         try {
             $this->authorizer->authorize($principal, $this->ability, $resource);
         } catch (\Throwable $e) {
