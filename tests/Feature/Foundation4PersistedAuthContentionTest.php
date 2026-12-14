@@ -2087,8 +2087,22 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->groupPermissions())->insert(['effect' => 'deny'] + $groupPermission))->toBeTrue()
             ->and(fn() => $database->table($tables->groupPermissions())->insert(['effect' => 'invalid'] + $groupPermission))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        expect($database->table($tables->roles())->insert(['id' => 'role-parent', 'name' => 'reader'] + $role))->toBeTrue();
+        $inheritance = ['role_id' => 'role-a', 'parent_role_id' => 'role-parent', 'realm_id' => 'realm-a', 'created_at' => 100];
+        expect($database->table($tables->roleInheritance())->insert($inheritance))->toBeTrue()
+            ->and(fn() => $database->table($tables->roleInheritance())->insert(['parent_role_id' => 'role-a'] + $inheritance))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->roleInheritance())->insert(['realm_id' => 'realm-b'] + $inheritance))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $grant = ['id' => 'grant-a', 'account_id' => 'account-a', 'scope_id' => 'team-a', 'permission_id' => 'permission-a', 'effect' => 'allow', 'created_at' => 100];
+        expect(fn() => $database->table($tables->grants())->insert(['resource_type' => 'report'] + $grant))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->grants())->insert(['resource_type' => 'report', 'resource_id' => 'report-a'] + $grant))->toBeTrue()
+            ->and(fn() => $database->table($tables->grants())->insert(['id' => 'grant-b', 'scope_id' => 'root-a'] + $grant))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
-        expect($schema->hasTable($tables->groupPermissions()))->toBeFalse()
+        expect($schema->hasTable($tables->grants()))->toBeFalse()
+            ->and($schema->hasTable($tables->groupPermissions()))->toBeFalse()
             ->and($schema->hasTable($tables->roles()))->toBeFalse()
             ->and($schema->hasTable($tables->groups()))->toBeFalse()
             ->and($schema->hasTable($tables->scopes()))->toBeFalse()

@@ -257,6 +257,8 @@ final class AuthTables
             $this->rolePermissions(),
             $this->groupRoles(),
             $this->groupPermissions(),
+            $this->roleInheritance(),
+            $this->grants(),
         ];
     }
 
@@ -302,6 +304,11 @@ final class AuthTables
     public function rememberTokens(): string
     {
         return 'auth_remember_tokens';
+    }
+
+    public function roleInheritance(): string
+    {
+        return 'auth_role_inheritance';
     }
 
     public function rolePermissions(): string

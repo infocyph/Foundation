@@ -75,3 +75,7 @@ Native account-role, account-permission and role-permission assignments; members
 ## AUTH-DDL-03c3b — Group assignments
 
 Native group-role and group-permission links enforce scope/realm relationships, effect and expiry. Group activity, membership and assignment authority remain service-owned. 19/49 declared.
+
+## AUTH-DDL-03c4 — Inheritance and resource grants
+
+Native role inheritance and resource grant tables complete the 14 authorization declarations. Same-realm edges, self-edge prohibition, scope membership, effect, paired resource selector and expiry checks. Longer cycles, scope provenance and grant authority remain service-owned; no effective-authorization behavior or live activation claimed. 21/49 declared.

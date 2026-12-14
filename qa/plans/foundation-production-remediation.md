@@ -248,6 +248,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `f386d3d17acd0380eb3f44db32489d3dc28d2178` → `8518979554989865ba371d64f8e6c9959d5b654e`
   - `qa/plans/foundation-auth-schema.md`: `08e1d99371d0223581c4c6b7baae9da45ba3dc7b` → `24f787b8dbac0cb2aa305c51ef1e9c22a27bfca9`
 
+### AUTH-DDL-03c4 — Role inheritance and resource grants
+
+- Incoming `f9c6c06aef04fc9e3e53e7f2d34d8dedc77e2e89`; DATA / SEC / STRUCT: same-realm inheritance edges with self-edge rejection, resource grants with paired nullable resource selector and membership FK, reverse and expiry indexes. Multi-edge cycle prevention, compatible scope provenance, grant authority and bounded effective evaluation remain atomic service rules. Authorization DDL 14/14 declared; 21/49 overall. Hosted exact-head acceptance pending. No live installer change (EXEC-03).
+  - `src/Database/AuthSchema/AuthTables.php`: `25a7697548b352be37639b9bca41a62aae66a627` → `0b2a2caae30b6b1c79ad323d1cacdb5ca286aea3`
+  - `src/Database/AuthSchema/AuthPermissionSchema.php`: `d8a45a396c4f3460d62ffabc2b9cfee8b7b1b524` → `bac4474c63253aee78a47f1e7c895983fa1f2f47`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `8518979554989865ba371d64f8e6c9959d5b654e` → `b38f01dc8aeaa87342c9283408fece0686657cc5`
+  - `qa/plans/foundation-auth-schema.md`: `24f787b8dbac0cb2aa305c51ef1e9c22a27bfca9` → `e58d903bc4ac4a272a5973dae6240b2ff0158be8`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

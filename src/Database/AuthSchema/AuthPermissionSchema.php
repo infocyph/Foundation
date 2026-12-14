@@ -52,6 +52,10 @@ final readonly class AuthPermissionSchema implements Migration
         $context->checkpoint();
         $this->createGroupPermissions($schema, $collation);
         $context->checkpoint();
+        $this->createRoleInheritance($schema, $collation);
+        $context->checkpoint();
+        $this->createGrants($schema, $collation);
+        $context->checkpoint();
     }
 
     /** @throws \Throwable */
@@ -98,6 +102,39 @@ final readonly class AuthPermissionSchema implements Migration
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createGrants(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->grants(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('id', 64)->collation($collation)->primary();
+            $table->string('account_id', 64)->collation($collation);
+            $table->string('scope_id', 64)->collation($collation);
+            $table->string('permission_id', 64)->collation($collation);
+            $table->string('effect', 32)->collation($collation);
+            $table->string('grantor_account_id', 64)->collation($collation)->nullable();
+            $table->string('resource_type', 255)->collation($collation)->nullable();
+            $table->string('resource_id', 255)->collation($collation)->nullable();
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->bigInteger('revoked_at')->nullable();
+            $table->json('metadata')->nullable();
+            $table->foreign(['scope_id', 'account_id'])->references(['scope_id', 'account_id'])->on($this->tables->scopeMemberships())->onDelete('NO ACTION');
+            $table->foreign('permission_id')->on($this->tables->permissions())->onDelete('NO ACTION');
+            $table->foreign('grantor_account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->index(['account_id', 'scope_id', 'permission_id']);
+            $table->index('expires_at');
+            $table->check(AuthTables::checkName($schema, $table, 'effect'), CheckPredicate::in('effect', ['allow', 'deny']));
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+            $table->check(AuthTables::checkName($schema, $table, 'resource'), CheckPredicate::anyOf(
+                CheckPredicate::allOf(CheckPredicate::isNull('resource_type'), CheckPredicate::isNull('resource_id')),
+                CheckPredicate::allOf(CheckPredicate::isNull('resource_type', true), CheckPredicate::isNull('resource_id', true)),
             ));
         });
     }
@@ -159,6 +196,22 @@ final readonly class AuthPermissionSchema implements Migration
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at');
             $table->json('metadata')->nullable();
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createRoleInheritance(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->roleInheritance(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('role_id', 64)->collation($collation);
+            $table->string('parent_role_id', 64)->collation($collation);
+            $table->string('realm_id', 64)->collation($collation);
+            $table->bigInteger('created_at');
+            $table->primary(['role_id', 'parent_role_id']);
+            $table->foreign(['role_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->roles())->onDelete('NO ACTION');
+            $table->foreign(['parent_role_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->roles())->onDelete('NO ACTION');
+            $table->index(['parent_role_id', 'role_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'self'), CheckPredicate::compareColumns('role_id', '<>', 'parent_role_id'));
         });
     }
 
