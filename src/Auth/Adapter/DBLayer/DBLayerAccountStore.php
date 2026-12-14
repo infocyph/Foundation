@@ -299,6 +299,23 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
     }
 
     /**
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $values
+     * @return array<string,mixed>
+     */
+    private function preserveVerification(array $row, array $values, bool $destinationChanged): array
+    {
+        if (array_key_exists('metadata', $values)) {
+            $metadata = DBLayerJson::decode($values['metadata']);
+            $values['metadata'] = DBLayerJson::encode($destinationChanged
+                ? Account::withoutEmailVerification($metadata)
+                : Account::preserveEmailVerification(DBLayerJson::decode($row['metadata'] ?? null), $metadata));
+        }
+
+        return $values;
+    }
+
+    /**
      * @param array<string,mixed> $values
      * @throws \Throwable
      */
@@ -319,23 +336,6 @@ final readonly class DBLayerAccountStore extends DBLayerStore implements Account
             }
             $query->update($values);
         }, 3);
-    }
-
-    /**
-     * @param array<string,mixed> $row
-     * @param array<string,mixed> $values
-     * @return array<string,mixed>
-     */
-    private function preserveVerification(array $row, array $values, bool $destinationChanged): array
-    {
-        if (array_key_exists('metadata', $values)) {
-            $metadata = DBLayerJson::decode($values['metadata']);
-            $values['metadata'] = DBLayerJson::encode($destinationChanged
-                ? Account::withoutEmailVerification($metadata)
-                : Account::preserveEmailVerification(DBLayerJson::decode($row['metadata'] ?? null), $metadata));
-        }
-
-        return $values;
     }
 
     /** @throws \Throwable */

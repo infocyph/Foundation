@@ -228,7 +228,7 @@ it('plans optional specialist packages and conditional dependencies without acti
             ->and($plan['requested'])->toBe(['execution.messaging'])
             ->and($plan['required'])->toBe(['data.database', 'execution.messaging'])
             ->and($plan['effects']['require'])->toBe([
-                'infocyph/dblayer' => '^6.4',
+                'infocyph/dblayer' => '^6.41.1',
                 'infocyph/omnibus' => '^4.1',
             ])
             ->and($plan['effects']['activate'])->toBe([]);
@@ -516,9 +516,9 @@ it('preserves a compiled release generation when disabling an already disabled f
 
 it('activates installed bulk features once and invalidates only a changed release', function (): void {
     $path = moduleLifecycleBasePath('bulk-enable-release');
-    moduleLifecycleWriteComposer($path, ['infocyph/dblayer' => '^6.4', 'infocyph/pathwise' => '^4.3']);
+    moduleLifecycleWriteComposer($path, ['infocyph/dblayer' => '^6.41.1', 'infocyph/pathwise' => '^4.3']);
     mkdir($path . '/vendor/composer', 0775, true);
-    file_put_contents($path . '/vendor/composer/installed.json', '{"packages":[{"name":"infocyph/dblayer","version":"6.4"},{"name":"infocyph/pathwise","version":"4.3"}]}');
+    file_put_contents($path . '/vendor/composer/installed.json', '{"packages":[{"name":"infocyph/dblayer","version":"6.41.1"},{"name":"infocyph/pathwise","version":"4.3"}]}');
     $generation = $path . '/storage/releases/generations/unchanged';
     mkdir($generation, 0775, true);
     \Infocyph\Foundation\Runtime\ReleaseGenerationLease::initialize($generation);

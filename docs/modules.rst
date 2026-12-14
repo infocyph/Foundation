@@ -13,7 +13,7 @@ Foundation 4 has **prebuilt Core**, engineering-only **PHPForge QA**, and exactl
      - Published configuration
    * - data
      - ``data.database``
-     - DBLayer ^6.4
+     - DBLayer ^6.41.1
      - database.php
    * - data
      - ``data.filesystem``
@@ -118,7 +118,7 @@ package and minimum supported constraint instead of silently disabling it.
      - Ordinary PHP behavior
      - When a host supplies Runwire context
    * - ``data.database``
-     - DBLayer ``^6.4``, PDO and selected database driver
+     - DBLayer ``^6.41.1``, PDO and selected database driver
      - Native synchronous connection/query
      - Use the execution's native DBLayer binding; do not store a request in the connection factory
    * - ``data.filesystem``

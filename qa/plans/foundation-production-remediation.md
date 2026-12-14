@@ -162,6 +162,27 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Auth/Adapter/DBLayer/OAuth/DBLayerOAuthConsentStore.php`: `7f96832e4ce4e0f3cfd25ac4351fd91b913da6bd` → `ff54afa1d33c155a9a5024dcb3b2b151e13e36fb`
   - `tests/Feature/Foundation4AtomicAuthFeedbackTest.php`: `79c95c10dbac84c1469d67f7a3b5460f3b3d1692` → `b0b7f5162be6c9d0186808808d83824c1745b3d6`
 
+### AUTH-DDL-02b — Adopt DBLayer 6.41.1 floors and native schema contracts
+
+- Incoming `6ed07ab94815608c5a00acc1c1316b934af5af5d`. [AUTH-01b-R1 run 49208631434](https://github.com/infocyph/Foundation/actions/runs/49208631434): all three analysis lanes success, PHP 8.6 lowest Pest passed, Pint ordered_class_elements in DBLayerAccountStore; reorder private helper alphabetically. Stable QA exposed SQLite row-lock rejection (addressed in 02a); superseded run not acceptance. No gate weakened.
+- Composer dev/conflict, module catalog and architecture, consumer workflow package requirements, active module docs and version-dependent test fixtures synchronized to ^6.41.1. DBLayer still optional in core. Historical FS87 migration guide remains deferred. [Native capability intake](foundation-auth-schema.md) maps released CHECK/collation/binary/inspection/recovery APIs and limitations; no further DBLayer feature blocker confirmed. Verify remaining compatibility in mandatory hosted suite and complete native DDL before schema activation.
+  - `composer.json`: `a0def342d792ff5a0bcb3d646267552a76ead1c5` → `9c9bb417991ce5b81b6527dfb401388db1447bdf`
+  - `src/Module/ModuleCatalog.php`: `35c455466254a2d88e5b9e1e71d9046aaa69d6cb` → `43cf6fa37a9be65be8c2249b5401269a6be3367c`
+  - `src/Module/ModuleArchitectureCatalog.php`: `6af16e7c10aec41bf2d62392c03fe1a468c8903b` → `2c853f18a9dcac28b2ce00ca953a14c3eba1d375`
+  - `tests/Feature/ModuleCatalogModelTest.php`: `d9ad3ad7227697556ebae90fc34699e4d9a1771f` → `175be28c071f3424065766716dcde26edbc94ba3`
+  - `tests/Feature/ModuleFeaturePlannerTest.php`: `11fdbb69b2ce7113b068999d6d1d47a1a5817a3a` → `a1e6998a748607469aec808b6bf77507b9796877`
+  - `tests/Feature/ModuleLifecycleIntegrationTest.php`: `4708a095d1e6341629bd7ad5af4d2f6ddaafa6e6` → `b937c648947d7fa457b7349d43a0e46bb643b13e`
+  - `tests/Feature/ModuleSpecialistDataGraphTest.php`: `c9ebb5c8ec97027de7ad05f1d5583b0597bd315d` → `ed20e57395ccf7d1002061bd0d2db9ed7821cfdb`
+  - `.github/workflows/security-standards.yml`: `27234db256545f34a73a5d7c4e3e86f11341b559` → `504a3a2e62832547666804632eb25bfab5828c1a`
+  - `docs/modules.rst`: `668e5e0fa8464834a1c9fd1b6f4ddf9ac45685b5` → `8ba7a3eee0243e9646f7fdd0abf3650d62b6bad3`
+  - `tests/Feature/ModuleFeatureCommandSnapshotTest.php`: `f3edc57797c7de63aff84b24d8f4f63da2c8fe00` → `0295c215d063ec469b4d4fd4533cdd99c7fc2b3e`
+  - `tests/Feature/ModuleFeatureLifecycleExecutorTest.php`: `fe3ba1d8d439e57770f9c4d0a2049aafb03f7d9d` → `bd017660845f952400e5249aa7684723f0581541`
+  - `tests/Feature/ModuleStateResolverTest.php`: `a96538b6721a7d54e554cebf38930c2763fa2d96` → `0e6d96815e1c736d7ebd9a5302c781fcf13c298a`
+  - `tests/Feature/Foundation4ComposerPublicationRaceTest.php`: `b437d514c98d7ef646777ac6e18d91b96821a639` → `78f0364548b161c2bff1c352c5996aecaac4a6c3`
+  - `src/Auth/Adapter/DBLayer/DBLayerAccountStore.php`: `9d19a810804cc2c24d752db3e3f257990f54ee23` → `7440b880d658704a3f8a0251e0a6b8fdd9f0d7d5`
+  - `docs/data/database.rst`: `d426dcf8f6060164494f1c7ba9e668a0ca751426` → `f706e67989b2b0f1c03fdf083cdf95e94c805edf`
+  - `qa/plans/foundation-auth-schema.md`: `833f1f0144da16b87abf43f64f7ad493acba90ee` → `900f85249613f48ccd57b0956019c6292090f1aa`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

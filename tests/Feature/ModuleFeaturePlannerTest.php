@@ -89,8 +89,8 @@ it('rejects incompatible root constraints and installed specialist versions', fu
     expect($plan['applicable'])->toBeFalse()
         ->and(count($plan['blockers']))->toBeGreaterThanOrEqual(2);
 
-    $context['root_requirements']['infocyph/dblayer'] = '^6.4';
-    $context['installed']['infocyph/dblayer'] = '6.4';
+    $context['root_requirements']['infocyph/dblayer'] = '^6.41.1';
+    $context['installed']['infocyph/dblayer'] = '6.41.1';
     expect($planner->plan('install', ['data.database'], $context)['applicable'])->toBeTrue();
 });
 
@@ -102,7 +102,7 @@ it('evaluates real conditional cross-module dependencies without enabling siblin
     $plan = $planner->plan('install', ['execution.messaging'], $ctx);
     expect($plan['required'])->toBe(['data.database', 'execution.messaging'])
         ->and($plan['effects']['require'])->toBe([
-            'infocyph/dblayer' => '^6.4',
+            'infocyph/dblayer' => '^6.41.1',
             'infocyph/omnibus' => '^4.1',
         ])
         ->and($plan['effects']['activate'])->toBe([]);
@@ -120,8 +120,8 @@ it('requires native packages and platform before enabling an explicitly allowed 
         ->and(implode(' ', $denied['blockers']))->toContain('Production capability policy');
 
     $ctx['allowlist'] = ['data.database'];
-    $ctx['installed']['infocyph/dblayer'] = '6.4';
-    $ctx['root_requirements']['infocyph/dblayer'] = '^6.4';
+    $ctx['installed']['infocyph/dblayer'] = '6.41.1';
+    $ctx['root_requirements']['infocyph/dblayer'] = '^6.41.1';
     expect($planner->plan('enable', ['data.database'], $ctx)['applicable'])->toBeTrue();
 
     $ctx['extensions'] = [];
@@ -226,8 +226,8 @@ it('checks conditional prerequisite readiness when enabling durable messaging', 
     expect($missing['applicable'])->toBeFalse()
         ->and(implode(' ', $missing['blockers']))->toContain('infocyph/dblayer');
 
-    $context['root_requirements']['infocyph/dblayer'] = '^6.4';
-    $context['installed']['infocyph/dblayer'] = '6.4';
+    $context['root_requirements']['infocyph/dblayer'] = '^6.41.1';
+    $context['installed']['infocyph/dblayer'] = '6.41.1';
     expect($planner->plan('enable', ['execution.messaging'], $context)['applicable'])->toBeTrue();
 });
 
@@ -324,12 +324,12 @@ it('validates bulk activation against the entire intended final topology', funct
     $context = f4FeatureFixture();
     $context['config'] = ['auth' => ['drivers' => ['mfa' => 'otp']], 'messaging' => ['durable' => ['enabled' => true]]];
     $context['root_requirements'] = [
-        'infocyph/dblayer' => '^6.4',
+        'infocyph/dblayer' => '^6.41.1',
         'infocyph/epicrypt' => '^3.4',
         'infocyph/otp' => '^7.1',
         'infocyph/omnibus' => '^4.1',
     ];
-    $context['installed'] = ['infocyph/dblayer' => '6.4', 'infocyph/epicrypt' => '3.4', 'infocyph/otp' => '7.1', 'infocyph/omnibus' => '4.1'];
+    $context['installed'] = ['infocyph/dblayer' => '6.41.1', 'infocyph/epicrypt' => '3.4', 'infocyph/otp' => '7.1', 'infocyph/omnibus' => '4.1'];
     $selected = ['data.database', 'security.crypto', 'security.mfa', 'execution.messaging'];
     expect($planner->plan('enable', ['execution.messaging', 'security.mfa'], $context)['applicable'])->toBeFalse();
     $enable = $planner->plan('enable', array_reverse($selected), $context);
@@ -352,11 +352,11 @@ it('validates bulk activation against the entire intended final topology', funct
 it('reconciles declared but uninstalled packages without changing the root constraint', function (): void {
     $planner = new ModuleFeaturePlanner();
     $context = f4FeatureFixture();
-    $context['root_requirements'] = ['infocyph/dblayer' => '^6.4'];
+    $context['root_requirements'] = ['infocyph/dblayer' => '^6.41.1'];
     $plan = $planner->plan('repair', ['data.database'], $context);
     expect($plan['applicable'])->toBeTrue()
-        ->and($plan['effects']['require'])->toBe(['infocyph/dblayer' => '^6.4']);
-    $context['installed'] = ['infocyph/dblayer' => '6.4'];
+        ->and($plan['effects']['require'])->toBe(['infocyph/dblayer' => '^6.41.1']);
+    $context['installed'] = ['infocyph/dblayer' => '6.41.1'];
     expect($planner->plan('repair', ['data.database'], $context)['effects']['require'])->toBe([]);
 });
 
@@ -385,8 +385,8 @@ it('retains disabled conditional owners during a mixed bulk removal', function (
     $context = f4FeatureFixture();
     $context['config'] = ['messaging' => ['durable' => ['enabled' => true]], 'auth' => ['drivers' => ['mfa' => 'otp']]];
     $context['selected_features'] = ['execution.messaging', 'security.mfa'];
-    $context['root_requirements'] = ['infocyph/dblayer' => '^6.4', 'infocyph/epicrypt' => '^3.4', 'infocyph/pathwise' => '^4.3'];
-    $context['installed'] = ['infocyph/dblayer' => '6.4', 'infocyph/epicrypt' => '3.4', 'infocyph/pathwise' => '4.3'];
+    $context['root_requirements'] = ['infocyph/dblayer' => '^6.41.1', 'infocyph/epicrypt' => '^3.4', 'infocyph/pathwise' => '^4.3'];
+    $context['installed'] = ['infocyph/dblayer' => '6.41.1', 'infocyph/epicrypt' => '3.4', 'infocyph/pathwise' => '4.3'];
     $planner = new ModuleFeaturePlanner();
     $requested = ['security.crypto', 'data.filesystem', 'data.database', 'data.database'];
     $plan = $planner->plan('remove', $requested, $context);
