@@ -616,6 +616,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `7e55bd773ddda5f44338a6448b89965bde8b73e2` → `f289f284e21c9b8f2adde8261290f5e2ca3c2c60`
   - `qa/plans/foundation-auth-schema.md`: `3fa2c10fd738133745b7a8ebb87c3828cfdbfb5b` → `722c1644cddee54734ce9fff982cd46fbc3dc170`
 
+
+### AUTH-DDL-03g-token-lifecycle — OAuth code and refresh token lifecycle integrity
+
+- Incoming `36d5b40f9c8f171849a52bf143d4981f1975895b`; DATA-01 / SEC-01: Reject OAuth code consumption at or after expiry and refresh rotation/revocation before issuance. Code state has no issuance column; a lower bound is not invented and authorization validity/atomic consumption remain service-owned. Revocation after expiry remains allowed. Reference DDL and five-engine fixture synchronized; no live installer or protocol change. EXEC-03 exact-head acceptance pending.
+  - `src/Database/AuthSchema/AuthOAuthTokenV2Schema.php`: `8bfe5a4ae61bed4c8d018281fa3724ff9eebe94e` → `d06ec277fb2018de461991b692a0a026ecac8053`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `e19b14d66dd33adc366a1d72f8759ee01de574b5` → `66467e185729ff64415dbf0da3cbe590f22095e1`
+  - `qa/plans/foundation-auth-schema.sql`: `f289f284e21c9b8f2adde8261290f5e2ca3c2c60` → `3e91a5b3b67e968b953cf679535f5ea60d010e4a`
+  - `qa/plans/foundation-auth-schema.md`: `722c1644cddee54734ce9fff982cd46fbc3dc170` → `400933f76d5c6471499badcea0cb5f9523b067fa`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

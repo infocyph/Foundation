@@ -2442,6 +2442,8 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         $code = ['id' => 'code-a', 'authorization_id' => 'authorization-a', 'expires_at' => 150, 'state_digest' => str_repeat('c', 64)];
         expect(fn() => $database->table($tables->oauthAuthorizationCodeStates())->insert(['authorization_id' => 'missing'] + $code))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthAuthorizationCodeStates())->insert(['consumed_at' => 150] + $code))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->oauthAuthorizationCodeStates())->insert($code))->toBeTrue();
         $oauthFamily = ['id' => 'oauth-family-a', 'authorization_id' => 'authorization-a', 'expires_at' => 200];
         expect(fn() => $database->table($tables->oauthRefreshFamilies())->insert(['revision' => -1] + $oauthFamily))
@@ -2451,6 +2453,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect(fn() => $database->table($tables->oauthRefreshTokens())->insert(['account_id' => 'account-b'] + $oauthRefresh))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->oauthRefreshTokens())->insert(['expires_at' => 100] + $oauthRefresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthRefreshTokens())->insert(['rotated_at' => 99] + $oauthRefresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthRefreshTokens())->insert(['revoked_at' => 99] + $oauthRefresh))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->oauthRefreshTokens())->insert($oauthRefresh))->toBeTrue()
             ->and(fn() => $database->table($tables->oauthRefreshTokens())->insert(['id' => 'oauth-refresh-b'] + $oauthRefresh))

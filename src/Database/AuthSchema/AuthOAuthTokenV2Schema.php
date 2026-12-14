@@ -26,7 +26,7 @@ final readonly class AuthOAuthTokenV2Schema implements AuthTargetMigration
         $collation = AuthTables::schemaCollation($schema);
 
         return [
-            $this->tables->oauthAuthorizationCodeStates() => $this->defineOAuthAuthorizationCodeStates($collation),
+            $this->tables->oauthAuthorizationCodeStates() => $this->defineOAuthAuthorizationCodeStates($schema, $collation),
             $this->tables->oauthRefreshFamilies() => $this->defineOAuthRefreshFamilies($schema, $collation),
             $this->tables->oauthRefreshTokens() => $this->defineOAuthRefreshTokens($schema, $collation),
             $this->tables->oauthAccessStatuses() => $this->defineOAuthAccessStatuses($collation),
@@ -80,9 +80,9 @@ final readonly class AuthOAuthTokenV2Schema implements AuthTargetMigration
     }
 
     /** @return \Closure(Blueprint): void */
-    private function defineOAuthAuthorizationCodeStates(string $collation): \Closure
+    private function defineOAuthAuthorizationCodeStates(SchemaManager $schema, string $collation): \Closure
     {
-        return function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('authorization_id', 64)->collation($collation);
             $table->bigInteger('expires_at');
@@ -91,6 +91,10 @@ final readonly class AuthOAuthTokenV2Schema implements AuthTargetMigration
             $table->foreign('authorization_id')->on($this->tables->oauthAuthorizations())->onDelete('NO ACTION');
             $table->index('expires_at');
             $table->index('authorization_id');
+            $table->check(AuthTables::checkName($schema, $table, 'consumed_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('consumed_at'),
+                CheckPredicate::compareColumns('consumed_at', '<', 'expires_at'),
+            ));
         };
     }
 
@@ -137,6 +141,14 @@ final readonly class AuthOAuthTokenV2Schema implements AuthTargetMigration
             $table->index('family_id');
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'issued_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'rotated_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('rotated_at'),
+                CheckPredicate::compareColumns('rotated_at', '>=', 'issued_at'),
+            ));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'issued_at'),
+            ));
         };
     }
 

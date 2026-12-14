@@ -271,3 +271,7 @@ Staged PAT records reject expiry at or before creation and pre-issuance revocati
 ## AUTH-DDL-03f-grant-lifecycle — OAuth grant and consent lifecycle integrity
 
 Reject revocation before OAuth grant creation or consent grant time, and client disablement before registration. Preserve nullable lifecycle markers and post-expiry revocation. Five-engine negative fixture and reference SQL synchronized; no change to native protocol behavior or authorization policy. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03g-token-lifecycle — OAuth code and refresh token lifecycle integrity
+
+Reject OAuth code consumption at or after expiry and refresh rotation/revocation before issuance. Code state has no issuance column; a lower bound is not invented and authorization validity/atomic consumption remain service-owned. Revocation after expiry remains allowed. Reference DDL and five-engine fixture synchronized; no live installer or protocol change. Hosted exact-head acceptance pending.
