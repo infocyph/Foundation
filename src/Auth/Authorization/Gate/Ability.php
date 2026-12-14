@@ -26,17 +26,24 @@ final readonly class Ability
 
         if (is_object($resource)) {
             $resourceType = $resource::class;
-            if (isset($resource->id) && is_string($resource->id)) {
-                $resourceId = $resource->id;
-            }
+            $resourceId = self::resourceIdentity($resource->id ?? null);
         } elseif (is_array($resource)) {
             $resourceType = isset($resource['type']) && is_string($resource['type']) ? $resource['type'] : null;
-            $resourceId = isset($resource['id']) && is_string($resource['id']) ? $resource['id'] : null;
-        } elseif (is_string($resource)) {
-            $resourceId = $resource;
+            $resourceId = self::resourceIdentity($resource['id'] ?? null);
+        } else {
+            $resourceId = self::resourceIdentity($resource);
         }
 
         return new self($name, $resourceType, $resourceId, $context);
+    }
+
+    private static function resourceIdentity(mixed $id): ?string
+    {
+        return match (true) {
+            is_int($id) => (string) $id,
+            is_string($id) && $id !== '' => $id,
+            default => null,
+        };
     }
 
     public static function isConcrete(string $name): bool

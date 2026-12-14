@@ -658,6 +658,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Http/Middleware/PolicyMiddleware.php`: `08c306253dc87ff79bebcae80898470f158941a1` → `e9a09c7ca7667687ee710c921b3184ce6f539dbb`
   - `tests/Feature/AuthDomainIntegrationTest.php`: `9b2fcc08ed596c2095acddab4fa510232fca3b8f` → `27e18dcfc95eb93a3b9debc21b3be858cded5113`
 
+
+### AUTH-05d — Typed resource identity preservation
+
+- Incoming `96483cc86cde8cf77f879236436679a5d64f7f77`; AUTH-05 / SEC-01 / TYPE: map integer resource IDs to their exact decimal string, preserve nonempty strings without folding or trimming, reject boolean/float/empty resource identities. Covers scalar, object and array extraction; typed route IDs no longer disappear in delegated authorization. Regression tests exact string distinction and cross-type rejection. Hosted acceptance pending.
+  - `src/Auth/Authorization/Gate/Ability.php`: `295dca8340b395846a4d0ac805145109ebadb267` → `95eb57db6bcf0262204ab7cd12b857e2c62c46f8`
+  - `tests/Feature/AuthDomainIntegrationTest.php`: `27e18dcfc95eb93a3b9debc21b3be858cded5113` → `7161c5ad91d7a18b2084d1194fcf4d304f2e13df`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

@@ -1303,3 +1303,19 @@ it('denies missing and malformed required policy route resources before invoking
         }
     });
 });
+
+it('keeps typed route resource identities exact for delegated authorization', function (): void {
+    $services = foundationAuthApplication()->make(AuthServices::class);
+    $principal = new Principal('alpha', accountId: 'alpha');
+    $services->delegation()->grant('alpha', 'reports:read', resourceId: '1');
+    $authorizer = $services->authorizer();
+
+    expect($authorizer->can($principal, 'reports:read', 1)->allowed)->toBeTrue()
+        ->and($authorizer->can($principal, 'reports:read', '1')->allowed)->toBeTrue()
+        ->and($authorizer->can($principal, 'reports:read', ['id' => 1])->allowed)->toBeTrue()
+        ->and($authorizer->can($principal, 'reports:read', '01')->allowed)->toBeFalse()
+        ->and($authorizer->can($principal, 'reports:read', true)->allowed)->toBeFalse()
+        ->and($authorizer->can($principal, 'reports:read', 1.0)->allowed)->toBeFalse()
+        ->and($authorizer->can($principal, 'reports:read', '')->allowed)->toBeFalse()
+        ->and(Ability::from('reports:read', 0)->resourceId)->toBe('0');
+});
