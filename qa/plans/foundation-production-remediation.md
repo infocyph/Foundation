@@ -495,6 +495,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthTargetConstraints.php`: `93da261d374368f9f38d94f8db69ca377311b661` → `49d29b56cbe5d29b57039ece78945d18d2512405`
   - `qa/plans/foundation-auth-schema.md`: `e670cce2b7b394e8d71f942cb5db459986199b80` → `98e65f6de708a0c4effed16ea3939f87bf525b41`
 
+### AUTH-DDL-05b3 — Actual partial DDL failure and recovery qualification
+
+- Incoming `f3267f4042e9588fe38551d4a0bcd8ebe86cb8da`; DATA / SEC / EXEC-03: execute native first identity DDL then injected failure after checkpoint; transactional rollback versus nontransactional interrupted marker, blocked rerun and explicit authorized absence-proof resolution. Isolated fixture only; hard termination/concurrent external writer not certified. Hosted acceptance pending.
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `7a6c76d9230004b96931813237c5779ac434b2ee` → `803faa92ab6d901ee5a6a113dbcc177bbc9d0819`
+  - `qa/plans/foundation-auth-schema.md`: `98e65f6de708a0c4effed16ea3939f87bf525b41` → `4d02ab9ef927f1b34195a3772f08139a23edbf80`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

@@ -2044,6 +2044,49 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect($state->inspect($schema, $core, $ledger)['blockers'])->toBe(['unknown_migration:unexpected_migration']);
         $repository->delete('unexpected_migration');
 
+        $interruptedMigration = new class($core->migrations()[0], $tables->users()) implements \Infocyph\DBLayer\Migration\Migration {
+            public function __construct(
+                private readonly \Infocyph\Foundation\Database\AuthSchema\AuthTargetMigration $original,
+                private readonly string $table,
+            ) {}
+
+            public function down(SchemaManager $schema, \Infocyph\DBLayer\Migration\MigrationContext $context): void
+            {
+                $schema->dropIfExists($this->table);
+                $context->checkpoint();
+            }
+
+            public function id(): string
+            {
+                return $this->original->id();
+            }
+
+            public function up(SchemaManager $schema, \Infocyph\DBLayer\Migration\MigrationContext $context): void
+            {
+                $schema->create($this->table, $this->original->definitions($schema)[$this->table]);
+                $context->checkpoint();
+
+                throw new RuntimeException('Injected staged DDL failure.');
+            }
+        };
+        $interruptedRunner = new MigrationRunner($database, [$interruptedMigration], table: $ledger);
+        expect(fn() => $interruptedRunner->run())->toThrow(\Infocyph\DBLayer\Exceptions\MigrationException::class, 'Injected staged DDL failure.');
+        if ($schema->supportsTransactionalDdl()) {
+            expect($schema->hasTable($tables->users()))->toBeFalse()
+                ->and($interruptedRunner->interrupted())->toBe([])
+                ->and($state->inspect($schema, $core, $ledger))->toBe($initial);
+        } else {
+            expect($schema->hasTable($tables->users()))->toBeTrue()
+                ->and($interruptedRunner->interrupted()[0])->toMatchArray(['migration' => $first, 'operation' => 'apply', 'intendedBatch' => 1])
+                ->and($state->inspect($schema, $core, $ledger))->toBe(['pending' => [], 'blockers' => ['interrupted:' . $first]])
+                ->and(fn() => $interruptedRunner->run())->toThrow(\Infocyph\DBLayer\Exceptions\MigrationException::class, 'explicit recovery')
+                ->and(fn() => $interruptedRunner->resolveInterruptedApply($first, false))->toThrow(\Infocyph\DBLayer\Exceptions\MigrationException::class);
+            $schema->dropIfExists($tables->users());
+            $interruptedRunner->resolveInterruptedApply($first, false, true, static fn(SchemaManager $ownedSchema): bool => !$ownedSchema->hasTable($tables->users()));
+            expect($interruptedRunner->interrupted())->toBe([])
+                ->and($state->inspect($schema, $core, $ledger))->toBe($initial);
+        }
+
         $coreRunner = new MigrationRunner($database, $core->migrations(), table: $ledger);
         expect($coreRunner->run())->toHaveCount(8)
             ->and($coreRunner->run())->toBe([])

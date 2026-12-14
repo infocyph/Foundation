@@ -211,3 +211,7 @@ Run 49220357365 analysis reported defaultForms complexity 19/12 and undocumented
 ## AUTH-DDL-04h2-r — SQL Server catalog alias and QA style
 
 Run 49220357365 job 151420531095: 1474 tests passed, one SQL Server target fixture failed only for normalized_length nativeType; SQLite/MySQL/MariaDB/PostgreSQL passed. SQL Server compiler INTEGER is catalog int; normalize only that alias, preserve all other expectations. Apply exact Rector new-call syntax and Pint closure/literal formatting remediation (prior batch removed extra blank line). Hosted acceptance pending.
+
+## AUTH-DDL-05b3 — Actual partial DDL failure and recovery qualification
+
+Five-engine isolated fixture now executes a fault-injected migration using the actual first identity table definition and then throws after a checkpoint. Transactional engines must roll back the table and ledger; nontransactional engines must retain the native marker and table, reject rerun and unauthorized recovery, and allow explicit operator cleanup followed by absence-proof recovery. No process-kill or concurrent external writer claim; test fixture only. Hosted acceptance pending.
