@@ -353,7 +353,9 @@ CREATE TABLE auth_sessions (
     UNIQUE (id, account_id),
     FOREIGN KEY (account_id) REFERENCES auth_accounts (id) ON DELETE NO ACTION,
     FOREIGN KEY (device_id, account_id) REFERENCES auth_devices (id, account_id) ON DELETE NO ACTION,
-    CHECK (expires_at > created_at)
+    CHECK (expires_at > created_at),
+    CHECK (last_seen_at >= created_at),
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
 CREATE INDEX ix_sessions_account ON auth_sessions (account_id, revoked_at, expires_at);
 CREATE INDEX ix_sessions_expiry ON auth_sessions (expires_at);
@@ -372,7 +374,8 @@ CREATE TABLE auth_challenges (
     metadata JSONB,
     FOREIGN KEY (account_id) REFERENCES auth_accounts (id) ON DELETE NO ACTION,
     FOREIGN KEY (session_id, account_id) REFERENCES auth_sessions (id, account_id) ON DELETE NO ACTION,
-    CHECK (expires_at > created_at)
+    CHECK (expires_at > created_at),
+    CHECK (consumed_at IS NULL OR (consumed_at >= created_at AND consumed_at < expires_at))
 );
 CREATE INDEX ix_challenges_expiry ON auth_challenges (expires_at);
 CREATE INDEX ix_challenges_account ON auth_challenges (account_id, purpose);

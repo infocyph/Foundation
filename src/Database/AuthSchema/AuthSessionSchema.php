@@ -79,6 +79,13 @@ final readonly class AuthSessionSchema implements AuthTargetMigration
             $table->index(['account_id', 'purpose']);
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'consumed_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('consumed_at'),
+                CheckPredicate::allOf(
+                    CheckPredicate::compareColumns('consumed_at', '>=', 'created_at'),
+                    CheckPredicate::compareColumns('consumed_at', '<', 'expires_at'),
+                ),
+            ));
         };
     }
 
@@ -124,6 +131,11 @@ final readonly class AuthSessionSchema implements AuthTargetMigration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'activity_time'), CheckPredicate::compareColumns('last_seen_at', '>=', 'created_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'created_at'),
+            ));
         };
     }
 }

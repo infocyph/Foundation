@@ -243,3 +243,7 @@ Run 49224495655 PHPStan, Psalm and PHPProbe reject two unqualified LogicExceptio
 ## AUTH-DDL-03a2 — Identity deletion state consistency
 
 Human user and account lifecycle rows require a deletion timestamp exactly when their status is deleted; deletion cannot predate creation. Add native portable CHECKs, keep the reference DDL synchronized and qualify both inconsistent and consistent states on five engines. Staged schema only; no historical data or live installer mutation. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03d1a — Session chronology and challenge consumption
+
+Native staged sessions reject activity and revocation before creation; challenge consumption must occur within the issuance/expiry interval or remain NULL. Revocation after expiry remains permitted. Reference SQL and five-engine negative fixtures synchronized. Proof, current epoch and concurrent consumption remain service-owned. No live installer change. Hosted exact-head acceptance pending.

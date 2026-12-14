@@ -2289,6 +2289,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->sessions())->insert(['security_epoch' => 0] + $session))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->sessions())->insert(['last_seen_at' => 99] + $session))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->sessions())->insert(['revoked_at' => 99] + $session))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->sessions())->insert($session))->toBeTrue();
         $challenge = [
             'id' => 'challenge-a',
@@ -2301,6 +2305,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             'expires_at' => 150,
         ];
         expect(fn() => $database->table($tables->challenges())->insert(['account_id' => 'account-b'] + $challenge))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->challenges())->insert(['consumed_at' => 99] + $challenge))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->challenges())->insert(['consumed_at' => 150] + $challenge))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->challenges())->insert($challenge))->toBeTrue()
             ->and(fn() => $database->table($tables->sessions())->where('id', '=', 'session-a')->delete())
