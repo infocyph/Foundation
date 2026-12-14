@@ -163,3 +163,7 @@ Verify explicit column collations, native character widths where the engine impl
 ## AUTH-DDL-04i1 — Named CHECK inventory and state
 
 DBLayer catalog reads verify each explicitly declared named CHECK exists exactly once and has applicable native enabled/validated state. MariaDB/SQLite depend additionally on writer flags; engine/compiler-generated checks may be unnamed or have engine-owned names, so presence alone is not expression equivalence. Full predicate semantics, implicit byte-length checks and safe engine-specific expression comparison remain open, explicitly not production readiness. Five-engine clean-layout assertion; hosted acceptance pending.
+
+## AUTH-DDL-04g-r — Constraint inspection ownership and analyzer remediation
+
+Run 49218157340 reported class complexity 82/80, index method 13/12 and four Psalm closed-shape mismatches. Separate relational constraint inspection from migration selection and column storage; one cohesive internal owner for FK/index/CHECK metadata, full native row shapes, extracted index declaration enumeration. No detector or contract weakening. Five-engine fixture calls the new owner; hosted acceptance pending.

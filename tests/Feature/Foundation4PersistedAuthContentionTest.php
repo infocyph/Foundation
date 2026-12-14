@@ -1982,6 +1982,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
     $schema = new SchemaManager($database);
     $tables = $fixture->tables;
     $target = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetSchema($tables, personalAccessTokensEnabled: true, oauthEnabled: true);
+    $constraints = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetConstraints($target);
     $runner = new MigrationRunner(
         $database,
         $target->migrations(),
@@ -2038,10 +2039,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($coreRunner->run())->toBe([])
             ->and($database->table($tables->users())->where('id', '=', 'feature-retention-user')->value('status'))->toBe('active')
             ->and($target->columnAndPrimaryKeyDifferences($schema))->toBe([])
-            ->and($target->foreignKeyDifferences($schema))->toBe([])
-            ->and($target->indexDifferences($schema))->toBe([])
+            ->and($constraints->foreignKeyDifferences($schema))->toBe([])
+            ->and($constraints->indexDifferences($schema))->toBe([])
             ->and($target->storageDifferences($schema))->toBe([])
-            ->and($target->checkInventoryDifferences($schema))->toBe([])
+            ->and($constraints->checkInventoryDifferences($schema))->toBe([])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()

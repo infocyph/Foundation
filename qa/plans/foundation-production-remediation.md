@@ -415,6 +415,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `fac4e81a931a6ed9c999651119a7d4abf753f24f` → `577d50d5e80c8f925a464600bb886e2a9bde3609`
   - `qa/plans/foundation-auth-schema.md`: `ffb8851868d276e63cea3e3802dd5ffc54a68fc5` → `be9dc96ffaa20110da8bbf9cc7ebdd1a92986fed`
 
+### AUTH-DDL-04g-r — Constraint inspection ownership and analyzer remediation
+
+- Incoming `92a26e136e7afa896e7d0023bc96acba4468bdcf`; [49218157340](https://github.com/infocyph/Foundation/actions/runs/49218157340): PHPStan class 82/80, index method 13/12; Psalm four closed-shape mismatches. STRUCT-02/04 / FLOW-02 / TYPE / SEC: separate independently owned native constraint verification from catalog/column selection, preserve all checks, complete row types, split index declaration enumeration. No suppression. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `c295b9842202097ad055ff2d1e7c6d04fad187ad` → `595b13dbef215bbab2c082a87c0108553bef2166`
+  - `src/Database/AuthSchema/AuthTargetConstraints.php`: `new` → `5257a1e1f1a94dce1fa26cd141dd241af254c922`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `577d50d5e80c8f925a464600bb886e2a9bde3609` → `93b1daa546064b9d465b5f0b67a976436aabfe50`
+  - `qa/plans/foundation-auth-schema.md`: `be9dc96ffaa20110da8bbf9cc7ebdd1a92986fed` → `349b3b081a74a3b4d9234e2b5c20989c1aa5187c`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
