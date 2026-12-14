@@ -580,6 +580,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `31fd9534700abf6522de84aad5bc84e5a7903b12` → `fb10989eaa18877636479a93396de986d8ed3705`
   - `qa/plans/foundation-auth-schema.md`: `d957475ecf075d2a9718a5340c8c277c2acb9d5c` → `e20c2f391aca5252a9056a855e700399977e313c`
 
+
+### AUTH-DDL-03d4-lifecycle — Passkey lifecycle integrity
+
+- Incoming `28748a9d28720b8fe218cf4e9b0d5775fccaff60`; [49225727182](https://github.com/infocyph/Foundation/actions/runs/49225727182) observed 25 successful executed jobs (all six QA and three analysis lanes), five extended skips. DATA-01 / SEC-01: Passkey credential rows reject last-use or revocation timestamps preceding creation; NULL remains allowed. Five-engine negative fixture and reference DDL synchronized. No change to specialist WebAuthn verification, sign-counter CAS, or live storage. EXEC-03 exact-head acceptance pending.
+  - `src/Database/AuthSchema/AuthFactorSchema.php`: `2ee6195dc4c734dd3e1b5146f8df06313db280f8` → `122c5ac50cda769a6e1e300eab9fe6459e4d4ef3`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `90f326550c4680a0c3fceeca659181e7c537b4d8` → `ea31ed474b03c76b64676d3cc675c7e25e5da78f`
+  - `qa/plans/foundation-auth-schema.sql`: `fb10989eaa18877636479a93396de986d8ed3705` → `540bd0182200650b96fc76d90edeba0d808e0cfd`
+  - `qa/plans/foundation-auth-schema.md`: `e20c2f391aca5252a9056a855e700399977e313c` → `6725c6ed63fb6186d276c7e56c93eb4ed55aefc5`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

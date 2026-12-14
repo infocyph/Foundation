@@ -2369,6 +2369,10 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         $passkey = ['id' => 'passkey-a', 'account_id' => 'account-a', 'credential_id' => 'credential-a', 'credential_id_hash' => str_repeat('c', 64), 'public_key' => 'public-key', 'sign_count' => 0, 'created_at' => 100];
         expect(fn() => $database->table($tables->passkeyCredentials())->insert(['sign_count' => -1] + $passkey))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->passkeyCredentials())->insert(['last_used_at' => 99] + $passkey))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->passkeyCredentials())->insert(['revoked_at' => 99] + $passkey))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->passkeyCredentials())->insert($passkey))->toBeTrue()
             ->and(fn() => $database->table($tables->passkeyCredentials())->insert(['id' => 'passkey-b'] + $passkey))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);

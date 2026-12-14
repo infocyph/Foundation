@@ -510,7 +510,9 @@ CREATE TABLE auth_passkey_credentials (
     revoked_at BIGINT,
     revision BIGINT NOT NULL DEFAULT 0 CHECK (revision >= 0),
     metadata JSONB,
-    FOREIGN KEY (account_id) REFERENCES auth_accounts (id) ON DELETE NO ACTION
+    FOREIGN KEY (account_id) REFERENCES auth_accounts (id) ON DELETE NO ACTION,
+    CHECK (last_used_at IS NULL OR last_used_at >= created_at),
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
 CREATE INDEX ix_passkey_credentials_account ON auth_passkey_credentials (account_id, revoked_at);
 

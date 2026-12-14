@@ -255,3 +255,7 @@ Password reset and email verification rows reject consumption before request or 
 ## AUTH-DDL-03d3a — Token lifecycle chronology
 
 Reject pre-issuance token rotation/revocation and pre-creation family revocation; revocation after expiry remains permitted for retention and replay reconciliation. Native CHECKs, reference SQL and five-engine negative fixtures synchronized. Current epoch and atomic rotation/replay remain service-owned. No live installer change. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03d4-lifecycle — Passkey lifecycle integrity
+
+Passkey credential rows reject last-use or revocation timestamps preceding creation; NULL remains allowed. Five-engine negative fixture and reference DDL synchronized. No change to specialist WebAuthn verification, sign-counter CAS, or live storage. Hosted exact-head acceptance pending.

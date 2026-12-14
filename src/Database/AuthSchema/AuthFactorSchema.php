@@ -101,6 +101,14 @@ final readonly class AuthFactorSchema implements AuthTargetMigration
             $table->index(['account_id', 'revoked_at']);
             $table->check(AuthTables::checkName($schema, $table, 'sign_count'), CheckPredicate::compare('sign_count', '>=', 0));
             $table->check(AuthTables::checkName($schema, $table, 'revision'), CheckPredicate::compare('revision', '>=', 0));
+            $table->check(AuthTables::checkName($schema, $table, 'last_used_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('last_used_at'),
+                CheckPredicate::compareColumns('last_used_at', '>=', 'created_at'),
+            ));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_at'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'created_at'),
+            ));
         };
     }
 }
