@@ -450,6 +450,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `867c575dc65a882be0167c4ebd49374c058791e7` → `f65c48371542d171eb66001d445cd21c264292a4`
   - `qa/plans/foundation-auth-schema.md`: `1e6d211d39dcf9b3af665e89f071420b1ba77073` → `be4ff54ad64395f356c12fa418ca56a24031de20`
 
+### AUTH-DDL-05b1 — Staged migration ownership diagnostics
+
+- Incoming `84c8435961e786f9f18f42d27af6930377b68852`; DATA-01 / SEC / STRUCT-04: independent migration-ledger inspection owner, native interrupted/applied reads, unknown IDs, unowned/missing tables and selected pending IDs. Disabled optional migrations recognized without deletion. Read-only snapshot, not lock or write authorization; no auto recovery or live binding. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetMigrationState.php`: `new` → `1d7f28e18457b64fd7d8f60f94fbaef3597ee62d`
+  - `qa/plans/foundation-auth-schema.md`: `be4ff54ad64395f356c12fa418ca56a24031de20` → `4181d1c2b747b6f4a8f32e38c941af46ba1bd74a`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

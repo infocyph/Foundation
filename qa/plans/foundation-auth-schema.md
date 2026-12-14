@@ -183,3 +183,7 @@ DBLayer SQLite catalog preserves expression bytes inside CHECK parentheses. Comp
 ## AUTH-DDL-04j — Consolidated staged readiness diagnostics
 
 Read-only report combines all available native checks and separates observed drift from unresolved semantic certification. Explicit fail-closed ready=false until index collation/operator semantics and network CHECK predicate equivalence are qualified. Existing live installer unchanged; no metadata checks in request paths. Five-engine fixture now exercises the combined report instead of individually repeating its component checks. Hosted acceptance pending.
+
+## AUTH-DDL-05b1 — Staged migration ownership diagnostics
+
+Read-only native MigrationRepository inspection reports interrupted entries before ordinary applied-state reads, unknown ledger IDs, unowned target tables and missing owned tables. Pending selected migrations reported separately; all approved optional migration IDs remain recognized after narrower feature selection. This preflight is a snapshot, not a lock or permission to mutate; no automatic repair or live installer binding. Hosted verification pending.
