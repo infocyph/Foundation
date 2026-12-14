@@ -191,3 +191,7 @@ Read-only native MigrationRepository inspection reports interrupted entries befo
 ## AUTH-DDL-05b2 — Migration ownership negative qualification
 
 Five-engine fixture verifies fresh read-only inspection creates no ledger, unowned legacy-shaped account data remains intact, native interrupted-apply markers block inspection without mutation, unknown IDs reject, and completed core/optional selections retain recognized ownership. Fixture creates and clears synthetic markers through the native repository only; this is not an actual crash/recovery exercise or a production repair API. Hosted acceptance pending.
+
+## AUTH-DDL-05a2 — OAuth-only and missing owned table qualification
+
+After explicit staged full reset, the five-engine fixture installs core plus OAuth without PAT, verifies ten migrations and repeat no-op, checks optional ownership and PAT absence, then removes an isolated audit table to verify missing-owned detection and that ordinary run does not silently recreate an applied table. Explicit fixture reset only. Hosted acceptance pending.

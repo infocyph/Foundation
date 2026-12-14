@@ -2349,6 +2349,23 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->scopes()))->toBeFalse()
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
+
+        $oauthRunner = new MigrationRunner($database, $oauthOnly->migrations(), table: $ledger);
+        expect($oauthRunner->run())->toHaveCount(10)
+            ->and($oauthRunner->run())->toBe([])
+            ->and($state->inspect($schema, $oauthOnly, $ledger))->toBe(['pending' => [], 'blockers' => []])
+            ->and($state->inspect($schema, $target, $ledger)['pending'])->toHaveCount(1);
+        foreach ($tables->personalAccess() as $patTable) {
+            expect($schema->hasTable($patTable))->toBeFalse();
+        }
+        expect($schema->hasTable($tables->oauthRefreshTokens()))->toBeTrue();
+        $schema->dropIfExists($tables->auditEvents());
+        expect($state->inspect($schema, $oauthOnly, $ledger)['blockers'])->toBe(['missing_owned_table:' . $tables->auditEvents()])
+            ->and($oauthRunner->run())->toBe([])
+            ->and($schema->hasTable($tables->auditEvents()))->toBeFalse();
+        $oauthRunner->reset(true);
+        expect($schema->hasTable($tables->oauthClients()))->toBeFalse()
+            ->and($state->inspect($schema, $oauthOnly, $ledger)['pending'])->toHaveCount(10);
     } finally {
         foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity(), ...$tables->personalAccess(), ...$tables->oauthGrantV2(), ...$tables->oauthTokenV2()]) as $table) {
             $schema->dropIfExists($table);
