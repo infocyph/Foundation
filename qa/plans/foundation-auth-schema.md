@@ -195,3 +195,7 @@ Five-engine fixture verifies fresh read-only inspection creates no ledger, unown
 ## AUTH-DDL-05a2 — OAuth-only and missing owned table qualification
 
 After explicit staged full reset, the five-engine fixture installs core plus OAuth without PAT, verifies ten migrations and repeat no-op, checks optional ownership and PAT absence, then removes an isolated audit table to verify missing-owned detection and that ordinary run does not silently recreate an applied table. Explicit fixture reset only. Hosted acceptance pending.
+
+## AUTH-DDL-05c1 — Ownership-first staged readiness
+
+Readiness now combines migration ledger ownership and native structural diagnostics. Pending or interrupted/unowned/missing-owned state is returned before structural inspection; clean ownership is necessary but not sufficient. Existing semantic blockers remain fail-closed; no automatic application, repair or production installer binding. Snapshot assumes operator-controlled deployment, not concurrent DDL safety. Five-engine fresh and installed report assertions. Hosted acceptance pending.

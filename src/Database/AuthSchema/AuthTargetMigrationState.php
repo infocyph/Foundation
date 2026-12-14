@@ -46,6 +46,23 @@ final readonly class AuthTargetMigrationState
     }
 
     /**
+     * Report ownership first; inspect structure only when the selected layout is installed.
+     * A clean snapshot still requires operator-controlled deployment and semantic certification.
+     *
+     * @return array{ready:bool,pending:list<string>,differences:list<string>,blockers:list<string>}
+     * @throws \Throwable
+     */
+    public function readiness(SchemaManager $schema, AuthTargetSchema $selection, string $ledger): array
+    {
+        $state = $this->inspect($schema, $selection, $ledger);
+        if ($state['pending'] !== [] || $state['blockers'] !== []) {
+            return ['ready' => false, 'pending' => $state['pending'], 'differences' => [], 'blockers' => $state['blockers']];
+        }
+
+        return $selection->readiness($schema) + ['pending' => []];
+    }
+
+    /**
      * @param array<string,int> $applied
      * @return list<string>
      * @throws \Throwable

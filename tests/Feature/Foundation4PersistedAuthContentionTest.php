@@ -2017,7 +2017,13 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         $initial = $state->inspect($schema, $core, $ledger);
         expect($initial['pending'])->toHaveCount(8)
             ->and($initial['blockers'])->toBe([])
-            ->and($schema->hasTable($ledger))->toBeFalse();
+            ->and($schema->hasTable($ledger))->toBeFalse()
+            ->and($state->readiness($schema, $core, $ledger))->toBe([
+                'ready' => false,
+                'pending' => $initial['pending'],
+                'differences' => [],
+                'blockers' => [],
+            ]);
 
         $schema->create($tables->accounts(), static function (\Infocyph\DBLayer\Schema\Blueprint $table): void {
             $table->string('id', 64)->primary();
@@ -2068,13 +2074,14 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($state->inspect($schema, $core, $ledger))->toBe(['pending' => [], 'blockers' => []])
             ->and($state->inspect($schema, $target, $ledger))->toBe(['pending' => [], 'blockers' => []])
             ->and($database->table($tables->users())->where('id', '=', 'feature-retention-user')->value('status'))->toBe('active')
-            ->and($target->readiness($schema))->toBe([
+            ->and($state->readiness($schema, $target, $ledger))->toBe([
                 'ready' => false,
                 'differences' => [],
                 'blockers' => [
                     'index_semantic_equivalence:unverified:' . $driver,
                     ...($driver === 'sqlite' ? [] : ['check_expression_equivalence:unsupported:' . $driver]),
                 ],
+                'pending' => [],
             ])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
