@@ -20,9 +20,24 @@ final class AuthTables
         return $physical;
     }
 
+    public function accountCredentials(): string
+    {
+        return 'auth_account_credentials';
+    }
+
+    public function accountIdentifiers(): string
+    {
+        return 'auth_account_identifiers';
+    }
+
     public function accountPermissions(): string
     {
         return 'auth_account_permissions';
+    }
+
+    public function accountPrimaryIdentifiers(): string
+    {
+        return 'auth_account_primary_identifiers';
     }
 
     public function accountRoles(): string
@@ -78,6 +93,20 @@ final class AuthTables
     public function grants(): string
     {
         return 'auth_grants';
+    }
+
+    /** @return list<string> */
+    public function identity(): array
+    {
+        return [
+            $this->users(),
+            $this->realms(),
+            $this->accounts(),
+            $this->userAccounts(),
+            $this->accountIdentifiers(),
+            $this->accountPrimaryIdentifiers(),
+            $this->accountCredentials(),
+        ];
     }
 
     public function lockoutBudgets(): string
@@ -196,6 +225,11 @@ final class AuthTables
         return 'auth_personal_access_token_subjects';
     }
 
+    public function realms(): string
+    {
+        return 'auth_realms';
+    }
+
     public function refreshTokens(): string
     {
         return 'auth_refresh_tokens';
@@ -224,5 +258,15 @@ final class AuthTables
     public function tokenFamilies(): string
     {
         return 'auth_token_families';
+    }
+
+    public function userAccounts(): string
+    {
+        return 'auth_user_accounts';
+    }
+
+    public function users(): string
+    {
+        return 'auth_users';
     }
 }

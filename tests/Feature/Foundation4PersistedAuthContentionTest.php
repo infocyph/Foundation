@@ -1941,3 +1941,106 @@ it('claims absent MFA and passkey revisions without poisoning the owning transac
         rmdir($directory);
     }
 })->with(['sqlite', 'mysql', 'pgsql']);
+
+/** @throws \Throwable */
+function insertTargetAuthIdentifier(\Infocyph\DBLayer\Connection\Connection $database, string $table, string $id, string $value, int $length): bool
+{
+    $stream = fopen('php://memory', 'w+b');
+    if ($stream === false) {
+        throw new RuntimeException('Unable to allocate identifier bytes.');
+    }
+    try {
+        if (fwrite($stream, $value) !== strlen($value) || !rewind($stream)) {
+            throw new RuntimeException('Unable to prepare identifier bytes.');
+        }
+
+        return $database->table($table)->insert([
+            'id' => $id,
+            'account_id' => 'account-a',
+            'realm_id' => 'realm-a',
+            'type' => 'username',
+            'identifier' => $value,
+            'normalized_identifier' => $stream,
+            'normalized_length' => $length,
+            'created_at' => 100,
+            'updated_at' => 100,
+        ]);
+    } finally {
+        fclose($stream);
+    }
+}
+
+it('qualifies the target identity DDL with native constraints in an isolated namespace', function (string $driver): void {
+    $directory = sys_get_temp_dir() . '/foundation-identity-ddl-' . bin2hex(random_bytes(8));
+    if (!mkdir($directory, 0700)) {
+        throw new RuntimeException('Unable to allocate identity schema fixture.');
+    }
+    $configuration = persistedAuthConnection($driver, $directory);
+    $configuration['prefix'] = 'fiam_' . bin2hex(random_bytes(4)) . '_';
+    $fixture = new AuthContentionFixture($configuration);
+    $database = $fixture->factory->connection();
+    $schema = new SchemaManager($database);
+    $tables = $fixture->tables;
+    $runner = new MigrationRunner(
+        $database,
+        [new \Infocyph\Foundation\Database\AuthSchema\AuthIdentitySchema($tables)],
+        table: 'foundation_identity_migrations',
+    );
+
+    try {
+        $runner->run();
+        expect($runner->run())->toBe([])
+            ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
+            ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
+            ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()
+            ->and($schema->inspectForeignKeyColumns($tables->accountIdentifiers()))->not->toBeEmpty();
+
+        $timestamps = ['created_at' => 100, 'updated_at' => 100];
+        expect($database->table($tables->users())->insert(['id' => 'user-a', 'status' => 'active'] + $timestamps))->toBeTrue()
+            ->and($database->table($tables->realms())->insert([
+                ['id' => 'realm-a', 'name' => 'Customer', 'status' => 'active'] + $timestamps,
+                ['id' => 'realm-b', 'name' => 'Admin', 'status' => 'active'] + $timestamps,
+            ]))->toBeTrue();
+
+        $account = ['id' => 'account-a', 'realm_id' => 'realm-a', 'kind' => 'human', 'status' => 'active'] + $timestamps;
+        expect(fn() => $database->table($tables->accounts())->insert(['security_epoch' => 0] + $account))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->accounts())->insert($account))->toBeTrue();
+        expect(fn() => $database->table($tables->userAccounts())->insert([
+            'user_id' => 'user-a', 'realm_id' => 'realm-b', 'account_id' => 'account-a', 'created_at' => 100,
+        ]))->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->userAccounts())->insert([
+                'user_id' => 'user-a', 'realm_id' => 'realm-a', 'account_id' => 'account-a', 'created_at' => 100,
+            ]))->toBeTrue();
+
+        expect(insertTargetAuthIdentifier($database, $tables->accountIdentifiers(), 'identifier-a', 'Alice', 5))->toBeTrue()
+            ->and(insertTargetAuthIdentifier($database, $tables->accountIdentifiers(), 'identifier-b', 'alice', 5))->toBeTrue()
+            ->and(fn() => insertTargetAuthIdentifier($database, $tables->accountIdentifiers(), 'identifier-c', 'Alice', 5))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => insertTargetAuthIdentifier($database, $tables->accountIdentifiers(), 'identifier-d', 'other', 4))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+
+        $selector = ['account_id' => 'account-a', 'identifier_id' => 'identifier-a', 'identifier_type' => 'username'];
+        expect(fn() => $database->table($tables->accountPrimaryIdentifiers())->insert(['purpose' => 'recovery_email'] + $selector))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->accountPrimaryIdentifiers())->insert(['purpose' => 'login'] + $selector))->toBeTrue()
+            ->and(fn() => $database->table($tables->users())->where('id', '=', 'user-a')->delete())
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $runner->reset(true);
+        expect($schema->hasTable($tables->users()))->toBeFalse()
+            ->and($schema->hasTable($tables->accounts()))->toBeFalse();
+    } finally {
+        foreach (array_reverse($tables->identity()) as $table) {
+            $schema->dropIfExists($table);
+        }
+        $schema->dropIfExists('foundation_identity_migrations');
+        $database->disconnect();
+        foreach (new FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \UnexpectedValueException('Unexpected identity schema fixture entry.');
+            }
+            unlink($file->getPathname());
+        }
+        rmdir($directory);
+    }
+})->with(['sqlite', 'mysql', 'mariadb', 'pgsql', 'mssql']);

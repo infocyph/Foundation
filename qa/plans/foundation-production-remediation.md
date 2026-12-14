@@ -5,7 +5,7 @@ Updated 2026-12-13. Baseline Foundation 4.0.1 / `250456f49339331b9115e8e1874066f
 
 ## Current execution queue — B17F maintainer feedback (2026-12-13)
 
-**Status: AUTH implementation started; AUTH-01a/01b implemented; latest hosted QA failed; AUTH-DDL design gate now first.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
+**Status: AUTH implementation started; AUTH-DDL native implementation started; DBLayer 6.41.1 floor committed; hosted acceptance pending.** This section is the authoritative active queue and supersedes older status summaries. Completed execution batches are archived by immutable Git reference in the evidence register below; only reopen impacted paths. The existing FS ledger remains the hash inventory. Additional maintainer feedback will be recorded here before implementation scope is finalized.
 
 ### Accepted baseline and scope decisions
 
@@ -186,6 +186,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
 ### AUTH-DDL-02c — Reservation test type correctness
 
 - [02a run 49209243544](https://github.com/infocyph/Foundation/actions/runs/49209243544) reported one PHPStan diagnostic in all three analysis lanes: Connection::transaction returns mixed; assert array before offset inspection in the SQLite regression. No cast/suppression. QA jobs cancelled by newer head. `tests/Feature/Foundation4AtomicAuthFeedbackTest.php` `b0b7f5162be6c9d0186808808d83824c1745b3d6` → `ee776ee916ca75889238f0d0a5312b0295266bc6`. Remaining exact-head qualification pending.
+
+### AUTH-DDL-03a — Native identity DDL
+
+- Incoming `02cd33d6dd64056448b587940501640d9ad7ffc3`. Seven of 49 candidate tables now declared via native DBLayer 6.41.1 Migration/Blueprint: auth_users, auth_realms, auth_accounts, auth_user_accounts, auth_account_identifiers, auth_account_primary_identifiers, auth_account_credentials. Existing live installer remains unchanged; isolated qualification first. Named CHECKs, compound PK/FK ownership, NO ACTION, explicit collation for canonical text keys and bounded binary normalized identity bytes with length discriminator; source/reference SQL synchronized. No unverified claim of exact character collation or DB-wide cross-row graph policy. Five-engine integration tests create isolated prefixed namespace, exercise native constraints and rollback; hosted acceptance pending. Next: finish compatibility QA and remaining authorization/authentication/security/PAT/OAuth/federation DDL batches, structural readiness, then coordinated live activation and stores. No destructive data reset.
+  - `src/Database/AuthSchema/AuthIdentitySchema.php`: `new` → `8205153bfaecd82beb0c3a8e0d6628b7f29bd3e3`
+  - `src/Database/AuthSchema/AuthTables.php`: `9c2fe23b7f865cf6c8b43586a6694330768fcd5a` → `ac716b361d8a8c8e9645f7c9816c7f74a39f2d42`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `3bea849d81b64ca5c24f489e6b34ce37193b0da5` → `b97f830bb5919ef49bb8d972b46a8170da67265e`
+  - `qa/plans/foundation-auth-schema.md`: `900f85249613f48ccd57b0956019c6292090f1aa` → `d7ef1d541e2e1f22ffb7b07ee788511e4249f946`
+  - `qa/plans/foundation-auth-schema.sql`: `6b039f324fb354be3221b718f43c2bde7bec9eca` → `90c04c8bcafa9d6a3796e198068823dcc26d28e0`
 
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
