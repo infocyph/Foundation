@@ -2039,6 +2039,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->users())->where('id', '=', 'feature-retention-user')->value('status'))->toBe('active')
             ->and($target->columnAndPrimaryKeyDifferences($schema))->toBe([])
             ->and($target->foreignKeyDifferences($schema))->toBe([])
+            ->and($target->indexDifferences($schema))->toBe([])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()

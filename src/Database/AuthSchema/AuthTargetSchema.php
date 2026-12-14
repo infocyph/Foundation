@@ -89,6 +89,29 @@ final readonly class AuthTargetSchema
         return $differences;
     }
 
+    /**
+     * Verify declared simple indexes, including full-width unique keys.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function indexDifferences(SchemaManager $schema): array
+    {
+        $requireUsable = in_array($schema->connection()->getDriverName(), ['pgsql', 'mssql'], true);
+        $differences = [];
+        foreach ($this->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            array_push($differences, ...$this->tableIndexDifferences($schema, $blueprint, $requireUsable));
+        }
+
+        return $differences;
+    }
+
     /** @return list<AuthTargetMigration> */
     public function migrations(): array
     {
@@ -143,6 +166,26 @@ final readonly class AuthTargetSchema
             && array_all($members, static fn(array $member): bool => $member['referencedNamespace'] === $namespace && $member['referencedTable'] === $target);
     }
 
+    /**
+     * @param list<array{column:?string,unique:bool,primary:bool,included:bool,partial:bool,usable:?bool,prefixLength:?int}> $members
+     * @param list<string> $columns
+     */
+    private static function matchesIndex(array $members, array $columns, bool $unique, bool $requireUsable): bool
+    {
+        return array_column($members, 'column') === $columns
+            && array_all($members, static fn(array $member): bool => $member['unique'] === $unique
+                && !$member['primary'] && !$member['included'] && !$member['partial']
+                && $member['prefixLength'] === null && $member['usable'] !== false
+                && (!$requireUsable || $member['usable'] === true));
+    }
+
+    private function foreignAction(string $driver, ?string $action): string
+    {
+        $action ??= 'NO ACTION';
+
+        return in_array($driver, ['mysql', 'mariadb'], true) && $action === 'RESTRICT' ? 'NO ACTION' : $action;
+    }
+
     /** @param array{onDelete:string,onUpdate:string,enabled:?bool,validated:?bool} $member */
     private function foreignKeyEnforced(array $member, ForeignKeyDefinition $foreign, string $driver): bool
     {
@@ -151,13 +194,6 @@ final readonly class AuthTargetSchema
             && ($driver !== 'mssql' || $member['enabled'] === true)
             && (!in_array($driver, ['pgsql', 'mssql'], true) || $member['validated'] === true)
             && $member['enabled'] !== false && $member['validated'] !== false;
-    }
-
-    private function foreignAction(string $driver, ?string $action): string
-    {
-        $action ??= 'NO ACTION';
-
-        return in_array($driver, ['mysql', 'mariadb'], true) && $action === 'RESTRICT' ? 'NO ACTION' : $action;
     }
 
     /**
@@ -228,6 +264,40 @@ final readonly class AuthTargetSchema
         }
         if ($actual !== []) {
             $differences[] = $table . ':unexpected_foreign_key';
+        }
+
+        return $differences;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function tableIndexDifferences(SchemaManager $schema, Blueprint $blueprint, bool $requireUsable): array
+    {
+        $expected = $blueprint->indexes();
+        foreach ($blueprint->columns() as $column) {
+            if ($column->unique || $column->index) {
+                $expected[] = ['type' => $column->unique ? 'unique' : 'index', 'columns' => [$column->name], 'name' => null];
+            }
+        }
+
+        $actual = [];
+        foreach ($schema->inspectIndexColumns($blueprint->table) as $member) {
+            $actual[$member['index']][] = $member;
+        }
+
+        $differences = [];
+        foreach ($expected as $index) {
+            if ($index['type'] === 'primary') {
+                continue;
+            }
+
+            $unique = $index['type'] === 'unique';
+            $matches = array_filter($actual, static fn(array $members): bool => self::matchesIndex($members, $index['columns'], $unique, $requireUsable));
+            if ($matches === []) {
+                $differences[] = $blueprint->table . ':index:' . $index['type'] . ':' . implode(',', $index['columns']);
+            }
         }
 
         return $differences;

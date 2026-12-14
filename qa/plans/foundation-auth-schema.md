@@ -151,3 +151,7 @@ Run 49217135071 analysis reported cognitive complexity 19 for columnAndPrimaryKe
 ## AUTH-DDL-04f-r — Foreign-key inspection complexity remediation
 
 Split traversal, per-table matching and enforcement predicates without relaxing target, ownership, action or state requirements. Native metadata grouped once per table. PHPStan complexity findings from 49217135071 addressed in source; exact-head acceptance pending.
+
+## AUTH-DDL-04g — Native index verification
+
+All explicitly declared secondary keys checked against native ordered key members, uniqueness, full-width/nonpartial/nonincluded shape and available usable state. Extra indexes tolerated (engines may create FK indexes); primary key comparison remains separate. No claim of index collation/operator-class equivalence. Five-engine clean-layout assertion. Hosted acceptance pending.
