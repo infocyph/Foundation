@@ -167,3 +167,7 @@ DBLayer catalog reads verify each explicitly declared named CHECK exists exactly
 ## AUTH-DDL-04g-r — Constraint inspection ownership and analyzer remediation
 
 Run 49218157340 reported class complexity 82/80, index method 13/12 and four Psalm closed-shape mismatches. Separate relational constraint inspection from migration selection and column storage; one cohesive internal owner for FK/index/CHECK metadata, full native row shapes, extracted index declaration enumeration. No detector or contract weakening. Five-engine fixture calls the new owner; hosted acceptance pending.
+
+## AUTH-DDL-04h2 — Native type and binary storage comparison
+
+Use DBLayer SchemaColumnCompiler for target type expectations and explicitly adapt observed catalog spellings (PostgreSQL character types, SQL Server base type with width, MariaDB JSON alias/integer display widths, MySQL int). SQL Server bounded binary and MAX text/JSON widths included. PostgreSQL/SQLite bounded binary requires explicit CHECK expression qualification; SQLite text width remains application-owned. No general SQL parser. Hosted five-engine comparison pending.

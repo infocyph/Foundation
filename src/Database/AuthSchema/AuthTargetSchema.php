@@ -6,6 +6,7 @@ namespace Infocyph\Foundation\Database\AuthSchema;
 
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\ColumnDefinition;
+use Infocyph\DBLayer\Schema\SchemaColumnCompiler;
 use Infocyph\DBLayer\Schema\SchemaManager;
 
 /**
@@ -135,16 +136,49 @@ final readonly class AuthTargetSchema
     }
 
     /**
+     * Catalog spelling for the native compiler's ordinary target types.
+     * MariaDB JSON is a LONGTEXT alias; SQL Server reports width separately.
+     *
+     * @throws \Throwable
+     */
+    private function nativeType(ColumnDefinition $column, string $driver): string
+    {
+        $compiled = (new SchemaColumnCompiler($driver))->compileType($column);
+
+        return match ($driver) {
+            'sqlite' => $compiled,
+            'pgsql' => str_replace(['varchar(', 'char('], ['character varying(', 'character('], strtolower($compiled)),
+            'mssql' => strtolower(explode('(', $compiled, 2)[0]),
+            'mariadb' => match ($compiled) {
+                'JSON' => 'longtext',
+                'BIGINT' => 'bigint(20)',
+                'INTEGER' => 'int(11)',
+                default => strtolower($compiled),
+            },
+            'mysql' => $compiled === 'INTEGER' ? 'int' : strtolower($compiled),
+            default => throw new \LogicException('Unsupported authentication schema database driver.'),
+        };
+    }
+
+    /**
      * @return array<string, string|int|bool>
+     * @throws \Throwable
      */
     private function storageExpectation(ColumnDefinition $column, string $driver): array
     {
-        $expected = ['nativeIdentity' => false, 'generated' => false];
+        $expected = ['nativeIdentity' => false, 'generated' => false, 'nativeType' => $this->nativeType($column, $driver)];
         if ($column->collation !== null) {
             $expected['collation'] = $column->collation;
         }
         if ($column->length !== null && $driver !== 'sqlite' && in_array($column->type, ['string', 'char'], true)) {
             $expected['characterMaximumLength'] = $column->length;
+        }
+
+        if ($driver === 'mssql' && $column->type === 'binary' && $column->length !== null) {
+            $expected['characterMaximumLength'] = $column->length;
+        }
+        if ($driver === 'mssql' && in_array($column->type, ['json', 'text'], true)) {
+            $expected['characterMaximumLength'] = -1;
         }
 
         return $expected;
