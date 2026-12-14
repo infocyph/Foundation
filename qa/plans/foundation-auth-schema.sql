@@ -424,7 +424,8 @@ CREATE TABLE auth_token_families (
     UNIQUE (id, account_id, kind),
     UNIQUE (account_id, family_key, kind),
     FOREIGN KEY (account_id) REFERENCES auth_accounts (id) ON DELETE NO ACTION,
-    CHECK (kind IN ('remember','refresh'))
+    CHECK (kind IN ('remember','refresh')),
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
 
 
@@ -446,7 +447,9 @@ CREATE TABLE auth_remember_tokens (
     metadata JSONB,
     FOREIGN KEY (family_id, account_id, kind) REFERENCES auth_token_families (id, account_id, kind) ON DELETE NO ACTION,
     FOREIGN KEY (device_id, account_id) REFERENCES auth_devices (id, account_id) ON DELETE NO ACTION,
-    CHECK (expires_at > issued_at)
+    CHECK (expires_at > issued_at),
+    CHECK (rotated_at IS NULL OR rotated_at >= issued_at),
+    CHECK (revoked_at IS NULL OR revoked_at >= issued_at)
 );
 CREATE INDEX ix_remember_tokens_family ON auth_remember_tokens (family_id, account_id);
 CREATE INDEX ix_remember_tokens_account ON auth_remember_tokens (account_id, expires_at);
@@ -469,7 +472,9 @@ CREATE TABLE auth_refresh_tokens (
     metadata JSONB,
     FOREIGN KEY (family_id, account_id, kind) REFERENCES auth_token_families (id, account_id, kind) ON DELETE NO ACTION,
     FOREIGN KEY (device_id, account_id) REFERENCES auth_devices (id, account_id) ON DELETE NO ACTION,
-    CHECK (expires_at > issued_at)
+    CHECK (expires_at > issued_at),
+    CHECK (rotated_at IS NULL OR rotated_at >= issued_at),
+    CHECK (revoked_at IS NULL OR revoked_at >= issued_at)
 );
 CREATE INDEX ix_refresh_tokens_family ON auth_refresh_tokens (family_id, account_id);
 CREATE INDEX ix_refresh_tokens_account ON auth_refresh_tokens (account_id, expires_at);

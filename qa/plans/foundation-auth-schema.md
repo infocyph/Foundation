@@ -251,3 +251,7 @@ Native staged sessions reject activity and revocation before creation; challenge
 ## AUTH-DDL-03d2a — Recovery consumption chronology
 
 Password reset and email verification rows reject consumption before request or at/after expiry; NULL remains unconsumed. Native CHECKs, reference SQL and five-engine negative fixtures synchronized. Proof, destination type, current epoch and atomic consumption remain service-owned. No live installer change. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03d3a — Token lifecycle chronology
+
+Reject pre-issuance token rotation/revocation and pre-creation family revocation; revocation after expiry remains permitted for retention and replay reconciliation. Native CHECKs, reference SQL and five-engine negative fixtures synchronized. Current epoch and atomic rotation/replay remain service-owned. No live installer change. Hosted exact-head acceptance pending.

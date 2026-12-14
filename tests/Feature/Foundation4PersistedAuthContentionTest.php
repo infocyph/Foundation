@@ -2334,6 +2334,8 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->emailVerifications())->insert($verification))->toBeTrue();
         $family = ['id' => 'family-a', 'account_id' => 'account-a', 'family_key' => 'family-key-a', 'kind' => 'remember', 'created_at' => 100];
+        expect(fn() => $database->table($tables->tokenFamilies())->insert(['revoked_at' => 99] + $family))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         expect($database->table($tables->tokenFamilies())->insert($family))->toBeTrue()
             ->and($database->table($tables->tokenFamilies())->insert(['id' => 'family-b', 'kind' => 'refresh'] + $family))->toBeTrue()
             ->and(fn() => $database->table($tables->tokenFamilies())->insert(['id' => 'family-c', 'kind' => 'invalid'] + $family))
@@ -2341,11 +2343,19 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         $remember = ['id' => 'remember-a', 'account_id' => 'account-a', 'family_id' => 'family-a', 'device_id' => 'device-a', 'selector' => 'selector-a', 'verifier_hash' => 'verifier-hash', 'issued_at' => 100, 'expires_at' => 200];
         expect(fn() => $database->table($tables->rememberTokens())->insert(['family_id' => 'family-b'] + $remember))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->rememberTokens())->insert(['rotated_at' => 99] + $remember))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->rememberTokens())->insert(['revoked_at' => 99] + $remember))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->rememberTokens())->insert($remember))->toBeTrue();
         $refresh = ['id' => 'refresh-a', 'account_id' => 'account-a', 'family_id' => 'family-b', 'token_hash' => str_repeat('b', 64), 'issued_at' => 100, 'expires_at' => 200];
         expect(fn() => $database->table($tables->refreshTokens())->insert(['family_id' => 'family-a'] + $refresh))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->refreshTokens())->insert(['expires_at' => 100] + $refresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->refreshTokens())->insert(['rotated_at' => 99] + $refresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->refreshTokens())->insert(['revoked_at' => 99] + $refresh))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->refreshTokens())->insert($refresh))->toBeTrue()
             ->and(fn() => $database->table($tables->refreshTokens())->insert(['id' => 'refresh-b'] + $refresh))

@@ -83,6 +83,14 @@ final readonly class AuthTokenFamilySchema implements AuthTargetMigration
             $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::compare('kind', '=', 'refresh'));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'issued_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'rotated_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('rotated_at'),
+                CheckPredicate::compareColumns('rotated_at', '>=', 'issued_at'),
+            ));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'issued_at'),
+            ));
         };
     }
 
@@ -112,6 +120,14 @@ final readonly class AuthTokenFamilySchema implements AuthTargetMigration
             $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::compare('kind', '=', 'remember'));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'issued_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'rotated_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('rotated_at'),
+                CheckPredicate::compareColumns('rotated_at', '>=', 'issued_at'),
+            ));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'issued_at'),
+            ));
         };
     }
 
@@ -131,6 +147,10 @@ final readonly class AuthTokenFamilySchema implements AuthTargetMigration
             $table->foreign('account_id')->on($this->tables->accounts())->onDelete('NO ACTION');
             $table->check(AuthTables::checkName($schema, $table, 'kind'), CheckPredicate::in('kind', ['remember', 'refresh']));
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
+            $table->check(AuthTables::checkName($schema, $table, 'revoked_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('revoked_at'),
+                CheckPredicate::compareColumns('revoked_at', '>=', 'created_at'),
+            ));
         };
     }
 }

@@ -571,6 +571,15 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `qa/plans/foundation-auth-schema.sql`: `89b822e946ae1bcaf4addeaf465ce644d4a150b0` → `31fd9534700abf6522de84aad5bc84e5a7903b12`
   - `qa/plans/foundation-auth-schema.md`: `d86694ca1ab6d1f8ba814d764fd7509e44146186` → `d957475ecf075d2a9718a5340c8c277c2acb9d5c`
 
+
+### AUTH-DDL-03d3a — Token lifecycle chronology
+
+- Incoming `5817ca116b992a3cc7413def5654b606d0535d24`; DATA-01 / SEC-01 / TYPE: Reject pre-issuance token rotation/revocation and pre-creation family revocation; revocation after expiry remains permitted for retention and replay reconciliation. Native CHECKs, reference SQL and five-engine negative fixtures synchronized. Current epoch and atomic rotation/replay remain service-owned. No live installer change. EXEC-03 hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTokenFamilySchema.php`: `1216254d56a59258106aa0417c271ac354dfc9c6` → `1fe6bf3fc856bf06bb75d50f735d1de67348ac6c`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `af50e1316487b834be02d625f0534df468c2a8aa` → `90f326550c4680a0c3fceeca659181e7c537b4d8`
+  - `qa/plans/foundation-auth-schema.sql`: `31fd9534700abf6522de84aad5bc84e5a7903b12` → `fb10989eaa18877636479a93396de986d8ed3705`
+  - `qa/plans/foundation-auth-schema.md`: `d957475ecf075d2a9718a5340c8c277c2acb9d5c` → `e20c2f391aca5252a9056a855e700399977e313c`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
