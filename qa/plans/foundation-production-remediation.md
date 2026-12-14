@@ -675,6 +675,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/AuthDomainIntegrationTest.php`: `7161c5ad91d7a18b2084d1194fcf4d304f2e13df` → `7b04722c8b4224143a088ad8d6c79b27b7970248`
   - `docs/security/authorization.rst`: `067875a80c3ac8681a9d285f971239aa6c25304c` → `1476dcb372771d5b54ee9f680a8212cd22bc0b17`
 
+
+### AUTH-07a — Delegation input validation before persistence
+
+- Incoming `a258afb1d65c889a8b4bb5ab3ccc1662e56ccc46`; AUTH-07 / SEC-01 / TYPE: reject empty principal/resource identities and malformed permission patterns before ID generation, storage or success audit. Preserve nullable resource scope, exact zero identity and valid wildcard grants. The existing trusted administrative grant API remains trusted; grantor authorization, cross-scope delegation and atomic revocation require further implementation. Hosted acceptance pending.
+  - `src/Auth/Authorization/Grant/DelegationManager.php`: `c275d728644ef34741f0faf4a3bc2a3ebd4453d9` → `27f408bd200d2e775c4804cd014fc36ab3b8725e`
+  - `tests/Feature/AuthDomainIntegrationTest.php`: `7b04722c8b4224143a088ad8d6c79b27b7970248` → `e046dec37423f8dbeb99001a9e049c3785c3319e`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

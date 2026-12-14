@@ -1336,3 +1336,15 @@ it('validates permission catalog patterns and concrete gate declarations before 
     expect($permissions->create('reports:read')->name)->toBe('reports:read')
         ->and($gate->define('reports:read', static fn(): bool => true)->can(new Principal('alpha', accountId: 'alpha'), 'reports:read')->allowed)->toBeTrue();
 });
+
+it('rejects malformed delegation inputs before persistence', function (): void {
+    $delegation = foundationAuthApplication()->make(AuthServices::class)->delegation();
+
+    expect(fn() => $delegation->grant('', 'reports:read'))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $delegation->grant('alpha', 'reports:*:read'))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $delegation->grant('alpha', 'reports:read', resourceType: ''))->toThrow(\InvalidArgumentException::class)
+        ->and(fn() => $delegation->grant('alpha', 'reports:read', resourceId: ''))->toThrow(\InvalidArgumentException::class)
+        ->and($delegation->listForPrincipal('alpha')->grants)->toBe([])
+        ->and($delegation->grant('alpha', 'reports:*', resourceId: '0')->successful())->toBeTrue()
+        ->and($delegation->listForPrincipal('alpha')->grants)->toHaveCount(1);
+});
