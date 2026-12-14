@@ -235,3 +235,7 @@ Read-only ownership inspection now rejects a dependent migration recorded in an 
 ## AUTH-DDL-04g2 — Unexpected unique index drift
 
 Native index membership inspection now rejects an undeclared non-primary unique index even when all declared indexes exist. Additional nonunique indexes remain permitted for backend support and operational tuning. The five-engine isolated leaf-table fixture adds an unexpected unique timestamp constraint and requires an ownership-clean but structurally invalid report. Native index semantic equivalence remains independently blocked; this is not collation/operator-class certification. Hosted acceptance pending.
+
+## AUTH-DDL-05c3-r — Correct fixture exception references
+
+Run 49224495655 PHPStan, Psalm and PHPProbe reject two unqualified LogicException references in the batch chronology fixture. Correct both to the global PHP exception; no assertion, detector or production change. Hosted acceptance pending.

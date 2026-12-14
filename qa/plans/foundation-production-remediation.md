@@ -537,6 +537,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `50e01808c92da082eea2beb2bd5cc5fb1e3b0294` → `011730e514b6a6f8b89d70a2365e76b7cfb91e62`
   - `qa/plans/foundation-auth-schema.md`: `5bb27a26e62ee992308fbaeb89cf0b3439bda1e5` → `17f1b6a758bcbcbe8e584bc1ead8b24193dd018a`
 
+
+### AUTH-DDL-05c3-r — Correct fixture exception references
+
+- Incoming `e9efc0eb891c48314972fc4cdfb194b2abfece73`; [49224495655](https://github.com/infocyph/Foundation/actions/runs/49224495655) PHPStan four diagnostics, Psalm two, PHPProbe two, all trace to two namespace-relative LogicException references. FLOW-02 / TYPE / COMPAT: correct to global PHP exception without weakening gates or assertions. Hosted acceptance pending (EXEC-03).
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `011730e514b6a6f8b89d70a2365e76b7cfb91e62` → `c7a7b3ee5128cfb6dea2869295777c61c3c25228`
+  - `qa/plans/foundation-auth-schema.md`: `17f1b6a758bcbcbe8e584bc1ead8b24193dd018a` → `2925ba818497fbeb08eee5a2bca7e37b4d077a46`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
