@@ -120,6 +120,15 @@ final class AuthTables
         return 'auth_email_verifications';
     }
 
+    /** @return list<string> */
+    public function factorSecurity(): array
+    {
+        return [
+            $this->mfaFactors(),
+            $this->passkeyCredentials(),
+        ];
+    }
+
     public function grants(): string
     {
         return 'auth_grants';

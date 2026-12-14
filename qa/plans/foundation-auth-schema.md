@@ -95,3 +95,7 @@ Two native staged tables bind recovery and verification records to identifier ow
 ## AUTH-DDL-03d3 — Token families and rotation records
 
 Native token families, remember tokens and refresh tokens bind account, family kind and device ownership. Unique selectors and digests, positive epochs and expiry checks are enforced by DDL. Atomic consumption/rotation, replay handling and current epoch checks remain service-owned. Five-engine fixture covers cross-kind and expiry rejection and duplicate digest. 29/49 declared.
+
+## AUTH-DDL-03d4 — MFA and passkey persistence
+
+Native staged factor and passkey tables retain 128-character MFA identities, nonnegative revisions and counters, removed/enabled exclusivity, account ownership and unique credential digest. Exact credential verification and atomic revision/counter transitions remain service-owned. Five-engine fixture exercises width, invalid state/counters and duplicate digest. 31/49 declared.

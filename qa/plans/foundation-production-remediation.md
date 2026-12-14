@@ -289,6 +289,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `0559ffe42d485c26a8223ccce4b34e38c86a9670` → `721a715fcd429432b4c1de2fd1e5cd50bfc1cd17`
   - `qa/plans/foundation-auth-schema.md`: `a6f86765f73b9c06f73d2bd13f6493cac086106e` → `2e0cf92bbeebe5edacd0cbccd22f37d911296f3a`
 
+### AUTH-DDL-03d4 — MFA and passkey persistence
+
+- Incoming `3ba6f860930702968a2bfc10651eb88d14c3e07c`; DATA / SEC / STRUCT: native factor/passkey tables, 128-character MFA identity, account FK, valid revision/counter/removed state and credential digest uniqueness; indexes and reverse reset; five-engine fixture. Exact credential proof and CAS remain service-owned. 31/49 declared; hosted acceptance pending; installer unchanged.
+  - `src/Database/AuthSchema/AuthTables.php`: `b66984256a34b97c6f3269b678c7dd37869ab09f` → `333fcb0ae391d5d3e93eed510328b61b2f4c2866`
+  - `src/Database/AuthSchema/AuthFactorSchema.php`: `new` → `025d5ab9aacc39aac9b9947a1ffca1ad830ad34d`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `721a715fcd429432b4c1de2fd1e5cd50bfc1cd17` → `aa6b71de22791d41d6a07baf813038a14548dbbf`
+  - `qa/plans/foundation-auth-schema.md`: `2e0cf92bbeebe5edacd0cbccd22f37d911296f3a` → `c7b6a1fb054244e7049e0736a40dd25285a49772`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

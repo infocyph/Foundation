@@ -1990,6 +1990,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthSessionSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthRecoverySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthTokenFamilySchema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthFactorSchema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2169,8 +2170,21 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->refreshTokens())->insert($refresh))->toBeTrue()
             ->and(fn() => $database->table($tables->refreshTokens())->insert(['id' => 'refresh-b'] + $refresh))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $factor = ['id' => str_repeat('f', 128), 'account_id' => 'account-a', 'type' => 'totp', 'created_at' => 100];
+        expect(fn() => $database->table($tables->mfaFactors())->insert(['enabled' => true, 'removed' => true] + $factor))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->mfaFactors())->insert(['revision' => -1] + $factor))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->mfaFactors())->insert($factor))->toBeTrue();
+        $passkey = ['id' => 'passkey-a', 'account_id' => 'account-a', 'credential_id' => 'credential-a', 'credential_id_hash' => str_repeat('c', 64), 'public_key' => 'public-key', 'sign_count' => 0, 'created_at' => 100];
+        expect(fn() => $database->table($tables->passkeyCredentials())->insert(['sign_count' => -1] + $passkey))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->passkeyCredentials())->insert($passkey))->toBeTrue()
+            ->and(fn() => $database->table($tables->passkeyCredentials())->insert(['id' => 'passkey-b'] + $passkey))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
-        expect($schema->hasTable($tables->tokenFamilies()))->toBeFalse()
+        expect($schema->hasTable($tables->mfaFactors()))->toBeFalse()
+            ->and($schema->hasTable($tables->tokenFamilies()))->toBeFalse()
             ->and($schema->hasTable($tables->emailVerifications()))->toBeFalse()
             ->and($schema->hasTable($tables->challenges()))->toBeFalse()
             ->and($schema->hasTable($tables->grants()))->toBeFalse()
@@ -2181,7 +2195,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');
