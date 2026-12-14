@@ -347,6 +347,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthOperationalSecuritySchema.php`: `cb905032963ef55481abf5e1a62ca37251a6f128` → `b90191fc54a11098ea01ce762be04cb359f5c8f4`
   - `qa/plans/foundation-auth-schema.md`: `d0309f221f496665dcc5d99e23d12ea82d173e9b` → `8cbc7df74279e51110b31ac2f1a061511b5c2ea4`
 
+### AUTH-DDL-04c — Optional protocol declaration reuse
+
+- Incoming `20420c41e309d6f2d0a206e041a0a6fc0a0d5626`; STRUCT-02/04 / DATA-01 / SEC: all twelve optional PAT/OAuth declarations expose the same native closure contract, preserving table bodies/order/checkpoints/rollback. All 47 authorized declarations reusable; federation remains approval-gated. No production binding; hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthPersonalAccessV2Schema.php`: `39c247e138cd14509220cbf965b003174e9bd4d4` → `6db90a04bdb5720844b6c79cf3823cd1c5357aed`
+  - `src/Database/AuthSchema/AuthOAuthGrantV2Schema.php`: `0e19cc61995d461ff6acb2acac49bc5944ad7f1e` → `04f87b3295042fac815fd33125f29e0903dc571b`
+  - `src/Database/AuthSchema/AuthOAuthTokenV2Schema.php`: `95c5beb37a4886b7b4e1d9523e7e82b695d27abb` → `8bfe5a4ae61bed4c8d018281fa3724ff9eebe94e`
+  - `qa/plans/foundation-auth-schema.md`: `8cbc7df74279e51110b31ac2f1a061511b5c2ea4` → `9a3a63b3e903f941b856d17bf6f36f30d456877a`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

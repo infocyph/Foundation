@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,27 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target optional OAuth code, token and replay persistence.
  */
-final readonly class AuthOAuthTokenV2Schema implements Migration
+final readonly class AuthOAuthTokenV2Schema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->oauthAuthorizationCodeStates() => $this->defineOAuthAuthorizationCodeStates($collation),
+            $this->tables->oauthRefreshFamilies() => $this->defineOAuthRefreshFamilies($schema, $collation),
+            $this->tables->oauthRefreshTokens() => $this->defineOAuthRefreshTokens($schema, $collation),
+            $this->tables->oauthAccessStatuses() => $this->defineOAuthAccessStatuses($collation),
+            $this->tables->oauthReplayStates() => $this->defineOAuthReplayStates($collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,23 +54,16 @@ final readonly class AuthOAuthTokenV2Schema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createOAuthAuthorizationCodeStates($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthRefreshFamilies($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthRefreshTokens($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthAccessStatuses($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthReplayStates($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createOAuthAccessStatuses(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthAccessStatuses(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthAccessStatuses(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->text('issuer');
             $table->string('token_id', 128)->collation($collation);
@@ -66,13 +76,13 @@ final readonly class AuthOAuthTokenV2Schema implements Migration
             $table->index('expires_at');
             $table->index(['subject', 'client_id']);
             $table->index('authorization_id');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthAuthorizationCodeStates(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthAuthorizationCodeStates(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthAuthorizationCodeStates(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('authorization_id', 64)->collation($collation);
             $table->bigInteger('expires_at');
@@ -81,13 +91,13 @@ final readonly class AuthOAuthTokenV2Schema implements Migration
             $table->foreign('authorization_id')->on($this->tables->oauthAuthorizations())->onDelete('NO ACTION');
             $table->index('expires_at');
             $table->index('authorization_id');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthRefreshFamilies(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthRefreshFamilies(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->oauthRefreshFamilies(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('authorization_id', 64)->collation($collation);
             $table->bigInteger('expires_at');
@@ -98,13 +108,13 @@ final readonly class AuthOAuthTokenV2Schema implements Migration
             $table->index('authorization_id');
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'revision'), CheckPredicate::compare('revision', '>=', 0));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthRefreshTokens(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthRefreshTokens(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->oauthRefreshTokens(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->char('token_hash', 64)->collation($collation)->unique();
             $table->string('family_id', 64)->collation($collation);
@@ -127,19 +137,19 @@ final readonly class AuthOAuthTokenV2Schema implements Migration
             $table->index('family_id');
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'issued_at'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthReplayStates(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthReplayStates(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthReplayStates(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->char('namespace_hash', 64)->collation($collation);
             $table->string('token_id', 128)->collation($collation);
             $table->bigInteger('expires_at');
             $table->unique(['namespace_hash', 'token_id']);
             $table->index('expires_at');
-        });
+        };
     }
 }

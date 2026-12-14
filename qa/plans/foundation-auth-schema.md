@@ -123,3 +123,7 @@ Hosted run 49215379531 at b45bdfa observed all 25 executed jobs successful and f
 ## AUTH-DDL-04b — Core security declaration reuse
 
 All fourteen remaining mandatory core security declarations now expose their original native Blueprint closures via AuthTargetMigration. Device/session/challenge, recovery, token family, factor and operational migrations preserve table sequence and lease checkpoints. No constraint or live binding change. 35/47 declarations reusable for structural readiness. Hosted verification pending.
+
+## AUTH-DDL-04c — Optional protocol declaration reuse
+
+The optional PAT and OAuth migrations now expose the same native declaration contract; all 47 approved tables have a single DDL/readiness source. Existing optional installers and production bindings remain unchanged. Hosted verification pending.

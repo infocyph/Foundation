@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\Foundation\Database\AuthSchema;
 
-use Infocyph\DBLayer\Migration\Migration;
 use Infocyph\DBLayer\Migration\MigrationContext;
 use Infocyph\DBLayer\Schema\Blueprint;
 use Infocyph\DBLayer\Schema\CheckPredicate;
@@ -13,9 +12,27 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 /**
  * Target optional OAuth registration and grant persistence.
  */
-final readonly class AuthOAuthGrantV2Schema implements Migration
+final readonly class AuthOAuthGrantV2Schema implements AuthTargetMigration
 {
     public function __construct(private AuthTables $tables) {}
+
+    /**
+     * @return array<string, \Closure(Blueprint): void>
+     * @throws \Throwable
+     */
+    #[\Override]
+    public function definitions(SchemaManager $schema): array
+    {
+        $collation = AuthTables::schemaCollation($schema);
+
+        return [
+            $this->tables->oauthClients() => $this->defineOAuthClients($collation),
+            $this->tables->oauthRedirectUris() => $this->defineOAuthRedirectUris($collation),
+            $this->tables->oauthClientScopes() => $this->defineOAuthClientScopes($collation),
+            $this->tables->oauthAuthorizations() => $this->defineOAuthAuthorizations($schema, $collation),
+            $this->tables->oauthConsents() => $this->defineOAuthConsents($collation),
+        ];
+    }
 
     /** @throws \Throwable */
     #[\Override]
@@ -37,23 +54,16 @@ final readonly class AuthOAuthGrantV2Schema implements Migration
     #[\Override]
     public function up(SchemaManager $schema, MigrationContext $context): void
     {
-        $collation = AuthTables::schemaCollation($schema);
-        $this->createOAuthClients($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthRedirectUris($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthClientScopes($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthAuthorizations($schema, $collation);
-        $context->checkpoint();
-        $this->createOAuthConsents($schema, $collation);
-        $context->checkpoint();
+        foreach ($this->definitions($schema) as $table => $definition) {
+            $schema->create($table, $definition);
+            $context->checkpoint();
+        }
     }
 
-    /** @throws \Throwable */
-    private function createOAuthAuthorizations(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthAuthorizations(SchemaManager $schema, string $collation): \Closure
     {
-        $schema->create($this->tables->oauthAuthorizations(), function (Blueprint $table) use ($schema, $collation): void {
+        return function (Blueprint $table) use ($schema, $collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('client_id', 64)->collation($collation);
             $table->string('account_id', 64)->collation($collation);
@@ -72,13 +82,13 @@ final readonly class AuthOAuthGrantV2Schema implements Migration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'created_at'));
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthClients(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthClients(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthClients(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('realm_id', 64)->collation($collation);
             $table->string('client_id', 128)->collation($collation)->unique();
@@ -94,26 +104,26 @@ final readonly class AuthOAuthGrantV2Schema implements Migration
             $table->json('metadata')->nullable();
             $table->unique(['id', 'realm_id']);
             $table->foreign('realm_id')->on($this->tables->realms())->onDelete('NO ACTION');
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthClientScopes(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthClientScopes(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthClientScopes(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('client_id', 64)->collation($collation);
             $table->string('scope', 191)->collation($collation);
             $table->bigInteger('created_at');
             $table->primary(['client_id', 'scope']);
             $table->foreign('client_id')->on($this->tables->oauthClients())->onDelete('NO ACTION');
             $table->index(['scope', 'client_id']);
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthConsents(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthConsents(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthConsents(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('account_id', 64)->collation($collation);
             $table->string('client_id', 64)->collation($collation);
@@ -128,13 +138,13 @@ final readonly class AuthOAuthGrantV2Schema implements Migration
             $table->foreign(['client_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->oauthClients())->onDelete('NO ACTION');
             $table->foreign(['account_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->accounts())->onDelete('NO ACTION');
             $table->index(['client_id', 'account_id']);
-        });
+        };
     }
 
-    /** @throws \Throwable */
-    private function createOAuthRedirectUris(SchemaManager $schema, string $collation): void
+    /** @return \Closure(Blueprint): void */
+    private function defineOAuthRedirectUris(string $collation): \Closure
     {
-        $schema->create($this->tables->oauthRedirectUris(), function (Blueprint $table) use ($collation): void {
+        return function (Blueprint $table) use ($collation): void {
             $table->string('id', 64)->collation($collation)->primary();
             $table->string('client_id', 64)->collation($collation);
             $table->char('redirect_uri_hash', 64)->collation($collation);
@@ -142,6 +152,6 @@ final readonly class AuthOAuthGrantV2Schema implements Migration
             $table->bigInteger('created_at');
             $table->unique(['client_id', 'redirect_uri_hash']);
             $table->foreign('client_id')->on($this->tables->oauthClients())->onDelete('NO ACTION');
-        });
+        };
     }
 }
