@@ -155,3 +155,7 @@ Split traversal, per-table matching and enforcement predicates without relaxing 
 ## AUTH-DDL-04g — Native index verification
 
 All explicitly declared secondary keys checked against native ordered key members, uniqueness, full-width/nonpartial/nonincluded shape and available usable state. Extra indexes tolerated (engines may create FK indexes); primary key comparison remains separate. No claim of index collation/operator-class equivalence. Five-engine clean-layout assertion. Hosted acceptance pending.
+
+## AUTH-DDL-04h1 — Native storage metadata
+
+Verify explicit column collations, native character widths where the engine implements them, and reject generated or identity columns in the ordinary target layout. SQLite text width is application-owned; binary byte-length and native type/default semantics need separate checks. Catalog unknowns on requested attributes are differences. Five-engine clean-layout assertion; hosted acceptance pending.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Database\AuthSchema;
 
 use Infocyph\DBLayer\Schema\Blueprint;
+use Infocyph\DBLayer\Schema\ColumnDefinition;
 use Infocyph\DBLayer\Schema\ForeignKeyDefinition;
 use Infocyph\DBLayer\Schema\SchemaManager;
 
@@ -157,6 +158,30 @@ final readonly class AuthTargetSchema
     }
 
     /**
+     * Verify native observable widths, explicitly declared collations and ordinary storage.
+     * SQLite text width remains application-enforced; bounded byte checks are separate.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function storageDifferences(SchemaManager $schema): array
+    {
+        $driver = $schema->connection()->getDriverName();
+        $differences = [];
+        foreach ($this->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            array_push($differences, ...$this->tableStorageDifferences($schema, $blueprint, $driver));
+        }
+
+        return $differences;
+    }
+
+    /**
      * @param list<array{referencedNamespace:string,referencedTable:string,column:string,referencedColumn:?string}> $members
      */
     private static function matchesForeignKey(array $members, ForeignKeyDefinition $foreign, string $namespace, string $target): bool
@@ -194,6 +219,22 @@ final readonly class AuthTargetSchema
             && ($driver !== 'mssql' || $member['enabled'] === true)
             && (!in_array($driver, ['pgsql', 'mssql'], true) || $member['validated'] === true)
             && $member['enabled'] !== false && $member['validated'] !== false;
+    }
+
+    /**
+     * @return array<string, string|int|bool>
+     */
+    private function storageExpectation(ColumnDefinition $column, string $driver): array
+    {
+        $expected = ['nativeIdentity' => false, 'generated' => false];
+        if ($column->collation !== null) {
+            $expected['collation'] = $column->collation;
+        }
+        if ($column->length !== null && $driver !== 'sqlite' && in_array($column->type, ['string', 'char'], true)) {
+            $expected['characterMaximumLength'] = $column->length;
+        }
+
+        return $expected;
     }
 
     /**
@@ -298,6 +339,24 @@ final readonly class AuthTargetSchema
             if ($matches === []) {
                 $differences[] = $blueprint->table . ':index:' . $index['type'] . ':' . implode(',', $index['columns']);
             }
+        }
+
+        return $differences;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function tableStorageDifferences(SchemaManager $schema, Blueprint $blueprint, string $driver): array
+    {
+        $expected = [];
+        foreach ($blueprint->columns() as $column) {
+            $expected[$column->name] = $this->storageExpectation($column, $driver);
+        }
+        $differences = [];
+        foreach ($schema->compareColumns($blueprint->table, $expected) as $difference) {
+            $differences[] = $blueprint->table . '.' . $difference['column'] . ':' . $difference['attribute'];
         }
 
         return $differences;
