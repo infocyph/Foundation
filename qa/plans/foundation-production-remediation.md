@@ -501,6 +501,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `7a6c76d9230004b96931813237c5779ac434b2ee` → `803faa92ab6d901ee5a6a113dbcc177bbc9d0819`
   - `qa/plans/foundation-auth-schema.md`: `98e65f6de708a0c4effed16ea3939f87bf525b41` → `4d02ab9ef927f1b34195a3772f08139a23edbf80`
 
+### AUTH-DDL-05c2 — Migration dependency ordering
+
+- Incoming `ff6cdc92ba7b46c8b70b8d276bb588fdba0a4f38`; DATA / SEC / FLOW: detect applied migration with missing prior core or selected protocol prerequisites; PAT and OAuth independent. Native catalog order, out-of-order token ledger regression, no automatic repair. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetMigrationState.php`: `b3e91168945f611ec988ce0a7261388dd51fd4c3` → `8734e9f0120a374d4a8c20592df43e405cb30f74`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `803faa92ab6d901ee5a6a113dbcc177bbc9d0819` → `c191b76b5e86292443dbdcb6b1cd71fe030f3e55`
+  - `qa/plans/foundation-auth-schema.md`: `4d02ab9ef927f1b34195a3772f08139a23edbf80` → `370d3c6fd21ffc4f9709412e4106e5cad93a57ad`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

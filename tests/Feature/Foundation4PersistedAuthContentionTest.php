@@ -2103,6 +2103,14 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             'updated_at' => 100,
         ]))->toBeTrue();
 
+        $oauthMigrations = $oauthOnly->migrations();
+        $oauthGrantId = $oauthMigrations[8]->id();
+        $oauthTokenId = $oauthMigrations[9]->id();
+        $repository->log($oauthTokenId, 2);
+        expect($state->inspect($schema, $target, $ledger)['blockers'])
+            ->toContain('missing_migration_dependency:' . $oauthTokenId . ':' . $oauthGrantId);
+        $repository->delete($oauthTokenId);
+
         $patRunner = new MigrationRunner($database, $patOnly->migrations(), table: 'foundation_identity_migrations');
         expect($patRunner->run())->toHaveCount(1)
             ->and($patRunner->run())->toBe([])

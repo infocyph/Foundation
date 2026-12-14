@@ -215,3 +215,7 @@ Run 49220357365 job 151420531095: 1474 tests passed, one SQL Server target fixtu
 ## AUTH-DDL-05b3 — Actual partial DDL failure and recovery qualification
 
 Five-engine isolated fixture now executes a fault-injected migration using the actual first identity table definition and then throws after a checkpoint. Transactional engines must roll back the table and ledger; nontransactional engines must retain the native marker and table, reject rerun and unauthorized recovery, and allow explicit operator cleanup followed by absence-proof recovery. No process-kill or concurrent external writer claim; test fixture only. Hosted acceptance pending.
+
+## AUTH-DDL-05c2 — Migration dependency ordering
+
+Ownership inspection rejects applied migration IDs with missing predecessors. Core order is required; PAT and OAuth are independently ordered extensions, so OAuth-only does not require PAT. Native migration catalog order supplies the prerequisite sequence. Five-engine synthetic out-of-order OAuth token ledger regression; no production write or repair. Hosted acceptance pending.

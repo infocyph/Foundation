@@ -34,7 +34,10 @@ final readonly class AuthTargetMigrationState
 
         $applied = $repository->applied();
         $known = new AuthTargetSchema($this->tables, personalAccessTokensEnabled: true, oauthEnabled: true);
-        $blockers = $this->ownershipDifferences($schema, $known, $applied);
+        $blockers = [
+            ...$this->ownershipDifferences($schema, $known, $applied),
+            ...$this->dependencyDifferences($applied),
+        ];
         $pending = [];
         foreach ($selection->migrations() as $migration) {
             if (!isset($applied[$migration->id()])) {
@@ -63,6 +66,23 @@ final readonly class AuthTargetMigrationState
     }
 
     /**
+     * Core migration order is mandatory; PAT and OAuth are independent extensions.
+     *
+     * @param array<string,int> $applied
+     * @return list<string>
+     */
+    private function dependencyDifferences(array $applied): array
+    {
+        $pat = new AuthTargetSchema($this->tables, personalAccessTokensEnabled: true)->migrations();
+        $oauth = new AuthTargetSchema($this->tables, oauthEnabled: true)->migrations();
+
+        return array_values(array_unique([
+            ...$this->sequenceDifferences($pat, $applied),
+            ...$this->sequenceDifferences($oauth, $applied),
+        ]));
+    }
+
+    /**
      * @param array<string,int> $applied
      * @return list<string>
      * @throws \Throwable
@@ -85,5 +105,30 @@ final readonly class AuthTargetMigrationState
         }
 
         return $blockers;
+    }
+
+    /**
+     * @param list<AuthTargetMigration> $migrations
+     * @param array<string,int> $applied
+     * @return list<string>
+     */
+    private function sequenceDifferences(array $migrations, array $applied): array
+    {
+        $missing = [];
+        $differences = [];
+        foreach ($migrations as $migration) {
+            $id = $migration->id();
+            if (!isset($applied[$id])) {
+                $missing[] = $id;
+
+                continue;
+            }
+
+            foreach ($missing as $dependency) {
+                $differences[] = 'missing_migration_dependency:' . $id . ':' . $dependency;
+            }
+        }
+
+        return $differences;
     }
 }
