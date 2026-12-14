@@ -219,3 +219,7 @@ Five-engine isolated fixture now executes a fault-injected migration using the a
 ## AUTH-DDL-05c2 — Migration dependency ordering
 
 Ownership inspection rejects applied migration IDs with missing predecessors. Core order is required; PAT and OAuth are independently ordered extensions, so OAuth-only does not require PAT. Native migration catalog order supplies the prerequisite sequence. Five-engine synthetic out-of-order OAuth token ledger regression; no production write or repair. Hosted acceptance pending.
+
+## AUTH-DDL-04k-handoff — Native semantic dependency handoff
+
+DBLayer main pinned and native CHECK/index catalog gaps reviewed. Separate branch creation denied HTTP 403; no DBLayer mutation or PR. Detailed native implementation/qualification tracker retained at [dblayer-schema-semantic-handoff.md](dblayer-schema-semantic-handoff.md). Both semantic blockers remain open; no Foundation fallback parser or live installer activation.

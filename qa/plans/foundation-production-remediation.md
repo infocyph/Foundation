@@ -508,6 +508,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `803faa92ab6d901ee5a6a113dbcc177bbc9d0819` → `c191b76b5e86292443dbdcb6b1cd71fe030f3e55`
   - `qa/plans/foundation-auth-schema.md`: `4d02ab9ef927f1b34195a3772f08139a23edbf80` → `370d3c6fd21ffc4f9709412e4106e5cad93a57ad`
 
+### AUTH-DDL-04k-handoff — Native semantic dependency handoff
+
+- Incoming `e3ea42b31bc0a661871af628b8b995c606aea0ca`; DBLayer main `6004f892f212f63bfd67ae6d7e1605c42acdcae3`; native CHECK and index catalogs reviewed, DBLayer branch creation returned 403. Retain [dependency plan](dblayer-schema-semantic-handoff.md) in Foundation until write access available. DBL-SEM-01–06 open; no cross-repository mutation, no unsupported readiness bypass. Planning batch only; implementation/hosted acceptance pending.
+  - `qa/plans/dblayer-schema-semantic-handoff.md`: `new` → `8332c4d1d2bf8a5c99dc8cd8776af00822445c54`
+  - `qa/plans/foundation-auth-schema.md`: `370d3c6fd21ffc4f9709412e4106e5cad93a57ad` → `136ea84f37caecda827041c0b65f666a58849fce`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
