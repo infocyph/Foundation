@@ -2339,7 +2339,8 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         $schema->table($tables->users(), static function (\Infocyph\DBLayer\Schema\Blueprint $table): void {
             $table->string('unexpected_column', 64)->nullable();
         });
-        expect($target->columnAndPrimaryKeyDifferences($schema))->toBe([$tables->users() . ':column_order_or_membership']);
+        expect($target->columnAndPrimaryKeyDifferences($schema))->toBe([$tables->users() . ':column_order_or_membership'])
+            ->and($state->readiness($schema, $target, $ledger)['differences'])->toContain($tables->users() . ':column_order_or_membership');
         $runner->reset(true);
         expect($schema->hasTable($tables->oauthRefreshTokens()))->toBeFalse()
             ->and($schema->hasTable($tables->oauthClients()))->toBeFalse()
@@ -2370,6 +2371,16 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect($state->inspect($schema, $oauthOnly, $ledger)['blockers'])->toBe(['missing_owned_table:' . $tables->auditEvents()])
             ->and($oauthRunner->run())->toBe([])
             ->and($schema->hasTable($tables->auditEvents()))->toBeFalse();
+        if ($driver === 'sqlite') {
+            $definition = (new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables))->definitions($schema)[$tables->auditEvents()];
+            $schema->create($tables->auditEvents(), static function (\Infocyph\DBLayer\Schema\Blueprint $table) use ($definition): void {
+                $definition($table);
+                $table->check('unexpected_auth_check', \Infocyph\DBLayer\Schema\CheckPredicate::compare('occurred_at', '>', 0));
+            });
+            expect($state->inspect($schema, $oauthOnly, $ledger)['blockers'])->toBe([])
+                ->and((new \Infocyph\Foundation\Database\AuthSchema\AuthTargetConstraints($oauthOnly))->checkExpressionDifferences($schema))
+                ->toBe([$tables->auditEvents() . ':check_expression_inventory']);
+        }
         $oauthRunner->reset(true);
         expect($schema->hasTable($tables->oauthClients()))->toBeFalse()
             ->and($state->inspect($schema, $oauthOnly, $ledger)['pending'])->toHaveCount(10);

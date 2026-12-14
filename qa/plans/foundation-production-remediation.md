@@ -475,6 +475,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `f95dbf4678cb0feb6395ed7ea8605f0389764e92` → `d6ca1f22efe8d74947118fb88299fd8bf99135af`
   - `qa/plans/foundation-auth-schema.md`: `7172f7ba8b01e264cca3ce211372370723a06058` → `0dcada575bf74911ef22289e1053efaa8f8046b7`
 
+### AUTH-DDL-04i2a-q — Negative structural drift qualification
+
+- Incoming `720e9260e13ae4375666e8ee4f7dae8be6e4dc1d`; SEC / DATA / EXEC-03: assert added-column drift in combined report, and SQLite exact CHECK inventory rejects an extra predicate despite clean ledger ownership. Isolated fixture only, no production DDL; hosted acceptance pending.
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `d6ca1f22efe8d74947118fb88299fd8bf99135af` → `7a6c76d9230004b96931813237c5779ac434b2ee`
+  - `qa/plans/foundation-auth-schema.md`: `0dcada575bf74911ef22289e1053efaa8f8046b7` → `633bfb17365877c92980c98fcd3dfa4969834aa7`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

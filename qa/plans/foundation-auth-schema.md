@@ -199,3 +199,7 @@ After explicit staged full reset, the five-engine fixture installs core plus OAu
 ## AUTH-DDL-05c1 — Ownership-first staged readiness
 
 Readiness now combines migration ledger ownership and native structural diagnostics. Pending or interrupted/unowned/missing-owned state is returned before structural inspection; clean ownership is necessary but not sufficient. Existing semantic blockers remain fail-closed; no automatic application, repair or production installer binding. Snapshot assumes operator-controlled deployment, not concurrent DDL safety. Five-engine fresh and installed report assertions. Hosted acceptance pending.
+
+## AUTH-DDL-04i2a-q — Negative structural drift qualification
+
+Five-engine added-column drift must surface in the ownership-first readiness report. SQLite fixture replaces an isolated leaf audit table with the same native definition plus an extra CHECK; ownership remains clean while exact expression inventory detects tampering. This tests the distinction between ledger ownership and structural equivalence without production mutation. Hosted acceptance pending.
