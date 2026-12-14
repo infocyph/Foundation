@@ -227,3 +227,7 @@ DBLayer main pinned and native CHECK/index catalog gaps reviewed. Separate branc
 ## AUTH-DDL-05b3-r — Fault-injected migration fixture analyzer remediation
 
 All six QA lanes passed on 49221721146; Psalm rejected missing interface override attributes and exception contracts. Corrected the fixture declarations without changing fault injection, recovery or assertions. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-05c3 — Migration batch chronology
+
+Read-only ownership inspection now rejects a dependent migration recorded in an earlier batch than a prerequisite, even if both rows and all tables are present. Same-batch ordered migrations and independent PAT/OAuth branches remain accepted. Five-engine fixture corrupts and restores only the isolated ledger; no live mutation or repair. Hosted acceptance pending.

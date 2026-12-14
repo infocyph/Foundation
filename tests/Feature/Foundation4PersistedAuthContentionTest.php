@@ -2148,6 +2148,16 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()
             ->and($schema->inspectForeignKeyColumns($tables->accountIdentifiers()))->not->toBeEmpty();
 
+        $applied = $repository->applied();
+        $grantBatch = $applied[$oauthGrantId] ?? throw new LogicException('Missing OAuth grant migration.');
+        $tokenBatch = $applied[$oauthTokenId] ?? throw new LogicException('Missing OAuth token migration.');
+        $repository->delete($oauthGrantId);
+        $repository->log($oauthGrantId, $tokenBatch + 1);
+        expect($state->inspect($schema, $target, $ledger)['blockers'])->toBe(['out_of_order_migration_batch:' . $oauthTokenId]);
+        $repository->delete($oauthGrantId);
+        $repository->log($oauthGrantId, $grantBatch);
+        expect($state->inspect($schema, $target, $ledger)['blockers'])->toBe([]);
+
         $timestamps = ['created_at' => 100, 'updated_at' => 100];
         expect($database->table($tables->users())->insert(['id' => 'user-a', 'status' => 'active'] + $timestamps))->toBeTrue()
             ->and($database->table($tables->realms())->insert([

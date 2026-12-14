@@ -116,6 +116,7 @@ final readonly class AuthTargetMigrationState
     {
         $missing = [];
         $differences = [];
+        $latestBatch = 0;
         foreach ($migrations as $migration) {
             $id = $migration->id();
             if (!isset($applied[$id])) {
@@ -127,6 +128,10 @@ final readonly class AuthTargetMigrationState
             foreach ($missing as $dependency) {
                 $differences[] = 'missing_migration_dependency:' . $id . ':' . $dependency;
             }
+            if ($applied[$id] < $latestBatch) {
+                $differences[] = 'out_of_order_migration_batch:' . $id;
+            }
+            $latestBatch = max($latestBatch, $applied[$id]);
         }
 
         return $differences;
