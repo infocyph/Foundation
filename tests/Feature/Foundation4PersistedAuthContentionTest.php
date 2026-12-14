@@ -2011,8 +2011,32 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ]);
         expect($target->columnAndPrimaryKeyDifferences($schema))->toHaveCount(47)
             ->and($target->sessionIntegrityDifferences($schema))->toBe([]);
-        $runner->run();
-        expect($runner->run())->toBe([])
+        $coreRunner = new MigrationRunner($database, $core->migrations(), table: 'foundation_identity_migrations');
+        expect($coreRunner->run())->toHaveCount(8)
+            ->and($coreRunner->run())->toBe([])
+            ->and($core->columnAndPrimaryKeyDifferences($schema))->toBe([]);
+        foreach ([...$tables->personalAccess(), ...$tables->oauthGrantV2(), ...$tables->oauthTokenV2()] as $optionalTable) {
+            expect($schema->hasTable($optionalTable))->toBeFalse();
+        }
+        expect($database->table($tables->users())->insert([
+            'id' => 'feature-retention-user',
+            'status' => 'active',
+            'created_at' => 100,
+            'updated_at' => 100,
+        ]))->toBeTrue();
+
+        $patRunner = new MigrationRunner($database, $patOnly->migrations(), table: 'foundation_identity_migrations');
+        expect($patRunner->run())->toHaveCount(1)
+            ->and($patRunner->run())->toBe([])
+            ->and($patOnly->columnAndPrimaryKeyDifferences($schema))->toBe([]);
+        foreach ([...$tables->oauthGrantV2(), ...$tables->oauthTokenV2()] as $optionalTable) {
+            expect($schema->hasTable($optionalTable))->toBeFalse();
+        }
+
+        expect($runner->run())->toHaveCount(2)
+            ->and($runner->run())->toBe([])
+            ->and($coreRunner->run())->toBe([])
+            ->and($database->table($tables->users())->where('id', '=', 'feature-retention-user')->value('status'))->toBe('active')
             ->and($target->columnAndPrimaryKeyDifferences($schema))->toBe([])
             ->and($target->foreignKeyDifferences($schema))->toBe([])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])

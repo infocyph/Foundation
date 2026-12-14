@@ -139,3 +139,7 @@ Staged target catalog now checks table presence, exact column order/membership, 
 ## AUTH-DDL-04f — Foreign-key integrity verification
 
 Staged target catalog now compares the exact ordered local and referenced column pairs, physical target and native namespace, update/delete actions and available enabled/validated states. MySQL/MariaDB default RESTRICT and NO ACTION are equivalent immediate actions; no other action equivalence assumed. Extra or ambiguous relationships fail closed. Native catalog grouped once per table; no SQL parsing, no runtime metadata lookups. Five-engine fixture compares all 47 declared tables. Index and CHECK expression completeness still pending, so no production readiness claim.
+
+## AUTH-DDL-05a — Actual staged feature activation and retention
+
+Five-engine fixture now installs core alone, verifies all twelve optional tables absent, inserts retained core data, adds PAT alone, verifies OAuth remains absent, then adds OAuth and verifies repeated install is a no-op. A narrower subsequent selection performs no destructive schema action; core data remains. Explicit full-catalog reset remains the only destructive fixture operation. No live installer transition or authorization to migrate existing data. OAuth-only actual install, interrupted-DDL recovery and legacy incompatibility rejection remain open.
