@@ -2011,10 +2011,39 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ]);
         expect($target->columnAndPrimaryKeyDifferences($schema))->toHaveCount(47)
             ->and($target->sessionIntegrityDifferences($schema))->toBe([]);
-        $coreRunner = new MigrationRunner($database, $core->migrations(), table: 'foundation_identity_migrations');
+        $state = new \Infocyph\Foundation\Database\AuthSchema\AuthTargetMigrationState($tables);
+        $ledger = 'foundation_identity_migrations';
+        $repository = new \Infocyph\DBLayer\Migration\MigrationRepository($database, $ledger);
+        $initial = $state->inspect($schema, $core, $ledger);
+        expect($initial['pending'])->toHaveCount(8)
+            ->and($initial['blockers'])->toBe([])
+            ->and($schema->hasTable($ledger))->toBeFalse();
+
+        $schema->create($tables->accounts(), static function (\Infocyph\DBLayer\Schema\Blueprint $table): void {
+            $table->string('id', 64)->primary();
+        });
+        expect($database->table($tables->accounts())->insert(['id' => 'legacy-account']))->toBeTrue()
+            ->and($state->inspect($schema, $core, $ledger)['blockers'])->toBe(['unowned_table:' . $tables->accounts()])
+            ->and($database->table($tables->accounts())->where('id', '=', 'legacy-account')->value('id'))->toBe('legacy-account');
+        $schema->dropIfExists($tables->accounts());
+
+        $repository->ensureExists();
+        $first = $core->migrations()[0]->id();
+        $repository->beginApply($first, 1);
+        expect($state->inspect($schema, $core, $ledger))->toBe(['pending' => [], 'blockers' => ['interrupted:' . $first]])
+            ->and($repository->interrupted())->toHaveCount(1)
+            ->and($schema->hasTable($tables->users()))->toBeFalse();
+        $repository->clearInterruptedApply($first, 1);
+        $repository->log('unexpected_migration', 1);
+        expect($state->inspect($schema, $core, $ledger)['blockers'])->toBe(['unknown_migration:unexpected_migration']);
+        $repository->delete('unexpected_migration');
+
+        $coreRunner = new MigrationRunner($database, $core->migrations(), table: $ledger);
         expect($coreRunner->run())->toHaveCount(8)
             ->and($coreRunner->run())->toBe([])
-            ->and($core->columnAndPrimaryKeyDifferences($schema))->toBe([]);
+            ->and($core->columnAndPrimaryKeyDifferences($schema))->toBe([])
+            ->and($state->inspect($schema, $core, $ledger))->toBe(['pending' => [], 'blockers' => []])
+            ->and($state->inspect($schema, $target, $ledger)['pending'])->toHaveCount(3);
         foreach ([...$tables->personalAccess(), ...$tables->oauthGrantV2(), ...$tables->oauthTokenV2()] as $optionalTable) {
             expect($schema->hasTable($optionalTable))->toBeFalse();
         }
@@ -2036,6 +2065,8 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect($runner->run())->toHaveCount(2)
             ->and($runner->run())->toBe([])
             ->and($coreRunner->run())->toBe([])
+            ->and($state->inspect($schema, $core, $ledger))->toBe(['pending' => [], 'blockers' => []])
+            ->and($state->inspect($schema, $target, $ledger))->toBe(['pending' => [], 'blockers' => []])
             ->and($database->table($tables->users())->where('id', '=', 'feature-retention-user')->value('status'))->toBe('active')
             ->and($target->readiness($schema))->toBe([
                 'ready' => false,

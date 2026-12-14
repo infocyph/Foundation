@@ -187,3 +187,7 @@ Read-only report combines all available native checks and separates observed dri
 ## AUTH-DDL-05b1 — Staged migration ownership diagnostics
 
 Read-only native MigrationRepository inspection reports interrupted entries before ordinary applied-state reads, unknown ledger IDs, unowned target tables and missing owned tables. Pending selected migrations reported separately; all approved optional migration IDs remain recognized after narrower feature selection. This preflight is a snapshot, not a lock or permission to mutate; no automatic repair or live installer binding. Hosted verification pending.
+
+## AUTH-DDL-05b2 — Migration ownership negative qualification
+
+Five-engine fixture verifies fresh read-only inspection creates no ledger, unowned legacy-shaped account data remains intact, native interrupted-apply markers block inspection without mutation, unknown IDs reject, and completed core/optional selections retain recognized ownership. Fixture creates and clears synthetic markers through the native repository only; this is not an actual crash/recovery exercise or a production repair API. Hosted acceptance pending.
