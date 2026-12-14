@@ -87,6 +87,75 @@ final readonly class AuthTargetSchema
         return $differences;
     }
 
+    /**
+     * Verify foreign-key membership, target identity, actions and native enforcement state.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function foreignKeyDifferences(SchemaManager $schema): array
+    {
+        $connection = $schema->connection();
+        $driver = $connection->getDriverName();
+        $differences = [];
+        foreach ($this->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            $namespace = $schema->inspectColumns($table)[0]['namespace'];
+            $actual = [];
+            foreach ($schema->inspectForeignKeyColumns($table) as $member) {
+                $actual[$member['id']][] = $member;
+            }
+            foreach ($blueprint->foreignKeys() as $foreign) {
+                $target = AuthTables::physicalName($connection, $foreign->referencedTable);
+                $matches = [];
+                foreach ($actual as $id => $members) {
+                    if (
+                        array_column($members, 'column') === $foreign->columns
+                        && array_column($members, 'referencedColumn') === $foreign->referencedColumns
+                        && array_all($members, static fn(array $member): bool => $member['referencedNamespace'] === $namespace && $member['referencedTable'] === $target)
+                    ) {
+                        $matches[] = $id;
+                    }
+                }
+                $label = $table . ':foreign_key:' . implode(',', $foreign->columns);
+                if (count($matches) !== 1) {
+                    $differences[] = $label . ':missing_or_ambiguous';
+
+                    continue;
+                }
+
+                $id = $matches[0];
+                $members = $actual[$id];
+                unset($actual[$id]);
+                $delete = $this->foreignAction($driver, $foreign->onDelete);
+                $update = $this->foreignAction($driver, $foreign->onUpdate);
+                foreach ($members as $member) {
+                    if (
+                        $this->foreignAction($driver, $member['onDelete']) !== $delete
+                        || $this->foreignAction($driver, $member['onUpdate']) !== $update
+                        || ($driver === 'mssql' && $member['enabled'] !== true)
+                        || (in_array($driver, ['pgsql', 'mssql'], true) && $member['validated'] !== true)
+                        || $member['enabled'] === false || $member['validated'] === false
+                    ) {
+                        $differences[] = $label . ':action_or_enforcement';
+
+                        break;
+                    }
+                }
+            }
+            if ($actual !== []) {
+                $differences[] = $table . ':unexpected_foreign_key';
+            }
+        }
+
+        return $differences;
+    }
+
     /** @return list<AuthTargetMigration> */
     public function migrations(): array
     {
@@ -129,5 +198,12 @@ final readonly class AuthTargetSchema
         }
 
         return $differences;
+    }
+
+    private function foreignAction(string $driver, ?string $action): string
+    {
+        $action ??= 'NO ACTION';
+
+        return in_array($driver, ['mysql', 'mariadb'], true) && $action === 'RESTRICT' ? 'NO ACTION' : $action;
     }
 }

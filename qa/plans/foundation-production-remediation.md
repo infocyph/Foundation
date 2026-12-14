@@ -369,6 +369,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `7a55be7159df50bbdc476cd355ee927cec7c98a6` → `b3608ed4f0664ceebbb4602ba2396d66d4e2ebba`
   - `qa/plans/foundation-auth-schema.md`: `10791c9772af7513fb21669486428a5432ac9a04` → `00a8b9ac0fe05c5e4719e30626cb8737e2f5d96d`
 
+### AUTH-DDL-04f — Foreign-key structural integrity
+
+- Incoming `80f48a9e5b0adc867027b2045416ef65168c1337`; DATA-01 / SEC / CORE-01: native catalog checks exact local and referenced ordered members, prefix-aware physical target and native namespace, actions and enforcement state; rejects missing, ambiguous or unexpected FKs. MySQL-family immediate RESTRICT/NO ACTION normalized only for that family, PG validation and SQL Server enable/trust required. Five-engine fixture asserts clean definitions. No request path or production binding. Index and CHECK expression verification pending; hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `4cc45423205f0c6cdf5cfbf12ebb67a3d3e98b58` → `7420b73dcf737a1ef7f4bfafa53dd8215952839d`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `b3608ed4f0664ceebbb4602ba2396d66d4e2ebba` → `7413f029343ef6465b3b3ea3d84c0872c4b1e54a`
+  - `qa/plans/foundation-auth-schema.md`: `00a8b9ac0fe05c5e4719e30626cb8737e2f5d96d` → `2fb129586a51adb2e425c4407d89fa54859c4523`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

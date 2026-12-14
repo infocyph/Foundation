@@ -135,3 +135,7 @@ AuthTargetSchema owns the staged native migration ordering and feature selection
 ## AUTH-DDL-04e — Column/primary key and session integrity checks
 
 Staged target catalog now checks table presence, exact column order/membership, declared nullability and primary keys through DBLayer native catalog APIs. Writer session controls checked per engine, unknown required flags fail; SQL Server relies on table constraint state in the next batch. Missing and extra-column drift tests extend five-engine fixture. This is not full structural readiness: native types, widths, collations, defaults, unique/index/FK and exact CHECK expressions still require verification. No production binding or request-path inspection. Hosted verification pending.
+
+## AUTH-DDL-04f — Foreign-key integrity verification
+
+Staged target catalog now compares the exact ordered local and referenced column pairs, physical target and native namespace, update/delete actions and available enabled/validated states. MySQL/MariaDB default RESTRICT and NO ACTION are equivalent immediate actions; no other action equivalence assumed. Extra or ambiguous relationships fail closed. Native catalog grouped once per table; no SQL parsing, no runtime metadata lookups. Five-engine fixture compares all 47 declared tables. Index and CHECK expression completeness still pending, so no production readiness claim.
