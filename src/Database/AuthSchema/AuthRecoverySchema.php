@@ -75,6 +75,13 @@ final readonly class AuthRecoverySchema implements AuthTargetMigration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'requested_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'consumed_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('consumed_at'),
+                CheckPredicate::allOf(
+                    CheckPredicate::compareColumns('consumed_at', '>=', 'requested_at'),
+                    CheckPredicate::compareColumns('consumed_at', '<', 'expires_at'),
+                ),
+            ));
         };
     }
 
@@ -95,6 +102,13 @@ final readonly class AuthRecoverySchema implements AuthTargetMigration
             $table->index('expires_at');
             $table->check(AuthTables::checkName($schema, $table, 'epoch'), CheckPredicate::compare('security_epoch', '>', 0));
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::compareColumns('expires_at', '>', 'requested_at'));
+            $table->check(AuthTables::checkName($schema, $table, 'consumed_time'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('consumed_at'),
+                CheckPredicate::allOf(
+                    CheckPredicate::compareColumns('consumed_at', '>=', 'requested_at'),
+                    CheckPredicate::compareColumns('consumed_at', '<', 'expires_at'),
+                ),
+            ));
         };
     }
 }

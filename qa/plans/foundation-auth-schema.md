@@ -247,3 +247,7 @@ Human user and account lifecycle rows require a deletion timestamp exactly when 
 ## AUTH-DDL-03d1a — Session chronology and challenge consumption
 
 Native staged sessions reject activity and revocation before creation; challenge consumption must occur within the issuance/expiry interval or remain NULL. Revocation after expiry remains permitted. Reference SQL and five-engine negative fixtures synchronized. Proof, current epoch and concurrent consumption remain service-owned. No live installer change. Hosted exact-head acceptance pending.
+
+## AUTH-DDL-03d2a — Recovery consumption chronology
+
+Password reset and email verification rows reject consumption before request or at/after expiry; NULL remains unconsumed. Native CHECKs, reference SQL and five-engine negative fixtures synchronized. Proof, destination type, current epoch and atomic consumption remain service-owned. No live installer change. Hosted exact-head acceptance pending.

@@ -2318,11 +2318,19 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->passwordResets())->insert(['expires_at' => 100] + $recovery))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->passwordResets())->insert(['consumed_at' => 99] + $recovery))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->passwordResets())->insert(['consumed_at' => 200] + $recovery))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->passwordResets())->insert($recovery))->toBeTrue();
         $verification = ['id' => 'verification-a', 'email' => 'alice@example.test'] + $recovery;
         expect(fn() => $database->table($tables->emailVerifications())->insert(['account_id' => 'account-b'] + $verification))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and(fn() => $database->table($tables->emailVerifications())->insert(['security_epoch' => 0] + $verification))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->emailVerifications())->insert(['consumed_at' => 99] + $verification))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->emailVerifications())->insert(['consumed_at' => 200] + $verification))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->emailVerifications())->insert($verification))->toBeTrue();
         $family = ['id' => 'family-a', 'account_id' => 'account-a', 'family_key' => 'family-key-a', 'kind' => 'remember', 'created_at' => 100];

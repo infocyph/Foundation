@@ -390,7 +390,8 @@ CREATE TABLE auth_password_resets (
     consumed_at BIGINT,
     context JSONB,
     FOREIGN KEY (identifier_id, account_id) REFERENCES auth_account_identifiers (id, account_id) ON DELETE NO ACTION,
-    CHECK (expires_at > requested_at)
+    CHECK (expires_at > requested_at),
+    CHECK (consumed_at IS NULL OR (consumed_at >= requested_at AND consumed_at < expires_at))
 );
 CREATE INDEX ix_password_resets_account ON auth_password_resets (account_id);
 CREATE INDEX ix_password_resets_expiry ON auth_password_resets (expires_at);
@@ -406,7 +407,8 @@ CREATE TABLE auth_email_verifications (
     consumed_at BIGINT,
     context JSONB,
     FOREIGN KEY (identifier_id, account_id) REFERENCES auth_account_identifiers (id, account_id) ON DELETE NO ACTION,
-    CHECK (expires_at > requested_at)
+    CHECK (expires_at > requested_at),
+    CHECK (consumed_at IS NULL OR (consumed_at >= requested_at AND consumed_at < expires_at))
 );
 CREATE INDEX ix_email_verifications_account ON auth_email_verifications (account_id);
 CREATE INDEX ix_email_verifications_expiry ON auth_email_verifications (expires_at);
