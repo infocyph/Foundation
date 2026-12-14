@@ -159,3 +159,7 @@ All explicitly declared secondary keys checked against native ordered key member
 ## AUTH-DDL-04h1 — Native storage metadata
 
 Verify explicit column collations, native character widths where the engine implements them, and reject generated or identity columns in the ordinary target layout. SQLite text width is application-owned; binary byte-length and native type/default semantics need separate checks. Catalog unknowns on requested attributes are differences. Five-engine clean-layout assertion; hosted acceptance pending.
+
+## AUTH-DDL-04i1 — Named CHECK inventory and state
+
+DBLayer catalog reads verify each explicitly declared named CHECK exists exactly once and has applicable native enabled/validated state. MariaDB/SQLite depend additionally on writer flags; engine/compiler-generated checks may be unnamed or have engine-owned names, so presence alone is not expression equivalence. Full predicate semantics, implicit byte-length checks and safe engine-specific expression comparison remain open, explicitly not production readiness. Five-engine clean-layout assertion; hosted acceptance pending.

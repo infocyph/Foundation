@@ -45,6 +45,30 @@ final readonly class AuthTargetSchema
     }
 
     /**
+     * Verify named CHECK presence and observable native enforcement state.
+     * Expression equivalence and implicit compiler checks are separate requirements.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function checkInventoryDifferences(SchemaManager $schema): array
+    {
+        $driver = $schema->connection()->getDriverName();
+        $differences = [];
+        foreach ($this->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            array_push($differences, ...$this->tableCheckInventoryDifferences($schema, $blueprint, $driver));
+        }
+
+        return $differences;
+    }
+
+    /**
      * Compare table presence, complete column membership/order/nullability and primary keys.
      * This is one part of readiness, not a complete integrity certificate.
      *
@@ -204,6 +228,14 @@ final readonly class AuthTargetSchema
                 && (!$requireUsable || $member['usable'] === true));
     }
 
+    /** @param array{enabled:?bool,validated:?bool} $check */
+    private function checkEnforced(array $check, string $driver): bool
+    {
+        return $check['enabled'] !== false && $check['validated'] !== false
+            && (!in_array($driver, ['mysql', 'mssql'], true) || $check['enabled'] === true)
+            && (!in_array($driver, ['pgsql', 'mssql'], true) || $check['validated'] === true);
+    }
+
     private function foreignAction(string $driver, ?string $action): string
     {
         $action ??= 'NO ACTION';
@@ -235,6 +267,36 @@ final readonly class AuthTargetSchema
         }
 
         return $expected;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function tableCheckInventoryDifferences(SchemaManager $schema, Blueprint $blueprint, string $driver): array
+    {
+        $actual = [];
+        foreach ($schema->inspectChecks($blueprint->table) as $check) {
+            if ($check['name'] !== null) {
+                $actual[$check['name']][] = $check;
+            }
+        }
+
+        $differences = [];
+        foreach (array_keys($blueprint->checks()) as $name) {
+            $matches = $actual[$name] ?? [];
+            if (count($matches) !== 1) {
+                $differences[] = $blueprint->table . ':check:' . $name . ':missing_or_ambiguous';
+
+                continue;
+            }
+
+            if (!$this->checkEnforced($matches[0], $driver)) {
+                $differences[] = $blueprint->table . ':check:' . $name . ':enforcement';
+            }
+        }
+
+        return $differences;
     }
 
     /**

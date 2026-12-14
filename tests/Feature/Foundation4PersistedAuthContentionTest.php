@@ -2041,6 +2041,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($target->foreignKeyDifferences($schema))->toBe([])
             ->and($target->indexDifferences($schema))->toBe([])
             ->and($target->storageDifferences($schema))->toBe([])
+            ->and($target->checkInventoryDifferences($schema))->toBe([])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()
