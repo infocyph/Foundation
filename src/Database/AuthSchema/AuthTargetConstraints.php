@@ -290,6 +290,7 @@ final readonly class AuthTargetConstraints
         }
 
         $differences = [];
+        $unmatched = $actual;
         foreach ($expected as $index) {
             if ($index['type'] === 'primary') {
                 continue;
@@ -300,6 +301,10 @@ final readonly class AuthTargetConstraints
             if ($matches === []) {
                 $differences[] = $blueprint->table . ':index:' . $index['type'] . ':' . implode(',', $index['columns']);
             }
+            $unmatched = array_diff_key($unmatched, $matches);
+        }
+        if (array_any($unmatched, static fn(array $members): bool => array_any($members, static fn(array $member): bool => $member['unique'] && !$member['primary']))) {
+            $differences[] = $blueprint->table . ':unexpected_unique_index';
         }
 
         return $differences;

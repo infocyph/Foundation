@@ -231,3 +231,7 @@ All six QA lanes passed on 49221721146; Psalm rejected missing interface overrid
 ## AUTH-DDL-05c3 — Migration batch chronology
 
 Read-only ownership inspection now rejects a dependent migration recorded in an earlier batch than a prerequisite, even if both rows and all tables are present. Same-batch ordered migrations and independent PAT/OAuth branches remain accepted. Five-engine fixture corrupts and restores only the isolated ledger; no live mutation or repair. Hosted acceptance pending.
+
+## AUTH-DDL-04g2 — Unexpected unique index drift
+
+Native index membership inspection now rejects an undeclared non-primary unique index even when all declared indexes exist. Additional nonunique indexes remain permitted for backend support and operational tuning. The five-engine isolated leaf-table fixture adds an unexpected unique timestamp constraint and requires an ownership-clean but structurally invalid report. Native index semantic equivalence remains independently blocked; this is not collation/operator-class certification. Hosted acceptance pending.

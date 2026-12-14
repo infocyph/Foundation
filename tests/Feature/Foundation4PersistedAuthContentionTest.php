@@ -2441,8 +2441,15 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect($state->inspect($schema, $oauthOnly, $ledger)['blockers'])->toBe(['missing_owned_table:' . $tables->auditEvents()])
             ->and($oauthRunner->run())->toBe([])
             ->and($schema->hasTable($tables->auditEvents()))->toBeFalse();
+        $definition = (new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables))->definitions($schema)[$tables->auditEvents()];
+        $schema->create($tables->auditEvents(), static function (\Infocyph\DBLayer\Schema\Blueprint $table) use ($definition): void {
+            $definition($table);
+            $table->unique('occurred_at', 'unexpected_auth_unique');
+        });
+        expect($state->inspect($schema, $oauthOnly, $ledger)['blockers'])->toBe([])
+            ->and($state->readiness($schema, $oauthOnly, $ledger)['differences'])->toContain($tables->auditEvents() . ':unexpected_unique_index');
+        $schema->dropIfExists($tables->auditEvents());
         if ($driver === 'sqlite') {
-            $definition = (new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables))->definitions($schema)[$tables->auditEvents()];
             $schema->create($tables->auditEvents(), static function (\Infocyph\DBLayer\Schema\Blueprint $table) use ($definition): void {
                 $definition($table);
                 $table->check('unexpected_auth_check', \Infocyph\DBLayer\Schema\CheckPredicate::compare('occurred_at', '>', 0));
