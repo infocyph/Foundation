@@ -436,6 +436,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `93b1daa546064b9d465b5f0b67a976436aabfe50` → `bcaba00f316bf288bb45991ddba4ffac8bebed21`
   - `qa/plans/foundation-auth-schema.md`: `b235b313529ac6936388e852842eaf557b232a99` → `7fae789c5d63c70fa2b34d4f946f81e960b73475`
 
+### AUTH-DDL-04i2a — Exact SQLite CHECK expressions
+
+- Incoming `3db94495e9f45cc61ed4c72c0962cb96c22ba131`; DATA-01 / SEC / COMPAT: exact named native compiler expressions and implicit bounded-binary CHECK inventory compared against SQLite stored expression bytes, including extra/missing declarations. Network dialect rewrites remain explicitly unsupported, block complete readiness. No SQL parsing or evaluation. Five-engine fixture exercises exact SQLite result and explicit other-engine limitations. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetConstraints.php`: `5257a1e1f1a94dce1fa26cd141dd241af254c922` → `9ea1b48653bd20d7d47c08fdb313e3e140c61752`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `bcaba00f316bf288bb45991ddba4ffac8bebed21` → `867c575dc65a882be0167c4ebd49374c058791e7`
+  - `qa/plans/foundation-auth-schema.md`: `7fae789c5d63c70fa2b34d4f946f81e960b73475` → `1e6d211d39dcf9b3af665e89f071420b1ba77073`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

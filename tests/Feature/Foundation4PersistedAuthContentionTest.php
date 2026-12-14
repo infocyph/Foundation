@@ -2044,6 +2044,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($target->storageDifferences($schema))->toBe([])
             ->and($target->defaultDifferences($schema))->toBe([])
             ->and($constraints->checkInventoryDifferences($schema))->toBe([])
+            ->and($constraints->checkExpressionDifferences($schema))->toBe($driver === 'sqlite' ? [] : ['check_expression_equivalence:unsupported:' . $driver])
             ->and($schema->inspectPrimaryKeyColumns($tables->userAccounts()))->toBe(['user_id', 'realm_id'])
             ->and($schema->inspectPrimaryKeyColumns($tables->accountPrimaryIdentifiers()))->toBe(['account_id', 'purpose'])
             ->and($schema->inspectChecks($tables->accounts()))->not->toBeEmpty()

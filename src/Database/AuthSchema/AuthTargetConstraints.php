@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Database\AuthSchema;
 
 use Infocyph\DBLayer\Schema\Blueprint;
+use Infocyph\DBLayer\Schema\Dialect\SchemaDialectRegistry;
 use Infocyph\DBLayer\Schema\ForeignKeyDefinition;
 use Infocyph\DBLayer\Schema\SchemaManager;
 
@@ -15,6 +16,34 @@ use Infocyph\DBLayer\Schema\SchemaManager;
 final readonly class AuthTargetConstraints
 {
     public function __construct(private AuthTargetSchema $target) {}
+
+    /**
+     * Exact declared CHECK text where native metadata preserves compiler output.
+     * Other engines rewrite expressions; unknown equivalence must block readiness.
+     *
+     * @return list<string>
+     * @throws \Throwable
+     */
+    public function checkExpressionDifferences(SchemaManager $schema): array
+    {
+        $driver = $schema->connection()->getDriverName();
+        if ($driver !== 'sqlite') {
+            return ['check_expression_equivalence:unsupported:' . $driver];
+        }
+
+        $differences = [];
+        foreach ($this->target->blueprints($schema) as $table => $blueprint) {
+            if (!$schema->hasTable($table)) {
+                $differences[] = $table . ':missing';
+
+                continue;
+            }
+
+            array_push($differences, ...$this->sqliteCheckDifferences($schema, $blueprint));
+        }
+
+        return $differences;
+    }
 
     /**
      * Verify named CHECK presence and observable native enforcement state.
@@ -146,6 +175,35 @@ final readonly class AuthTargetConstraints
             && ($driver !== 'mssql' || $member['enabled'] === true)
             && (!in_array($driver, ['pgsql', 'mssql'], true) || $member['validated'] === true)
             && $member['enabled'] !== false && $member['validated'] !== false;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function sqliteCheckDifferences(SchemaManager $schema, Blueprint $blueprint): array
+    {
+        $dialect = SchemaDialectRegistry::resolve('sqlite');
+        $expected = [];
+        foreach ($blueprint->checks() as $name => $predicate) {
+            $expected[] = ['name' => $name, 'expression' => $predicate->compile($dialect)];
+        }
+        foreach ($blueprint->columns() as $column) {
+            if ($column->type !== 'binary' || $column->length === null) {
+                continue;
+            }
+
+            $name = $dialect->wrap($column->name);
+            $expected[] = ['name' => null, 'expression' => sprintf("%s IS NULL OR (typeof(%s) = 'blob' AND length(%s) <= %d)", $name, $name, $name, $column->length)];
+        }
+        $actual = array_map(
+            static fn(array $check): array => ['name' => $check['name'], 'expression' => $check['expression']],
+            $schema->inspectChecks($blueprint->table),
+        );
+        sort($expected);
+        sort($actual);
+
+        return $actual === $expected ? [] : [$blueprint->table . ':check_expression_inventory'];
     }
 
     /**

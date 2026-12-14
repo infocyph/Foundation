@@ -175,3 +175,7 @@ Use DBLayer SchemaColumnCompiler for target type expectations and explicitly ada
 ## AUTH-DDL-04h3 — Scalar default comparison
 
 Compare ordinary target defaults using explicit allowed native scalar spellings, including absent defaults, boolean/integer literals and quoted string defaults. No execution, generic SQL normalization or expression equivalence claim. Unsupported default expressions fail closed. Five-engine fixture asserts clean defaults; hosted acceptance pending.
+
+## AUTH-DDL-04i2a — Exact SQLite CHECK expressions
+
+DBLayer SQLite catalog preserves expression bytes inside CHECK parentheses. Compare exact native CheckPredicate compiler text plus the one bounded-binary compiler constraint, including unexpected and missing expressions. Network catalogs rewrite predicates, so return explicit unsupported diagnostics until a trusted native equivalence contract is available; no arbitrary SQL rewriting, no false readiness. Binary implicit compiler check expectation is coupled to DBLayer 6.41.1 and covered by staged fixture. Hosted acceptance pending.
