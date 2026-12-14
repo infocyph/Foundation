@@ -312,6 +312,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `feb3332ae0f0190364394d0b3e942e9505337f54` → `9e94d7763e001e92b6350b20175db779e3167ddf`
   - `qa/plans/foundation-auth-schema.md`: `a6c0e6b150c12984e8e4213796b98531896d8da1` → `3c7ee9e46e8502b0738bac52616a9ca0204dbe67`
 
+### AUTH-DDL-03e2 — Optional OAuth registration and grants
+
+- Incoming `30897395bc3e5da5fa6b920d24e3febe0f8e9085`; DATA / SEC / STRUCT: five native staged OAuth registration/grant tables, separate internal/client protocol IDs, same-realm ownership, unique redirect/consent keys, positive epoch/expiry; five-engine tests and reverse reset. Exact digest/redirect, client auth, consent authority and scope intersection remain service-owned. 42/49 declared; hosted acceptance pending; installer unchanged.
+  - `src/Database/AuthSchema/AuthTables.php`: `138d7727ba7d026bf5d2a949717d6d09d123d8d9` → `ad19f3b99cb79c93b0c86086e40c8eabc4d4b711`
+  - `src/Database/AuthSchema/AuthOAuthGrantV2Schema.php`: `new` → `0e19cc61995d461ff6acb2acac49bc5944ad7f1e`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `9e94d7763e001e92b6350b20175db779e3167ddf` → `d273e5eaf9f9f73fbdb09232c59a1ca02354666b`
+  - `qa/plans/foundation-auth-schema.md`: `3c7ee9e46e8502b0738bac52616a9ca0204dbe67` → `38495d010cddfa84fe76799f4a1a36f9238ccd9e`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

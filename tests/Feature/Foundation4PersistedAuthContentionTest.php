@@ -1993,6 +1993,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthFactorSchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessV2Schema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthOAuthGrantV2Schema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2210,8 +2211,28 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and(fn() => $database->table($tables->personalAccessTokens())->insert(['security_epoch' => 0] + $pat))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->personalAccessTokens())->insert($pat))->toBeTrue();
+        $client = ['id' => 'client-a', 'realm_id' => 'realm-a', 'client_id' => 'protocol-client-a', 'client_type' => 'public', 'auth_method' => 'none', 'grants' => '["authorization_code"]', 'audiences' => '["reports"]'] + $timestamps;
+        expect($database->table($tables->oauthClients())->insert($client))->toBeTrue()
+            ->and(fn() => $database->table($tables->oauthClients())->insert(['id' => 'client-b', 'realm_id' => 'realm-b'] + $client))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $redirect = ['id' => 'redirect-a', 'client_id' => 'client-a', 'redirect_uri_hash' => str_repeat('a', 64), 'redirect_uri' => 'https://example.test/callback', 'created_at' => 100];
+        expect($database->table($tables->oauthRedirectUris())->insert($redirect))->toBeTrue()
+            ->and(fn() => $database->table($tables->oauthRedirectUris())->insert(['id' => 'redirect-b'] + $redirect))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->oauthClientScopes())->insert(['client_id' => 'client-a', 'scope' => 'reports.read', 'created_at' => 100]))->toBeTrue();
+        $authorization = ['id' => 'authorization-a', 'client_id' => 'client-a', 'account_id' => 'account-a', 'realm_id' => 'realm-a', 'scopes' => '["reports.read"]', 'audiences' => '["reports"]', 'created_at' => 100, 'expires_at' => 200];
+        expect(fn() => $database->table($tables->oauthAuthorizations())->insert(['realm_id' => 'realm-b'] + $authorization))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthAuthorizations())->insert(['security_epoch' => 0] + $authorization))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->oauthAuthorizations())->insert($authorization))->toBeTrue();
+        $consent = ['id' => 'consent-a', 'account_id' => 'account-a', 'client_id' => 'client-a', 'realm_id' => 'realm-a', 'scope_fingerprint' => str_repeat('b', 64), 'scopes' => '["reports.read"]', 'audiences' => '["reports"]', 'granted_at' => 100];
+        expect(fn() => $database->table($tables->oauthConsents())->insert(['realm_id' => 'realm-b'] + $consent))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->oauthConsents())->insert($consent))->toBeTrue();
         $runner->reset(true);
-        expect($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
+        expect($schema->hasTable($tables->oauthClients()))->toBeFalse()
+            ->and($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
             ->and($schema->hasTable($tables->auditEvents()))->toBeFalse()
             ->and($schema->hasTable($tables->mfaFactors()))->toBeFalse()
             ->and($schema->hasTable($tables->tokenFamilies()))->toBeFalse()
@@ -2225,7 +2246,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity(), ...$tables->personalAccess()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity(), ...$tables->personalAccess(), ...$tables->oauthGrantV2()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

@@ -235,6 +235,18 @@ final class AuthTables
         return 'auth_oauth_consents';
     }
 
+    /** @return list<string> */
+    public function oauthGrantV2(): array
+    {
+        return [
+            $this->oauthClients(),
+            $this->oauthRedirectUris(),
+            $this->oauthClientScopes(),
+            $this->oauthAuthorizations(),
+            $this->oauthConsents(),
+        ];
+    }
+
     public function oauthRedirectUris(): string
     {
         return 'auth_oauth_redirect_uris';

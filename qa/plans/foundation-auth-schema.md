@@ -107,3 +107,7 @@ Native staged operational security tables enforce impersonation session and scop
 ## AUTH-DDL-03e1 — Optional personal access token persistence
 
 Native staged PAT subject/token migration, separate from mandatory core and existing live PAT migration. Unique subject/account, composite subject ownership, positive epoch and nonnegative revision; indexes and reverse rollback. Current account epoch, subject digest verification, atomic revision claim and ability intersection remain service-owned. Five-engine fixture covers mismatched owner and invalid epoch/revision. 37/49 declared.
+
+## AUTH-DDL-03e2 — Optional OAuth registration and grants
+
+Native staged OAuth client, redirect URI, client scope, authorization and consent tables. Internal client identities remain distinct from protocol client IDs; authorization and consent bind client/account to a single realm, positive epoch/expiry checks and unique registration/consent keys. Exact redirect and fingerprint comparison, client authentication, consent authority and scope/audience intersection remain service-owned. Five-engine fixture exercises uniqueness, cross-realm and invalid epoch. 42/49 declared.
