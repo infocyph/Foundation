@@ -388,6 +388,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `src/Database/AuthSchema/AuthTargetSchema.php`: `7420b73dcf737a1ef7f4bfafa53dd8215952839d` → `b2e5d0c8198f89536e0305249b30a9f661f68fc6`
   - `qa/plans/foundation-auth-schema.md`: `89360222851a5b48a55df1af0009ff4ea8ca09e8` → `1d3258575a6552013f2a56a188079b6e85fab7f8`
 
+### AUTH-DDL-04f-r — Foreign-key inspection complexity remediation
+
+- Incoming `1d9d24b8ae2e5177b71892ecf48e73f3ff750f23`; FLOW-02 / STRUCT-02 / SEC: split per-table matching and enforcement checks, preserve ordered target identity and flags, no detector changes. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `b2e5d0c8198f89536e0305249b30a9f661f68fc6` → `de6218878d82efd41359da636e7f5ca688ffc4cc`
+  - `qa/plans/foundation-auth-schema.md`: `1d3258575a6552013f2a56a188079b6e85fab7f8` → `094d780aa54ec02cad9c7f0465bedb0729fcfd4c`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

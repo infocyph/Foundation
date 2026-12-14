@@ -147,3 +147,7 @@ Five-engine fixture now installs core alone, verifies all twelve optional tables
 ## AUTH-DDL-04e-r — Column inspection complexity remediation
 
 Run 49217135071 analysis reported cognitive complexity 19 for columnAndPrimaryKeyDifferences and 31 for foreignKeyDifferences. Separate per-table column comparison from catalog traversal; preserve diagnostics, no threshold changes. Foreign-key remediation follows separately; hosted acceptance pending.
+
+## AUTH-DDL-04f-r — Foreign-key inspection complexity remediation
+
+Split traversal, per-table matching and enforcement predicates without relaxing target, ownership, action or state requirements. Native metadata grouped once per table. PHPStan complexity findings from 49217135071 addressed in source; exact-head acceptance pending.

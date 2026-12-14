@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\Foundation\Database\AuthSchema;
 
 use Infocyph\DBLayer\Schema\Blueprint;
+use Infocyph\DBLayer\Schema\ForeignKeyDefinition;
 use Infocyph\DBLayer\Schema\SchemaManager;
 
 /**
@@ -73,8 +74,7 @@ final readonly class AuthTargetSchema
      */
     public function foreignKeyDifferences(SchemaManager $schema): array
     {
-        $connection = $schema->connection();
-        $driver = $connection->getDriverName();
+        $driver = $schema->connection()->getDriverName();
         $differences = [];
         foreach ($this->blueprints($schema) as $table => $blueprint) {
             if (!$schema->hasTable($table)) {
@@ -83,52 +83,7 @@ final readonly class AuthTargetSchema
                 continue;
             }
 
-            $namespace = $schema->inspectColumns($table)[0]['namespace'];
-            $actual = [];
-            foreach ($schema->inspectForeignKeyColumns($table) as $member) {
-                $actual[$member['id']][] = $member;
-            }
-            foreach ($blueprint->foreignKeys() as $foreign) {
-                $target = AuthTables::physicalName($connection, $foreign->referencedTable);
-                $matches = [];
-                foreach ($actual as $id => $members) {
-                    if (
-                        array_column($members, 'column') === $foreign->columns
-                        && array_column($members, 'referencedColumn') === $foreign->referencedColumns
-                        && array_all($members, static fn(array $member): bool => $member['referencedNamespace'] === $namespace && $member['referencedTable'] === $target)
-                    ) {
-                        $matches[] = $id;
-                    }
-                }
-                $label = $table . ':foreign_key:' . implode(',', $foreign->columns);
-                if (count($matches) !== 1) {
-                    $differences[] = $label . ':missing_or_ambiguous';
-
-                    continue;
-                }
-
-                $id = $matches[0];
-                $members = $actual[$id];
-                unset($actual[$id]);
-                $delete = $this->foreignAction($driver, $foreign->onDelete);
-                $update = $this->foreignAction($driver, $foreign->onUpdate);
-                foreach ($members as $member) {
-                    if (
-                        $this->foreignAction($driver, $member['onDelete']) !== $delete
-                        || $this->foreignAction($driver, $member['onUpdate']) !== $update
-                        || ($driver === 'mssql' && $member['enabled'] !== true)
-                        || (in_array($driver, ['pgsql', 'mssql'], true) && $member['validated'] !== true)
-                        || $member['enabled'] === false || $member['validated'] === false
-                    ) {
-                        $differences[] = $label . ':action_or_enforcement';
-
-                        break;
-                    }
-                }
-            }
-            if ($actual !== []) {
-                $differences[] = $table . ':unexpected_foreign_key';
-            }
+            array_push($differences, ...$this->tableForeignKeyDifferences($schema, $blueprint, $driver));
         }
 
         return $differences;
@@ -178,6 +133,26 @@ final readonly class AuthTargetSchema
         return $differences;
     }
 
+    /**
+     * @param list<array{referencedNamespace:string,referencedTable:string,column:string,referencedColumn:?string}> $members
+     */
+    private static function matchesForeignKey(array $members, ForeignKeyDefinition $foreign, string $namespace, string $target): bool
+    {
+        return array_column($members, 'column') === $foreign->columns
+            && array_column($members, 'referencedColumn') === $foreign->referencedColumns
+            && array_all($members, static fn(array $member): bool => $member['referencedNamespace'] === $namespace && $member['referencedTable'] === $target);
+    }
+
+    /** @param array{onDelete:string,onUpdate:string,enabled:?bool,validated:?bool} $member */
+    private function foreignKeyEnforced(array $member, ForeignKeyDefinition $foreign, string $driver): bool
+    {
+        return $this->foreignAction($driver, $member['onDelete']) === $this->foreignAction($driver, $foreign->onDelete)
+            && $this->foreignAction($driver, $member['onUpdate']) === $this->foreignAction($driver, $foreign->onUpdate)
+            && ($driver !== 'mssql' || $member['enabled'] === true)
+            && (!in_array($driver, ['pgsql', 'mssql'], true) || $member['validated'] === true)
+            && $member['enabled'] !== false && $member['validated'] !== false;
+    }
+
     private function foreignAction(string $driver, ?string $action): string
     {
         $action ??= 'NO ACTION';
@@ -215,6 +190,44 @@ final readonly class AuthTargetSchema
         }
         if ($schema->comparePrimaryKeyColumns($table, $primary) !== []) {
             $differences[] = $table . ':primary_key';
+        }
+
+        return $differences;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function tableForeignKeyDifferences(SchemaManager $schema, Blueprint $blueprint, string $driver): array
+    {
+        $table = $blueprint->table;
+        $namespace = $schema->inspectColumns($table)[0]['namespace'];
+        $actual = [];
+        foreach ($schema->inspectForeignKeyColumns($table) as $member) {
+            $actual[$member['id']][] = $member;
+        }
+
+        $differences = [];
+        foreach ($blueprint->foreignKeys() as $foreign) {
+            $target = AuthTables::physicalName($schema->connection(), $foreign->referencedTable);
+            $matches = array_filter($actual, static fn(array $members): bool => self::matchesForeignKey($members, $foreign, $namespace, $target));
+            $label = $table . ':foreign_key:' . implode(',', $foreign->columns);
+            if (count($matches) !== 1) {
+                $differences[] = $label . ':missing_or_ambiguous';
+
+                continue;
+            }
+
+            $id = array_key_first($matches);
+            $members = $actual[$id];
+            unset($actual[$id]);
+            if (!array_all($members, fn(array $member): bool => $this->foreignKeyEnforced($member, $foreign, $driver))) {
+                $differences[] = $label . ':action_or_enforcement';
+            }
+        }
+        if ($actual !== []) {
+            $differences[] = $table . ':unexpected_foreign_key';
         }
 
         return $differences;
