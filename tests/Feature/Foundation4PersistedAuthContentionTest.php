@@ -1994,6 +1994,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             new \Infocyph\Foundation\Database\AuthSchema\AuthOperationalSecuritySchema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthPersonalAccessV2Schema($tables),
             new \Infocyph\Foundation\Database\AuthSchema\AuthOAuthGrantV2Schema($tables),
+            new \Infocyph\Foundation\Database\AuthSchema\AuthOAuthTokenV2Schema($tables),
         ],
         table: 'foundation_identity_migrations',
     );
@@ -2230,8 +2231,33 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
         expect(fn() => $database->table($tables->oauthConsents())->insert(['realm_id' => 'realm-b'] + $consent))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
             ->and($database->table($tables->oauthConsents())->insert($consent))->toBeTrue();
+        $code = ['id' => 'code-a', 'authorization_id' => 'authorization-a', 'expires_at' => 150, 'state_digest' => str_repeat('c', 64)];
+        expect(fn() => $database->table($tables->oauthAuthorizationCodeStates())->insert(['authorization_id' => 'missing'] + $code))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->oauthAuthorizationCodeStates())->insert($code))->toBeTrue();
+        $oauthFamily = ['id' => 'oauth-family-a', 'authorization_id' => 'authorization-a', 'expires_at' => 200];
+        expect(fn() => $database->table($tables->oauthRefreshFamilies())->insert(['revision' => -1] + $oauthFamily))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->oauthRefreshFamilies())->insert($oauthFamily))->toBeTrue();
+        $oauthRefresh = ['id' => 'oauth-refresh-a', 'token_hash' => str_repeat('d', 64), 'family_id' => 'oauth-family-a', 'client_id' => 'client-a', 'account_id' => 'account-a', 'authorization_id' => 'authorization-a', 'device_id' => 'device-a', 'scopes' => '["reports.read"]', 'audiences' => '["reports"]', 'issued_at' => 100, 'expires_at' => 200];
+        expect(fn() => $database->table($tables->oauthRefreshTokens())->insert(['account_id' => 'account-b'] + $oauthRefresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->oauthRefreshTokens())->insert(['expires_at' => 100] + $oauthRefresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->oauthRefreshTokens())->insert($oauthRefresh))->toBeTrue()
+            ->and(fn() => $database->table($tables->oauthRefreshTokens())->insert(['id' => 'oauth-refresh-b'] + $oauthRefresh))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $access = ['id' => 'access-a', 'issuer' => 'https://issuer.example.test', 'token_id' => 'access-token-a', 'subject' => 'account-a', 'client_id' => 'protocol-client-a', 'authorization_id' => 'authorization-a', 'expires_at' => 200];
+        expect($database->table($tables->oauthAccessStatuses())->insert($access))->toBeTrue()
+            ->and(fn() => $database->table($tables->oauthAccessStatuses())->insert(['id' => 'access-b', 'authorization_id' => 'missing'] + $access))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $replay = ['id' => 'replay-a', 'namespace_hash' => str_repeat('e', 64), 'token_id' => 'replay-token-a', 'expires_at' => 150];
+        expect($database->table($tables->oauthReplayStates())->insert($replay))->toBeTrue()
+            ->and(fn() => $database->table($tables->oauthReplayStates())->insert(['id' => 'replay-b'] + $replay))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
-        expect($schema->hasTable($tables->oauthClients()))->toBeFalse()
+        expect($schema->hasTable($tables->oauthRefreshTokens()))->toBeFalse()
+            ->and($schema->hasTable($tables->oauthClients()))->toBeFalse()
             ->and($schema->hasTable($tables->personalAccessTokens()))->toBeFalse()
             ->and($schema->hasTable($tables->auditEvents()))->toBeFalse()
             ->and($schema->hasTable($tables->mfaFactors()))->toBeFalse()
@@ -2246,7 +2272,7 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($schema->hasTable($tables->users()))->toBeFalse()
             ->and($schema->hasTable($tables->accounts()))->toBeFalse();
     } finally {
-        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity(), ...$tables->personalAccess(), ...$tables->oauthGrantV2()]) as $table) {
+        foreach (array_reverse([...$tables->identity(), ...$tables->scopedAuthorization(), ...$tables->permissionAuthorization(), ...$tables->sessionSecurity(), ...$tables->recoverySecurity(), ...$tables->tokenSecurity(), ...$tables->factorSecurity(), ...$tables->operationalSecurity(), ...$tables->personalAccess(), ...$tables->oauthGrantV2(), ...$tables->oauthTokenV2()]) as $table) {
             $schema->dropIfExists($table);
         }
         $schema->dropIfExists('foundation_identity_migrations');

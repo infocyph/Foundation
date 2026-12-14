@@ -268,6 +268,18 @@ final class AuthTables
     }
 
     /** @return list<string> */
+    public function oauthTokenV2(): array
+    {
+        return [
+            $this->oauthAuthorizationCodeStates(),
+            $this->oauthRefreshFamilies(),
+            $this->oauthRefreshTokens(),
+            $this->oauthAccessStatuses(),
+            $this->oauthReplayStates(),
+        ];
+    }
+
+    /** @return list<string> */
     public function operationalSecurity(): array
     {
         return [

@@ -320,6 +320,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `9e94d7763e001e92b6350b20175db779e3167ddf` → `d273e5eaf9f9f73fbdb09232c59a1ca02354666b`
   - `qa/plans/foundation-auth-schema.md`: `3c7ee9e46e8502b0738bac52616a9ca0204dbe67` → `38495d010cddfa84fe76799f4a1a36f9238ccd9e`
 
+### AUTH-DDL-03e3 — Optional OAuth code, token and replay state
+
+- Incoming `2546b9d26425f615108df12df16c03349ebd1671`; DATA / SEC / STRUCT: five native staged OAuth code/token/replay tables complete OAuth 10/10; composite authorization/family/client/account/device ownership, digest/replay uniqueness, expiry and revision checks; five-engine regression and reverse rollback. Exact issuer/digest, DPoP, proof consumption, current epoch and rotation/replay remain atomic service contracts. 47/49 declared; optional federation 2 tables remain AUTH-12 approval-gated. Hosted acceptance pending; installer unchanged.
+  - `src/Database/AuthSchema/AuthTables.php`: `ad19f3b99cb79c93b0c86086e40c8eabc4d4b711` → `d8dc7ace6ed6bbfbb910607cb9a6c56140c76c8e`
+  - `src/Database/AuthSchema/AuthOAuthTokenV2Schema.php`: `new` → `95c5beb37a4886b7b4e1d9523e7e82b695d27abb`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `d273e5eaf9f9f73fbdb09232c59a1ca02354666b` → `c7043912e150f88107ad41c581b967989d27fd9c`
+  - `qa/plans/foundation-auth-schema.md`: `38495d010cddfa84fe76799f4a1a36f9238ccd9e` → `5d647b16dbccf6d8ba4bf150d2eecf3d038c7115`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

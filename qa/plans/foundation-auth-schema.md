@@ -111,3 +111,7 @@ Native staged PAT subject/token migration, separate from mandatory core and exis
 ## AUTH-DDL-03e2 — Optional OAuth registration and grants
 
 Native staged OAuth client, redirect URI, client scope, authorization and consent tables. Internal client identities remain distinct from protocol client IDs; authorization and consent bind client/account to a single realm, positive epoch/expiry checks and unique registration/consent keys. Exact redirect and fingerprint comparison, client authentication, consent authority and scope/audience intersection remain service-owned. Five-engine fixture exercises uniqueness, cross-realm and invalid epoch. 42/49 declared.
+
+## AUTH-DDL-03e3 — Optional OAuth code, token and replay state
+
+Native staged authorization-code, refresh-family, refresh-token, access-status and replay tables complete the ten OAuth declarations. Composite grant/client/account/family and device ownership, unique token digest and replay namespace/token pair, positive token lifetime and nonnegative family revision. Atomic consumption/rotation, replay and binding checks, exact issuer/token identity, DPoP and current epoch/authorization checks remain service-owned. Five-engine fixture covers invalid owner, expiry, revision, orphan reference and duplicate token/replay. 47/49 declared; optional federation remains AUTH-12 approval-gated.
