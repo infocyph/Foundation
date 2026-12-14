@@ -125,6 +125,16 @@ final class AuthTables
         return 'auth_group_memberships';
     }
 
+    public function groupPermissions(): string
+    {
+        return 'auth_group_permissions';
+    }
+
+    public function groupRoles(): string
+    {
+        return 'auth_group_roles';
+    }
+
     public function groups(): string
     {
         return 'auth_groups';
@@ -245,6 +255,8 @@ final class AuthTables
             $this->accountRoles(),
             $this->accountPermissions(),
             $this->rolePermissions(),
+            $this->groupRoles(),
+            $this->groupPermissions(),
         ];
     }
 

@@ -240,6 +240,14 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `9af180065350b5951667e88dc97dff2df258a60c` → `f386d3d17acd0380eb3f44db32489d3dc28d2178`
   - `qa/plans/foundation-auth-schema.md`: `147492a790d73963472ca9473f817009cfa697cc` → `08e1d99371d0223581c4c6b7baae9da45ba3dc7b`
 
+### AUTH-DDL-03c3b — stage group role and permission assignments
+
+- Incoming `d51f14eb3fe47c021833ed900da603f66844c6bb`; DATA / SEC: native group-role and group-permission joins, composite realm/scope FK, effect and expiry predicates, reverse indexes. Group activity, effective membership, grant authority and deny precedence remain service-owned. Fixture exercises scope/realm mismatch and invalid effect. 19/49 declared. Hosted exact-head acceptance pending. No live installer change (EXEC-03).
+  - `src/Database/AuthSchema/AuthTables.php`: `a17353a2a9388f5da4eff94cc67377533de16f36` → `25a7697548b352be37639b9bca41a62aae66a627`
+  - `src/Database/AuthSchema/AuthPermissionSchema.php`: `4b38c392c026f8f658f02b5eabd1342339f1ce3c` → `d8a45a396c4f3460d62ffabc2b9cfee8b7b1b524`
+  - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `f386d3d17acd0380eb3f44db32489d3dc28d2178` → `8518979554989865ba371d64f8e6c9959d5b654e`
+  - `qa/plans/foundation-auth-schema.md`: `08e1d99371d0223581c4c6b7baae9da45ba3dc7b` → `24f787b8dbac0cb2aa305c51ef1e9c22a27bfca9`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.

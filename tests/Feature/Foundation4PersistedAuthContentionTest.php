@@ -2076,8 +2076,20 @@ it('qualifies the target identity DDL with native constraints in an isolated nam
             ->and($database->table($tables->rolePermissions())->insert(['effect' => 'allow'] + $rolePermission))->toBeTrue()
             ->and(fn() => $database->table($tables->rolePermissions())->insert(['effect' => 'deny', 'expires_at' => 100] + $rolePermission))
             ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
+        $groupRole = ['group_id' => 'group-a', 'scope_id' => 'team-a', 'realm_id' => 'realm-a', 'role_id' => 'role-a', 'created_at' => 100];
+        $groupPermission = ['group_id' => 'group-a', 'permission_id' => 'permission-a', 'created_at' => 100];
+        expect($database->table($tables->groupRoles())->insert($groupRole))->toBeTrue()
+            ->and(fn() => $database->table($tables->groupRoles())->insert(['scope_id' => 'root-a'] + $groupRole))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and(fn() => $database->table($tables->groupRoles())->insert(['realm_id' => 'realm-b'] + $groupRole))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class)
+            ->and($database->table($tables->groupPermissions())->insert(['effect' => 'allow'] + $groupPermission))->toBeTrue()
+            ->and($database->table($tables->groupPermissions())->insert(['effect' => 'deny'] + $groupPermission))->toBeTrue()
+            ->and(fn() => $database->table($tables->groupPermissions())->insert(['effect' => 'invalid'] + $groupPermission))
+            ->toThrow(\Infocyph\DBLayer\Exceptions\DBException::class);
         $runner->reset(true);
-        expect($schema->hasTable($tables->roles()))->toBeFalse()
+        expect($schema->hasTable($tables->groupPermissions()))->toBeFalse()
+            ->and($schema->hasTable($tables->roles()))->toBeFalse()
             ->and($schema->hasTable($tables->groups()))->toBeFalse()
             ->and($schema->hasTable($tables->scopes()))->toBeFalse()
             ->and($schema->hasTable($tables->users()))->toBeFalse()

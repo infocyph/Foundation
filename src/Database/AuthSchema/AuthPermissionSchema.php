@@ -48,6 +48,10 @@ final readonly class AuthPermissionSchema implements Migration
         $context->checkpoint();
         $this->createRolePermissions($schema, $collation);
         $context->checkpoint();
+        $this->createGroupRoles($schema, $collation);
+        $context->checkpoint();
+        $this->createGroupPermissions($schema, $collation);
+        $context->checkpoint();
     }
 
     /** @throws \Throwable */
@@ -91,6 +95,53 @@ final readonly class AuthPermissionSchema implements Migration
             $table->foreign(['scope_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->scopes())->onDelete('NO ACTION');
             $table->foreign(['role_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->roles())->onDelete('NO ACTION');
             $table->index(['role_id', 'scope_id', 'account_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createGroupPermissions(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->groupPermissions(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('group_id', 64)->collation($collation);
+            $table->string('permission_id', 64)->collation($collation);
+            $table->string('effect', 32)->collation($collation);
+            $table->string('assigned_by', 64)->collation($collation)->nullable();
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->primary(['group_id', 'permission_id', 'effect']);
+            $table->foreign('assigned_by')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->foreign('group_id')->on($this->tables->groups())->onDelete('NO ACTION');
+            $table->foreign('permission_id')->on($this->tables->permissions())->onDelete('NO ACTION');
+            $table->index(['permission_id', 'group_id']);
+            $table->check(AuthTables::checkName($schema, $table, 'effect'), CheckPredicate::in('effect', ['allow', 'deny']));
+            $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
+                CheckPredicate::isNull('expires_at'),
+                CheckPredicate::compareColumns('expires_at', '>', 'created_at'),
+            ));
+        });
+    }
+
+    /** @throws \Throwable */
+    private function createGroupRoles(SchemaManager $schema, string $collation): void
+    {
+        $schema->create($this->tables->groupRoles(), function (Blueprint $table) use ($schema, $collation): void {
+            $table->string('group_id', 64)->collation($collation);
+            $table->string('scope_id', 64)->collation($collation);
+            $table->string('realm_id', 64)->collation($collation);
+            $table->string('role_id', 64)->collation($collation);
+            $table->string('assigned_by', 64)->collation($collation)->nullable();
+            $table->bigInteger('created_at');
+            $table->bigInteger('expires_at')->nullable();
+            $table->primary(['group_id', 'role_id']);
+            $table->foreign('assigned_by')->on($this->tables->accounts())->onDelete('NO ACTION');
+            $table->foreign(['group_id', 'scope_id'])->references(['id', 'scope_id'])->on($this->tables->groups())->onDelete('NO ACTION');
+            $table->foreign(['scope_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->scopes())->onDelete('NO ACTION');
+            $table->foreign(['role_id', 'realm_id'])->references(['id', 'realm_id'])->on($this->tables->roles())->onDelete('NO ACTION');
+            $table->index(['role_id', 'group_id']);
             $table->check(AuthTables::checkName($schema, $table, 'expiry'), CheckPredicate::anyOf(
                 CheckPredicate::isNull('expires_at'),
                 CheckPredicate::compareColumns('expires_at', '>', 'created_at'),

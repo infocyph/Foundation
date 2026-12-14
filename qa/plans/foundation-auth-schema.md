@@ -71,3 +71,7 @@ Native staged role and permission catalogs with same-realm role ownership and un
 ## AUTH-DDL-03c3a — Direct assignments
 
 Native account-role, account-permission and role-permission assignments; membership and realm boundaries, allow/deny values and expiration checked by DDL. Effective denial precedence, authority and role provenance remain service invariants. 17/49 declared.
+
+## AUTH-DDL-03c3b — Group assignments
+
+Native group-role and group-permission links enforce scope/realm relationships, effect and expiry. Group activity, membership and assignment authority remain service-owned. 19/49 declared.
