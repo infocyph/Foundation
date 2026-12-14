@@ -59,29 +59,7 @@ final readonly class AuthTargetSchema
                 continue;
             }
 
-            $columns = [];
-            $primary = [];
-            foreach ($blueprint->columns() as $column) {
-                $columns[$column->name] = ['declaredNotNull' => !$column->nullable];
-                if ($column->primary) {
-                    $primary[] = $column->name;
-                }
-            }
-            foreach ($blueprint->indexes() as $index) {
-                if ($index['type'] === 'primary') {
-                    $primary = $index['columns'];
-                }
-            }
-
-            if (array_column($schema->inspectColumns($table), 'name') !== array_keys($columns)) {
-                $differences[] = $table . ':column_order_or_membership';
-            }
-            foreach ($schema->compareColumns($table, $columns) as $difference) {
-                $differences[] = $table . '.' . $difference['column'] . ':' . $difference['attribute'];
-            }
-            if ($schema->comparePrimaryKeyColumns($table, $primary) !== []) {
-                $differences[] = $table . ':primary_key';
-            }
+            array_push($differences, ...$this->tableColumnDifferences($schema, $blueprint));
         }
 
         return $differences;
@@ -205,5 +183,40 @@ final readonly class AuthTargetSchema
         $action ??= 'NO ACTION';
 
         return in_array($driver, ['mysql', 'mariadb'], true) && $action === 'RESTRICT' ? 'NO ACTION' : $action;
+    }
+
+    /**
+     * @return list<string>
+     * @throws \Throwable
+     */
+    private function tableColumnDifferences(SchemaManager $schema, Blueprint $blueprint): array
+    {
+        $table = $blueprint->table;
+        $differences = [];
+        $columns = [];
+        $primary = [];
+        foreach ($blueprint->columns() as $column) {
+            $columns[$column->name] = ['declaredNotNull' => !$column->nullable];
+            if ($column->primary) {
+                $primary[] = $column->name;
+            }
+        }
+        foreach ($blueprint->indexes() as $index) {
+            if ($index['type'] === 'primary') {
+                $primary = $index['columns'];
+            }
+        }
+
+        if (array_column($schema->inspectColumns($table), 'name') !== array_keys($columns)) {
+            $differences[] = $table . ':column_order_or_membership';
+        }
+        foreach ($schema->compareColumns($table, $columns) as $difference) {
+            $differences[] = $table . '.' . $difference['column'] . ':' . $difference['attribute'];
+        }
+        if ($schema->comparePrimaryKeyColumns($table, $primary) !== []) {
+            $differences[] = $table . ':primary_key';
+        }
+
+        return $differences;
     }
 }

@@ -143,3 +143,7 @@ Staged target catalog now compares the exact ordered local and referenced column
 ## AUTH-DDL-05a — Actual staged feature activation and retention
 
 Five-engine fixture now installs core alone, verifies all twelve optional tables absent, inserts retained core data, adds PAT alone, verifies OAuth remains absent, then adds OAuth and verifies repeated install is a no-op. A narrower subsequent selection performs no destructive schema action; core data remains. Explicit full-catalog reset remains the only destructive fixture operation. No live installer transition or authorization to migrate existing data. OAuth-only actual install, interrupted-DDL recovery and legacy incompatibility rejection remain open.
+
+## AUTH-DDL-04e-r — Column inspection complexity remediation
+
+Run 49217135071 analysis reported cognitive complexity 19 for columnAndPrimaryKeyDifferences and 31 for foreignKeyDifferences. Separate per-table column comparison from catalog traversal; preserve diagnostics, no threshold changes. Foreign-key remediation follows separately; hosted acceptance pending.

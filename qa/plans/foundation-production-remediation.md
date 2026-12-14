@@ -382,6 +382,12 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `7413f029343ef6465b3b3ea3d84c0872c4b1e54a` → `fd1da083186a4201355a53368e027504ad916c7a`
   - `qa/plans/foundation-auth-schema.md`: `2fb129586a51adb2e425c4407d89fa54859c4523` → `89360222851a5b48a55df1af0009ff4ea8ca09e8`
 
+### AUTH-DDL-04e-r — Column inspection complexity remediation
+
+- Incoming `6ae78637bfc39ce3e14fd3b44396133de7e114c1`; [49217135071](https://github.com/infocyph/Foundation/actions/runs/49217135071) PHPStan complexity 19/31, Psalm pass; FLOW-02 / STRUCT-02: separate traversal and per-table comparison, no changed thresholds or skips. Foreign-key remediation separate. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `7420b73dcf737a1ef7f4bfafa53dd8215952839d` → `b2e5d0c8198f89536e0305249b30a9f661f68fc6`
+  - `qa/plans/foundation-auth-schema.md`: `89360222851a5b48a55df1af0009ff4ea8ca09e8` → `1d3258575a6552013f2a56a188079b6e85fab7f8`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
