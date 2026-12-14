@@ -156,7 +156,6 @@ final readonly class AuthTargetConstraints
             }
         }
 
-
         return $expected;
     }
 

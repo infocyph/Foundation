@@ -203,3 +203,7 @@ Readiness now combines migration ledger ownership and native structural diagnost
 ## AUTH-DDL-04i2a-q — Negative structural drift qualification
 
 Five-engine added-column drift must surface in the ownership-first readiness report. SQLite fixture replaces an isolated leaf audit table with the same native definition plus an extra CHECK; ownership remains clean while exact expression inventory detects tampering. This tests the distinction between ledger ownership and structural equivalence without production mutation. Hosted acceptance pending.
+
+## AUTH-DDL-04h3-r — Scalar default analyzer remediation
+
+Run 49220357365 analysis reported defaultForms complexity 19/12 and undocumented LogicException. Separate scalar literal formatting into bounded integer/string helpers, preserve exact accepted forms and fail-closed exception, declare throws. Remove incidental extra blank line in constraint inspector. No suppression or relaxed defaults. Hosted acceptance pending.

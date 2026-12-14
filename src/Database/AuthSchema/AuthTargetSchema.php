@@ -193,6 +193,7 @@ final readonly class AuthTargetSchema
 
     /**
      * @return list<string|null>
+     * @throws \LogicException
      */
     private function defaultForms(ColumnDefinition $column, string $driver): array
     {
@@ -200,32 +201,21 @@ final readonly class AuthTargetSchema
             return $driver === 'mariadb' && $column->nullable ? [null, 'NULL'] : [null];
         }
         $value = $column->default;
-        if (is_bool($value)) {
-            $literal = $value ? '1' : '0';
 
-            return match ($driver) {
-                'pgsql' => [$value ? 'true' : 'false'],
-                'mssql' => ['(' . $literal . ')', '((' . $literal . '))'],
-                default => [$literal],
-            };
-        }
-        if (is_int($value)) {
-            $literal = (string) $value;
+        return match (true) {
+            is_bool($value) => $driver === 'pgsql' ? [$value ? 'true' : 'false'] : $this->integerDefaultForms((int) $value, $driver),
+            is_int($value) => $this->integerDefaultForms($value, $driver),
+            is_string($value) => $this->stringDefaultForms($value, $driver),
+            default => throw new \LogicException('Unsupported target authentication default.'),
+        };
+    }
 
-            return $driver === 'mssql' ? ['(' . $literal . ')', '((' . $literal . '))'] : [$literal];
-        }
-        if (is_string($value)) {
-            $quoted = "'" . str_replace("'", "''", $value) . "'";
+    /** @return list<string> */
+    private function integerDefaultForms(int $value, string $driver): array
+    {
+        $literal = (string) $value;
 
-            return match ($driver) {
-                'pgsql' => [$quoted . '::character varying', $quoted . '::bpchar'],
-                'mssql' => ['(N' . $quoted . ')', '(' . $quoted . ')'],
-                'mysql' => [$value],
-                default => [$quoted],
-            };
-        }
-
-        throw new \LogicException('Unsupported target authentication default.');
+        return $driver === 'mssql' ? ['(' . $literal . ')', '((' . $literal . '))'] : [$literal];
     }
 
     /**
@@ -275,6 +265,19 @@ final readonly class AuthTargetSchema
         }
 
         return $expected;
+    }
+
+    /** @return list<string> */
+    private function stringDefaultForms(string $value, string $driver): array
+    {
+        $quoted = "'" . str_replace("'", "''", $value) . "'";
+
+        return match ($driver) {
+            'pgsql' => [$quoted . '::character varying', $quoted . '::bpchar'],
+            'mssql' => ['(N' . $quoted . ')', '(' . $quoted . ')'],
+            'mysql' => [$value],
+            default => [$quoted],
+        };
     }
 
     /**

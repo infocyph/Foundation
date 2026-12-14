@@ -481,6 +481,13 @@ Design logical identity/scope/assignment contracts before dependent schema or AP
   - `tests/Feature/Foundation4PersistedAuthContentionTest.php`: `d6ca1f22efe8d74947118fb88299fd8bf99135af` → `7a6c76d9230004b96931813237c5779ac434b2ee`
   - `qa/plans/foundation-auth-schema.md`: `0dcada575bf74911ef22289e1053efaa8f8046b7` → `633bfb17365877c92980c98fcd3dfa4969834aa7`
 
+### AUTH-DDL-04h3-r — Scalar default analyzer remediation
+
+- Incoming `ece5d2e7bacfabe16231d94920f0b4cbffa30b05`; [49220357365](https://github.com/infocyph/Foundation/actions/runs/49220357365) PHPStan defaultForms complexity 19/12, Psalm missing LogicException throws. FLOW-02 / TYPE / SEC: split bounded literal formatting, retain accepted forms and exception; no thresholds or suppressions altered. Hosted acceptance pending.
+  - `src/Database/AuthSchema/AuthTargetSchema.php`: `dc2bfdc77236ef688ec1e029502061467acbeba3` → `f7bf5b8e7f4dceb343c8db739fca5cfc9d888cdf`
+  - `src/Database/AuthSchema/AuthTargetConstraints.php`: `9ea1b48653bd20d7d47c08fdb313e3e140c61752` → `93da261d374368f9f38d94f8db69ca377311b661`
+  - `qa/plans/foundation-auth-schema.md`: `633bfb17365877c92980c98fcd3dfa4969834aa7` → `e670cce2b7b394e8d71f942cb5db459986199b80`
+
 ### B17F-AUTH-DOC — Documentation-disclosed limitations and contract inventory
 
 Screened all 84 files under docs/ at `20ad618414cc9f912e0c405edd76ee4b99056348` (including guides, release/migration notes, examples, reference and tooling; targeted text/contract screening rather than a full new semantic audit). No documentation edits in deferred FS87. Source links below point to reviewed revision. Classifications: G = candidate functional/design gap; D = separately approved extension or deferred qualification; X = intentional exclusion/security boundary to preserve; O = operator/application responsibility; C = stale/contradictory documentation for later reconciliation. No unsupported protocol is promoted to implemented or required by this inventory.
